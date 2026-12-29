@@ -1,6 +1,5 @@
-# No APK is published yet. Copy the build and release steps from ub-learn-plus.yml
-# (tag prefix ub-learn-plus-quiz-, without --latest) once the app has a quiz.
-name: Test UB Quiz
+# Build UB Quiz and publish the rolling Android preview from the default branch.
+name: Build and publish UB Quiz
 on:
   push:
     branches: ['**']
@@ -13,7 +12,7 @@ concurrency:
   group: ub-learn-plus-quiz-${{ github.ref }}
   cancel-in-progress: true
 permissions:
-  contents: read
+  contents: write
 jobs:
   android:
     runs-on: ubuntu-latest
@@ -46,3 +45,47 @@ jobs:
           flutter pub get
           flutter analyze --no-fatal-infos
           flutter test
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-quiz-flutter-3.50.3-${{ hashFiles('apps/ub_learn_plus_quiz/pubspec.yaml') }}
+          restore-keys: gradle-quiz-flutter-3.50.3-
+      # Reuse the preview signing identity between main-branch builds.
+      # This is a debug key, not a production signing key.
+      - uses: actions/cache@v4
+        if: github.ref_name == github.event.repository.default_branch
+        with:
+          path: ~/.android/debug.keystore
+          key: ub-quiz-preview-debug-keystore-v1
+      - name: Build separately installable APK
+        working-directory: apps/ub_learn_plus_quiz
+        run: |
+          for wait in 60 120 240 0; do
+            flutter build apk --release --build-number "$GITHUB_RUN_NUMBER" && exit 0
+            [ "$wait" -gt 0 ] && echo "Build failed, retrying in $wait seconds" && sleep "$wait"
+          done
+          exit 1
+      - name: Stage and verify APK
+        run: |
+          mkdir -p dist
+          cp apps/ub_learn_plus_quiz/build/app/outputs/flutter-apk/app-release.apk dist/UB-Quiz.apk
+          test -s dist/UB-Quiz.apk
+          apksigner="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          "$apksigner" verify --verbose --print-certs dist/UB-Quiz.apk
+          aapt="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"
+          "$aapt" dump badging dist/UB-Quiz.apk | grep -F "package: name='com.ub.ub_learn_plus_quiz'"
+      - name: Publish rolling APK download
+        if: github.ref_name == github.event.repository.default_branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=ub-learn-plus-quiz-preview
+          notes="UB Quiz Android preview built and signature-verified from commit ${GITHUB_SHA:0:8}. Preview uses a debug signing identity."
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" dist/UB-Quiz.apk --clobber
+            gh release edit "$tag" --title "UB Quiz · Android preview" --notes "$notes" --latest=false
+          else
+            gh release create "$tag" dist/UB-Quiz.apk --target "$GITHUB_SHA" --title "UB Quiz · Android preview" --notes "$notes" --latest=false
+          fi
