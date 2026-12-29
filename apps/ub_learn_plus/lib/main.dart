@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:ub_ui/ub_ui.dart';
 import 'home.dart';
 
 void main() => runApp(const MathsReader());
@@ -9,7 +8,6 @@ class MathsReader extends StatelessWidget {
   ThemeData _theme(Brightness brightness) => ThemeData(
     useMaterial3: true,
     brightness: brightness,
-    fontFamily: stixFont,
     colorScheme: ColorScheme.fromSeed(
       seedColor: const Color(0xff38bdf8), brightness: brightness),
     scaffoldBackgroundColor: brightness == Brightness.dark ? Colors.black : Colors.white,

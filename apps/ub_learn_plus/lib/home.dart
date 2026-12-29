@@ -2,7 +2,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ub_content/ub_content.dart';
-import 'package:ub_ui/ub_ui.dart';
 import 'reader.dart';
 
 // Finished before the app stored completion, so a reinstall cannot lose it.
@@ -54,11 +53,11 @@ class _HomeScreenState extends State<HomeScreen> {
 
   TextSpan _title(Course course, Color ink) => TextSpan(
     text: course.title,
-    style: TextStyle(fontFamily: stixFont, letterSpacing: 0, color: ink, fontSize: 16.5, height: 1.3, fontWeight: FontWeight.w600),
+    style: TextStyle(color: ink, fontSize: 15, height: 1.3, fontWeight: FontWeight.w600),
   );
   double _titleHeight(BuildContext context, Course course, double width) {
     final painter = TextPainter(
-      text: _title(course, Colors.black),
+      text: TextSpan(style: DefaultTextStyle.of(context).style, children: [_title(course, Colors.black)]),
       textDirection: TextDirection.ltr,
       textScaler: MediaQuery.textScalerOf(context),
       strutStyle: StrutStyle.disabled,
@@ -87,7 +86,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
     Widget heading(String text) => Padding(
       padding: const EdgeInsets.only(top: 28, bottom: 12),
-      child: Text(text, style: TextStyle(color: ink, fontSize: 18, fontWeight: FontWeight.w600)),
+      child: Text(text, style: TextStyle(color: ink, fontSize: 16, fontWeight: FontWeight.w600)),
     );
     Widget grid(List<Widget Function(double)> cards) => LayoutBuilder(builder: (context, box) {
       final columns = (box.maxWidth / 220).floor().clamp(2, 5);
@@ -103,13 +102,13 @@ class _HomeScreenState extends State<HomeScreen> {
       return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         if (completed(course))
           Row(children: [
-            Icon(Icons.check_circle, color: done, size: 17),
+            Icon(Icons.check_circle, color: done, size: 16),
             const SizedBox(width: 6),
-            Flexible(child: Text('Completed', style: TextStyle(color: done, fontSize: 14.5, fontWeight: FontWeight.w600))),
+            Flexible(child: Text('Completed', style: TextStyle(color: done, fontSize: 13, fontWeight: FontWeight.w600))),
           ])
         else
           Text(value > 0 ? '${((value * 10000).floor() / 100).toStringAsFixed(2)}%' : 'Not started',
-            style: TextStyle(color: muted, fontSize: 14.5)),
+            style: TextStyle(color: muted, fontSize: 13)),
         const SizedBox(height: 6),
         LinearProgressIndicator(
           value: value, minHeight: 4,
@@ -159,9 +158,9 @@ class _HomeScreenState extends State<HomeScreen> {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 960),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Text('Hey Kossivi,', style: TextStyle(color: ink, fontSize: 30, fontWeight: FontWeight.w500)),
+                Text('Hey Kossivi,', style: TextStyle(color: ink, fontSize: 28, fontWeight: FontWeight.w500)),
                 const SizedBox(height: 4),
-                Text('here is an overview of your courses.', style: TextStyle(color: muted, fontSize: 16.5)),
+                Text('here is an overview of your courses.', style: TextStyle(color: muted, fontSize: 15)),
                 // Courses that can be opened come first; empty groups are hidden.
                 for (final (title, group) in [
                   ('Active courses', readable.where((c) => !completed(c))),
@@ -190,9 +189,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(current.title, maxLines: 1, overflow: TextOverflow.ellipsis,
-                     style: TextStyle(color: ink, fontSize: 16.5, fontWeight: FontWeight.w600)),
+                     style: TextStyle(color: ink, fontSize: 15, fontWeight: FontWeight.w600)),
                   Text('Blatt ${sheet + 1} · ${script.sheets[sheet].title}', maxLines: 1, overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: muted, fontSize: 14.5)),
+                    style: TextStyle(color: muted, fontSize: 13)),
                 ],
               )),
               const SizedBox(width: 12),
