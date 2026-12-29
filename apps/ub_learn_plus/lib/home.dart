@@ -1,6 +1,8 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ub_content/ub_content.dart';
+import 'package:ub_ui/ub_ui.dart';
 import 'reader.dart';
 
 // Finished before the app stored completion, so a reinstall cannot lose it.
@@ -39,6 +41,22 @@ class _HomeScreenState extends State<HomeScreen> {
   void _openBlank(Course course) =>
     Navigator.push(context, MaterialPageRoute<void>(builder: (_) => BlankScriptScreen(course)));
 
+  TextSpan _title(Course course, Color ink) => TextSpan(
+    text: course.title,
+    style: TextStyle(fontFamily: stixFont, letterSpacing: 0, color: ink, fontSize: 16.5, height: 1.3, fontWeight: FontWeight.w600),
+  );
+  double _titleHeight(BuildContext context, Course course, double width) {
+    final painter = TextPainter(
+      text: _title(course, Colors.black),
+      textDirection: TextDirection.ltr,
+      textScaler: MediaQuery.textScalerOf(context),
+      strutStyle: StrutStyle.disabled,
+    )..layout(maxWidth: width);
+    final height = painter.height.ceilToDouble();
+    painter.dispose();
+    return height;
+  }
+
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
@@ -54,14 +72,16 @@ class _HomeScreenState extends State<HomeScreen> {
       padding: const EdgeInsets.only(top: 28, bottom: 12),
       child: Text(text, style: TextStyle(color: ink, fontSize: 18, fontWeight: FontWeight.w600)),
     );
-    Widget grid(List<Widget> cards) => LayoutBuilder(builder: (context, box) {
+    Widget grid(List<Widget Function(double)> cards) => LayoutBuilder(builder: (context, box) {
       final columns = (box.maxWidth / 220).floor().clamp(2, 5);
+      final width = (box.maxWidth - 14 * (columns - 1)) / columns;
+      // All cards get the height that the longest title needs.
+      final height = courses.map((course) => _titleHeight(context, course, width - 24)).reduce(math.max);
       return Wrap(spacing: 14, runSpacing: 14, children: [
-        for (final card in cards)
-          SizedBox(width: (box.maxWidth - 14 * (columns - 1)) / columns, child: card),
+        for (final card in cards) SizedBox(width: width, child: card(height)),
       ]);
     });
-    Widget card(Course course, VoidCallback onTap, Widget status) => Material(
+    Widget Function(double) card(Course course, VoidCallback onTap, Widget status) => (titleHeight) => Material(
       color: panel,
       elevation: dark ? 0 : 1,
       shadowColor: const Color(0x55152332),
@@ -80,7 +100,10 @@ class _HomeScreenState extends State<HomeScreen> {
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(course.title, style: TextStyle(color: ink, fontSize: 16.5, height: 1.3, fontWeight: FontWeight.w600)),
+              SizedBox(
+                height: titleHeight,
+                child: Text.rich(_title(course, ink), strutStyle: StrutStyle.disabled),
+              ),
               const SizedBox(height: 12),
               status,
             ]),
@@ -89,10 +112,15 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
 
+    final notStarted = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text('Not started', style: TextStyle(color: muted, fontSize: 14.5)),
+      const SizedBox(height: 6),
+      LinearProgressIndicator(value: 0, minHeight: 4, backgroundColor: accent.withValues(alpha: .18)),
+    ]);
     final progress = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       if (_completed)
         Row(children: [
-          Icon(Icons.check_circle, color: done, size: 18),
+          Icon(Icons.check_circle, color: done, size: 17),
           const SizedBox(width: 6),
           Flexible(child: Text('Completed', style: TextStyle(color: done, fontSize: 14.5, fontWeight: FontWeight.w600))),
         ])
@@ -130,7 +158,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     grid([
                       for (final course in group)
                         card(course, course.hasContent ? _openMaths : () => _openBlank(course),
-                          course.hasContent ? progress : Text('Not started', style: TextStyle(color: muted, fontSize: 14.5))),
+                          course.hasContent ? progress : notStarted),
                     ]),
                   ],
               ]),

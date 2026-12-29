@@ -10,7 +10,7 @@ import 'package:ub_learn_plus/reader.dart';
 Future<void> openMaths(WidgetTester tester) async {
   await tester.pumpWidget(const MathsReader());
   await tester.pumpAndSettle();
-  await tester.tap(find.text('Mathematics I').first);
+  await tester.tap(find.textContaining('Mathematics I').first);
   await tester.pumpAndSettle();
 }
 
@@ -119,22 +119,24 @@ void main() {
     // Nothing is active right now, so that group is hidden.
     expect(find.text('Active courses'), findsNothing);
     final done = tester.getTopLeft(find.text('Completed courses')).dy;
-    final maths = tester.getTopLeft(find.text('Mathematics I').first).dy;
+    final maths = tester.getTopLeft(find.textContaining('Mathematics I').first).dy;
     final more = tester.getTopLeft(find.text('Future courses')).dy;
-    final pdp = tester.getTopLeft(find.text('Principles of Programming')).dy;
+    final pdp = tester.getTopLeft(find.textContaining('Functional Programming')).dy;
     expect(done < maths && maths < more && more < pdp, isTrue);
     for (final course in courses) {
-      expect(find.text(course.title), findsWidgets);
+      expect(find.textContaining(course.title), findsWidgets);
     }
     expect(find.text('Completed'), findsOneWidget);
+    final heights = {for (final card in find.ancestor(of: find.byType(LinearProgressIndicator), matching: find.byType(InkWell)).evaluate()) card.size!.height.round()};
+    expect(heights, hasLength(1), reason: 'all cards have the same height');
     // A future course opens its blank script.
-    await tester.ensureVisible(find.text('Principles of Programming'));
+    await tester.ensureVisible(find.textContaining('Functional Programming'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Principles of Programming'));
+    await tester.tap(find.textContaining('Functional Programming'));
     await tester.pumpAndSettle();
     expect(find.byType(ReadingScreen), findsNothing);
     expect(find.byType(BlankScriptScreen), findsOneWidget);
-    expect(find.text('Principles of Programming'), findsOneWidget);
+    expect(find.textContaining('Functional Programming'), findsOneWidget);
     expect(find.text('0.00%'), findsOneWidget);
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
@@ -176,7 +178,7 @@ void main() {
     await tester.pumpWidget(const MathsReader());
     await tester.pumpAndSettle();
     expect(find.text('Completed'), findsOneWidget);
-    expect(tester.widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator)).value, 1);
+    expect(tester.widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator).first).value, 1);
     expect((await SharedPreferences.getInstance()).getBool('course.completed.mathematik_1'), isTrue);
     // The reading position itself is kept, not forced to the end.
     final prefs = await SharedPreferences.getInstance();

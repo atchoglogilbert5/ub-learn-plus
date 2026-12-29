@@ -7,7 +7,10 @@ const mathematik1 = Course('mathematik_1', 'Mathematics I', 'assets/courses/math
 // English titles follow the module catalogue of Bielefeld University (ekvv.uni-bielefeld.de).
 const List<Course> courses = [
   mathematik1,
-  Course('pdp', 'Principles of Programming', 'assets/courses/pdp.png', hasContent: false),
+  Course('functional_programming', 'Functional Programming', 'assets/courses/functional_programming.png',
+    hasContent: false),
+  Course('object_oriented_programming', 'Object-Oriented Programming', 'assets/courses/object_oriented_programming.png',
+    hasContent: false),
   Course('formal_logic', 'Formal Logic', 'assets/courses/formal_logic.png', hasContent: false),
   Course('databases', 'Database and Information Systems', 'assets/courses/databases.png', hasContent: false),
   Course('computer_architecture', 'Computer Architecture', 'assets/courses/computer_architecture.png', hasContent: false),
