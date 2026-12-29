@@ -4,6 +4,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ub_learn_plus/main.dart';
 
+Future<void> openMaths(WidgetTester tester) async {
+  await tester.pumpWidget(const MathsReader());
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Mathematik I').first);
+  await tester.pumpAndSettle();
+}
+
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
   test('all worksheet topics have three examples, a real task and glossary coverage', () {
@@ -28,8 +35,7 @@ void main() {
   testWidgets('top progress circle stays fixed, inline definition opens and reading position saves', (tester) async {
     tester.binding.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
     addTearDown(tester.binding.platformDispatcher.clearPlatformBrightnessTestValue);
-    await tester.pumpWidget(const MathsReader());
-    await tester.pumpAndSettle();
+    await openMaths(tester);
     final bar = find.byType(CircularProgressIndicator);
     expect(find.text('ÜBUNGSBLATT 1'), findsOneWidget);
     expect(find.text('ÜBUNGSBLATT 10'), findsNothing); // Distant sheets are not built.
@@ -76,8 +82,7 @@ void main() {
     expect(prefs.getDouble('reader.progress.v2'), closeTo(middle, 0.000001));
     // Reopening returns to exactly the same place.
     await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pumpWidget(const MathsReader());
-    await tester.pumpAndSettle();
+    await openMaths(tester);
     expect(value(), closeTo(middle, 0.0001));
     // Scrolling back from a restored position lowers the progress.
     controller().jumpTo(controller().offset - 3000);
@@ -104,8 +109,7 @@ void main() {
     expect(find.text('100.00%'), findsOneWidget);
     expect(find.text('Reading complete'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pumpWidget(const MathsReader());
-    await tester.pumpAndSettle();
+    await openMaths(tester);
     expect(value(), 1);
     // The beginning reads zero again.
     for (var i = 0; i < 80 && value() > 0; i++) {
@@ -119,5 +123,39 @@ void main() {
     expect(find.text('Keep going!'), findsNothing);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
+  });
+  testWidgets('home lists started and other courses and follows the reading progress', (tester) async {
+    await tester.pumpWidget(const MathsReader());
+    await tester.pumpAndSettle();
+    expect(find.text('Hey Kossivi,'), findsOneWidget);
+    final active = tester.getTopLeft(find.text('Your active courses')).dy;
+    final maths = tester.getTopLeft(find.text('Mathematik I').first).dy;
+    final more = tester.getTopLeft(find.text('More courses for you')).dy;
+    final pdp = tester.getTopLeft(find.text('Prinzipien der Programmierung')).dy;
+    expect(active < maths && maths < more && more < pdp, isTrue);
+    expect(find.text('0.00%'), findsOneWidget);
+    // The inactive course does not open.
+    await tester.ensureVisible(find.text('Prinzipien der Programmierung'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Prinzipien der Programmierung'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ReadingScreen), findsNothing);
+    expect(find.text('This course has no content yet.'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    // The button opens the maths course; going back shows the new progress.
+    await tester.tap(find.text('Start'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ReadingScreen), findsOneWidget);
+    final scroll = tester.widget<CustomScrollView>(find.byType(CustomScrollView)).controller!;
+    scroll.jumpTo(3000);
+    await tester.pumpAndSettle();
+    final progress = tester.widget<CircularProgressIndicator>(find.byType(CircularProgressIndicator)).value!;
+    expect(progress, greaterThan(0));
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.text('${((progress * 10000).floor() / 100).toStringAsFixed(2)}%'), findsOneWidget);
+    expect(find.text('Continue'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

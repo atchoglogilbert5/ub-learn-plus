@@ -25,7 +25,8 @@ jobs:
       - name: Create standalone Android project
         run: |
           flutter create --no-pub --platforms=android --org com.ub --project-name ub_learn_plus "$RUNNER_TEMP/ub_learn_plus"
-          cp lib/main.dart "$RUNNER_TEMP/ub_learn_plus/lib/main.dart"
+          cp lib/*.dart "$RUNNER_TEMP/ub_learn_plus/lib/"
+          cp -r assets "$RUNNER_TEMP/ub_learn_plus/assets"
           cp pubspec.yaml "$RUNNER_TEMP/ub_learn_plus/pubspec.yaml"
           rm -f "$RUNNER_TEMP/ub_learn_plus/test/widget_test.dart"
           cp test/reader_test.dart "$RUNNER_TEMP/ub_learn_plus/test/reader_test.dart"

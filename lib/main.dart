@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter_math_fork/flutter_math.dart' as tex;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'home.dart';
 
 void main() => runApp(const MathsReader());
 
@@ -23,7 +24,7 @@ class MathsReader extends StatelessWidget {
     theme: _theme(Brightness.light),
     darkTheme: _theme(Brightness.dark),
     themeMode: ThemeMode.system,
-    home: const ReadingScreen(),
+    home: const HomeScreen(),
   );
 }
 
@@ -62,6 +63,14 @@ final List<double> _starts = () {
   return [for (final sum in sums) sum / sums.last];
 }();
 
+const readerProgressKey = 'reader.progress.v2';
+// Index of the sheet that a stored reading progress falls into.
+int sheetAtProgress(double progress) {
+  var index = _entries.length - 1;
+  while (index > 0 && _starts[index] > progress) { index--; }
+  return _entries[index].sheet;
+}
+
 class ReadingScreen extends StatefulWidget {
   const ReadingScreen({super.key});
   @override
@@ -70,7 +79,7 @@ class ReadingScreen extends StatefulWidget {
 
 class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserver {
   static const blue = Color(0xff38bdf8);
-  static const progressKey = 'reader.progress.v2';
+  static const progressKey = readerProgressKey;
   static const marksKey = 'reader.unclear.v2';
   final ScrollController _scroll = ScrollController();
   final ValueNotifier<double> _progress = ValueNotifier(0);
@@ -270,10 +279,14 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
     final background = dark ? Colors.black : Colors.white;
     final ink = dark ? const Color(0xffeeeeee) : const Color(0xff152332);
     final accent = dark ? blue : const Color(0xff0369a1);
-    return Scaffold(
+    return PopScope(
+      // The home page shows this progress, so store it before leaving.
+      onPopInvokedWithResult: (_, _) => _saveProgress(),
+      child: Scaffold(
       backgroundColor: background,
       body: SafeArea(
         child: Column(children: [
+          Stack(alignment: Alignment.center, children: [
           ValueListenableBuilder<double>(
             valueListenable: _progress,
             builder: (context, progress, _) {
@@ -317,6 +330,9 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
               );
             },
           ),
+          if (Navigator.canPop(context))
+            Positioned(left: 4, child: BackButton(color: ink)),
+          ]),
           Expanded(
             child: NotificationListener<ScrollMetricsNotification>(
               onNotification: (_) { _scheduleUpdate(); return false; },
@@ -339,6 +355,7 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
             ),
           ),
         ]),
+      ),
       ),
     );
   }

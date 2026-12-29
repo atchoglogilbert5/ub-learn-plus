@@ -2,6 +2,8 @@
 
 A standalone, blue-themed Flutter theory reader. Includes 63 theory sections covering Mathematik I Übungsblätter 1–10. The circular reading progress stays visible as content scrolls. No quizzes or practice tasks.
 
+The home page lists started courses first, then the others. Card pictures in assets/ are original drawings.
+
 ## Android download
 Open [Releases](../../releases) and select the newest UB-Learn-Plus.apk.
 
