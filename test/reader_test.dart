@@ -60,7 +60,8 @@ void main() {
     expect(tester.widget<CircularProgressIndicator>(ring).value, 1);
     expect(find.text('00:00'), findsNothing);
     expect(find.text('est. left'), findsNothing);
-    expect(find.text('Amazing!'), findsOneWidget);
+    expect(find.text('Amazing!'), findsNothing);
+    expect(find.text('Keep going!'), findsNothing);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
   });
