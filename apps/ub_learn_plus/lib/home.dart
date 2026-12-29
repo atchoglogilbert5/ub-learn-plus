@@ -99,6 +99,7 @@ class _HomeScreenState extends State<HomeScreen> {
       ]);
     });
     Widget Function(double) card(Course course, VoidCallback onTap, Widget status) => (titleHeight) => Material(
+      key: ValueKey('course-${course.id}'),
       color: panel,
       elevation: dark ? 0 : 1,
       shadowColor: const Color(0x55152332),
@@ -200,7 +201,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(_resume.title, style: TextStyle(color: ink, fontSize: 16.5, fontWeight: FontWeight.w600)),
-                  Text('Blatt ${sheet + 1} · ${resumeSheets[sheet].title}', maxLines: 1, overflow: TextOverflow.ellipsis,
+                  Text('${sectionLabel(_resume)} ${sectionNumber(resumeSheets[sheet], sheet)} · ${resumeSheets[sheet].title}', maxLines: 1, overflow: TextOverflow.ellipsis,
                     style: TextStyle(color: muted, fontSize: 14.5)),
                 ],
               )),
@@ -222,3 +223,4 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 }
+

@@ -20,6 +20,23 @@ void main() {
     expect(glossary.length, greaterThanOrEqualTo(200));
     expect(glossary['cardinality'], contains('size'));
   });
+  test('BWL and VWL contain complete general theory and worked examples for provided lecture files', () {
+    for (final course in [bwl, vwl]) {
+      expect(course.hasContent, isTrue);
+      expect(isTheoryOnly(course), isTrue);
+      final units = sheetsForCourse(course);
+      expect(units, hasLength(9));
+      expect(units.map((unit) => unit.number), course.id == 'bwl' ? [1,2,3,4,5,6,7,8,9] : [1,2,3,4,5,6,7,8,10]);
+      expect(units.expand((unit) => unit.topics), hasLength(37));
+      for (final topic in units.expand((unit) => unit.topics)) {
+        expect(topic.body, isNotEmpty);
+        expect(topic.examples, isNotEmpty);
+        expect(topic.examples.first.problem, isNotEmpty);
+        expect(topic.examples.first.solution, isNotEmpty);
+      }
+    }
+    expect(economicsGlossary['opportunity cost'], isNotEmpty);
+  });
   test('every course has a unique id and a picture', () {
     expect(courses.map((c) => c.id).toSet(), hasLength(courses.length));
     for (final course in courses) {
@@ -46,3 +63,4 @@ void main() {
     }
   });
 }
+

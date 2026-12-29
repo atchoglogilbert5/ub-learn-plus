@@ -29,6 +29,11 @@ class _ReadingLayout {
       int length;
       if (topic is StudyTopic) {
         length = topic.readingWeight;
+      } else if (topic.examples.isNotEmpty) {
+        length = topic.body.length + 400;
+        for (final example in topic.examples) {
+          length += example.problem.length + example.solution.length;
+        }
       } else {
         final solution = detailedSolutions[e.number]!;
         length = topic.body.length + actualExercises[e.number]!.length + solution.problem.length + 400;
@@ -250,6 +255,7 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
     }
     final entry = _entries[index];
     final sheet = _sheets[entry.sheet];
+    final displayedNumber = sectionNumber(sheet, entry.sheet);
     return Padding(
       key: _itemKeys[index],
       padding: EdgeInsets.fromLTRB(16, index == 0 ? 24 : 0, 16,
@@ -263,13 +269,13 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
                 padding: const EdgeInsets.only(bottom: 15, top: 8),
                 decoration: BoxDecoration(border: Border(bottom: BorderSide(color: accent.withValues(alpha: .45)))),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('ÜBUNGSBLATT ${entry.sheet + 1}', style: TextStyle(color: ink,
+                  Text('${isTheoryOnly(widget.course) ? sectionLabel(widget.course).toUpperCase() : 'ÜBUNGSBLATT'} $displayedNumber', style: TextStyle(color: ink,
                     fontWeight: FontWeight.w800, letterSpacing: 1.0, fontSize: 13)),
                   const SizedBox(height: 8),
                   Text(sheet.title, style: TextStyle(color: ink, fontSize: 27, fontWeight: FontWeight.w800)),
                 ]),
               ),
-            _TopicView(topic: sheet.topics[entry.topic], number: entry.number,
+            _TopicView(topic: sheet.topics[entry.topic], number: '$displayedNumber.${entry.topic + 1}',
               marks: _marks, onMark: _editMark, onFormula: _toggleFormula),
           ]),
         ),
@@ -299,10 +305,10 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
                 child: Center(
                   heightFactor: 1,
                   child: PopupMenuButton<int>(
-                    tooltip: 'Jump to a sheet',
+                    tooltip: isTheoryOnly(widget.course) ? 'Jump to a unit' : 'Jump to a sheet',
                     onSelected: _jump,
                     itemBuilder: (_) => List.generate(_sheets.length, (i) =>
-                      PopupMenuItem(value: i, child: Text('Blatt ${i + 1} · ${_sheets[i].title}'))),
+                      PopupMenuItem(value: i, child: Text('${sectionLabel(widget.course)} ${sectionNumber(_sheets[i], i)} · ${_sheets[i].title}'))),
                     child: ProgressCircle(progress),
                   ),
                 ),
@@ -426,6 +432,8 @@ class _TopicView extends StatelessWidget {
   final MarkCallback onMark;
   final void Function(String) onFormula;
   const _TopicView({required this.topic, required this.number, required this.marks, required this.onMark, required this.onFormula});
+  bool get theoryOnly => topic.examples.isNotEmpty;
+  Map<String, String> get definitions => theoryOnly ? economicsGlossary : glossary;
 
   Widget _block(String id, String label, String value, Color color, bool dark) {
     final ink = dark ? const Color(0xffeeeeee) : const Color(0xff152332);
@@ -448,13 +456,13 @@ class _TopicView extends StatelessWidget {
       builder: (context) => StatefulBuilder(builder: (context, update) {
         final entries = single != null ? <String>[single]
             : query.trim().isEmpty ? terms
-            : (glossary.keys.where((term) => term.toLowerCase().contains(query.trim().toLowerCase())).toList()..sort());
+            : (definitions.keys.where((term) => term.toLowerCase().contains(query.trim().toLowerCase())).toList()..sort());
         return AlertDialog(
           title: Text(single ?? 'Technical definitions'),
           content: SizedBox(
             width: 360,
             child: single != null
-                ? SingleChildScrollView(child: SelectionArea(child: MathText(glossary[single]!, style: const TextStyle(fontSize: _textSize, height: 1.45))))
+                ? SingleChildScrollView(child: SelectionArea(child: MathText(definitions[single]!, style: const TextStyle(fontSize: _textSize, height: 1.45))))
                 : SizedBox(height: 400, child: Column(children: [
                     TextField(
                       onChanged: (value) => update(() {query = value;}),
@@ -473,7 +481,7 @@ class _TopicView extends StatelessWidget {
                             Text(entries[i], style: TextStyle(
                               fontWeight: FontWeight.bold)),
                             const SizedBox(height: 5),
-                            SelectionArea(child: MathText(glossary[entries[i]]!, style: const TextStyle(fontSize: _textSize, height: 1.45))),
+                            SelectionArea(child: MathText(definitions[entries[i]]!, style: const TextStyle(fontSize: _textSize, height: 1.45))),
                           ]),
                         ),
                       )),
@@ -512,6 +520,7 @@ class _TopicView extends StatelessWidget {
     child: _LinkedTheory(
       key: ValueKey(id), text: value, ink: ink, dark: dark, marks: marks[id] ?? [],
       onTerm: (term) => _showDefinitions(context, terms, single: term),
+      economics: theoryOnly,
       onMark: (start, end, add) => onMark(id, start, end, add),
     ),
   );
@@ -577,10 +586,34 @@ class _TopicView extends StatelessWidget {
     );
   }
 
+  Widget _generalStudy(BuildContext context, Color ink, bool dark) {
+    final text = withoutMath([topic.title, topic.body, for (final e in topic.examples) ...[e.problem, e.solution]].join(' '));
+    final terms = _termsCache.putIfAbsent('economics:${topic.title}:${topic.body}', () =>
+      _matchersIn(text, economics: true).where((entry) => entry.value.hasMatch(text)).map((entry) => entry.key).toList()..sort());
+    final paragraphs = topic.body.split('\n\n');
+    return Padding(
+      padding: const EdgeInsets.only(top: 23, bottom: 4),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(number, style: TextStyle(color: ink, fontWeight: FontWeight.w700, letterSpacing: 1.0)),
+        const SizedBox(height: 5),
+        Text(topic.title, style: TextStyle(fontSize: 23, fontWeight: FontWeight.w700, color: ink)),
+        const SizedBox(height: 10),
+        _studySection('General theory', theoryColor(false, dark), ink, [
+          for (var p = 0; p < paragraphs.length; p++)
+            _theory(context, '$number:p$p', paragraphs[p], ink, dark, terms),
+          for (var i = 0; i < topic.examples.length; i++)
+            _generalExample(context, 'Example', '$number:example$i', topic.examples[i].problem, topic.examples[i].solution, ink, dark, terms),
+        ]),
+        Divider(color: ink.withValues(alpha: .14), height: 20),
+      ]),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final ink = dark ? const Color(0xffeeeeee) : const Color(0xff152332);
+    if (theoryOnly) return _generalStudy(context, ink, dark);
     final study = topic;
     if (study is StudyTopic) return _study(context, study, ink, dark);
     final general = theoryColor(false, dark);
@@ -654,17 +687,18 @@ class _TopicView extends StatelessWidget {
 
 final _termsCache = <String, List<String>>{};
 // A plain substring check rules out most terms before running their slower regex.
-Iterable<MapEntry<String, RegExp>> _matchersIn(String text) {
+final _economicsMatchers = {for (final term in economicsGlossary.keys) term: RegExp('\\b${RegExp.escape(term)}\\b', caseSensitive: false)};
+Iterable<MapEntry<String, RegExp>> _matchersIn(String text, {bool economics = false}) {
   final lower = text.toLowerCase();
-  return glossaryMatchers.entries.where((entry) => lower.contains(entry.key.toLowerCase()));
+  return (economics ? _economicsMatchers : glossaryMatchers).entries.where((entry) => lower.contains(entry.key.toLowerCase()));
 }
 final _pieceCache = <String, List<InlinePiece>>{};
 List<InlinePiece> _piecesFor(String text) => _pieceCache.putIfAbsent(text, () => parseInline(text));
 // Glossary matches depend only on the text, so compute them once per paragraph.
 final _linkCache = <String, List<({int start, int end, String term})>>{};
-List<({int start, int end, String term})> _linksFor(String text) => _linkCache.putIfAbsent(text, () {
+List<({int start, int end, String term})> _linksFor(String text, bool economics) => _linkCache.putIfAbsent('${economics ? "e" : "m"}:$text', () {
   final candidates = <({int start, int end, String term})>[];
-  for (final entry in _matchersIn(text)) {
+  for (final entry in _matchersIn(text, economics: economics)) {
     for (final match in entry.value.allMatches(text)) {
       candidates.add((start: match.start, end: match.end, term: entry.key));
     }
@@ -686,9 +720,10 @@ class _LinkedTheory extends StatefulWidget {
   final List<List<int>> marks;
   // Null turns glossary links off.
   final void Function(String)? onTerm;
+  final bool economics;
   final void Function(int, int, bool) onMark;
   const _LinkedTheory({super.key, required this.text, required this.ink, required this.dark,
-    required this.marks, this.onTerm, required this.onMark});
+    required this.marks, this.onTerm, this.economics = false, required this.onMark});
   @override
   State<_LinkedTheory> createState() => _LinkedTheoryState();
 }
@@ -736,7 +771,7 @@ class _LinkedTheoryState extends State<_LinkedTheory> {
           final marked = widget.marks.any((range) => range[0] < offset && offset < range[1]);
           spans.add(texSpan(tex, size: size, textFont: stixFont, color: widget.ink, background: marked ? markColor : null));
         case TextPiece(:final text, :final font):
-          final links = widget.onTerm == null || font != MathFont.none ? const <({int start, int end, String term})>[] : _linksFor(text);
+          final links = widget.onTerm == null || font != MathFont.none ? const <({int start, int end, String term})>[] : _linksFor(text, widget.economics);
           final bounds = <int>{0, text.length};
           for (final link in links) { bounds.add(link.start); bounds.add(link.end); }
           for (final range in widget.marks) {
@@ -894,3 +929,4 @@ class _PlanePainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _PlanePainter oldDelegate) => oldDelegate.dark != dark;
 }
+

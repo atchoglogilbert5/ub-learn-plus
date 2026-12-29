@@ -8,7 +8,8 @@ class Course {
 
 class Topic {
   final String title, body;
-  const Topic(this.title, this.body);
+  final List<TheoryExample> examples;
+  const Topic(this.title, this.body, {this.examples = const []});
 }
 
 // Reusable course topic with original general and targeted worked examples.
@@ -20,10 +21,16 @@ class StudyTopic extends Topic {
     method.length + workedProblem.length + workedAnswer.length + 400;
 }
 
+class TheoryExample {
+  final String problem, solution;
+  const TheoryExample(this.problem, this.solution);
+}
+
 class Sheet {
   final String title;
   final List<Topic> topics;
-  const Sheet(this.title, this.topics);
+  final int? number;
+  const Sheet(this.title, this.topics, {this.number});
 }
 
 class SolutionStep {
@@ -36,3 +43,4 @@ class DetailedSolution {
   final List<SolutionStep> steps;
   const DetailedSolution(this.problem, this.steps);
 }
+

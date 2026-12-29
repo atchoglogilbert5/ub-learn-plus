@@ -52,12 +52,13 @@ void main() {
         await tester.pumpWidget(RepaintBoundary(key: key, child: const MathsReader()));
         await tester.pumpAndSettle();
         if (i == 0) await shot('h-${mode.name}');
-        await tester.ensureVisible(find.textContaining('Mathematics I').first);
+        await tester.ensureVisible(find.byKey(const ValueKey('course-mathematik_1')));
         await tester.pumpAndSettle();
-        await tester.tap(find.textContaining('Mathematics I').first);
+        await tester.tap(find.byKey(const ValueKey('course-mathematik_1')));
         await tester.pumpAndSettle();
         await shot('m$i-${mode.name}');
       }
     });
   }
 }
+
