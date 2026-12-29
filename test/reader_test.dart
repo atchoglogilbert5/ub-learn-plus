@@ -59,7 +59,7 @@ void main() {
     final viewportHeight = tester.view.physicalSize.height / tester.view.devicePixelRatio;
     expect(tester.getSize(bar).width, closeTo(viewportWidth, 1));
     expect(tester.getBottomLeft(bar).dy, closeTo(viewportHeight, 1));
-    final scroll = tester.widget<SingleChildScrollView>(find.byType(SingleChildScrollView).first).controller!;
+    final scroll = tester.widget<ListView>(find.byType(ListView).first).controller!;
     scroll.jumpTo(scroll.position.maxScrollExtent / 2);
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
@@ -71,7 +71,7 @@ void main() {
     await tester.pumpWidget(const MathsReader());
     await tester.pumpAndSettle();
     expect(tester.widget<LinearProgressIndicator>(bar).value, closeTo(0.5, 0.01));
-    final restored = tester.widget<SingleChildScrollView>(find.byType(SingleChildScrollView).first).controller!;
+    final restored = tester.widget<ListView>(find.byType(ListView).first).controller!;
     restored.jumpTo(restored.position.maxScrollExtent);
     await tester.pumpAndSettle();
     expect(tester.widget<LinearProgressIndicator>(bar).value, 1);

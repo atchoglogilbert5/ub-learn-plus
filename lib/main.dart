@@ -118,9 +118,23 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
   }
   void _jump(int index) {
     final context = _sheetKeys[index].currentContext;
-    if (context == null) return;
-    Scrollable.ensureVisible(context, duration: const Duration(milliseconds: 450),
-      curve: Curves.easeInOut, alignment: 0);
+    if (context != null) {
+      Scrollable.ensureVisible(context, duration: const Duration(milliseconds: 450),
+        curve: Curves.easeInOut, alignment: 0);
+      return;
+    }
+    // The sheet is not built yet (lazy list): jump near it first, then align it.
+    if (!_scroll.hasClients) return;
+    final max = _scroll.position.maxScrollExtent;
+    _scroll.jumpTo((max * index / sheets.length).clamp(0.0, max).toDouble());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final built = _sheetKeys[index].currentContext;
+      if (built != null) {
+        Scrollable.ensureVisible(built, duration: const Duration(milliseconds: 300),
+          curve: Curves.easeInOut, alignment: 0);
+      }
+    });
   }
   void _editMark(String id, int start, int end, bool add) {
     if (end <= start || start < 0) return;
@@ -181,14 +195,28 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
           Positioned.fill(
             child: NotificationListener<ScrollMetricsNotification>(
               onNotification: (_) { _scheduleUpdate(); return false; },
-              child: SingleChildScrollView(
+              child: ListView.builder(
                 controller: _scroll,
                 padding: const EdgeInsets.fromLTRB(16, 24, 16, 28),
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 760),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      for (var i = 0; i < sheets.length; i++) ...[
+                itemCount: sheets.length + 1,
+                itemBuilder: (context, i) {
+                  if (i == sheets.length) {
+                    return Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 760),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                          Icon(Icons.flag_rounded, color: accent, size: 32),
+                          const SizedBox(height: 12),
+                          Text('Reading complete', textAlign: TextAlign.center, style: TextStyle(color: ink, fontWeight: FontWeight.w700)),
+                        ]),
+                      ),
+                    );
+                  }
+                  // One sheet per list item, so only nearby sheets are laid out.
+                  return Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 760),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                         Container(
                           key: _sheetKeys[i],
                           padding: const EdgeInsets.only(bottom: 15, top: 8),
@@ -204,13 +232,10 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
                           _TopicView(topic: sheets[i].topics[j], number: '${i+1}.${j+1}',
                             marks: _marks, onMark: _editMark, onFormula: _toggleFormula),
                         const SizedBox(height: 30),
-                      ],
-                      Icon(Icons.flag_rounded, color: accent, size: 32),
-                      const SizedBox(height: 12),
-                      Text('Reading complete', textAlign: TextAlign.center, style: TextStyle(color: ink, fontWeight: FontWeight.w700)),
-                    ]),
-                  ),
-                ),
+                      ]),
+                    ),
+                  );
+                },
               ),
             ),
           ),
@@ -507,6 +532,23 @@ class _TopicView extends StatelessWidget {
   }
 }
 
+// Glossary matches depend only on the text, so compute them once per paragraph.
+final _linkCache = <String, List<({int start, int end, String term})>>{};
+List<({int start, int end, String term})> _linksFor(String text) => _linkCache.putIfAbsent(text, () {
+  final candidates = <({int start, int end, String term})>[];
+  for (final entry in glossaryMatchers.entries) {
+    for (final match in entry.value.allMatches(text)) {
+      candidates.add((start: match.start, end: match.end, term: entry.key));
+    }
+  }
+  candidates.sort((a,b) => a.start == b.start ? b.end.compareTo(a.end) : a.start.compareTo(b.start));
+  final links = <({int start, int end, String term})>[];
+  for (final candidate in candidates) {
+    if (links.isEmpty || candidate.start >= links.last.end) links.add(candidate);
+  }
+  return links;
+});
+
 class _LinkedTheory extends StatefulWidget {
   final String text;
   final Color ink;
@@ -539,17 +581,7 @@ class _LinkedTheoryState extends State<_LinkedTheory> {
 
   TextSpan _linkedSpan() {
     final text = widget.text;
-    final candidates = <({int start, int end, String term})>[];
-    for (final entry in glossaryMatchers.entries) {
-      for (final match in entry.value.allMatches(text)) {
-        candidates.add((start: match.start, end: match.end, term: entry.key));
-      }
-    }
-    candidates.sort((a,b) => a.start == b.start ? b.end.compareTo(a.end) : a.start.compareTo(b.start));
-    final links = <({int start, int end, String term})>[];
-    for (final candidate in candidates) {
-      if (links.isEmpty || candidate.start >= links.last.end) links.add(candidate);
-    }
+    final links = _linksFor(text);
     final bounds = <int>{0,text.length};
     for (final link in links) { bounds.add(link.start); bounds.add(link.end); }
     for (final range in widget.marks) {
