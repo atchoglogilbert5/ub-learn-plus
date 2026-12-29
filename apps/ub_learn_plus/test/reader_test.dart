@@ -126,14 +126,16 @@ void main() {
       expect(find.text(course.title), findsWidgets);
     }
     expect(find.text('Completed'), findsOneWidget);
-    // The inactive course does not open.
+    // A future course opens its blank script.
     await tester.ensureVisible(find.text('Principles of Programming'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Principles of Programming'));
     await tester.pumpAndSettle();
     expect(find.byType(ReadingScreen), findsNothing);
-    expect(find.text('This course has no content yet.'), findsOneWidget);
-    await tester.pump(const Duration(seconds: 5));
+    expect(find.byType(BlankScriptScreen), findsOneWidget);
+    expect(find.text('Principles of Programming'), findsOneWidget);
+    expect(find.text('0.00%'), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
     // The button opens the maths course; going back shows the new progress.
     await tester.tap(find.text('Open'));

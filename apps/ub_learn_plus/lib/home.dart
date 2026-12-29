@@ -36,9 +36,8 @@ class _HomeScreenState extends State<HomeScreen> {
     await _refresh();
   }
 
-  void _noContent() => ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(const SnackBar(content: Text('This course has no content yet.')));
+  void _openBlank(Course course) =>
+    Navigator.push(context, MaterialPageRoute<void>(builder: (_) => BlankScriptScreen(course)));
 
   @override
   Widget build(BuildContext context) {
@@ -130,7 +129,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     heading(title),
                     grid([
                       for (final course in group)
-                        card(course, course.hasContent ? _openMaths : _noContent,
+                        card(course, course.hasContent ? _openMaths : () => _openBlank(course),
                           course.hasContent ? progress : Text('Not started', style: TextStyle(color: muted, fontSize: 13))),
                     ]),
                   ],

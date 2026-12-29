@@ -268,8 +268,6 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
           ValueListenableBuilder<double>(
             valueListenable: _progress,
             builder: (context, progress, _) {
-              // Rounded down, so 100.00% appears only at the real end.
-              final percent = progress >= 0.999999 ? '100.00' : ((progress * 10000).floor() / 100).toStringAsFixed(2);
               return Padding(
                 padding: const EdgeInsets.symmetric(vertical: 6),
                 child: Center(
@@ -279,30 +277,7 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
                     onSelected: _jump,
                     itemBuilder: (_) => List.generate(sheets.length, (i) =>
                       PopupMenuItem(value: i, child: Text('Blatt ${i + 1} · ${sheets[i].title}'))),
-                    child: Semantics(
-                      label: 'Reading position, $percent percent',
-                      excludeSemantics: true,
-                      child: SizedBox.square(
-                        dimension: 64,
-                        child: Stack(fit: StackFit.expand, children: [
-                          CircularProgressIndicator(
-                            value: progress,
-                            strokeWidth: 4,
-                            strokeAlign: BorderSide.strokeAlignInside,
-                            backgroundColor: accent.withValues(alpha: .18),
-                            valueColor: AlwaysStoppedAnimation(accent),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.all(8),
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Text('$percent%', style: TextStyle(color: ink, fontSize: 12,
-                                fontWeight: FontWeight.w700, fontFeatures: const [FontFeature.tabularFigures()])),
-                            ),
-                          ),
-                        ]),
-                      ),
-                    ),
+                    child: ProgressCircle(progress),
                   ),
                 ),
               );
@@ -334,6 +309,69 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
           ),
         ]),
       ),
+      ),
+    );
+  }
+}
+
+class ProgressCircle extends StatelessWidget {
+  final double progress;
+  const ProgressCircle(this.progress, {super.key});
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final ink = dark ? const Color(0xffeeeeee) : const Color(0xff152332);
+    final accent = dark ? const Color(0xff38bdf8) : const Color(0xff0369a1);
+    // Rounded down, so 100.00% appears only at the real end.
+    final percent = progress >= 0.999999 ? '100.00' : ((progress * 10000).floor() / 100).toStringAsFixed(2);
+    return Semantics(
+      label: 'Reading position, $percent percent',
+      excludeSemantics: true,
+      child: SizedBox.square(
+        dimension: 64,
+        child: Stack(fit: StackFit.expand, children: [
+          CircularProgressIndicator(
+            value: progress,
+            strokeWidth: 4,
+            strokeAlign: BorderSide.strokeAlignInside,
+            backgroundColor: accent.withValues(alpha: .18),
+            valueColor: AlwaysStoppedAnimation(accent),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(8),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text('$percent%', style: TextStyle(color: ink, fontSize: 12,
+                fontWeight: FontWeight.w700, fontFeatures: const [FontFeature.tabularFigures()])),
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+// The script of a course that has no theory yet: same page, no text.
+class BlankScriptScreen extends StatelessWidget {
+  final Course course;
+  const BlankScriptScreen(this.course, {super.key});
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final ink = dark ? const Color(0xffeeeeee) : const Color(0xff152332);
+    return Scaffold(
+      backgroundColor: dark ? Colors.black : Colors.white,
+      body: SafeArea(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Stack(alignment: Alignment.center, children: [
+            const Padding(padding: EdgeInsets.symmetric(vertical: 6), child: ProgressCircle(0)),
+            Positioned(left: 4, child: BackButton(color: ink)),
+          ]),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 24, 16, 0),
+            child: Text(course.title, style: TextStyle(color: ink, fontSize: 25, fontWeight: FontWeight.w800)),
+          ),
+        ]),
       ),
     );
   }
