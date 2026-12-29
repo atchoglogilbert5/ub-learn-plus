@@ -7,6 +7,7 @@ void main() {
     await tester.pumpWidget(const QuizApp());
     await tester.pumpAndSettle();
     for (final course in courses) {
+      await tester.scrollUntilVisible(find.text(course.title), 100);
       expect(find.text(course.title), findsOneWidget);
     }
     expect(tester.takeException(), isNull);

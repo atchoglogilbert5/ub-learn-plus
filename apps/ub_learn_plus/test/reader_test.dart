@@ -2,13 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:ub_content/ub_content.dart';
 import 'package:ub_learn_plus/main.dart';
 import 'package:ub_learn_plus/reader.dart';
 
 Future<void> openMaths(WidgetTester tester) async {
   await tester.pumpWidget(const MathsReader());
   await tester.pumpAndSettle();
-  await tester.tap(find.text('Mathematik I').first);
+  await tester.tap(find.text('Mathematics I').first);
   await tester.pumpAndSettle();
 }
 
@@ -114,23 +115,28 @@ void main() {
     await tester.pumpWidget(const MathsReader());
     await tester.pumpAndSettle();
     expect(find.text('Hey Kossivi,'), findsOneWidget);
-    final active = tester.getTopLeft(find.text('Your active courses')).dy;
-    final maths = tester.getTopLeft(find.text('Mathematik I').first).dy;
-    final more = tester.getTopLeft(find.text('More courses for you')).dy;
-    final pdp = tester.getTopLeft(find.text('Prinzipien der Programmierung')).dy;
-    expect(active < maths && maths < more && more < pdp, isTrue);
-    expect(find.text('0.00%'), findsOneWidget);
+    // Nothing is active right now, so that group is hidden.
+    expect(find.text('Active courses'), findsNothing);
+    final done = tester.getTopLeft(find.text('Completed courses')).dy;
+    final maths = tester.getTopLeft(find.text('Mathematics I').first).dy;
+    final more = tester.getTopLeft(find.text('Future courses')).dy;
+    final pdp = tester.getTopLeft(find.text('Principles of Programming')).dy;
+    expect(done < maths && maths < more && more < pdp, isTrue);
+    for (final course in courses) {
+      expect(find.text(course.title), findsWidgets);
+    }
+    expect(find.text('Completed'), findsOneWidget);
     // The inactive course does not open.
-    await tester.ensureVisible(find.text('Prinzipien der Programmierung'));
+    await tester.ensureVisible(find.text('Principles of Programming'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Prinzipien der Programmierung'));
+    await tester.tap(find.text('Principles of Programming'));
     await tester.pumpAndSettle();
     expect(find.byType(ReadingScreen), findsNothing);
     expect(find.text('This course has no content yet.'), findsOneWidget);
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
     // The button opens the maths course; going back shows the new progress.
-    await tester.tap(find.text('Start'));
+    await tester.tap(find.text('Open'));
     await tester.pumpAndSettle();
     expect(find.byType(ReadingScreen), findsOneWidget);
     final scroll = tester.widget<CustomScrollView>(find.byType(CustomScrollView)).controller!;
@@ -140,7 +146,8 @@ void main() {
     expect(progress, greaterThan(0));
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
-    expect(find.text('${((progress * 10000).floor() / 100).toStringAsFixed(2)}%'), findsOneWidget);
+    final saved = await SharedPreferences.getInstance();
+    expect(saved.getDouble('reader.progress.v2'), closeTo(progress, 0.000001));
     expect(find.text('Continue'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -167,6 +174,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Completed'), findsOneWidget);
     expect(tester.widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator)).value, 1);
+    expect((await SharedPreferences.getInstance()).getBool('course.completed.mathematik_1'), isTrue);
     // The reading position itself is kept, not forced to the end.
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getDouble('reader.progress.v2'), lessThan(1));

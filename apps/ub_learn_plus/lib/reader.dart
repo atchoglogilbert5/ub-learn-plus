@@ -407,19 +407,11 @@ class _TopicView extends StatelessWidget {
     final ink = dark ? const Color(0xffeeeeee) : const Color(0xff152332);
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(13),
-        decoration: BoxDecoration(
-          border: Border.all(width: .8, color: color),
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(label, style: TextStyle(color: ink, fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: .5)),
-          const SizedBox(height: 7),
-          _selectable(id, value, ink, dark),
-        ]),
-      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(label, style: TextStyle(color: color, fontSize: 17, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 8),
+        _selectable(id, value, ink, dark),
+      ]),
     );
   }
 
@@ -474,20 +466,14 @@ class _TopicView extends StatelessWidget {
     );
   }
 
-  Widget _card(String title, Color border, Color ink, List<Widget> children) {
+  Widget _section(String title, Color color, List<Widget> children) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(border: Border.all(color: border, width: .8),
-          borderRadius: BorderRadius.circular(12)),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(title, style: TextStyle(color: ink, fontSize: 15, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 12),
-          ...children,
-        ]),
-      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(title, style: TextStyle(color: color, fontSize: 17, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 10),
+        ...children,
+      ]),
     );
   }
 
@@ -505,9 +491,9 @@ class _TopicView extends StatelessWidget {
     ),
   );
 
-  Widget _math(String id, String expression, Color border) => Padding(
+  Widget _math(String id, String expression) => Padding(
     padding: const EdgeInsets.only(bottom: 11),
-    child: _Formula(expression: expression, target: false, overrideColor: border,
+    child: _Formula(expression: expression,
       marked: marks.containsKey(id), onTap: () => onFormula(id)),
   );
 
@@ -550,7 +536,7 @@ class _TopicView extends StatelessWidget {
         const SizedBox(height: 5),
         Text(topic.title, style: TextStyle(fontSize: 21, fontWeight: FontWeight.w700, color: ink)),
         const SizedBox(height: 10),
-        _card('General theory', general, ink, [
+        _section('General theory', general, [
           for (var p=0; p<paragraphs.length; p++)
             if (!_targetParagraph(number,p))
               _theory(context, '$originalKey:p$p', paragraphs[p], ink, dark, terms),
@@ -559,13 +545,13 @@ class _TopicView extends StatelessWidget {
             _theory(context, '$number:generalFallback', generalFallback[number] ??
               glossary[terms.isNotEmpty ? terms.first : 'statement']!, ink, dark, terms),
           for (var i=0; i<(formulae[number]?.length ?? 0); i++)
-            if (!_targetFormulae.contains('$number:$i')) _math('$number:f$i', formulae[number]![i], general),
+            if (!_targetFormulae.contains('$number:$i')) _math('$number:f$i', formulae[number]![i]),
           if (tables[number] != null) _TheoryTable(data: tables[number]!),
           if (number == '7.1') const _ComplexPlane(),
           _generalExample(context, 'Example', '$number:example0', prompts[0], examples[0], ink, dark, terms),
           _generalExample(context, 'Exception / counterexample', '$number:example1', prompts[1], examples[1], ink, dark, terms),
         ]),
-        _card('Targeted theory', target, ink, [
+        _section('Targeted theory', target, [
           for (var p=0; p<paragraphs.length; p++)
             if (_targetParagraph(number,p))
               _theory(context, '$originalKey:p$p', paragraphs[p], ink, dark, terms),
@@ -574,7 +560,7 @@ class _TopicView extends StatelessWidget {
             _theory(context, '$number:methodFallback', targetedFallback[number] ??
               'Apply the relevant definition to arbitrary objects before substituting particular values. Check counterexamples separately.', ink, dark, terms),
           for (var i=0; i<(formulae[number]?.length ?? 0); i++)
-            if (_targetFormulae.contains('$number:$i')) _math('$number:f$i', formulae[number]![i], target),
+            if (_targetFormulae.contains('$number:$i')) _math('$number:f$i', formulae[number]![i]),
           Divider(color: ink.withValues(alpha: .18), height: 20),
           _lead('Worked example', ink),
           _lead('Problem', ink),
@@ -583,12 +569,12 @@ class _TopicView extends StatelessWidget {
           for (var k=0; k<solution.steps.length; k++) ...[
             _theory(context, '$number:workedStep$k', solution.steps[k].text, ink, dark, terms),
             if (solution.steps[k].math.isNotEmpty)
-              _math('$number:workedMath$k', solution.steps[k].math, target),
+              _math('$number:workedMath$k', solution.steps[k].math),
             if ((number == '1.1' && k == 2) || (number == '1.6' && k == 3))
               _TheoryTable(data: workedTruthTables[number]!),
           ],
         ]),
-        _block('$number:exercise', 'ORIGINAL WORKSHEET · AUFGABE ' + number.split('.').last,
+        _block('$number:exercise', 'Original worksheet · Aufgabe ' + number.split('.').last,
           exercise.replaceAllMapped(RegExp(r'\s+\((\d+)\)'), (m) => '\n\n(' + m[1]! + ')'), target, dark),
         Divider(color: ink.withValues(alpha: .14), height: 20),
       ]),
@@ -726,22 +712,21 @@ class _LinkedTheoryState extends State<_LinkedTheory> {
 }
 class _Formula extends StatelessWidget {
   final String expression;
-  final bool marked, target;
-  final Color? overrideColor;
+  final bool marked;
   final VoidCallback onTap;
-  const _Formula({required this.expression, required this.marked, required this.target, required this.onTap, this.overrideColor});
+  const _Formula({required this.expression, required this.marked, required this.onTap});
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final ink = dark ? const Color(0xffeeeeee) : const Color(0xff152332);
-    final color = marked ? const Color(0xff38bdf8) : (overrideColor ?? theoryColor(target, dark));
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(12),
       child: Container(
         width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 15),
-        decoration: BoxDecoration(color: marked ? color.withValues(alpha: .16) : null, border: Border.all(width: .8, color: color), borderRadius: BorderRadius.circular(12)),
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        // Only a formula marked as unclear gets a background.
+        decoration: BoxDecoration(color: marked ? const Color(0x2938bdf8) : null, borderRadius: BorderRadius.circular(8)),
         child: FittedBox(fit: BoxFit.scaleDown, child: tex.Math.tex(expression,
           mathStyle: tex.MathStyle.display, textStyle: TextStyle(fontSize: 21, color: ink),
           onErrorFallback: (_) => Text(expression, style: TextStyle(color: ink)))),

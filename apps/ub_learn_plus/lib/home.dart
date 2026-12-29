@@ -3,6 +3,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ub_content/ub_content.dart';
 import 'reader.dart';
 
+// Finished before the app stored completion, so a reinstall cannot lose it.
+const completedBefore = {'mathematik_1'};
+
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
   @override
@@ -24,7 +27,7 @@ class _HomeScreenState extends State<HomeScreen> {
     if (!mounted) return;
     setState(() {
       _progress = (prefs.getDouble(readerProgressKey) ?? 0).clamp(0.0, 1.0).toDouble();
-      _completed = _progress >= 0.999999 || prefs.getBool(courseCompletedKey) == true;
+      _completed = completedBefore.contains(mathematik1.id) || _progress >= 0.999999 || prefs.getBool(courseCompletedKey) == true;
     });
   }
 
@@ -87,6 +90,23 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
 
+    final progress = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      if (_completed)
+        Row(children: [
+          Icon(Icons.check_circle, color: done, size: 18),
+          const SizedBox(width: 6),
+          Flexible(child: Text('Completed', style: TextStyle(color: done, fontSize: 13, fontWeight: FontWeight.w600))),
+        ])
+      else
+        Text('$percent%', style: TextStyle(color: muted, fontSize: 13)),
+      const SizedBox(height: 6),
+      LinearProgressIndicator(
+        value: _completed ? 1 : _progress, minHeight: 4,
+        backgroundColor: accent.withValues(alpha: .18),
+        valueColor: AlwaysStoppedAnimation(_completed ? done : accent),
+      ),
+    ]);
+
     return Scaffold(
       backgroundColor: dark ? Colors.black : const Color(0xfff2f4f6),
       body: SafeArea(
@@ -100,33 +120,20 @@ class _HomeScreenState extends State<HomeScreen> {
                 Text('Hey Kossivi,', style: TextStyle(color: ink, fontSize: 28, fontWeight: FontWeight.w500)),
                 const SizedBox(height: 4),
                 Text('here is an overview of your courses.', style: TextStyle(color: muted, fontSize: 15)),
-                heading('Your active courses'),
-                grid([
-                  for (final course in courses.where((c) => c.hasContent)) card(course, _openMaths, Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (_completed)
-                        Row(children: [
-                          Icon(Icons.check_circle, color: done, size: 18),
-                          const SizedBox(width: 6),
-                          Flexible(child: Text('Completed', style: TextStyle(color: done, fontSize: 13, fontWeight: FontWeight.w600))),
-                        ])
-                      else
-                        Text('$percent%', style: TextStyle(color: muted, fontSize: 13)),
-                      const SizedBox(height: 6),
-                      LinearProgressIndicator(
-                        value: _completed ? 1 : _progress, minHeight: 4,
-                        backgroundColor: accent.withValues(alpha: .18),
-                        valueColor: AlwaysStoppedAnimation(_completed ? done : accent),
-                      ),
-                    ],
-                  )),
-                ]),
-                heading('More courses for you'),
-                grid([
-                  for (final course in courses.where((c) => !c.hasContent))
-                    card(course, _noContent, Text('Not started', style: TextStyle(color: muted, fontSize: 13))),
-                ]),
+                // Courses that can be opened come first; empty groups are hidden.
+                for (final (title, group) in [
+                  ('Active courses', courses.where((c) => c.hasContent && !_completed)),
+                  ('Completed courses', courses.where((c) => c.hasContent && _completed)),
+                  ('Future courses', courses.where((c) => !c.hasContent)),
+                ])
+                  if (group.isNotEmpty) ...[
+                    heading(title),
+                    grid([
+                      for (final course in group)
+                        card(course, course.hasContent ? _openMaths : _noContent,
+                          course.hasContent ? progress : Text('Not started', style: TextStyle(color: muted, fontSize: 13))),
+                    ]),
+                  ],
               ]),
             ),
           ),
@@ -158,7 +165,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   minimumSize: const Size(112, 48),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                 ),
-                child: Text(_progress > 0 ? 'Continue' : 'Start'),
+                child: Text(_progress > 0 && _progress < 0.999999 ? 'Continue' : _completed ? 'Open' : 'Start'),
               ),
             ]),
           ),
