@@ -33,6 +33,21 @@ void main() {
     expect(show(r'$M_{D\leftarrow C}(g) = M_{C\leftarrow B}(f)\circ g$'), contains('=> <'));
     expect(show('plain 12 text'), 'plain 12 text');
   });
+  test('every Formal Logic formula parses, including modal notation', () {
+    expect(show(r'$\Box P\Rightarrow\diamond P$'), '□P~⇒~◇P');
+    for (final sheet in formalLogicSheets) {
+      for (final topic in sheet.topics.cast<StudyTopic>()) {
+        for (final text in [topic.title, topic.body, topic.generalProblem, topic.generalAnswer,
+          topic.method, topic.workedProblem, topic.workedAnswer]) {
+          for (final piece in parseInline(text)) {
+            if (piece is TexPiece) {
+              TexParser(piece.tex, const TexParserSettings()).parse();
+            }
+          }
+        }
+      }
+    }
+  });
   test('every text in the courses is valid', () {
     // Maths characters that must not be left in ordinary text.
     final leftover = RegExp(r'[−·⇒⇔∈∉→↦←¬≤≥≠∩∪∘×∧∨∀∃≡⊆∖∅√αβγφψθπℝℤℕℚℂ²³ⁿᵏ₀₁₂₃ₙ=^_\\]');
