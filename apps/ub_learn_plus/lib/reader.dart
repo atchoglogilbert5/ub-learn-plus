@@ -16,50 +16,73 @@ class _Entry {
   const _Entry(this.sheet, this.topic);
   String get number => '${sheet + 1}.${topic + 1}';
 }
-final List<_Entry> _entries = [
-  for (var i = 0; i < sheets.length; i++)
-    for (var j = 0; j < sheets[i].topics.length; j++) _Entry(i, j),
-];
-final List<double> _starts = () {
-  final sums = <double>[0];
-  for (final e in _entries) {
-    final solution = detailedSolutions[e.number]!;
-    var length = sheets[e.sheet].topics[e.topic].body.length + actualExercises[e.number]!.length + solution.problem.length + 400;
-    for (final text in [...workedExamples[e.number]!.take(2), ...generalProblems[e.number]!, ...?extraTheory[e.number]]) {
-      length += text.length;
+class _ReadingLayout {
+  final List<Sheet> sheets;
+  late final List<_Entry> entries = [
+    for (var i = 0; i < sheets.length; i++)
+      for (var j = 0; j < sheets[i].topics.length; j++) _Entry(i, j),
+  ];
+  late final List<double> starts = () {
+    final sums = <double>[0];
+    for (final e in entries) {
+      final topic = sheets[e.sheet].topics[e.topic];
+      int length;
+      if (topic is StudyTopic) {
+        length = topic.readingWeight;
+      } else {
+        final solution = detailedSolutions[e.number]!;
+        length = topic.body.length + actualExercises[e.number]!.length + solution.problem.length + 400;
+        for (final text in [...workedExamples[e.number]!.take(2), ...generalProblems[e.number]!, ...?extraTheory[e.number]]) {
+          length += text.length;
+        }
+        for (final step in solution.steps) { length += step.text.length + 60; }
+      }
+      sums.add(sums.last + length);
     }
-    for (final step in solution.steps) { length += step.text.length + 60; }
-    sums.add(sums.last + length);
-  }
-  return [for (final sum in sums) sum / sums.last];
-}();
+    return [for (final sum in sums) sum / sums.last];
+  }();
+  _ReadingLayout(this.sheets);
+}
+final _layouts = <String, _ReadingLayout>{};
+_ReadingLayout _layoutFor(Course course) =>
+  _layouts.putIfAbsent(course.id, () => _ReadingLayout(sheetsForCourse(course)));
 
 const readerProgressKey = 'reader.progress.v2';
-// Set the first time the end is reached and never cleared, so scrolling back or
-// new content cannot undo a completed course.
 const courseCompletedKey = 'course.completed.mathematik_1';
+String progressKeyFor(Course course) => course.id == mathematik1.id
+    ? readerProgressKey : 'reader.progress.v2.${course.id}';
+String completedKeyFor(Course course) => 'course.completed.${course.id}';
+String marksKeyFor(Course course) => course.id == mathematik1.id
+    ? 'reader.unclear.v3' : 'reader.unclear.v3.${course.id}';
 // Index of the sheet that a stored reading progress falls into.
-int sheetAtProgress(double progress) {
-  var index = _entries.length - 1;
-  while (index > 0 && _starts[index] > progress) { index--; }
-  return _entries[index].sheet;
+int sheetAtProgress(double progress, [Course course = mathematik1]) {
+  final layout = _layoutFor(course);
+  if (layout.entries.isEmpty) return 0;
+  var index = layout.entries.length - 1;
+  while (index > 0 && layout.starts[index] > progress) { index--; }
+  return layout.entries[index].sheet;
 }
 
 class ReadingScreen extends StatefulWidget {
-  const ReadingScreen({super.key});
+  final Course course;
+  const ReadingScreen({super.key, this.course = mathematik1});
   @override
   State<ReadingScreen> createState() => _ReadingScreenState();
 }
 
 class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserver {
   static const blue = Color(0xff38bdf8);
-  static const progressKey = readerProgressKey;
-  static const marksKey = 'reader.unclear.v3';
+  late final _layout = _layoutFor(widget.course);
+  List<_Entry> get _entries => _layout.entries;
+  List<double> get _starts => _layout.starts;
+  List<Sheet> get _sheets => _layout.sheets;
+  String get progressKey => progressKeyFor(widget.course);
+  String get marksKey => marksKeyFor(widget.course);
   final ScrollController _scroll = ScrollController();
   final ValueNotifier<double> _progress = ValueNotifier(0);
   static const _anchorKey = ValueKey('reading-anchor');
   final GlobalKey _viewportKey = GlobalKey();
-  final List<GlobalKey> _itemKeys = List.generate(_entries.length, (_) => GlobalKey());
+  late final List<GlobalKey> _itemKeys = List.generate(_entries.length, (_) => GlobalKey());
   int _anchor = 0; // The topic placed at scroll offset zero.
   final Map<String, List<List<int>>> _marks = {};
   SharedPreferences? _prefs;
@@ -92,7 +115,7 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
   }
   void _markCompleted() {
     final prefs = _prefs;
-    if (prefs != null && prefs.getBool(courseCompletedKey) != true) unawaited(prefs.setBool(courseCompletedKey, true));
+    if (prefs != null && prefs.getBool(completedKeyFor(widget.course)) != true) unawaited(prefs.setBool(completedKeyFor(widget.course), true));
   }
   void _saveProgress() {
     final prefs = _prefs;
@@ -226,7 +249,7 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
       );
     }
     final entry = _entries[index];
-    final sheet = sheets[entry.sheet];
+    final sheet = _sheets[entry.sheet];
     return Padding(
       key: _itemKeys[index],
       padding: EdgeInsets.fromLTRB(16, index == 0 ? 24 : 0, 16,
@@ -278,8 +301,8 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
                   child: PopupMenuButton<int>(
                     tooltip: 'Jump to a sheet',
                     onSelected: _jump,
-                    itemBuilder: (_) => List.generate(sheets.length, (i) =>
-                      PopupMenuItem(value: i, child: Text('Blatt ${i + 1} · ${sheets[i].title}'))),
+                    itemBuilder: (_) => List.generate(_sheets.length, (i) =>
+                      PopupMenuItem(value: i, child: Text('Blatt ${i + 1} · ${_sheets[i].title}'))),
                     child: ProgressCircle(progress),
                   ),
                 ),
@@ -511,10 +534,55 @@ class _TopicView extends StatelessWidget {
     ]);
   }
 
+  Widget _studySection(String title, Color color, Color ink, List<Widget> children) =>
+    Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Container(
+        decoration: BoxDecoration(border: Border.all(color: color.withValues(alpha: .75), width: .8),
+          borderRadius: BorderRadius.circular(9)),
+        padding: const EdgeInsets.all(14),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(title, style: TextStyle(color: ink, fontSize: 19, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 10),
+          ...children,
+        ]),
+      ),
+    );
+
+  Widget _study(BuildContext context, StudyTopic study, Color ink, bool dark) {
+    final text = withoutMath([study.title, study.body, study.generalProblem, study.generalAnswer,
+      study.method, study.workedProblem, study.workedAnswer].join(' '));
+    final terms = _termsCache.putIfAbsent('study:${study.title}:${study.body}', () =>
+      _matchersIn(text).where((entry) => entry.value.hasMatch(text)).map((entry) => entry.key).toList()
+        ..sort((a,b) => a.toLowerCase().compareTo(b.toLowerCase())));
+    return Padding(
+      padding: const EdgeInsets.only(top: 23, bottom: 4),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(number, style: TextStyle(color: ink, fontWeight: FontWeight.w700, letterSpacing: 1.0)),
+        const SizedBox(height: 5),
+        Text(study.title, style: TextStyle(fontSize: 23, fontWeight: FontWeight.w700, color: ink)),
+        const SizedBox(height: 10),
+        _studySection('General theory', theoryColor(false, dark), ink, [
+          _theory(context, '$number:general', study.body, ink, dark, terms),
+          _generalExample(context, 'Example', '$number:generalExample', study.generalProblem,
+            study.generalAnswer, ink, dark, terms),
+        ]),
+        _studySection('Targeted theory', theoryColor(true, dark), ink, [
+          _theory(context, '$number:method', study.method, ink, dark, terms),
+          _generalExample(context, 'Worked example', '$number:workedExample', study.workedProblem,
+            study.workedAnswer, ink, dark, terms),
+        ]),
+        Divider(color: ink.withValues(alpha: .14), height: 20),
+      ]),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final ink = dark ? const Color(0xffeeeeee) : const Color(0xff152332);
+    final study = topic;
+    if (study is StudyTopic) return _study(context, study, ink, dark);
     final general = theoryColor(false, dark);
     final target = theoryColor(true, dark);
     final paragraphs = topic.body.split('\n\n');

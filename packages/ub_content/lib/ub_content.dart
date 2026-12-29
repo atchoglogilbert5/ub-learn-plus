@@ -12,3 +12,4 @@ export 'src/mathematik_1/sheets.dart';
 export 'src/mathematik_1/tables.dart';
 export 'src/mathematik_1/worked_examples.dart';
 export 'src/mathematik_1/worked_truth_tables.dart';
+export 'src/formal_logic/sheets.dart';

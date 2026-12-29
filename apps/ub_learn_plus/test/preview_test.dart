@@ -52,6 +52,8 @@ void main() {
         await tester.pumpWidget(RepaintBoundary(key: key, child: const MathsReader()));
         await tester.pumpAndSettle();
         if (i == 0) await shot('h-${mode.name}');
+        await tester.ensureVisible(find.textContaining('Mathematics I').first);
+        await tester.pumpAndSettle();
         await tester.tap(find.textContaining('Mathematics I').first);
         await tester.pumpAndSettle();
         await shot('m$i-${mode.name}');

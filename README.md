@@ -12,7 +12,7 @@ Two Flutter apps that share the same courses.
 Both apps load content with `import 'package:ub_content/ub_content.dart';`. Each course has its own folder in `packages/ub_content/lib/src/` and a picture in `packages/ub_content/assets/courses/`; add new courses to `courses.dart`. Write maths in any text between dollar signs in a raw string, such as `r'The map $f_{A}(x)=Ax$'`. Changing one app builds only that app. Changing the shared content builds both.
 
 ## UB Read
-A standalone, blue-themed Flutter theory reader. Includes 63 theory sections covering Mathematik I Übungsblätter 1–10. The circular reading progress stays visible as content scrolls. No quizzes or practice tasks.
+A standalone, blue-themed Flutter theory reader. Includes 63 theory sections covering Mathematik I Übungsblätter 1–10, and 44 theory sections covering Formal Logic exercise sheets 1–11, with 88 independently written worked examples. Formal Logic is aligned to the [official exercise sheets](https://www.math.uni-bielefeld.de/~frettloe/teach/logik26.html) but does not include solutions to assessed exercises. Each course has independent saved reading progress and highlights. The circular reading progress stays visible as content scrolls. No quizzes or practice tasks.
 
 The home page lists started courses first, then the others. A course that reached 100% stays completed. Card pictures are original drawings.
 

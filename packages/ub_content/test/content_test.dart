@@ -26,4 +26,23 @@ void main() {
       expect(File(course.image).existsSync(), isTrue, reason: course.image);
     }
   });
+  test('Formal Logic covers eleven sheets with complete original examples', () {
+    expect(formalLogic.hasContent, isTrue);
+    expect(sheetsForCourse(formalLogic), same(formalLogicSheets));
+    expect(formalLogicSheets, hasLength(11));
+    for (final sheet in formalLogicSheets) {
+      expect(sheet.topics, hasLength(4));
+      for (final topic in sheet.topics.cast<StudyTopic>()) {
+        for (final value in [topic.title, topic.body, topic.generalProblem, topic.generalAnswer,
+          topic.method, topic.workedProblem, topic.workedAnswer]) {
+          expect(value.trim(), isNotEmpty);
+          expect(RegExp(r'\$').allMatches(value).length.isEven, isTrue, reason: topic.title);
+        }
+        expect(topic.readingWeight, greaterThan(400));
+      }
+    }
+    for (final course in courses) {
+      expect(sheetsForCourse(course).isNotEmpty, course.hasContent, reason: course.id);
+    }
+  });
 }

@@ -10,6 +10,8 @@ import 'package:ub_learn_plus/reader.dart';
 Future<void> openMaths(WidgetTester tester) async {
   await tester.pumpWidget(const MathsReader());
   await tester.pumpAndSettle();
+  await tester.ensureVisible(find.textContaining('Mathematics I').first);
+  await tester.pumpAndSettle();
   await tester.tap(find.textContaining('Mathematics I').first);
   await tester.pumpAndSettle();
 }
@@ -116,8 +118,9 @@ void main() {
     await tester.pumpWidget(const MathsReader());
     await tester.pumpAndSettle();
     expect(find.text('Hey Kossivi,'), findsOneWidget);
-    // Nothing is active right now, so that group is hidden.
-    expect(find.text('Active courses'), findsNothing);
+    // Formal Logic is ready, while Maths remains completed.
+    expect(find.text('Active courses'), findsOneWidget);
+    expect(find.text('Formal Logic'), findsOneWidget);
     final done = tester.getTopLeft(find.text('Completed courses')).dy;
     final maths = tester.getTopLeft(find.textContaining('Mathematics I').first).dy;
     final more = tester.getTopLeft(find.text('Future courses')).dy;
@@ -178,7 +181,7 @@ void main() {
     await tester.pumpWidget(const MathsReader());
     await tester.pumpAndSettle();
     expect(find.text('Completed'), findsOneWidget);
-    expect(tester.widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator).first).value, 1);
+    expect(tester.widgetList<LinearProgressIndicator>(find.byType(LinearProgressIndicator)).map((w) => w.value), contains(1.0));
     expect((await SharedPreferences.getInstance()).getBool('course.completed.mathematik_1'), isTrue);
     // The reading position itself is kept, not forced to the end.
     final prefs = await SharedPreferences.getInstance();
@@ -216,5 +219,33 @@ void main() {
     await tester.pumpAndSettle();
     await mark('2.1:p1', 'distribute');
     await mark('2.1:p0', 'inclusions');
+  });
+  testWidgets('Formal Logic opens all eleven sheets and stores independent progress', (tester) async {
+    SharedPreferences.setMockInitialValues({readerProgressKey: .25});
+    await tester.pumpWidget(const MathsReader());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Formal Logic'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<ReadingScreen>(find.byType(ReadingScreen)).course.id, formalLogic.id);
+    expect(find.text('ÜBUNGSBLATT 1'), findsOneWidget);
+    expect(find.text('Formula structure and truth values'), findsOneWidget);
+    await tester.tap(find.byType(PopupMenuButton<int>));
+    await tester.pumpAndSettle();
+    final last = find.byWidgetPredicate((w) => w is PopupMenuItem<int> && w.value == 10);
+    await tester.ensureVisible(last);
+    await tester.pumpAndSettle();
+    await tester.tap(last);
+    await tester.pumpAndSettle();
+    expect(find.text('ÜBUNGSBLATT 11'), findsOneWidget);
+    expect(find.text('Modal rank and tableau calculus'), findsOneWidget);
+    final position = tester.widget<CircularProgressIndicator>(find.byType(CircularProgressIndicator)).value!;
+    expect(position, greaterThan(.8));
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getDouble(readerProgressKey), .25);
+    expect(prefs.getDouble(progressKeyFor(formalLogic)), closeTo(position, .000001));
+    expect(prefs.getString('reader.lastCourse'), formalLogic.id);
+    expect(tester.takeException(), isNull);
   });
 }
