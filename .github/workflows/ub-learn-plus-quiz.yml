@@ -1,6 +1,6 @@
 # No APK is published yet. Copy the build and release steps from ub-learn-plus.yml
 # (tag prefix ub-learn-plus-quiz-, without --latest) once the app has a quiz.
-name: Test UB Learn Plus Quiz
+name: Test UB Quiz
 on:
   push:
     branches: ['**']
@@ -33,14 +33,13 @@ jobs:
         run: |
           flutter create --no-pub --platforms=android --org com.ub --project-name ub_learn_plus_quiz .
           rm -f test/widget_test.dart
-          sed -i 's/android:label="ub_learn_plus_quiz"/android:label="UB Learn Plus Quiz"/' android/app/src/main/AndroidManifest.xml
-          grep -q 'android:label="UB Learn Plus Quiz"' android/app/src/main/AndroidManifest.xml
-      - name: Test shared content
-        working-directory: packages/ub_content
+          sed -i 's/android:label="ub_learn_plus_quiz"/android:label="UB Quiz"/' android/app/src/main/AndroidManifest.xml
+          grep -q 'android:label="UB Quiz"' android/app/src/main/AndroidManifest.xml
+      - name: Test shared packages
         run: |
-          flutter pub get
-          flutter analyze --no-fatal-infos
-          flutter test
+          for package in ub_content ub_ui; do
+            (cd "packages/$package" && flutter pub get && flutter analyze --no-fatal-infos && flutter test)
+          done
       - name: Analyze and test
         working-directory: apps/ub_learn_plus_quiz
         run: |

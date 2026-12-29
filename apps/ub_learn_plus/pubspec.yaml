@@ -12,6 +12,8 @@ dependencies:
   shared_preferences: ^2.5.3
   ub_content:
     path: ../../packages/ub_content
+  ub_ui:
+    path: ../../packages/ub_ui
 dev_dependencies:
   flutter_lints: ^6.0.0
   flutter_test:

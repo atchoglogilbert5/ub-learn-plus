@@ -15,7 +15,7 @@ class MathsReader extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MaterialApp(
     debugShowCheckedModeBanner: false,
-    title: 'UB Learn Plus',
+    title: 'UB Read',
     theme: _theme(Brightness.light),
     darkTheme: _theme(Brightness.dark),
     themeMode: ThemeMode.system,

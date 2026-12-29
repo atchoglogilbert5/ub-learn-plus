@@ -1,5 +1,5 @@
 name: ub_learn_plus_quiz
-description: Quiz app for the UB Learn Plus courses.
+description: Quiz app for the UB Read courses.
 publish_to: none
 version: 0.1.0+1
 environment:
@@ -7,10 +7,11 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  flutter_math_fork: ^0.7.4
   shared_preferences: ^2.5.3
   ub_content:
     path: ../../packages/ub_content
+  ub_ui:
+    path: ../../packages/ub_ui
 dev_dependencies:
   flutter_lints: ^6.0.0
   flutter_test:

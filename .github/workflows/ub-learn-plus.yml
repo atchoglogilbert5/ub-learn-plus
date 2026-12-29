@@ -1,4 +1,4 @@
-name: Build and publish UB Learn Plus
+name: Build and publish UB Read
 on:
   push:
     branches: ['**']
@@ -31,14 +31,13 @@ jobs:
         run: |
           flutter create --no-pub --platforms=android --org com.ub --project-name ub_learn_plus .
           rm -f test/widget_test.dart
-          sed -i 's/android:label="ub_learn_plus"/android:label="UB Learn Plus"/' android/app/src/main/AndroidManifest.xml
-          grep -q 'android:label="UB Learn Plus"' android/app/src/main/AndroidManifest.xml
-      - name: Test shared content
-        working-directory: packages/ub_content
+          sed -i 's/android:label="ub_learn_plus"/android:label="UB Read"/' android/app/src/main/AndroidManifest.xml
+          grep -q 'android:label="UB Read"' android/app/src/main/AndroidManifest.xml
+      - name: Test shared packages
         run: |
-          flutter pub get
-          flutter analyze --no-fatal-infos
-          flutter test
+          for package in ub_content ub_ui; do
+            (cd "packages/$package" && flutter pub get && flutter analyze --no-fatal-infos && flutter test)
+          done
       - name: Analyze and test
         working-directory: apps/ub_learn_plus
         run: |
@@ -51,17 +50,17 @@ jobs:
       - name: Stage APK
         run: |
           mkdir -p dist
-          cp "apps/ub_learn_plus/build/app/outputs/flutter-apk/app-release.apk" dist/UB-Learn-Plus.apk
-          test -s dist/UB-Learn-Plus.apk
+          cp "apps/ub_learn_plus/build/app/outputs/flutter-apk/app-release.apk" dist/UB-Read.apk
+          test -s dist/UB-Read.apk
       - name: Publish APK download
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           tag="ub-learn-plus-${GITHUB_SHA:0:8}"
           if gh release view "$tag" >/dev/null 2>&1; then
-            gh release upload "$tag" dist/UB-Learn-Plus.apk --clobber
+            gh release upload "$tag" dist/UB-Read.apk --clobber
           else
-            gh release create "$tag" dist/UB-Learn-Plus.apk --target "$GITHUB_SHA" --title "UB Learn Plus · Android preview" --notes "Theory-only Android reader with fixed circular reading progress. Separately installable preview signed with a temporary key." --latest
+            gh release create "$tag" dist/UB-Read.apk --target "$GITHUB_SHA" --title "UB Read · Android preview" --notes "Courses and theory for studying. Separately installable preview signed with a temporary key." --latest
           fi
       # Configure these OAuth secrets for the AG5 Google account in
       # repository Settings > Secrets and variables > Actions.
@@ -86,8 +85,8 @@ jobs:
             --data-urlencode "refresh_token=$DRIVE_REFRESH_TOKEN" \
             --data-urlencode "grant_type=refresh_token" | jq -er .access_token)
           echo "::add-mask::$token"
-          apk=dist/UB-Learn-Plus.apk
-          name="UB-Learn-Plus-${GITHUB_SHA:0:8}.apk"
+          apk=dist/UB-Read.apk
+          name="UB-Read-${GITHUB_SHA:0:8}.apk"
           mime=application/vnd.android.package-archive
           metadata=$(jq -n --arg name "$name" --arg mime "$mime" --arg folder "$DRIVE_FOLDER_ID" \
             '{name:$name,mimeType:$mime} + (if $folder == "" then {} else {parents:[$folder]} end)')

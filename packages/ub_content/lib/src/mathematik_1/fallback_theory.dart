@@ -7,7 +7,7 @@ const Map<String,String> generalFallback = {
   '5.6':'A PIN is an ordered sequence of digits. Repetition means the same digit is permitted in several positions.',
   '5.7':'A team is an unordered subset. Labeled teams have distinct identities; unlabeled teams are distinguishable only by their members.',
   '6.3':'A partition is a collection of nonempty pairwise disjoint blocks covering a set. Stirling numbers of the second kind count these partitions.',
-  '7.3':'A root of a polynomial is a value making it zero. Every nonzero complex number has a positive modulus and an argument defined modulo 2π.',
+  '7.3':r"A root of a polynomial is a value making it zero. Every nonzero complex number has a positive modulus and an argument defined modulo $2\pi$.",
   '9.5':'A left inverse is a map that undoes a function when applied after it. A right inverse undoes a function when applied before it.',
   '10.3':'Rank is the dimension of a linear map’s image; nullity is the dimension of its kernel.',
 };

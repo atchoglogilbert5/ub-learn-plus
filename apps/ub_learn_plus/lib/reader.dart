@@ -1,10 +1,13 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_math_fork/flutter_math.dart' as tex;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ub_content/ub_content.dart';
+import 'package:ub_ui/ub_ui.dart';
 
 // One lazily built list item per topic. Reading progress is measured by topic
 // and weighted by text length, so it never depends on estimated list heights.
@@ -51,7 +54,7 @@ class ReadingScreen extends StatefulWidget {
 class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserver {
   static const blue = Color(0xff38bdf8);
   static const progressKey = readerProgressKey;
-  static const marksKey = 'reader.unclear.v2';
+  static const marksKey = 'reader.unclear.v3';
   final ScrollController _scroll = ScrollController();
   final ValueNotifier<double> _progress = ValueNotifier(0);
   static const _anchorKey = ValueKey('reading-anchor');
@@ -401,46 +404,6 @@ class _TopicView extends StatelessWidget {
   final void Function(String) onFormula;
   const _TopicView({required this.topic, required this.number, required this.marks, required this.onMark, required this.onFormula});
 
-  TextSpan _spans(String paragraph, List<List<int>> ranges, Color ink, bool dark) {
-    final spans = <TextSpan>[];
-    var offset = 0;
-    for (final r in ranges) {
-      final start = r[0].clamp(offset, paragraph.length).toInt();
-      final end = r[1].clamp(start, paragraph.length).toInt();
-      if (start > offset) spans.add(TextSpan(text: paragraph.substring(offset, start)));
-      if (end > start) spans.add(TextSpan(text: paragraph.substring(start, end),
-        style: TextStyle(backgroundColor: dark ? const Color(0xff174a80) : const Color(0xffbae6fd), color: ink)));
-      offset = end;
-    }
-    if (offset < paragraph.length) spans.add(TextSpan(text: paragraph.substring(offset)));
-    return TextSpan(children: spans, style: TextStyle(color: ink, fontSize: 16, height: 1.65));
-  }
-
-  Widget _selectable(String id, String value, Color color, bool dark) {
-    return SelectableText.rich(
-      _spans(value, marks[id] ?? [], color, dark),
-      contextMenuBuilder: (context, state) {
-        final selection = state.textEditingValue.selection;
-        return AdaptiveTextSelectionToolbar.buttonItems(
-          anchors: state.contextMenuAnchors,
-          buttonItems: [
-            ...state.contextMenuButtonItems,
-            if (selection.isValid && !selection.isCollapsed) ...[
-              ContextMenuButtonItem(label: 'Mark unclear', onPressed: () {
-                ContextMenuController.removeAny();
-                onMark(id, selection.start, selection.end, true);
-              }),
-              ContextMenuButtonItem(label: 'Clear highlight', onPressed: () {
-                ContextMenuController.removeAny();
-                onMark(id, selection.start, selection.end, false);
-              }),
-            ],
-          ],
-        );
-      },
-    );
-  }
-
   Widget _block(String id, String label, String value, Color color, bool dark) {
     final ink = dark ? const Color(0xffeeeeee) : const Color(0xff152332);
     return Padding(
@@ -448,7 +411,8 @@ class _TopicView extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(label, style: TextStyle(color: color, fontSize: 17, fontWeight: FontWeight.w800)),
         const SizedBox(height: 8),
-        _selectable(id, value, ink, dark),
+        _LinkedTheory(key: ValueKey(id), text: value, ink: ink, dark: dark, marks: marks[id] ?? [],
+          onMark: (start, end, add) => onMark(id, start, end, add)),
       ]),
     );
   }
@@ -467,7 +431,7 @@ class _TopicView extends StatelessWidget {
           content: SizedBox(
             width: 360,
             child: single != null
-                ? SingleChildScrollView(child: SelectableText(glossary[single]!))
+                ? SingleChildScrollView(child: SelectionArea(child: MathText(glossary[single]!, style: const TextStyle(fontSize: 16, height: 1.5))))
                 : SizedBox(height: 400, child: Column(children: [
                     TextField(
                       onChanged: (value) => update(() {query = value;}),
@@ -486,7 +450,7 @@ class _TopicView extends StatelessWidget {
                             Text(entries[i], style: TextStyle(
                               fontWeight: FontWeight.bold)),
                             const SizedBox(height: 5),
-                            SelectableText(glossary[entries[i]]!),
+                            SelectionArea(child: MathText(glossary[entries[i]]!, style: const TextStyle(fontSize: 16, height: 1.5))),
                           ]),
                         ),
                       )),
@@ -561,8 +525,8 @@ class _TopicView extends StatelessWidget {
     final exercise = actualExercises[number]!;
     final originalKey = number == '8.2' ? '8.2:aligned' : number;
     final terms = _termsCache.putIfAbsent(number, () {
-      final text = [topic.title, topic.body, ...examples.take(2), ...?extra,
-        solution.problem, ...solution.steps.map((step) => step.text)].join(' ');
+      final text = withoutMath([topic.title, topic.body, ...examples.take(2), ...?extra,
+        solution.problem, ...solution.steps.map((step) => step.text)].join(' '));
       return _matchersIn(text).where((entry) => entry.value.hasMatch(text))
           .map((entry) => entry.key).toList()
         ..sort((a,b) => a.toLowerCase().compareTo(b.toLowerCase()));
@@ -626,6 +590,8 @@ Iterable<MapEntry<String, RegExp>> _matchersIn(String text) {
   final lower = text.toLowerCase();
   return glossaryMatchers.entries.where((entry) => lower.contains(entry.key.toLowerCase()));
 }
+final _pieceCache = <String, List<InlinePiece>>{};
+List<InlinePiece> _piecesFor(String text) => _pieceCache.putIfAbsent(text, () => parseInline(text));
 // Glossary matches depend only on the text, so compute them once per paragraph.
 final _linkCache = <String, List<({int start, int end, String term})>>{};
 List<({int start, int end, String term})> _linksFor(String text) => _linkCache.putIfAbsent(text, () {
@@ -648,15 +614,16 @@ class _LinkedTheory extends StatefulWidget {
   final Color ink;
   final bool dark;
   final List<List<int>> marks;
-  final void Function(String) onTerm;
+  // Null turns glossary links off.
+  final void Function(String)? onTerm;
   final void Function(int, int, bool) onMark;
   const _LinkedTheory({super.key, required this.text, required this.ink, required this.dark,
-    required this.marks, required this.onTerm, required this.onMark});
+    required this.marks, this.onTerm, required this.onMark});
   @override
   State<_LinkedTheory> createState() => _LinkedTheoryState();
 }
 class _LinkedTheoryState extends State<_LinkedTheory> {
-  final _selection = SelectionListenerNotifier();
+  final _paragraph = GlobalKey();
   final Map<String, TapGestureRecognizer> _recognizers = {};
   @override
   void didUpdateWidget(covariant _LinkedTheory oldWidget) {
@@ -669,58 +636,74 @@ class _LinkedTheoryState extends State<_LinkedTheory> {
   @override
   void dispose() {
     for (final r in _recognizers.values) { r.dispose(); }
-    _selection.dispose();
     super.dispose();
   }
 
+  // The selected part, counted in characters of the ordinary text.
+  (int, int) _selectedRange() {
+    final paragraph = _paragraph.currentContext?.findRenderObject();
+    if (paragraph is! RenderParagraph) return (0, 0);
+    // SelectionListener cannot be used: its offsets depend on the line layout as
+    // soon as a paragraph contains formulas.
+    // ignore: invalid_use_of_visible_for_testing_member
+    final selections = paragraph.selections.where((selection) => !selection.isCollapsed);
+    if (selections.isEmpty) return (0, 0);
+    final start = selections.map((s) => s.start).reduce(math.min);
+    final end = selections.map((s) => s.end).reduce(math.max);
+    // There, each formula counts as one character.
+    int withoutFormulas(int offset) => offset - '\uFFFC'.allMatches(paragraph.text.toPlainText().substring(0, offset)).length;
+    return (withoutFormulas(start), withoutFormulas(end));
+  }
+  // Marks count characters of the ordinary text; formulas drawn as widgets have none.
   TextSpan _linkedSpan() {
-    final text = widget.text;
-    final links = _linksFor(text);
-    final bounds = <int>{0,text.length};
-    for (final link in links) { bounds.add(link.start); bounds.add(link.end); }
-    for (final range in widget.marks) {
-      bounds.add(range[0].clamp(0,text.length).toInt());
-      bounds.add(range[1].clamp(0,text.length).toInt());
-    }
-    final sorted = bounds.toList()..sort();
-    final spans = <TextSpan>[];
-    for (var i=0;i<sorted.length-1;i++) {
-      final start=sorted[i], end=sorted[i+1];
-      if (start==end) continue;
-      String? term;
-      String? key;
-      for (final link in links) {
-        if (link.start<=start && end<=link.end) {
-          term=link.term; key=link.start.toString()+':'+link.end.toString()+':'+link.term; break;
-        }
+    const size = 16.0;
+    final markColor = widget.dark ? const Color(0xff174a80) : const Color(0xffbae6fd);
+    final spans = <InlineSpan>[];
+    var offset = 0;
+    for (final piece in _piecesFor(widget.text)) {
+      switch (piece) {
+        case TexPiece(:final tex):
+          final marked = widget.marks.any((range) => range[0] < offset && offset < range[1]);
+          spans.add(texSpan(tex, size: size, color: widget.ink, background: marked ? markColor : null));
+        case TextPiece(:final text, :final font):
+          final links = widget.onTerm == null || font != MathFont.none ? const <({int start, int end, String term})>[] : _linksFor(text);
+          final bounds = <int>{0, text.length};
+          for (final link in links) { bounds.add(link.start); bounds.add(link.end); }
+          for (final range in widget.marks) {
+            bounds.add((range[0] - offset).clamp(0, text.length).toInt());
+            bounds.add((range[1] - offset).clamp(0, text.length).toInt());
+          }
+          final sorted = bounds.toList()..sort();
+          for (var i = 0; i < sorted.length - 1; i++) {
+            final start = sorted[i], end = sorted[i + 1];
+            final link = links.where((link) => link.start <= start && end <= link.end).firstOrNull;
+            final marked = widget.marks.any((range) => range[0] <= offset + start && offset + end <= range[1]);
+            TapGestureRecognizer? recognizer;
+            if (link != null) {
+              recognizer = _recognizers.putIfAbsent('${offset + link.start}:${link.term}', TapGestureRecognizer.new)
+                ..onTap = () => widget.onTerm!(link.term);
+            }
+            spans.add(TextSpan(
+              text: text.substring(start, end),
+              recognizer: recognizer,
+              style: (mathStyle(font, size) ?? const TextStyle()).copyWith(
+                decoration: link == null ? null : TextDecoration.underline,
+                decorationColor: widget.ink,
+                decorationThickness: 1.1,
+                backgroundColor: marked ? markColor : null,
+              ),
+            ));
+          }
+          offset += text.length;
       }
-      final marked = widget.marks.any((range) => range[0]<=start && end<=range[1]);
-      TapGestureRecognizer? recognizer;
-      if (term != null && key != null) {
-        final selectedTerm = term;
-        recognizer = _recognizers.putIfAbsent(key, () => TapGestureRecognizer());
-        recognizer.onTap = () => widget.onTerm(selectedTerm);
-      }
-      spans.add(TextSpan(
-        text: text.substring(start,end),
-        recognizer: recognizer,
-        style: TextStyle(
-          decoration: term == null ? null : TextDecoration.underline,
-          decorationColor: widget.ink,
-          decorationThickness: 1.1,
-          backgroundColor: marked ? (widget.dark ? const Color(0xff174a80) : const Color(0xffbae6fd)) : null,
-        ),
-      ));
     }
-    return TextSpan(style: TextStyle(color: widget.ink, fontSize: 16, height: 1.65), children: spans);
+    return TextSpan(style: TextStyle(color: widget.ink, fontSize: size, height: 1.65), children: spans);
   }
   @override
   Widget build(BuildContext context) {
     return SelectionArea(
       contextMenuBuilder: (context, state) {
-        final range = _selection.registered ? _selection.selection.range : null;
-        final start = range == null ? 0 : (range.startOffset < range.endOffset ? range.startOffset : range.endOffset);
-        final end = range == null ? 0 : (range.startOffset < range.endOffset ? range.endOffset : range.startOffset);
+        final (start, end) = _selectedRange();
         return AdaptiveTextSelectionToolbar.buttonItems(
           anchors: state.contextMenuAnchors,
           buttonItems: [
@@ -736,15 +719,15 @@ class _LinkedTheoryState extends State<_LinkedTheory> {
           ],
         );
       },
-      child: SelectionListener(
-        selectionNotifier: _selection,
-        child: Builder(builder: (context) => RichText(
+      child: Builder(builder: (context) => RichText(
+          key: _paragraph,
           text: _linkedSpan(),
+          // Lines that hold only maths stay as high as the others.
+          strutStyle: const StrutStyle(fontSize: 16, height: 1.65),
           textScaler: MediaQuery.textScalerOf(context),
           selectionRegistrar: SelectionContainer.maybeOf(context),
           selectionColor: const Color(0x8838bdf8),
         )),
-      ),
     );
   }
 }
@@ -775,6 +758,12 @@ class _Formula extends StatelessWidget {
 class _TheoryTable extends StatelessWidget {
   final List<List<String>> data;
   const _TheoryTable({required this.data});
+  // A cell that is one formula shrinks to its column instead of wrapping.
+  Widget _cell(String text, TextStyle style) {
+    final formula = text.startsWith(r'$') && text.indexOf(r'$', 1) == text.length - 1;
+    final child = MathText(text, style: style, textAlign: TextAlign.center, softWrap: !formula);
+    return formula ? FittedBox(fit: BoxFit.scaleDown, child: child) : child;
+  }
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
@@ -789,8 +778,7 @@ class _TheoryTable extends StatelessWidget {
             TableRow(children:[
               for(final cell in data[r])
                 Padding(padding: const EdgeInsets.symmetric(horizontal: 3,vertical: 10),
-                  child: Text(cell, textAlign: TextAlign.center, style: TextStyle(fontSize: 13,
-                    color: ink,
+                  child: _cell(cell, TextStyle(fontSize: 13, color: ink,
                     fontWeight: r==0 ? FontWeight.w700 : FontWeight.normal))),
             ]),
         ],

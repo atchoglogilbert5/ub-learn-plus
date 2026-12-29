@@ -1,24 +1,25 @@
-# UB Learn Plus
+# UB Read and UB Quiz
 
 Two Flutter apps that share the same courses.
 
 | Folder | What it is |
 | --- | --- |
-| `apps/ub_learn_plus` | Theory reader (published) |
-| `apps/ub_learn_plus_quiz` | Quiz app (skeleton, not published yet) |
+| `apps/ub_learn_plus` | **UB Read**, the theory reader (published) |
+| `apps/ub_learn_plus_quiz` | **UB Quiz** (skeleton, not published yet) |
+| `packages/ub_ui` | Shared widgets, such as text with maths |
 | `packages/ub_content` | Courses, theory, exercises, glossary, solutions and pictures used by both |
 
-Both apps load content with `import 'package:ub_content/ub_content.dart';`. Each course has its own folder in `packages/ub_content/lib/src/` and a picture in `packages/ub_content/assets/courses/`; add new courses to `courses.dart`. Changing one app builds only that app. Changing the shared content builds both.
+Both apps load content with `import 'package:ub_content/ub_content.dart';`. Each course has its own folder in `packages/ub_content/lib/src/` and a picture in `packages/ub_content/assets/courses/`; add new courses to `courses.dart`. Write maths in any text between dollar signs in a raw string, such as `r'The map $f_{A}(x)=Ax$'`. Changing one app builds only that app. Changing the shared content builds both.
 
-## UB Learn Plus reader
+## UB Read
 A standalone, blue-themed Flutter theory reader. Includes 63 theory sections covering Mathematik I Übungsblätter 1–10. The circular reading progress stays visible as content scrolls. No quizzes or practice tasks.
 
 The home page lists started courses first, then the others. A course that reached 100% stays completed. Card pictures are original drawings.
 
 ## Android download
-Open [Releases](../../releases) and select the newest UB-Learn-Plus.apk.
+Open [Releases](../../releases) and select the newest UB-Read.apk.
 
-Every push that changes the reader or the shared content triggers the APK build, widget tests and a GitHub release. The reader installs separately from UB Learn, using application ID com.ub.ub_learn_plus. Preview builds use a temporary debug signing identity.
+Every push that changes the reader or the shared content triggers the APK build, widget tests and a GitHub release. The reader installs separately from the older UB Learn App (com.ub.sololearn), using application ID com.ub.ub_learn_plus. Preview builds use a temporary debug signing identity.
 
 ## Automatic AG5 Drive upload
 Set repository Actions secrets AG5_DRIVE_CLIENT_ID, AG5_DRIVE_CLIENT_SECRET, and AG5_DRIVE_REFRESH_TOKEN. The refresh token must belong to AG5 and authorize Drive file creation. Optionally set Actions variable AG5_DRIVE_FOLDER_ID to a writable folder ID. Without these secrets, releases still work but the Drive upload is skipped.

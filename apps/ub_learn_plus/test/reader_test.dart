@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -186,5 +187,32 @@ void main() {
     await tester.pumpWidget(const MathsReader());
     await tester.pumpAndSettle();
     expect(find.text('Completed'), findsOneWidget);
+  });
+  testWidgets('highlighting a word next to formulas marks exactly that word', (tester) async {
+    await openMaths(tester);
+    Future<void> mark(String id, String word) async {
+      final theory = find.byKey(ValueKey(id));
+      await tester.ensureVisible(theory);
+      await tester.pumpAndSettle();
+      final renderer = tester.renderObject<RenderParagraph>(find.descendant(of: theory, matching: find.byType(RichText)).first);
+      final at = renderer.text.toPlainText().indexOf(word);
+      expect(at, greaterThanOrEqualTo(0));
+      final box = renderer.getBoxesForSelection(TextSelection(baseOffset: at, extentOffset: at + word.length)).first;
+      await tester.longPressAt(renderer.localToGlobal(box.toRect().center));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Mark unclear'));
+      await tester.pumpAndSettle();
+      final stored = (await SharedPreferences.getInstance()).getString('reader.unclear.v3')!;
+      final range = (jsonDecode(stored)[id] as List).single as List;
+      expect(renderer.text.toPlainText(includePlaceholders: false).substring(range[0] as int, range[1] as int), word);
+    }
+    await mark('1.1:p0', 'quantified');
+    await mark('1.1:p1', 'variables');
+    await tester.tap(find.byType(PopupMenuButton<int>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byWidgetPredicate((w) => w is PopupMenuItem<int> && w.value == 1));
+    await tester.pumpAndSettle();
+    await mark('2.1:p1', 'distribute');
+    await mark('2.1:p0', 'inclusions');
   });
 }
