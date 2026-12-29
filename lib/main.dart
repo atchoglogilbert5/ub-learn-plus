@@ -234,8 +234,8 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
                 builder: (context, progress, _) => ValueListenableBuilder<int>(
                   valueListenable: _remaining,
                   builder: (context, remaining, _) {
-                    final percent = (progress * 100).round();
                     final done = progress >= 0.999999;
+                    final percent = done ? 100 : (progress * 100).floor();
                     final color = done ? const Color(0xff34d399) : accent;
                     final time = '${remaining ~/ 60}:${(remaining % 60).toString().padLeft(2, '0')}';
                     final encouragement = done ? 'Amazing!' : percent >= 90 ? 'So close!' :
@@ -245,9 +245,10 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
                       !done && remaining <= 120 ? 'Under 2 min' : !done && remaining <= 300 ? 'Under 5 min' : '';
                     return Container(
                       width: 72,
+                      height: 280,
                       color: background,
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      child: Column(mainAxisSize: MainAxisSize.min, children: [
+                      padding: const EdgeInsets.only(top: 110),
+                      child: Column(mainAxisSize: MainAxisSize.max, children: [
                         PopupMenuButton<int>(
                           tooltip: 'Jump to a sheet',
                           onSelected: _jump,
@@ -284,6 +285,21 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
     );
   }
 }
+
+// Semantic classification of the existing theory paragraphs.
+const _targetFirst = {'1.4','2.2','3.3','3.6','4.6','5.2','5.6','5.7','6.3','7.3','9.1','9.5','10.3'};
+const _generalSecond = {'2.4','2.6','3.4','3.5','5.1','5.4','5.5','8.3','8.5','8.7','8.8','9.5'};
+bool _targetParagraph(String number, int index) => index == 0
+    ? _targetFirst.contains(number)
+    : index == 1 && !_generalSecond.contains(number);
+const _targetFormulae = {'1.1:3','1.2:1','1.3:1','1.4:0','1.5:2','1.6:0',
+  '2.2:0','2.2:1','3.3:0','3.3:1','3.6:0','4.4:1','4.6:0',
+  '5.2:0','5.2:1','5.2:2','5.3:0','5.6:0','5.6:1','5.7:0',
+  '6.1:0','6.3:0','6.4:0','6.5:0','6.5:1','7.1:2','7.3:0','7.3:1',
+  '8.6:0','8.7:0','8.8:0','9.1:0','9.3:0','9.4:1','9.6:0','10.2:0','10.3:0','10.4:0','10.6:0'};
+Color theoryColor(bool target, bool dark) => target
+    ? (dark ? const Color(0xffff9a9a) : const Color(0xffb91c1c))
+    : (dark ? const Color(0xff8acbff) : const Color(0xff075985));
 
 typedef MarkCallback = void Function(String, int, int, bool);
 class _TopicView extends StatelessWidget {
@@ -324,9 +340,18 @@ class _TopicView extends StatelessWidget {
         const SizedBox(height: 11),
         for (var p=0; p<paragraphs.length; p++)
           Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: SelectableText.rich(
-              _spans(paragraphs[p], marks['$number:p$p'] ?? [], ink, dark),
+            padding: const EdgeInsets.only(bottom: 16),
+            child: Container(
+              padding: const EdgeInsets.only(left: 10),
+              decoration: BoxDecoration(border: Border(left: BorderSide(
+                width: 2, color: theoryColor(_targetParagraph(number, p), dark)))),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(_targetParagraph(number, p) ? 'TARGET THEORY / METHOD' : 'DEFINITION / GENERAL THEORY',
+                  style: TextStyle(color: theoryColor(_targetParagraph(number, p), dark), fontSize: 10,
+                    fontWeight: FontWeight.w700, letterSpacing: .5)),
+                const SizedBox(height: 4),
+                SelectableText.rich(
+              _spans(paragraphs[p], marks['$number:p$p'] ?? [], theoryColor(_targetParagraph(number, p), dark), dark),
               contextMenuBuilder: (context, state) {
                 final selection = state.textEditingValue.selection;
                 return AdaptiveTextSelectionToolbar.buttonItems(
@@ -346,11 +371,13 @@ class _TopicView extends StatelessWidget {
                   ],
                 );
               },
+                ),
+              ]),
             ),
           ),
         for (var i=0; i<(formulae[number]?.length ?? 0); i++)
           Padding(padding: const EdgeInsets.only(bottom: 12), child: _Formula(
-            expression: formulae[number]![i], marked: marks.containsKey('$number:f$i'),
+            expression: formulae[number]![i], target: _targetFormulae.contains('$number:$i'), marked: marks.containsKey('$number:f$i'),
             onTap: () => onFormula('$number:f$i'))),
         if (tables[number] != null) _TheoryTable(data: tables[number]!),
         if (number == '7.1') const _ComplexPlane(),
@@ -362,21 +389,21 @@ class _TopicView extends StatelessWidget {
 }
 class _Formula extends StatelessWidget {
   final String expression;
-  final bool marked;
+  final bool marked, target;
   final VoidCallback onTap;
-  const _Formula({required this.expression, required this.marked, required this.onTap});
+  const _Formula({required this.expression, required this.marked, required this.target, required this.onTap});
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final ink = dark ? Colors.white : const Color(0xff152332);
-    final color = marked ? const Color(0xffd97706) : const Color(0xff38bdf8);
+    final ink = theoryColor(target, dark);
+    final color = marked ? const Color(0xffeab308) : ink;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(9),
       child: Container(
         width: double.infinity,
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 15),
-        decoration: BoxDecoration(border: Border.all(color: color.withValues(alpha: marked ? 1 : .45)), borderRadius: BorderRadius.circular(9)),
+        decoration: BoxDecoration(color: marked ? color.withValues(alpha: .16) : null, border: Border.all(color: color.withValues(alpha: marked ? 1 : .55)), borderRadius: BorderRadius.circular(9)),
         child: FittedBox(fit: BoxFit.scaleDown, child: tex.Math.tex(expression,
           mathStyle: tex.MathStyle.display, textStyle: TextStyle(fontSize: 21, color: ink),
           onErrorFallback: (_) => Text(expression, style: TextStyle(color: ink)))),
