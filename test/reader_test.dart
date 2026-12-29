@@ -25,18 +25,20 @@ void main() {
     expect(theoryColor(false, true), const Color(0xff86efac));
     expect(theoryColor(true, true), const Color(0xffff8989));
   });
-  testWidgets('bottom progress line stays fixed, inline definition opens and reading position saves', (tester) async {
+  testWidgets('top progress circle stays fixed, inline definition opens and reading position saves', (tester) async {
     tester.binding.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
     addTearDown(tester.binding.platformDispatcher.clearPlatformBrightnessTestValue);
     await tester.pumpWidget(const MathsReader());
     await tester.pumpAndSettle();
-    final bar = find.byType(LinearProgressIndicator);
+    final bar = find.byType(CircularProgressIndicator);
     expect(find.text('ÜBUNGSBLATT 1'), findsOneWidget);
     expect(find.text('ÜBUNGSBLATT 10'), findsNothing); // Distant sheets are not built.
     final originalPosition = tester.getTopLeft(bar);
     expect(tester.widget<Scaffold>(find.byType(Scaffold)).backgroundColor, Colors.black);
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+    expect(find.text('0.00%'), findsOneWidget);
     expect(find.text('UB LEARN PLUS'), findsNothing);
-    expect(tester.widget<LinearProgressIndicator>(bar).value, 0);
+    expect(tester.widget<CircularProgressIndicator>(bar).value, 0);
     final theory = find.byKey(const ValueKey('1.1:p0'));
     await tester.ensureVisible(theory);
     final paragraph = find.descendant(of: theory, matching: find.byType(RichText)).first;
@@ -58,10 +60,10 @@ void main() {
     await tester.tap(find.text('Close'));
     await tester.pumpAndSettle();
     final viewportWidth = tester.view.physicalSize.width / tester.view.devicePixelRatio;
-    final viewportHeight = tester.view.physicalSize.height / tester.view.devicePixelRatio;
-    expect(tester.getSize(bar).width, closeTo(viewportWidth, 1));
-    expect(tester.getBottomLeft(bar).dy, closeTo(viewportHeight, 1));
-    double value() => tester.widget<LinearProgressIndicator>(bar).value!;
+    expect(tester.getSize(bar), const Size(64, 64));
+    expect(tester.getCenter(bar).dx, closeTo(viewportWidth / 2, 1));
+    expect(tester.getTopLeft(bar).dy, lessThan(20));
+    double value() => tester.widget<CircularProgressIndicator>(bar).value!;
     ScrollController controller() => tester.widget<CustomScrollView>(find.byType(CustomScrollView)).controller!;
     controller().jumpTo(controller().position.maxScrollExtent / 2);
     await tester.pumpAndSettle();
@@ -69,6 +71,7 @@ void main() {
     final middle = value();
     expect(middle, inInclusiveRange(0.2, 0.8));
     expect(tester.getTopLeft(bar), originalPosition);
+    expect(find.text('${((middle * 10000).floor() / 100).toStringAsFixed(2)}%'), findsOneWidget);
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getDouble('reader.progress.v2'), closeTo(middle, 0.000001));
     // Reopening returns to exactly the same place.
@@ -89,7 +92,8 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(entry);
       await tester.pumpAndSettle();
-      expect(tester.getTopLeft(find.text('ÜBUNGSBLATT $sheet')).dy, inInclusiveRange(0, 40));
+      expect(tester.getTopLeft(find.text('ÜBUNGSBLATT $sheet')).dy,
+        inInclusiveRange(tester.getBottomLeft(bar).dy, tester.getBottomLeft(bar).dy + 46));
     }
     // The real end reads 100 percent, and stays there after reopening.
     for (var i = 0; i < 40 && value() < 1; i++) {
@@ -97,6 +101,7 @@ void main() {
       await tester.pumpAndSettle();
     }
     expect(value(), 1);
+    expect(find.text('100.00%'), findsOneWidget);
     expect(find.text('Reading complete'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpWidget(const MathsReader());

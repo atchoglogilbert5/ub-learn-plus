@@ -273,8 +273,51 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
     return Scaffold(
       backgroundColor: background,
       body: SafeArea(
-        child: Stack(children: [
-          Positioned.fill(
+        child: Column(children: [
+          ValueListenableBuilder<double>(
+            valueListenable: _progress,
+            builder: (context, progress, _) {
+              // Rounded down, so 100.00% appears only at the real end.
+              final percent = progress >= 0.999999 ? '100.00' : ((progress * 10000).floor() / 100).toStringAsFixed(2);
+              return Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Center(
+                  heightFactor: 1,
+                  child: PopupMenuButton<int>(
+                    tooltip: 'Jump to a sheet',
+                    onSelected: _jump,
+                    itemBuilder: (_) => List.generate(sheets.length, (i) =>
+                      PopupMenuItem(value: i, child: Text('Blatt ${i + 1} · ${sheets[i].title}'))),
+                    child: Semantics(
+                      label: 'Reading position, $percent percent',
+                      excludeSemantics: true,
+                      child: SizedBox.square(
+                        dimension: 64,
+                        child: Stack(fit: StackFit.expand, children: [
+                          CircularProgressIndicator(
+                            value: progress,
+                            strokeWidth: 4,
+                            strokeAlign: BorderSide.strokeAlignInside,
+                            backgroundColor: accent.withValues(alpha: .18),
+                            valueColor: AlwaysStoppedAnimation(accent),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.all(8),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text('$percent%', style: TextStyle(color: ink, fontSize: 12,
+                                fontWeight: FontWeight.w700, fontFeatures: const [FontFeature.tabularFigures()])),
+                            ),
+                          ),
+                        ]),
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+          Expanded(
             child: NotificationListener<ScrollMetricsNotification>(
               onNotification: (_) { _scheduleUpdate(); return false; },
               child: CustomScrollView(
@@ -293,37 +336,6 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
                   ),
                 ],
               ),
-            ),
-          ),
-          Positioned(left: 0, right: 0, bottom: 0,
-            child: ValueListenableBuilder<double>(
-              valueListenable: _progress,
-              builder: (context, progress, _) {
-                final percent = progress >= 0.999999 ? 100 : (progress * 100).floor();
-                return PopupMenuButton<int>(
-                  tooltip: 'Jump to a sheet',
-                  onSelected: _jump,
-                  itemBuilder: (_) => List.generate(sheets.length, (i) =>
-                    PopupMenuItem(value: i, child: Text('Blatt ' + (i+1).toString() + ' · ' + sheets[i].title))),
-                  child: Semantics(
-                    label: 'Reading position, $percent percent',
-                    child: Container(
-                      height: 14, color: background,
-                      alignment: Alignment.bottomCenter,
-                      child: LinearProgressIndicator(
-                        value: progress,
-                        minHeight: 3,
-                        borderRadius: BorderRadius.zero,
-                        trackGap: 0,
-                        stopIndicatorColor: Colors.transparent,
-                        stopIndicatorRadius: 0,
-                        backgroundColor: accent.withValues(alpha: .18),
-                        valueColor: AlwaysStoppedAnimation(accent),
-                      ),
-                    ),
-                  ),
-                );
-              },
             ),
           ),
         ]),
