@@ -23,8 +23,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Not started courses'), findsOneWidget);
     for (final course in courses) {
-      await tester.scrollUntilVisible(find.text(course.title), 100);
-      expect(find.text(course.title), findsOneWidget);
+      // The bottom bar repeats the Mathematics I title, so check the first match.
+      await tester.scrollUntilVisible(find.text(course.title).first, 100);
+      expect(find.text(course.title), findsWidgets);
     }
     expect(tester.takeException(), isNull);
   });
