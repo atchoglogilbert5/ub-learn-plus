@@ -3,6 +3,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ub_learn_plus/main.dart';
+import 'package:ub_learn_plus/reader.dart';
 
 Future<void> openMaths(WidgetTester tester) async {
   await tester.pumpWidget(const MathsReader());
@@ -13,22 +14,7 @@ Future<void> openMaths(WidgetTester tester) async {
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
-  test('all worksheet topics have three examples, a real task and glossary coverage', () {
-    var count = 0;
-    for (var i = 0; i < sheets.length; i++) {
-      for (var j = 0; j < sheets[i].topics.length; j++) {
-        final id = '${i+1}.${j+1}';
-        expect(workedExamples[id], hasLength(4));
-        expect(actualExercises[id], isNotEmpty);
-        expect(generalProblems[id], hasLength(2));
-        expect(detailedSolutions[id]!.problem, isNotEmpty);
-        expect(detailedSolutions[id]!.steps.length, greaterThanOrEqualTo(5));
-        count++;
-      }
-    }
-    expect(count, 63);
-    expect(glossary.length, greaterThanOrEqualTo(200));
-    expect(glossary['cardinality'], contains('size'));
+  test('theory colours', () {
     expect(theoryColor(false, true), const Color(0xff86efac));
     expect(theoryColor(true, true), const Color(0xffff8989));
   });
@@ -157,5 +143,38 @@ void main() {
     expect(find.text('${((progress * 10000).floor() / 100).toStringAsFixed(2)}%'), findsOneWidget);
     expect(find.text('Continue'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+  testWidgets('a course that reached the end stays completed', (tester) async {
+    SharedPreferences.setMockInitialValues({'reader.progress.v2': 0.995});
+    await openMaths(tester);
+    final circle = find.byType(CircularProgressIndicator);
+    double value() => tester.widget<CircularProgressIndicator>(circle).value!;
+    ScrollController controller() => tester.widget<CustomScrollView>(find.byType(CustomScrollView)).controller!;
+    for (var i = 0; i < 40 && value() < 1; i++) {
+      controller().jumpTo(controller().position.maxScrollExtent);
+      await tester.pumpAndSettle();
+    }
+    expect(value(), 1);
+    // Scroll back, leave and restart the app: it is still completed.
+    controller().jumpTo(controller().offset - 4000);
+    await tester.pumpAndSettle();
+    expect(value(), lessThan(1));
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.text('Completed'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpWidget(const MathsReader());
+    await tester.pumpAndSettle();
+    expect(find.text('Completed'), findsOneWidget);
+    expect(tester.widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator)).value, 1);
+    // The reading position itself is kept, not forced to the end.
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getDouble('reader.progress.v2'), lessThan(1));
+  });
+  testWidgets('a course that was already at 100 percent counts as completed', (tester) async {
+    SharedPreferences.setMockInitialValues({'reader.progress.v2': 1.0});
+    await tester.pumpWidget(const MathsReader());
+    await tester.pumpAndSettle();
+    expect(find.text('Completed'), findsOneWidget);
   });
 }

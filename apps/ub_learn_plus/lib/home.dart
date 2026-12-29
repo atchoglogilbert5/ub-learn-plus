@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'main.dart';
-
-const _maths = 'Mathematik I';
+import 'package:ub_content/ub_content.dart';
+import 'reader.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -12,6 +11,7 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   double _progress = 0;
+  bool _completed = false;
 
   @override
   void initState() {
@@ -22,7 +22,10 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _refresh() async {
     final prefs = await SharedPreferences.getInstance();
     if (!mounted) return;
-    setState(() => _progress = (prefs.getDouble(readerProgressKey) ?? 0).clamp(0.0, 1.0).toDouble());
+    setState(() {
+      _progress = (prefs.getDouble(readerProgressKey) ?? 0).clamp(0.0, 1.0).toDouble();
+      _completed = _progress >= 0.999999 || prefs.getBool(courseCompletedKey) == true;
+    });
   }
 
   Future<void> _openMaths() async {
@@ -40,6 +43,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final ink = dark ? const Color(0xffeeeeee) : const Color(0xff152332);
     final muted = dark ? const Color(0xffa3adb8) : const Color(0xff5b6875);
     final accent = dark ? const Color(0xff38bdf8) : const Color(0xff0369a1);
+    final done = dark ? const Color(0xff4ade80) : const Color(0xff15803d);
     final panel = dark ? const Color(0xff15191e) : Colors.white;
     final percent = _progress >= 0.999999 ? '100.00' : ((_progress * 10000).floor() / 100).toStringAsFixed(2);
     final sheet = sheetAtProgress(_progress);
@@ -55,7 +59,7 @@ class _HomeScreenState extends State<HomeScreen> {
           SizedBox(width: (box.maxWidth - 14 * (columns - 1)) / columns, child: card),
       ]);
     });
-    Widget card(String title, String asset, VoidCallback onTap, Widget status, {bool started = true}) => Material(
+    Widget card(Course course, VoidCallback onTap, Widget status) => Material(
       color: panel,
       elevation: dark ? 0 : 1,
       shadowColor: const Color(0x55152332),
@@ -67,14 +71,14 @@ class _HomeScreenState extends State<HomeScreen> {
           AspectRatio(
             aspectRatio: 16 / 9,
             child: Opacity(
-              opacity: started ? 1 : .55,
-              child: Image.asset(asset, fit: BoxFit.cover, excludeFromSemantics: true),
+              opacity: course.hasContent ? 1 : .55,
+              child: Image.asset(course.image, package: contentPackage, fit: BoxFit.cover, excludeFromSemantics: true),
             ),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title, style: TextStyle(color: ink, fontSize: 15, height: 1.3, fontWeight: FontWeight.w600)),
+              Text(course.title, style: TextStyle(color: ink, fontSize: 15, height: 1.3, fontWeight: FontWeight.w600)),
               const SizedBox(height: 12),
               status,
             ]),
@@ -98,23 +102,30 @@ class _HomeScreenState extends State<HomeScreen> {
                 Text('here is an overview of your courses.', style: TextStyle(color: muted, fontSize: 15)),
                 heading('Your active courses'),
                 grid([
-                  card(_maths, 'assets/mathematik_1.png', _openMaths, Column(
+                  for (final course in courses.where((c) => c.hasContent)) card(course, _openMaths, Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('$percent%', style: TextStyle(color: muted, fontSize: 13)),
+                      if (_completed)
+                        Row(children: [
+                          Icon(Icons.check_circle, color: done, size: 18),
+                          const SizedBox(width: 6),
+                          Flexible(child: Text('Completed', style: TextStyle(color: done, fontSize: 13, fontWeight: FontWeight.w600))),
+                        ])
+                      else
+                        Text('$percent%', style: TextStyle(color: muted, fontSize: 13)),
                       const SizedBox(height: 6),
                       LinearProgressIndicator(
-                        value: _progress, minHeight: 4,
+                        value: _completed ? 1 : _progress, minHeight: 4,
                         backgroundColor: accent.withValues(alpha: .18),
-                        valueColor: AlwaysStoppedAnimation(accent),
+                        valueColor: AlwaysStoppedAnimation(_completed ? done : accent),
                       ),
                     ],
                   )),
                 ]),
                 heading('More courses for you'),
                 grid([
-                  card('Prinzipien der Programmierung', 'assets/pdp.png', _noContent,
-                    Text('Not started', style: TextStyle(color: muted, fontSize: 13)), started: false),
+                  for (final course in courses.where((c) => !c.hasContent))
+                    card(course, _noContent, Text('Not started', style: TextStyle(color: muted, fontSize: 13))),
                 ]),
               ]),
             ),
@@ -133,7 +144,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(_maths, style: TextStyle(color: ink, fontSize: 15, fontWeight: FontWeight.w600)),
+                  Text(mathematik1.title, style: TextStyle(color: ink, fontSize: 15, fontWeight: FontWeight.w600)),
                   Text('Blatt ${sheet + 1} · ${sheets[sheet].title}', maxLines: 1, overflow: TextOverflow.ellipsis,
                     style: TextStyle(color: muted, fontSize: 13)),
                 ],

@@ -2,6 +2,10 @@ name: Build and publish UB Learn Plus
 on:
   push:
     branches: ['**']
+    paths:
+      - 'apps/ub_learn_plus/**'
+      - 'packages/**'
+      - '.github/workflows/ub-learn-plus.yml'
   workflow_dispatch:
 concurrency:
   group: ub-learn-plus-${{ github.ref }}
@@ -22,28 +26,32 @@ jobs:
           flutter-version: '3.50.3'
           channel: stable
           cache: true
-      - name: Create standalone Android project
+      - name: Create Android project
+        working-directory: apps/ub_learn_plus
         run: |
-          flutter create --no-pub --platforms=android --org com.ub --project-name ub_learn_plus "$RUNNER_TEMP/ub_learn_plus"
-          cp lib/*.dart "$RUNNER_TEMP/ub_learn_plus/lib/"
-          cp -r assets "$RUNNER_TEMP/ub_learn_plus/assets"
-          cp pubspec.yaml "$RUNNER_TEMP/ub_learn_plus/pubspec.yaml"
-          rm -f "$RUNNER_TEMP/ub_learn_plus/test/widget_test.dart"
-          cp test/reader_test.dart "$RUNNER_TEMP/ub_learn_plus/test/reader_test.dart"
-          sed -i 's/android:label="ub_learn_plus"/android:label="UB Learn Plus"/' "$RUNNER_TEMP/ub_learn_plus/android/app/src/main/AndroidManifest.xml"
+          flutter create --no-pub --platforms=android --org com.ub --project-name ub_learn_plus .
+          rm -f test/widget_test.dart
+          sed -i 's/android:label="ub_learn_plus"/android:label="UB Learn Plus"/' android/app/src/main/AndroidManifest.xml
+          grep -q 'android:label="UB Learn Plus"' android/app/src/main/AndroidManifest.xml
+      - name: Test shared content
+        working-directory: packages/ub_content
+        run: |
+          flutter pub get
+          flutter analyze --no-fatal-infos
+          flutter test
       - name: Analyze and test
-        working-directory: ${{ runner.temp }}/ub_learn_plus
+        working-directory: apps/ub_learn_plus
         run: |
           flutter pub get
           flutter analyze --no-fatal-infos
           flutter test
       - name: Build separately installable APK
-        working-directory: ${{ runner.temp }}/ub_learn_plus
+        working-directory: apps/ub_learn_plus
         run: flutter build apk --release
       - name: Stage APK
         run: |
           mkdir -p dist
-          cp "$RUNNER_TEMP/ub_learn_plus/build/app/outputs/flutter-apk/app-release.apk" dist/UB-Learn-Plus.apk
+          cp "apps/ub_learn_plus/build/app/outputs/flutter-apk/app-release.apk" dist/UB-Learn-Plus.apk
           test -s dist/UB-Learn-Plus.apk
       - name: Publish APK download
         env:
