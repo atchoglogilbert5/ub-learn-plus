@@ -1,7 +1,7 @@
 # Builds the quiz APK on every push and keeps one rolling download release,
 # "ub-learn-plus-quiz-preview", so the link below always serves the newest build:
-# https://github.com/atchoglogilbert5/ub-learn-plus/releases/download/ub-learn-plus-quiz-preview/UB-Learn-Plus-Quiz.apk
-name: Build and publish UB Learn Plus Quiz
+# https://github.com/atchoglogilbert5/ub-learn-plus/releases/download/ub-learn-plus-quiz-preview/UB-Quiz.apk
+name: Build and publish UB Quiz
 on:
   push:
     branches: ['**']
@@ -34,8 +34,8 @@ jobs:
         run: |
           flutter create --no-pub --platforms=android --org com.ub --project-name ub_learn_plus_quiz .
           rm -f test/widget_test.dart
-          sed -i 's/android:label="ub_learn_plus_quiz"/android:label="UB Learn Plus Quiz"/' android/app/src/main/AndroidManifest.xml
-          grep -q 'android:label="UB Learn Plus Quiz"' android/app/src/main/AndroidManifest.xml
+          sed -i 's/android:label="ub_learn_plus_quiz"/android:label="UB Quiz"/' android/app/src/main/AndroidManifest.xml
+          grep -q 'android:label="UB Quiz"' android/app/src/main/AndroidManifest.xml
       - name: Test shared content
         working-directory: packages/ub_content
         run: |
@@ -54,8 +54,8 @@ jobs:
       - name: Stage APK
         run: |
           mkdir -p dist
-          cp "apps/ub_learn_plus_quiz/build/app/outputs/flutter-apk/app-release.apk" dist/UB-Learn-Plus-Quiz.apk
-          test -s dist/UB-Learn-Plus-Quiz.apk
+          cp "apps/ub_learn_plus_quiz/build/app/outputs/flutter-apk/app-release.apk" dist/UB-Quiz.apk
+          test -s dist/UB-Quiz.apk
       - name: Publish rolling APK download
         env:
           GH_TOKEN: ${{ github.token }}
@@ -65,6 +65,6 @@ jobs:
           # so the reader's release stays the repository's latest.
           tag=ub-learn-plus-quiz-preview
           gh release delete "$tag" --yes --cleanup-tag >/dev/null 2>&1 || true
-          gh release create "$tag" dist/UB-Learn-Plus-Quiz.apk --target "$GITHUB_SHA" \
-            --title "UB Learn Plus Quiz · Android preview" \
+          gh release create "$tag" dist/UB-Quiz.apk --target "$GITHUB_SHA" \
+            --title "UB Quiz · Android preview" \
             --notes "Newest quiz build from commit ${GITHUB_SHA:0:8}. Separately installable preview signed with a temporary key."
