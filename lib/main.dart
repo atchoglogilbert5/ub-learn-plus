@@ -1,22 +1,27 @@
+import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter_math_fork/flutter_math.dart' as tex;
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() => runApp(const MathsReader());
 
 class MathsReader extends StatelessWidget {
   const MathsReader({super.key});
+  ThemeData _theme(Brightness brightness) => ThemeData(
+    useMaterial3: true,
+    brightness: brightness,
+    colorScheme: ColorScheme.fromSeed(
+      seedColor: const Color(0xff38bdf8), brightness: brightness),
+    scaffoldBackgroundColor: brightness == Brightness.dark ? Colors.black : Colors.white,
+  );
   @override
   Widget build(BuildContext context) => MaterialApp(
     debugShowCheckedModeBanner: false,
     title: 'UB Learn Plus',
-    theme: ThemeData(
-      useMaterial3: true,
-      brightness: Brightness.dark,
-      colorScheme: ColorScheme.fromSeed(
-        seedColor: const Color(0xff38bdf8),
-        brightness: Brightness.dark,
-      ),
-      scaffoldBackgroundColor: const Color(0xff081321),
-    ),
+    theme: _theme(Brightness.light),
+    darkTheme: _theme(Brightness.dark),
+    themeMode: ThemeMode.system,
     home: const ReadingScreen(),
   );
 }
@@ -37,32 +42,81 @@ class ReadingScreen extends StatefulWidget {
   State<ReadingScreen> createState() => _ReadingScreenState();
 }
 
-class _ReadingScreenState extends State<ReadingScreen> {
+class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserver {
   static const blue = Color(0xff38bdf8);
+  static const progressKey = 'reader.progress.v2';
+  static const marksKey = 'reader.unclear.v2';
+  // A transparent reading-time estimate, rather than a mastery score.
+  static final fullSeconds = (sheets.expand((s) => s.topics)
+    .fold<int>(0, (n, t) => n + t.body.trim().split(RegExp(r'\s+')).length) / 180 * 60).ceil();
   final ScrollController _scroll = ScrollController();
-  late final List<GlobalKey> _sheetKeys =
-      List.generate(sheets.length, (_) => GlobalKey());
-  double _progress = 0;
-  bool _scheduled = false;
+  final ValueNotifier<double> _progress = ValueNotifier(0);
+  final ValueNotifier<int> _remaining = ValueNotifier(fullSeconds);
+  late final List<GlobalKey> _sheetKeys = List.generate(sheets.length, (_) => GlobalKey());
+  final Map<String, List<List<int>>> _marks = {};
+  SharedPreferences? _prefs;
+  Timer? _saveTimer, _countdown;
+  bool _restoring = true, _scheduled = false, _active = true;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _scroll.addListener(_updateProgress);
-    _scheduleUpdate();
+    _load();
+    _countdown = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (_active && !_restoring && _remaining.value > 0) _remaining.value--;
+    });
+  }
+
+  Future<void> _load() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    _prefs = prefs;
+    final saved = (prefs.getDouble(progressKey) ?? 0).clamp(0.0, 1.0).toDouble();
+    try {
+      final stored = jsonDecode(prefs.getString(marksKey) ?? '{}') as Map<String, dynamic>;
+      for (final entry in stored.entries) {
+        _marks[entry.key] = (entry.value as List).map((range) =>
+          (range as List).map((n) => (n as num).toInt()).toList()).where((r) => r.length == 2).toList();
+      }
+    } catch (_) { _marks.clear(); }
+    setState(() {});
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (_scroll.hasClients) _scroll.jumpTo(saved * _scroll.position.maxScrollExtent);
+      _restoring = false;
+      _progress.value = saved;
+      _remaining.value = (fullSeconds * (1 - saved)).ceil();
+      _updateProgress();
+    });
+  }
+  void _saveProgress() {
+    final prefs = _prefs;
+    if (prefs != null && !_restoring) unawaited(prefs.setDouble(progressKey, _progress.value));
+  }
+  void _saveMarks() {
+    final prefs = _prefs;
+    if (prefs != null) unawaited(prefs.setString(marksKey, jsonEncode(_marks)));
+  }
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _active = state == AppLifecycleState.resumed;
+    if (!_active) _saveProgress();
   }
 
   void _updateProgress() {
-    if (!mounted || !_scroll.hasClients) return;
+    if (!mounted || !_scroll.hasClients || _restoring) return;
     final p = _scroll.position;
     if (!p.hasContentDimensions) return;
     final extent = p.maxScrollExtent - p.minScrollExtent;
-    final next = extent <= 0
-        ? 1.0
-        : ((p.pixels - p.minScrollExtent) / extent).clamp(0.0, 1.0).toDouble();
-    if (next != _progress) setState(() => _progress = next);
+    final next = extent <= 0 ? 1.0 : ((p.pixels - p.minScrollExtent) / extent).clamp(0.0, 1.0).toDouble();
+    if ((next - _progress.value).abs() < 0.0000001) return;
+    _progress.value = next;
+    _remaining.value = (fullSeconds * (1 - next)).ceil();
+    _saveTimer?.cancel();
+    _saveTimer = Timer(const Duration(milliseconds: 350), _saveProgress);
   }
-
   void _scheduleUpdate() {
     if (_scheduled) return;
     _scheduled = true;
@@ -71,162 +125,408 @@ class _ReadingScreenState extends State<ReadingScreen> {
       _updateProgress();
     });
   }
-
   void _jump(int index) {
     final context = _sheetKeys[index].currentContext;
     if (context == null) return;
-    Scrollable.ensureVisible(context,
-      duration: const Duration(milliseconds: 450),
-      curve: Curves.easeInOut,
-      alignment: 0,
-    );
+    Scrollable.ensureVisible(context, duration: const Duration(milliseconds: 450),
+      curve: Curves.easeInOut, alignment: 0);
   }
-
+  void _editMark(String id, int start, int end, bool add) {
+    if (end <= start || start < 0) return;
+    setState(() {
+      final ranges = List<List<int>>.from(_marks[id] ?? []);
+      if (add) {
+        ranges.add([start, end]);
+        ranges.sort((a,b) => a[0].compareTo(b[0]));
+        final merged = <List<int>>[];
+        for (final r in ranges) {
+          if (merged.isNotEmpty && r[0] <= merged.last[1]) {
+            if (r[1] > merged.last[1]) merged.last[1] = r[1];
+          } else { merged.add(List<int>.from(r)); }
+        }
+        _marks[id] = merged;
+      } else {
+        final kept = <List<int>>[];
+        for (final r in ranges) {
+          if (r[1] <= start || r[0] >= end) { kept.add(r); }
+          else {
+            if (r[0] < start) kept.add([r[0], start]);
+            if (r[1] > end) kept.add([end, r[1]]);
+          }
+        }
+        if (kept.isEmpty) { _marks.remove(id); } else { _marks[id] = kept; }
+      }
+    });
+    _saveMarks();
+  }
+  void _toggleFormula(String id) {
+    setState(() {
+      if (_marks.containsKey(id)) { _marks.remove(id); }
+      else { _marks[id] = [[0, 1]]; }
+    });
+    _saveMarks();
+  }
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _saveTimer?.cancel();
+    _countdown?.cancel();
+    _saveProgress();
     _scroll.removeListener(_updateProgress);
     _scroll.dispose();
+    _progress.dispose();
+    _remaining.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final percent = (_progress * 100).round();
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final background = dark ? Colors.black : Colors.white;
+    final ink = dark ? const Color(0xffeeeeee) : const Color(0xff152332);
+    final accent = dark ? blue : const Color(0xff0369a1);
     return Scaffold(
+      backgroundColor: background,
       body: SafeArea(
-        child: Column(
-          children: [
-            // Fixed header: only the reading area below it scrolls.
-            Material(
-              color: const Color(0xff102238),
-              elevation: 3,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-                child: Row(children: [
-                  Expanded(child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text('UB LEARN PLUS',
-                        style: TextStyle(color: blue, fontSize: 11,
-                          fontWeight: FontWeight.w700, letterSpacing: 1.2)),
-                      const SizedBox(height: 4),
-                      Text('Mathematik I', style: Theme.of(context).textTheme.titleLarge
-                          ?.copyWith(fontWeight: FontWeight.w800)),
-                      const SizedBox(height: 3),
-                      const Text('Übungsblätter 1–10 · Theory',
-                        style: TextStyle(color: Color(0xffa5b9d1), fontSize: 13)),
-                    ],
-                  )),
-                  PopupMenuButton<int>(
-                    tooltip: 'Jump to a sheet',
-                    icon: const Icon(Icons.menu_book_rounded, color: blue),
-                    onSelected: _jump,
-                    itemBuilder: (_) => List.generate(sheets.length, (i) =>
-                      PopupMenuItem(value: i, child: Text('Blatt ${i+1} · ${sheets[i].title}'))),
-                  ),
-                  const SizedBox(width: 8),
-                  Semantics(
-                    label: 'Reading position, $percent percent',
-                    child: SizedBox(
-                      height: 66, width: 66,
-                      child: Stack(alignment: Alignment.center, children: [
-                        SizedBox.expand(child: CircularProgressIndicator(
-                          value: _progress, strokeWidth: 5.5,
-                          strokeCap: StrokeCap.round,
-                          backgroundColor: const Color(0xff29435f),
-                          valueColor: AlwaysStoppedAnimation(
-                            percent == 100 ? const Color(0xff34d399) : blue),
-                        )),
-                        Text('$percent%', style: TextStyle(
-                          color: percent == 100 ? const Color(0xff34d399) : blue,
-                          fontWeight: FontWeight.w800, fontSize: 17)),
-                      ]),
-                    ),
-                  ),
-                ]),
-              ),
-            ),
-            Expanded(
-              child: NotificationListener<ScrollMetricsNotification>(
-                onNotification: (_) { _scheduleUpdate(); return false; },
-                child: SingleChildScrollView(
-                  controller: _scroll,
-                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 760),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          for (var i = 0; i < sheets.length; i++) ...[
-                            Container(
-                              key: _sheetKeys[i],
-                              padding: const EdgeInsets.fromLTRB(18, 19, 18, 19),
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(15),
-                                gradient: const LinearGradient(colors: [
-                                  Color(0xff153958), Color(0xff102338)]),
-                                border: Border.all(color: const Color(0xff28547a)),
-                              ),
-                              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                Text('ÜBUNGSBLATT ${i+1}',
-                                  style: const TextStyle(color: blue, fontWeight: FontWeight.w800,
-                                    letterSpacing: 1.4, fontSize: 12)),
-                                const SizedBox(height: 8),
-                                Text(sheets[i].title, style: const TextStyle(
-                                  color: Color(0xffe6f4ff), fontSize: 25, fontWeight: FontWeight.w800)),
-                              ]),
-                            ),
-                            for (var j = 0; j < sheets[i].topics.length; j++)
-                              _TopicView(topic: sheets[i].topics[j], number: '${i+1}.${j+1}'),
-                            const SizedBox(height: 28),
-                          ],
-                          const Padding(
-                            padding: EdgeInsets.symmetric(vertical: 22),
-                            child: Column(children: [
-                              Icon(Icons.flag_rounded, color: Color(0xff38bdf8), size: 38),
-                              SizedBox(height: 12),
-                              Text('End of the theory reader',
-                                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 18)),
-                              Text('Übungsblätter 1–10', style: TextStyle(color: Color(0xffa5b9d1))),
-                            ]),
-                          ),
-                        ],
-                      ),
-                    ),
+        child: Stack(children: [
+          Positioned.fill(
+            child: NotificationListener<ScrollMetricsNotification>(
+              onNotification: (_) { _scheduleUpdate(); return false; },
+              child: SingleChildScrollView(
+                controller: _scroll,
+                padding: const EdgeInsets.fromLTRB(17, 26, 83, 28),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 760),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      for (var i = 0; i < sheets.length; i++) ...[
+                        Container(
+                          key: _sheetKeys[i],
+                          padding: const EdgeInsets.only(bottom: 15, top: 8),
+                          decoration: BoxDecoration(border: Border(bottom: BorderSide(color: accent.withValues(alpha: .45)))),
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text('ÜBUNGSBLATT ${i+1}', style: TextStyle(color: accent,
+                              fontWeight: FontWeight.w800, letterSpacing: 1.0, fontSize: 12)),
+                            const SizedBox(height: 8),
+                            Text(sheets[i].title, style: TextStyle(color: ink, fontSize: 25, fontWeight: FontWeight.w800)),
+                          ]),
+                        ),
+                        for (var j = 0; j < sheets[i].topics.length; j++)
+                          _TopicView(topic: sheets[i].topics[j], number: '${i+1}.${j+1}',
+                            marks: _marks, onMark: _editMark, onFormula: _toggleFormula),
+                        const SizedBox(height: 30),
+                      ],
+                      Icon(Icons.flag_rounded, color: accent, size: 32),
+                      const SizedBox(height: 12),
+                      Text('Reading complete', textAlign: TextAlign.center, style: TextStyle(color: ink, fontWeight: FontWeight.w700)),
+                    ]),
                   ),
                 ),
               ),
             ),
-          ],
-        ),
+          ),
+          Positioned.fill(child: Align(
+            alignment: Alignment.centerRight,
+            child: Padding(
+              padding: const EdgeInsets.only(right: 6),
+              child: ValueListenableBuilder<double>(
+                valueListenable: _progress,
+                builder: (context, progress, _) => ValueListenableBuilder<int>(
+                  valueListenable: _remaining,
+                  builder: (context, remaining, _) {
+                    final percent = (progress * 100).round();
+                    final done = progress >= 0.999999;
+                    final color = done ? const Color(0xff34d399) : accent;
+                    final time = '${remaining ~/ 60}:${(remaining % 60).toString().padLeft(2, '0')}';
+                    final encouragement = done ? 'Amazing!' : percent >= 90 ? 'So close!' :
+                      percent >= 75 ? 'Keep going!' : percent >= 50 ? 'Halfway!' :
+                      percent >= 25 ? 'Nice work!' : 'You got this!';
+                    final warning = !done && remaining == 0 ? 'Time estimate elapsed' :
+                      !done && remaining <= 120 ? 'Under 2 min' : !done && remaining <= 300 ? 'Under 5 min' : '';
+                    return Container(
+                      width: 72,
+                      color: background,
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: Column(mainAxisSize: MainAxisSize.min, children: [
+                        PopupMenuButton<int>(
+                          tooltip: 'Jump to a sheet',
+                          onSelected: _jump,
+                          itemBuilder: (_) => List.generate(sheets.length, (i) =>
+                            PopupMenuItem(value: i, child: Text('Blatt ${i+1} · ${sheets[i].title}'))),
+                          child: Semantics(
+                            label: 'Reading position, $percent percent',
+                            child: SizedBox(height: 60, width: 60, child: Stack(alignment: Alignment.center, children: [
+                              SizedBox.expand(child: CircularProgressIndicator(
+                                value: progress, strokeWidth: 4.5, strokeCap: StrokeCap.round,
+                                backgroundColor: accent.withValues(alpha: .18),
+                                valueColor: AlwaysStoppedAnimation(color),
+                              )),
+                              Text('$percent%', style: TextStyle(color: color, fontWeight: FontWeight.w800, fontSize: 15)),
+                            ])),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(done ? '00:00' : time, style: TextStyle(color: ink, fontSize: 14, fontWeight: FontWeight.w700)),
+                        Text('est. left', style: TextStyle(color: ink.withValues(alpha: .55), fontSize: 10)),
+                        const SizedBox(height: 5),
+                        Text(encouragement, textAlign: TextAlign.center, style: TextStyle(color: color, fontSize: 11, fontWeight: FontWeight.w600)),
+                        if (warning.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 5), child: Text(warning,
+                          textAlign: TextAlign.center, style: const TextStyle(color: Color(0xffd97706), fontSize: 10))),
+                      ]),
+                    );
+                  },
+                ),
+              ),
+            ),
+          )),
+        ]),
       ),
     );
   }
 }
 
+typedef MarkCallback = void Function(String, int, int, bool);
 class _TopicView extends StatelessWidget {
   final Topic topic;
   final String number;
-  const _TopicView({required this.topic, required this.number});
+  final Map<String, List<List<int>>> marks;
+  final MarkCallback onMark;
+  final void Function(String) onFormula;
+  const _TopicView({required this.topic, required this.number, required this.marks, required this.onMark, required this.onFormula});
+
+  TextSpan _spans(String paragraph, List<List<int>> ranges, Color ink, bool dark) {
+    final spans = <TextSpan>[];
+    var offset = 0;
+    for (final r in ranges) {
+      final start = r[0].clamp(offset, paragraph.length).toInt();
+      final end = r[1].clamp(start, paragraph.length).toInt();
+      if (start > offset) spans.add(TextSpan(text: paragraph.substring(offset, start)));
+      if (end > start) spans.add(TextSpan(text: paragraph.substring(start, end),
+        style: TextStyle(backgroundColor: dark ? const Color(0xff715300) : const Color(0xffffe38a), color: dark ? Colors.white : ink)));
+      offset = end;
+    }
+    if (offset < paragraph.length) spans.add(TextSpan(text: paragraph.substring(offset)));
+    return TextSpan(children: spans, style: TextStyle(color: ink, fontSize: 16, height: 1.65));
+  }
+
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 23, bottom: 4),
-    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(number, style: const TextStyle(color: Color(0xff38bdf8),
-        fontWeight: FontWeight.w700, letterSpacing: 1.0)),
-      const SizedBox(height: 5),
-      Text(topic.title, style: const TextStyle(fontSize: 21,
-        fontWeight: FontWeight.w700, color: Color(0xffe8f4ff))),
-      const SizedBox(height: 11),
-      for (final paragraph in topic.body.split('\n\n'))
-        Padding(padding: const EdgeInsets.only(bottom: 12),
-          child: SelectableText(paragraph, style: const TextStyle(
-            fontSize: 16, height: 1.65, color: Color(0xffc7d9ed)))),
-      const Divider(color: Color(0xff203a52), height: 20),
-    ]),
-  );
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final ink = dark ? const Color(0xffeeeeee) : const Color(0xff152332);
+    final accent = dark ? const Color(0xff38bdf8) : const Color(0xff0369a1);
+    final paragraphs = topic.body.split('\n\n');
+    return Padding(
+      padding: const EdgeInsets.only(top: 23, bottom: 4),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(number, style: TextStyle(color: accent, fontWeight: FontWeight.w700, letterSpacing: 1.0)),
+        const SizedBox(height: 5),
+        Text(topic.title, style: TextStyle(fontSize: 21, fontWeight: FontWeight.w700, color: ink)),
+        const SizedBox(height: 11),
+        for (var p=0; p<paragraphs.length; p++)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: SelectableText.rich(
+              _spans(paragraphs[p], marks['$number:p$p'] ?? [], ink, dark),
+              contextMenuBuilder: (context, state) {
+                final selection = state.textEditingValue.selection;
+                return AdaptiveTextSelectionToolbar.buttonItems(
+                  anchors: state.contextMenuAnchors,
+                  buttonItems: [
+                    ...state.contextMenuButtonItems,
+                    if (selection.isValid && !selection.isCollapsed) ...[
+                      ContextMenuButtonItem(label: 'Mark unclear', onPressed: () {
+                        ContextMenuController.removeAny();
+                        onMark('$number:p$p', selection.start, selection.end, true);
+                      }),
+                      ContextMenuButtonItem(label: 'Clear highlight', onPressed: () {
+                        ContextMenuController.removeAny();
+                        onMark('$number:p$p', selection.start, selection.end, false);
+                      }),
+                    ],
+                  ],
+                );
+              },
+            ),
+          ),
+        for (var i=0; i<(formulae[number]?.length ?? 0); i++)
+          Padding(padding: const EdgeInsets.only(bottom: 12), child: _Formula(
+            expression: formulae[number]![i], marked: marks.containsKey('$number:f$i'),
+            onTap: () => onFormula('$number:f$i'))),
+        if (tables[number] != null) _TheoryTable(data: tables[number]!),
+        if (number == '7.1') const _ComplexPlane(),
+        const SizedBox(height: 8),
+        Divider(color: ink.withValues(alpha: .14), height: 20),
+      ]),
+    );
+  }
 }
+class _Formula extends StatelessWidget {
+  final String expression;
+  final bool marked;
+  final VoidCallback onTap;
+  const _Formula({required this.expression, required this.marked, required this.onTap});
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final ink = dark ? Colors.white : const Color(0xff152332);
+    final color = marked ? const Color(0xffd97706) : const Color(0xff38bdf8);
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(9),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 15),
+        decoration: BoxDecoration(border: Border.all(color: color.withValues(alpha: marked ? 1 : .45)), borderRadius: BorderRadius.circular(9)),
+        child: FittedBox(fit: BoxFit.scaleDown, child: tex.Math.tex(expression,
+          mathStyle: tex.MathStyle.display, textStyle: TextStyle(fontSize: 21, color: ink),
+          onErrorFallback: (_) => Text(expression, style: TextStyle(color: ink)))),
+      ),
+    );
+  }
+}
+class _TheoryTable extends StatelessWidget {
+  final List<List<String>> data;
+  const _TheoryTable({required this.data});
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final ink = dark ? Colors.white : const Color(0xff152332);
+    final blue = dark ? const Color(0xff38bdf8) : const Color(0xff0369a1);
+    return Padding(padding: const EdgeInsets.only(bottom: 14),
+      child: Table(
+        border: TableBorder.all(color: blue.withValues(alpha: .3), borderRadius: BorderRadius.circular(8)),
+        defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+        children: [
+          for(var r=0;r<data.length;r++)
+            TableRow(children:[
+              for(final cell in data[r])
+                Padding(padding: const EdgeInsets.symmetric(horizontal: 3,vertical: 10),
+                  child: Text(cell, textAlign: TextAlign.center, style: TextStyle(fontSize: 13,
+                    color: r==0 ? blue : cell=='1' ? const Color(0xff22c55e) : ink,
+                    fontWeight: r==0 ? FontWeight.w700 : FontWeight.normal))),
+            ]),
+        ],
+      ),
+    );
+  }
+}
+
+class _ComplexPlane extends StatelessWidget {
+  const _ComplexPlane();
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: 170, child: CustomPaint(painter: _PlanePainter(Theme.of(context).brightness == Brightness.dark)));
+}
+class _PlanePainter extends CustomPainter {
+  final bool dark;
+  _PlanePainter(this.dark);
+  @override
+  void paint(Canvas canvas, Size size) {
+    final ink = dark ? Colors.white : const Color(0xff152332);
+    final blue = const Color(0xff38bdf8);
+    final axis = Paint()..color=ink.withValues(alpha:.5)..strokeWidth=1.2;
+    final vector = Paint()..color=blue..strokeWidth=2.2;
+    final o=Offset(size.width*.24,size.height*.78);
+    final z=Offset(size.width*.75,size.height*.22);
+    canvas.drawLine(Offset(10,o.dy),Offset(size.width-10,o.dy),axis);
+    canvas.drawLine(Offset(o.dx,size.height-10),Offset(o.dx,10),axis);
+    canvas.drawLine(o,z,vector);
+    canvas.drawCircle(z,4,vector);
+    canvas.drawLine(z,Offset(z.dx,o.dy),axis);
+    canvas.drawLine(z,Offset(o.dx,z.dy),axis);
+    void label(String text, Offset at, Color color) {
+      final p=TextPainter(text: TextSpan(text:text,style:TextStyle(color:color,fontSize:13)),textDirection:TextDirection.ltr)..layout();
+      p.paint(canvas,at);
+    }
+    label('Re',Offset(size.width-24,o.dy+4),ink);
+    label('Im',Offset(o.dx+5,3),ink);
+    label('z=a+bi',z+const Offset(-20,-23),blue);
+    label('a',Offset(z.dx,o.dy+4),ink);
+    label('b',Offset(o.dx-16,z.dy-8),ink);
+    label('|z|',Offset((o.dx+z.dx)/2-18,(o.dy+z.dy)/2-18),blue);
+  }
+  @override
+  bool shouldRepaint(covariant _PlanePainter oldDelegate) => oldDelegate.dark != dark;
+}
+
+const Map<String,List<String>> formulae = {
+  '1.1': [r'\neg\neg A\equiv A',r'\neg(A\land B)\equiv\neg A\lor\neg B',r'\neg(A\lor B)\equiv\neg A\land\neg B',r'2^n\text{ truth assignments}'],
+  '1.2': [r'A\Rightarrow B\;\equiv\;\neg B\Rightarrow\neg A',r'(A\Rightarrow B)\land\neg B\Rightarrow\neg A'],
+  '1.3': [r'n=2k\quad\text{or}\quad n=2k+1',r'n(n+1)\equiv 0\pmod{2}'],
+  '1.4': [r'\neg(A\Rightarrow B)\equiv A\land\neg B'],
+  '1.5': [r'\neg\forall x\,P(x)\equiv\exists x\,\neg P(x)',r'\neg\exists x\,P(x)\equiv\forall x\,\neg P(x)',r'\neg\forall x\exists y\,P(x,y)\equiv\exists x\forall y\,\neg P(x,y)'],
+  '1.6': [r'(A\Rightarrow B)\land(B\Rightarrow C)\Rightarrow(A\Rightarrow C)'],
+  '2.1': [r'(A\cup B)^c=A^c\cap B^c',r'(A\cap B)^c=A^c\cup B^c',r'A\cap(B\cup C)=(A\cap B)\cup(A\cap C)'],
+  '2.2': [r'\neg(x\geq 0)\equiv x<0',r'\neg(P\Rightarrow Q)\equiv P\land\neg Q'],
+  '2.3': [r'\exists x\;(x\in A\land x\in B)\iff A\cap B\ne\varnothing',r'\forall x\;(x\in A\Rightarrow x\in B)\iff A\subseteq B'],
+  '2.4': [r'\mathcal P(A)=\{X\mid X\subseteq A\}',r'|\mathcal P(A)|=2^{|A|}'],
+  '2.5': [r'f(x)=f(y)\Rightarrow x=y',r'\forall y\in B\;\exists x\in A:\ f(x)=y'],
+  '2.6': [r'(g\circ f)(x)=g(f(x))',r'(g\circ f)^{-1}=f^{-1}\circ g^{-1}'],
+  '3.1': [r'xRy\land yRz\Rightarrow xRz',r'xRy\land yRx\Rightarrow x=y'],
+  '3.2': [r'[a]=\{x\in A\mid xRa\}',r'a\equiv b\pmod m\iff m\mid(a-b)'],
+  '3.3': [r'P(n_0),\quad P(k)\Rightarrow P(k+1)',r'\Longrightarrow\forall n\ge n_0:\ P(n)'],
+  '3.4': [r'a\mid b\iff\exists k\in\mathbb Z:\ b=ak'],
+  '3.5': [r'(a,b)\le(c,d)\iff a\le c\land b\le d'],
+  '3.6': [r'a^{k+1}=a\cdot a^k'],
+  '4.1': [r'a_{n+1}=f(a_n),\quad a_0=c'],
+  '4.2': [r'A\text{ countably infinite}\iff A\cong\mathbb N'],
+  '4.3': [r'F_0=0,\quad F_1=1',r'F_{n+2}=F_{n+1}+F_n'],
+  '4.4': [r'|A|<|\mathcal P(A)|',r'D=\{a\in A\mid a\notin f(a)\}'],
+  '4.5': [r'\operatorname{supp}(f)=\{x\mid f(x)\ne0\}'],
+  '4.6': [r'P(n_0),\quad \forall k\ge n_0:\ P(k)\Rightarrow P(k+1)'],
+  '5.1': [r'(a*b)*c=a*(b*c)',r'e*a=a*e=a',r'a*a^{-1}=a^{-1}*a=e'],
+  '5.2': [r'P(n,k)=\frac{n!}{(n-k)!}',r'\binom nk=\frac{n!}{k!(n-k)!}',r'N_{\text{with repetition}}=n^k'],
+  '5.3': [r'H\ne\varnothing,\quad xy^{-1}\in H\;\; (x,y\in H)'],
+  '5.4': [r'a(b+c)=ab+ac',r'a\in(\mathbb Z/n\mathbb Z)^\times\iff\gcd(a,n)=1'],
+  '5.5': [r'x^2\ge 0\quad(x\in K)',r'i^2=-1'],
+  '5.6': [r'10^k',r'\binom{10}{r}\,r!\,S(k,r)'],
+  '5.7': [r'\binom nr\binom{n-r}{s}'],
+  '6.1': [r'S(n,k)=\frac{\#\{\text{onto maps to }[k]\}}{k!}'],
+  '6.2': [r'p\mid ab\Rightarrow p\mid a\lor p\mid b'],
+  '6.3': [r'S(n,k)=S(n-1,k-1)+kS(n-1,k)'],
+  '6.4': [r'|A\cup B|=|A|+|B|-|A\cap B|'],
+  '6.5': [r'D_n=n!\sum_{k=0}^{n}\frac{(-1)^k}{k!}',r'D_n=(n-1)(D_{n-1}+D_{n-2})'],
+  '6.6': [r'(d_k\cdots d_0)_b=\sum_{i=0}^k d_i b^i'],
+  '7.1': [r'z=a+bi,\quad i^2=-1',r'\overline z=a-bi,\quad |z|=\sqrt{a^2+b^2}',r'z^{-1}=\frac{\overline z}{|z|^2}\quad(z\ne0)'],
+  '7.2': [r'0\in U,\quad \alpha u+\beta v\in U'],
+  '7.3': [r'z_k=r^{1/n}e^{i(\theta+2\pi k)/n}',r'k=0,\ldots,n-1'],
+  '7.4': [r'\operatorname{span}(v_1,\ldots,v_k)=\{\sum_{i=1}^{k}\alpha_i v_i\}'],
+  '7.5': [r'\sum_{i=1}^k\alpha_iv_i=0\Rightarrow\alpha_1=\cdots=\alpha_k=0'],
+  '7.6': [r'v=\sum_{i=1}^n c_i b_i,\quad\dim V=n'],
+  '8.1': [r'p(x)=a+bx+cx^2',r'[p]_E=\begin{pmatrix}a\\b\\c\end{pmatrix}'],
+  '8.2': [r'\dim(U+W)=\dim U+\dim W-\dim(U\cap W)'],
+  '8.3': [r'U+W=\{u+w:u\in U,\ w\in W\}',r'U\oplus W\iff U\cap W=\{0\}'],
+  '8.4': [r'f(\alpha u+\beta v)=\alpha f(u)+\beta f(v)'],
+  '8.5': [r'V\cong W\iff\dim V=\dim W'],
+  '8.6': [r'M_{C\leftarrow B}(f)=\begin{pmatrix}[f(b_1)]_C&\cdots&[f(b_n)]_C\end{pmatrix}',r'[f(v)]_C=M_{C\leftarrow B}(f)[v]_B'],
+  '8.7': [r'\begin{pmatrix}1&2\\3&4\end{pmatrix}\begin{pmatrix}2\\1\end{pmatrix}=\begin{pmatrix}4\\10\end{pmatrix}'],
+  '8.8': [r'(AB)_{ij}=\sum_k A_{ik}B_{kj}',r'AB\ne BA\ \text{in general}'],
+  '9.1': [r'M_{C\leftarrow B}=P_C^{-1}AP_B'],
+  '9.2': [r'M(g\circ f)=M(g)M(f)'],
+  '9.3': [r'M_{B\leftarrow B}=P_B^{-1}AP_B'],
+  '9.4': [r'[u]_B=P_B^{-1}u',r'\begin{pmatrix}a&b\\c&d\end{pmatrix}^{-1}=\frac{1}{ad-bc}\begin{pmatrix}d&-b\\-c&a\end{pmatrix}'],
+  '9.5': [r'g\circ f=\operatorname{id}_U\Rightarrow f\text{ injective},\ g\text{ surjective}'],
+  '9.6': [r"M_{C'\leftarrow B'}=S_{C'\leftarrow C}M_{C\leftarrow B}S_{B\leftarrow B'}"],
+  '10.1': [r'\ker f=\{u\in U:f(u)=0\}',r'\operatorname{im} f=\{f(u):u\in U\}',r'\dim\ker f+\dim\operatorname{im} f=\dim U'],
+  '10.2': [r'M_{B\leftarrow B}=P_B^{-1}AP_B'],
+  '10.3': [r'\operatorname{rank}A+\operatorname{nullity}A=n'],
+  '10.4': [r'(A+B)^2=A^2+AB+BA+B^2'],
+  '10.5': [r'F\in\mathbb R^{m\times n},\ G\in\mathbb R^{p\times m}',r'GF\in\mathbb R^{p\times n}'],
+  '10.6': [r'A x=0,\quad \dim\ker A=n-\operatorname{rank}A'],
+};
+const Map<String,List<List<String>>> tables = {
+  '1.1': [['A','B','¬A','A∧B','A∨B','A⇒B','A⇔B'],['0','0','1','0','0','1','1'],['0','1','1','0','1','1','0'],['1','0','0','0','1','0','0'],['1','1','0','1','1','1','1']],
+  '1.2': [['A','B','A⇒B','B⇒A','¬B⇒¬A'],['0','0','1','1','1'],['0','1','1','0','1'],['1','0','0','1','0'],['1','1','1','1','1']],
+  '1.4': [['A','B','A⇒B','Violation'],['0','0','1','0'],['0','1','1','0'],['1','0','0','1'],['1','1','1','0']],
+  '1.5': [['Original','Negation'],['∀ x: P(x)','∃ x: ¬P(x)'],['∃ x: P(x)','∀ x: ¬P(x)']],
+  '2.1': [['x∈A','x∈B','A∪B','A∩B','A∖B'],['0','0','0','0','0'],['0','1','1','0','0'],['1','0','1','0','1'],['1','1','1','1','0']],
+  '3.1': [['Property','Criterion'],['Reflexive','xRx'],['Symmetric','xRy ⇒ yRx'],['Antisymmetric','xRy and yRx ⇒ x=y'],['Transitive','xRy and yRz ⇒ xRz']],
+  '4.3': [['n','0','1','2','3','4','5','6'],['Fₙ','0','1','1','2','3','5','8']],
+  '5.2': [['Selection','Count'],['Ordered, repetition','nᵏ'],['Ordered, distinct','n!/(n−k)!'],['Unordered, distinct','C(n,k)']],
+  '6.1': [['n / k','1','2','3','4'],['1','1','0','0','0'],['2','1','1','0','0'],['3','1','3','1','0'],['4','1','7','6','1']],
+  '6.6': [['Binary position','2³','2²','2¹','2⁰'],['Digit','1','0','1','1'],['Value','8','0','2','1']],
+  '10.3': [['Quantity','How to find'],['Rank','Pivot columns'],['Nullity','Free variables'],['Domain dim.','Column count']],
+};
 
 // English theory aligned to the saved topic overview (sheets 1–8)
 // and the original worksheets for sheets 9–10. No quizzes or exercises.
