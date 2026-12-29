@@ -223,14 +223,10 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
                     final done = progress >= 0.999999;
                     final percent = done ? 100 : (progress * 100).floor();
                     final color = done ? const Color(0xff34d399) : accent;
-                    final encouragement = done ? 'Amazing!' : percent >= 90 ? 'So close!' :
-                      percent >= 75 ? 'Keep going!' : percent >= 50 ? 'Halfway!' :
-                      percent >= 25 ? 'Nice work!' : 'You got this!';
                     return Container(
                       width: 72,
-                      height: 144,
+                      height: 60,
                       color: background,
-                      padding: const EdgeInsets.only(top: 42),
                       child: Column(mainAxisSize: MainAxisSize.max, children: [
                         PopupMenuButton<int>(
                           tooltip: 'Jump to a sheet',
@@ -249,8 +245,6 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
                             ])),
                           ),
                         ),
-                        const SizedBox(height: 8),
-                        Text(encouragement, textAlign: TextAlign.center, style: TextStyle(color: color, fontSize: 11, fontWeight: FontWeight.w600)),
                       ]),
                     );
                 },
