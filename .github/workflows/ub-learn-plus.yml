@@ -44,9 +44,22 @@ jobs:
           flutter pub get
           flutter analyze --no-fatal-infos
           flutter test
+      # Reuse downloaded build tools; the public servers sometimes refuse requests.
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-flutter-3.50.3-${{ hashFiles('apps/ub_learn_plus/pubspec.yaml') }}
+          restore-keys: gradle-flutter-3.50.3-
       - name: Build separately installable APK
         working-directory: apps/ub_learn_plus
-        run: flutter build apk --release
+        run: |
+          for wait in 60 120 240 0; do
+            flutter build apk --release && exit 0
+            [ "$wait" -gt 0 ] && echo "Build failed, retrying in $wait seconds" && sleep "$wait"
+          done
+          exit 1
       - name: Stage APK
         run: |
           mkdir -p dist
