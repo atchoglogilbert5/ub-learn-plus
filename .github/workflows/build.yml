@@ -3,6 +3,9 @@ on:
   push:
     branches: ['**']
   workflow_dispatch:
+concurrency:
+  group: ub-learn-plus-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: write
 jobs:
@@ -49,7 +52,7 @@ jobs:
           if gh release view "$tag" >/dev/null 2>&1; then
             gh release upload "$tag" dist/UB-Learn-Plus.apk --clobber
           else
-            gh release create "$tag" dist/UB-Learn-Plus.apk --target "$GITHUB_SHA" --title "UB Learn Plus" --notes "Theory-only Android reader with fixed circular reading progress. Separately installable preview signed with a temporary key." --prerelease --latest=false
+            gh release create "$tag" dist/UB-Learn-Plus.apk --target "$GITHUB_SHA" --title "UB Learn Plus · Android preview" --notes "Theory-only Android reader with fixed circular reading progress. Separately installable preview signed with a temporary key." --latest
           fi
       # Configure these OAuth secrets for the AG5 Google account in
       # repository Settings > Secrets and variables > Actions.
