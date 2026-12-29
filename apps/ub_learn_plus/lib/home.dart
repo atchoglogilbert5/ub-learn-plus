@@ -31,9 +31,9 @@ class _HomeScreenState extends State<HomeScreen> {
     final progress = <String, double>{};
     final completed = <String>{};
     for (final course in courses.where((c) => c.hasContent)) {
-      final value = (prefs.getDouble(progressKeyOf(course)) ?? 0).clamp(0.0, 1.0).toDouble();
+      final value = (prefs.getDouble(progressKeyFor(course)) ?? 0).clamp(0.0, 1.0).toDouble();
       progress[course.id] = value;
-      if (completedBefore.contains(course.id) || value >= 0.999999 || prefs.getBool(completedKeyOf(course)) == true) {
+      if (completedBefore.contains(course.id) || value >= 0.999999 || prefs.getBool(completedKeyFor(course)) == true) {
         completed.add(course.id);
       }
     }
@@ -75,6 +75,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final accent = dark ? const Color(0xff38bdf8) : const Color(0xff0369a1);
     final done = dark ? const Color(0xff4ade80) : const Color(0xff15803d);
     final panel = dark ? const Color(0xff15191e) : Colors.white;
+    final statusHeight = math.max(18.0, MediaQuery.textScalerOf(context).scale(13) * 1.45);
     bool completed(Course course) => _completed.contains(course.id);
     // The button continues the last opened course, or else suggests an active one.
     final readable = courses.where((c) => c.hasContent);
@@ -100,15 +101,15 @@ class _HomeScreenState extends State<HomeScreen> {
     Widget status(Course course) {
       final value = completed(course) ? 1.0 : _progress[course.id] ?? 0;
       return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        if (completed(course))
-          Row(children: [
+        // The icon must not make completed cards taller.
+        SizedBox(height: statusHeight, child: completed(course)
+          ? Row(children: [
             Icon(Icons.check_circle, color: done, size: 16),
             const SizedBox(width: 6),
             Flexible(child: Text('Completed', style: TextStyle(color: done, fontSize: 13, fontWeight: FontWeight.w600))),
           ])
-        else
-          Text(value > 0 ? '${((value * 10000).floor() / 100).toStringAsFixed(2)}%' : 'Not started',
-            style: TextStyle(color: muted, fontSize: 13)),
+          : Text(value > 0 ? '${((value * 10000).floor() / 100).toStringAsFixed(2)}%' : 'Not started',
+            style: TextStyle(color: muted, fontSize: 13))),
         const SizedBox(height: 6),
         LinearProgressIndicator(
           value: value, minHeight: 4,
@@ -118,6 +119,7 @@ class _HomeScreenState extends State<HomeScreen> {
       ]);
     }
     Widget Function(double) card(Course course) => (titleHeight) => Material(
+      key: ValueKey('course-${course.id}'),
       color: panel,
       elevation: dark ? 0 : 1,
       shadowColor: const Color(0x55152332),
@@ -190,7 +192,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 children: [
                   Text(current.title, maxLines: 1, overflow: TextOverflow.ellipsis,
                      style: TextStyle(color: ink, fontSize: 15, fontWeight: FontWeight.w600)),
-                  Text('Blatt ${sheet + 1} · ${script.sheets[sheet].title}', maxLines: 1, overflow: TextOverflow.ellipsis,
+                  Text('${script.label} ${script.numberOf(sheet)} · ${script.sheets[sheet].title}', maxLines: 1, overflow: TextOverflow.ellipsis,
                     style: TextStyle(color: muted, fontSize: 13)),
                 ],
               )),

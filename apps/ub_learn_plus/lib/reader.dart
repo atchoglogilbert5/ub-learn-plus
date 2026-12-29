@@ -80,13 +80,14 @@ class _Index {
 }
 typedef _Link = ({int start, int end, String term});
 
+const readerProgressKey = 'reader.progress.v2';
 // Mathematics I keeps the keys from the time when it was the only course.
-String progressKeyOf(Course course) => course.id == mathematik1.id ? 'reader.progress.v2' : 'reader.progress.${course.id}';
-String marksKeyOf(Course course) => course.id == mathematik1.id ? 'reader.unclear.v3' : 'reader.unclear.${course.id}';
+String progressKeyFor(Course course) => course.id == mathematik1.id ? readerProgressKey : '$readerProgressKey.${course.id}';
+String marksKeyFor(Course course) => course.id == mathematik1.id ? 'reader.unclear.v3' : 'reader.unclear.v3.${course.id}';
 // Set the first time the end is reached and never cleared, so scrolling back or
 // new content cannot undo a completed course.
-String completedKeyOf(Course course) => 'course.completed.${course.id}';
-const lastCourseKey = 'reader.last_course';
+String completedKeyFor(Course course) => 'course.completed.${course.id}';
+const lastCourseKey = 'reader.lastCourse';
 // Index of the sheet that a stored reading progress falls into.
 int sheetAtProgress(Script script, double progress) {
   final index = _Index.of(script);
@@ -130,9 +131,9 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
     if (!mounted) return;
     _prefs = prefs;
     unawaited(prefs.setString(lastCourseKey, _course.id));
-    final saved = (prefs.getDouble(progressKeyOf(_course)) ?? 0).clamp(0.0, 1.0).toDouble();
+    final saved = (prefs.getDouble(progressKeyFor(_course)) ?? 0).clamp(0.0, 1.0).toDouble();
     try {
-      final stored = jsonDecode(prefs.getString(marksKeyOf(_course)) ?? '{}') as Map<String, dynamic>;
+      final stored = jsonDecode(prefs.getString(marksKeyFor(_course)) ?? '{}') as Map<String, dynamic>;
       for (final entry in stored.entries) {
         _marks[entry.key] = (entry.value as List).map((range) =>
           (range as List).map((n) => (n as num).toInt()).toList()).where((r) => r.length == 2).toList();
@@ -144,16 +145,16 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
   }
   void _markCompleted() {
     final prefs = _prefs;
-    final key = completedKeyOf(_course);
+    final key = completedKeyFor(_course);
     if (prefs != null && prefs.getBool(key) != true) unawaited(prefs.setBool(key, true));
   }
   void _saveProgress() {
     final prefs = _prefs;
-    if (prefs != null && !_restoring) unawaited(prefs.setDouble(progressKeyOf(_course), _progress.value));
+    if (prefs != null && !_restoring) unawaited(prefs.setDouble(progressKeyFor(_course), _progress.value));
   }
   void _saveMarks() {
     final prefs = _prefs;
-    if (prefs != null) unawaited(prefs.setString(marksKeyOf(_course), jsonEncode(_marks)));
+    if (prefs != null) unawaited(prefs.setString(marksKeyFor(_course), jsonEncode(_marks)));
   }
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
@@ -291,7 +292,7 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
                 padding: const EdgeInsets.only(bottom: 15, top: 8),
                 decoration: BoxDecoration(border: Border(bottom: BorderSide(color: accent.withValues(alpha: .45)))),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('ÜBUNGSBLATT ${entry.sheet + 1}', style: TextStyle(color: ink,
+                  Text('${widget.script.heading.toUpperCase()} ${widget.script.numberOf(entry.sheet)}', style: TextStyle(color: ink,
                     fontWeight: FontWeight.w800, letterSpacing: 1.0, fontSize: 12)),
                   const SizedBox(height: 8),
                   Text(widget.script.sheets[entry.sheet].title, style: TextStyle(color: ink, fontSize: 25, fontWeight: FontWeight.w800)),
@@ -330,7 +331,7 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
                     tooltip: 'Jump to a sheet',
                     onSelected: _jump,
                     itemBuilder: (_) => List.generate(widget.script.sheets.length, (i) =>
-                      PopupMenuItem(value: i, child: Text('Blatt ${i + 1} · ${widget.script.sheets[i].title}'))),
+                      PopupMenuItem(value: i, child: Text('${widget.script.label} ${widget.script.numberOf(i)} · ${widget.script.sheets[i].title}'))),
                     child: ProgressCircle(progress),
                   ),
                 ),
@@ -555,14 +556,13 @@ class _LessonView extends StatelessWidget {
         const SizedBox(height: 10),
         _section('General theory', theoryColor(false, dark), [
           for (final block in lesson.general) _block(context, block, ink, dark),
-          ..._example(context, 'Example', lesson.example, ink, dark),
-          ..._example(context, 'Exception / counterexample', lesson.exception, ink, dark),
+          for (final (label, example) in lesson.examples) ..._example(context, label, example, ink, dark),
         ]),
-        _section('Targeted theory', target, [
+        if (lesson.targeted.isNotEmpty) _section('Targeted theory', target, [
           for (final block in lesson.targeted) _block(context, block, ink, dark),
-          ..._example(context, 'Worked example', lesson.worked, ink, dark),
+          if (lesson.worked case final worked?) ..._example(context, 'Worked example', worked, ink, dark),
         ]),
-        _section('Original worksheet · ${lesson.worksheetLabel}', target, [
+        if (lesson.worksheet.isNotEmpty) _section('Original worksheet · ${lesson.worksheetLabel}', target, [
           for (final block in lesson.worksheet) _block(context, block, ink, dark, links: false),
         ]),
         Divider(color: ink.withValues(alpha: .14), height: 20),

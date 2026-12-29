@@ -11,9 +11,10 @@ import 'package:ub_learn_plus/reader.dart';
 Future<void> openMaths(WidgetTester tester) async {
   await tester.pumpWidget(const MathsReader());
   await tester.pumpAndSettle();
-  await tester.ensureVisible(find.textContaining('Mathematics I').first);
+  final card = find.byKey(const ValueKey('course-mathematik_1'));
+  await tester.ensureVisible(card);
   await tester.pumpAndSettle();
-  await tester.tap(find.textContaining('Mathematics I').first);
+  await tester.tap(card);
   await tester.pumpAndSettle();
 }
 
@@ -156,7 +157,7 @@ void main() {
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
     final saved = await SharedPreferences.getInstance();
-    expect(saved.getDouble('reader.progress.functional_programming'), closeTo(progress, 0.000001));
+    expect(saved.getDouble('reader.progress.v2.functional_programming'), closeTo(progress, 0.000001));
     expect(saved.getDouble('reader.progress.v2'), isNull);
     expect(find.text('Continue'), findsOneWidget);
     expect(find.text('${((progress * 10000).floor() / 100).toStringAsFixed(2)}%'), findsOneWidget);
@@ -223,7 +224,7 @@ void main() {
     await tester.tap(code);
     await tester.pumpAndSettle();
     final prefs = await SharedPreferences.getInstance();
-    expect(jsonDecode(prefs.getString('reader.unclear.functional_programming')!), {'1.2:g3': [[0, 1]]});
+    expect(jsonDecode(prefs.getString('reader.unclear.v3.functional_programming')!), {'1.2:g3': [[0, 1]]});
     for (var i = 0; i < 400 && value() < 1; i++) {
       controller.jumpTo(math.min(controller.offset + 600, controller.position.maxScrollExtent));
       await tester.pump();
@@ -262,5 +263,70 @@ void main() {
     await tester.pumpAndSettle();
     await mark('2.1:p1', 'distribute');
     await mark('2.1:p0', 'inclusions');
+  });
+  testWidgets('BWL and VWL open independent general-theory readers', (tester) async {
+    await tester.pumpWidget(const MathsReader());
+    await tester.pumpAndSettle();
+    for (final (course, heading) in [(bwl, 'EINHEIT 1'), (vwl, 'TERMIN 1')]) {
+      final card = find.byKey(ValueKey('course-${course.id}'));
+      await tester.ensureVisible(card);
+      await tester.pumpAndSettle();
+      await tester.tap(card);
+      await tester.pumpAndSettle();
+      expect(find.byType(ReadingScreen), findsOneWidget);
+      expect(find.text(heading), findsOneWidget);
+      expect(find.text('General theory'), findsWidgets);
+      expect(find.text('Targeted theory'), findsNothing);
+      expect(find.textContaining('Original worksheet'), findsNothing);
+      expect(tester.widget<CircularProgressIndicator>(find.byType(CircularProgressIndicator)).value, 0);
+      await tester.tap(find.byType(PopupMenuButton<int>));
+      await tester.pumpAndSettle();
+      final last = find.byWidgetPredicate((w) => w is PopupMenuItem<int> && w.value == 8);
+      await tester.ensureVisible(last);
+      await tester.pumpAndSettle();
+      await tester.tap(last);
+      await tester.pumpAndSettle();
+      expect(find.text(course.id == 'bwl' ? 'EINHEIT 9' : 'TERMIN 10'), findsOneWidget);
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getDouble(progressKeyFor(course)), greaterThan(0));
+      expect(prefs.getDouble(readerProgressKey), isNull);
+    }
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getDouble(progressKeyFor(bwl)), greaterThan(0));
+    expect(prefs.getDouble(progressKeyFor(vwl)), greaterThan(0));
+    expect(tester.takeException(), isNull);
+  });
+  testWidgets('Formal Logic opens all eleven sheets and stores independent progress', (tester) async {
+    SharedPreferences.setMockInitialValues({readerProgressKey: .25});
+    await tester.pumpWidget(const MathsReader());
+    await tester.pumpAndSettle();
+    final logicCard = find.byKey(const ValueKey('course-formal_logic'));
+    await tester.ensureVisible(logicCard);
+    await tester.pumpAndSettle();
+    await tester.tap(logicCard);
+    await tester.pumpAndSettle();
+    expect(tester.widget<ReadingScreen>(find.byType(ReadingScreen)).script.course.id, formalLogic.id);
+    expect(find.text('ÜBUNGSBLATT 1'), findsOneWidget);
+    expect(find.text('Formula structure and truth values'), findsOneWidget);
+    await tester.tap(find.byType(PopupMenuButton<int>));
+    await tester.pumpAndSettle();
+    final last = find.byWidgetPredicate((w) => w is PopupMenuItem<int> && w.value == 10);
+    await tester.ensureVisible(last);
+    await tester.pumpAndSettle();
+    await tester.tap(last);
+    await tester.pumpAndSettle();
+    expect(find.text('ÜBUNGSBLATT 11'), findsOneWidget);
+    expect(find.text('Modal rank and tableau calculus'), findsOneWidget);
+    final position = tester.widget<CircularProgressIndicator>(find.byType(CircularProgressIndicator)).value!;
+    expect(position, greaterThan(.8));
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getDouble(readerProgressKey), .25);
+    expect(prefs.getDouble(progressKeyFor(formalLogic)), closeTo(position, .000001));
+    expect(prefs.getString('reader.lastCourse'), formalLogic.id);
+    expect(tester.takeException(), isNull);
   });
 }

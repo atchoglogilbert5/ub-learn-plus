@@ -32,9 +32,9 @@ const _binary = {
   r'\cdot': '⋅', r'\times': '×', r'\circ': '∘', r'\cap': '∩', r'\cup': '∪', r'\setminus': '∖',
   r'\land': '∧', r'\lor': '∨', r'\pm': '±', r'\oplus': '⊕',
 };
-const _ordinary = {r'\neg': '¬', r'\forall': '∀', r'\exists': '∃', r'\emptyset': '∅', r'\ldots': '…'};
+const _ordinary = {r'\neg': '¬', r'\forall': '∀', r'\exists': '∃', r'\Delta': 'Δ', r'\emptyset': '∅', r'\ldots': '…', r'\Box': '□', r'\diamond': '◇'};
 const _greek = {
-  r'\alpha': 'α', r'\beta': 'β', r'\gamma': 'γ', r'\lambda': 'λ', r'\theta': 'θ', r'\pi': 'π', r'\varphi': 'φ', r'\psi': 'ψ',
+  r'\alpha': 'α', r'\beta': 'β', r'\gamma': 'γ', r'\epsilon': 'ϵ', r'\lambda': 'λ', r'\theta': 'θ', r'\pi': 'π', r'\varphi': 'φ', r'\psi': 'ψ',
 };
 const _functions = {r'\dim', r'\ker', r'\det', r'\gcd', r'\max', r'\min', r'\cos', r'\sin', r'\log', r'\arg'};
 
@@ -109,8 +109,8 @@ List<_Atom> _atoms(String tex) {
         atoms.add(_Atom(_Kind.function, '\\operatorname{$value}', value));
       } else if (name == r'\sqrt' || name == r'\bar') {
         atoms.add(_Atom(_Kind.ordinary, '$name{${argument()}}', null));
-      } else if (name == r'\frac') {
-        atoms.add(_Atom(_Kind.ordinary, '\\frac{${argument()}}{${argument()}}', null));
+      } else if (name == r'\frac' || name == r'\binom') {
+        atoms.add(_Atom(_Kind.ordinary, '$name{${argument()}}{${argument()}}', null));
       } else if (_functions.contains(name)) {
         atoms.add(_Atom(_Kind.function, '$name ', name.substring(1)));
       } else if (_relations.containsKey(name)) {

@@ -46,16 +46,18 @@ class Example {
 class Lesson {
   final String number, title, worksheetLabel;
   final List<Block> general, targeted, worksheet;
-  final Example example, exception, worked;
+  // Examples below the general theory, each with its heading.
+  final List<(String, Example)> examples;
+  final Example? worked;
+  // Targeted theory, worked example and worksheet are left out where a course has none.
   const Lesson({
-    required this.number, required this.title,
-    required this.general, required this.example, required this.exception,
-    required this.targeted, required this.worked,
-    required this.worksheetLabel, required this.worksheet,
+    required this.number, required this.title, required this.general, required this.examples,
+    this.targeted = const [], this.worked, this.worksheetLabel = '', this.worksheet = const [],
   });
   Iterable<Block> get theory => [
-    ...general, ...example.problem, ...example.solution, ...exception.problem, ...exception.solution,
-    ...targeted, ...worked.problem, ...worked.solution,
+    ...general,
+    for (final (_, example) in examples) ...[...example.problem, ...example.solution],
+    ...targeted, ...?worked?.problem, ...?worked?.solution,
   ];
   Iterable<Block> get blocks => [...theory, ...worksheet];
 }
@@ -63,19 +65,24 @@ class Lesson {
 class ScriptSheet {
   final String title;
   final List<Lesson> lessons;
-  const ScriptSheet(this.title, this.lessons);
+  // Set where a course does not count its sheets 1, 2, 3, …
+  final int? number;
+  const ScriptSheet(this.title, this.lessons, {this.number});
 }
 
 class Script {
   final Course course;
   final List<ScriptSheet> sheets;
   final Map<String, String> glossary;
+  // What one sheet is called in menus and in its heading.
+  final String label, heading;
   // Finds each glossary term in a text, also in the plural.
   late final Map<String, RegExp> matchers = {
     for (final term in glossary.keys)
       term: RegExp(r'\b' + RegExp.escape(term) + r'(?:s|es)?\b', caseSensitive: false),
   };
-  Script(this.course, this.sheets, this.glossary);
+  Script(this.course, this.sheets, this.glossary, {this.label = 'Blatt', this.heading = 'Übungsblatt'});
+  int numberOf(int sheet) => sheets[sheet].number ?? sheet + 1;
 }
 
 /// Reads the plain format in which lessons are written: paragraphs separated by
@@ -126,8 +133,10 @@ Lesson lesson(String number, String title, {
 }) => Lesson(
   number: number, title: title,
   general: parseBlocks('$number:g', general),
-  example: Example(parseBlocks('$number:ep', example.$1), parseBlocks('$number:es', example.$2)),
-  exception: Example(parseBlocks('$number:xp', exception.$1), parseBlocks('$number:xs', exception.$2)),
+  examples: [
+    ('Example', Example(parseBlocks('$number:ep', example.$1), parseBlocks('$number:es', example.$2))),
+    ('Exception / counterexample', Example(parseBlocks('$number:xp', exception.$1), parseBlocks('$number:xs', exception.$2))),
+  ],
   targeted: parseBlocks('$number:t', targeted),
   worked: Example(parseBlocks('$number:wp', worked.$1), parseBlocks('$number:ws', worked.$2)),
   worksheetLabel: worksheet.$1, worksheet: parseBlocks('$number:o', worksheet.$2),

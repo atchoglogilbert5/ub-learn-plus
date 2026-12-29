@@ -20,7 +20,7 @@ Iterable<String> allTexts() sync* {
     yield solution.problem;
     for (final step in solution.steps) { yield step.text; }
   }
-  for (final script in scripts.values) {
+  for (final script in [mathematik1Script, functionalProgrammingScript]) {
     yield* script.glossary.values;
     for (final block in _blocks(script)) {
       if (block is TextBlock) yield block.text;
@@ -53,6 +53,26 @@ void main() {
   test('every formula on its own line is valid', () {
     for (final block in scripts.values.expand(_blocks).whereType<MathBlock>()) {
       expect(() => TexParser(block.tex, const TexParserSettings()).parse(), returnsNormally, reason: block.id);
+    }
+  });
+  test('every Formal Logic formula parses, including modal notation', () {
+    expect(show(r'$\Box P\Rightarrow\diamond P$'), '□P~⇒~◇P');
+    for (final sheet in formalLogicSheets) {
+      for (final topic in sheet.topics.cast<StudyTopic>()) {
+        for (final text in [topic.title, topic.body, topic.generalProblem, topic.generalAnswer,
+          topic.method, topic.workedProblem, topic.workedAnswer]) {
+          for (final piece in parseInline(text)) {
+            if (piece is TexPiece) {
+              TexParser(piece.tex, const TexParserSettings()).parse();
+            }
+          }
+        }
+      }
+    }
+  });
+  test('every text of every script can be read', () {
+    for (final block in scripts.values.expand(_blocks).whereType<TextBlock>()) {
+      expect(() => parseInline(block.text), returnsNormally, reason: block.id);
     }
   });
   test('every text in the courses is valid', () {

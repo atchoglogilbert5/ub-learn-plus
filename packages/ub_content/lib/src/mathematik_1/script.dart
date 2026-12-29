@@ -65,8 +65,7 @@ Lesson _lesson(String number, int task, Topic topic) {
       if (tables[number] != null) TableBlock('$number:table', tables[number]!),
       if (number == '7.1') const FigureBlock('7.1:plane', 'complex plane'),
     ],
-    example: example(0),
-    exception: example(1),
+    examples: [('Example', example(0)), ('Exception / counterexample', example(1))],
     targeted: theory(true),
     worked: Example([TextBlock('$number:workedProblem', solution.problem)], [
       for (var k = 0; k < solution.steps.length; k++) ...[
