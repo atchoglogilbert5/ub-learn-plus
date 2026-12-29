@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter_math_fork/flutter_math.dart' as tex;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -182,7 +183,7 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
               onNotification: (_) { _scheduleUpdate(); return false; },
               child: SingleChildScrollView(
                 controller: _scroll,
-                padding: const EdgeInsets.fromLTRB(17, 26, 83, 28),
+                padding: const EdgeInsets.fromLTRB(16, 24, 16, 28),
                 child: Center(
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 760),
@@ -213,44 +214,37 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
               ),
             ),
           ),
-          Positioned.fill(child: Align(
-            alignment: Alignment.centerRight,
-            child: Padding(
-              padding: const EdgeInsets.only(right: 6),
-              child: ValueListenableBuilder<double>(
-                valueListenable: _progress,
-                builder: (context, progress, _) {
-                    final done = progress >= 0.999999;
-                    final percent = done ? 100 : (progress * 100).floor();
-                    final color = done ? const Color(0xff34d399) : accent;
-                    return Container(
-                      width: 72,
-                      height: 60,
-                      color: background,
-                      child: Column(mainAxisSize: MainAxisSize.max, children: [
-                        PopupMenuButton<int>(
-                          tooltip: 'Jump to a sheet',
-                          onSelected: _jump,
-                          itemBuilder: (_) => List.generate(sheets.length, (i) =>
-                            PopupMenuItem(value: i, child: Text('Blatt ${i+1} · ${sheets[i].title}'))),
-                          child: Semantics(
-                            label: 'Reading position, $percent percent',
-                            child: SizedBox(height: 60, width: 60, child: Stack(alignment: Alignment.center, children: [
-                              SizedBox.expand(child: CircularProgressIndicator(
-                                value: progress, strokeWidth: 4.5, strokeCap: StrokeCap.round,
-                                backgroundColor: accent.withValues(alpha: .18),
-                                valueColor: AlwaysStoppedAnimation(color),
-                              )),
-                              Text('$percent%', style: TextStyle(color: color, fontWeight: FontWeight.w800, fontSize: 15)),
-                            ])),
-                          ),
-                        ),
-                      ]),
-                    );
-                },
-              ),
+          Positioned(left: 0, right: 0, bottom: 0,
+            child: ValueListenableBuilder<double>(
+              valueListenable: _progress,
+              builder: (context, progress, _) {
+                final percent = progress >= 0.999999 ? 100 : (progress * 100).floor();
+                return PopupMenuButton<int>(
+                  tooltip: 'Jump to a sheet',
+                  onSelected: _jump,
+                  itemBuilder: (_) => List.generate(sheets.length, (i) =>
+                    PopupMenuItem(value: i, child: Text('Blatt ' + (i+1).toString() + ' · ' + sheets[i].title))),
+                  child: Semantics(
+                    label: 'Reading position, $percent percent',
+                    child: Container(
+                      height: 14, color: background,
+                      alignment: Alignment.bottomCenter,
+                      child: LinearProgressIndicator(
+                        value: progress,
+                        minHeight: 3,
+                        borderRadius: BorderRadius.zero,
+                        trackGap: 0,
+                        stopIndicatorColor: Colors.transparent,
+                        stopIndicatorRadius: 0,
+                        backgroundColor: accent.withValues(alpha: .18),
+                        valueColor: AlwaysStoppedAnimation(accent),
+                      ),
+                    ),
+                  ),
+                );
+              },
             ),
-          )),
+          ),
         ]),
       ),
     );
@@ -269,7 +263,7 @@ const _targetFormulae = {'1.1:3','1.2:1','1.3:1','1.4:0','1.5:2','1.6:0',
   '6.1:0','6.3:0','6.4:0','6.5:0','6.5:1','7.1:2','7.3:0','7.3:1',
   '8.6:0','8.7:0','8.8:0','9.1:0','9.3:0','9.4:1','9.6:0','10.2:0','10.3:0','10.4:0','10.6:0'};
 Color theoryColor(bool target, bool dark) => target
-    ? (dark ? const Color(0xffffdf7e) : const Color(0xff785400))
+    ? (dark ? const Color(0xffff8989) : const Color(0xffb91c1c))
     : (dark ? const Color(0xff86efac) : const Color(0xff166534));
 
 typedef MarkCallback = void Function(String, int, int, bool);
@@ -329,7 +323,7 @@ class _TopicView extends StatelessWidget {
         width: double.infinity,
         padding: const EdgeInsets.all(13),
         decoration: BoxDecoration(
-          border: Border.all(width: 1.5, color: color),
+          border: Border.all(width: .8, color: color),
           borderRadius: BorderRadius.circular(12),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -342,6 +336,7 @@ class _TopicView extends StatelessWidget {
   }
 
   void _showDefinitions(BuildContext context, List<String> terms, {String? single}) {
+    final thisContext = context;
     String query = '';
     showDialog<void>(
       context: context,
@@ -379,32 +374,65 @@ class _TopicView extends StatelessWidget {
                       )),
                   ])),
           ),
-          actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close'))],
+          actions: [
+            if (single != null) TextButton(onPressed: () {
+              Navigator.pop(context);
+              _showDefinitions(thisContext, terms);
+            }, child: const Text('All definitions')),
+            TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close')),
+          ],
         );
       }),
     );
   }
 
-  Widget _glossary(BuildContext context, List<String> terms, Color color) {
-    if (terms.isEmpty) return const SizedBox.shrink();
+  Widget _card(String title, Color border, Color ink, List<Widget> children) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Wrap(spacing: 5, runSpacing: 0, children: [
-        for (final term in terms.take(3))
-          ActionChip(
-            label: Text(term, style: const TextStyle(fontSize: 11)),
-            side: BorderSide(color: color.withValues(alpha: .55)),
-            visualDensity: VisualDensity.compact,
-            onPressed: () => _showDefinitions(context, terms, single: term),
-          ),
-        ActionChip(
-          label: Text('All definitions (' + terms.length.toString() + ')', style: const TextStyle(fontSize: 11)),
-          side: BorderSide(color: color.withValues(alpha: .55)),
-          visualDensity: VisualDensity.compact,
-          onPressed: () => _showDefinitions(context, terms),
-        ),
-      ]),
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(border: Border.all(color: border, width: .8),
+          borderRadius: BorderRadius.circular(12)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(title, style: TextStyle(color: ink, fontSize: 15, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 12),
+          ...children,
+        ]),
+      ),
     );
+  }
+
+  Widget _lead(String label, Color ink) => Padding(
+    padding: const EdgeInsets.only(top: 5, bottom: 6),
+    child: Text(label, style: TextStyle(color: ink, fontWeight: FontWeight.w700, fontSize: 14)),
+  );
+
+  Widget _theory(BuildContext context, String id, String value, Color ink, bool dark, List<String> terms) => Padding(
+    padding: const EdgeInsets.only(bottom: 11),
+    child: _LinkedTheory(
+      key: ValueKey(id), text: value, ink: ink, dark: dark, marks: marks[id] ?? [],
+      onTerm: (term) => _showDefinitions(context, terms, single: term),
+      onMark: (start, end, add) => onMark(id, start, end, add),
+    ),
+  );
+
+  Widget _math(String id, String expression, Color border) => Padding(
+    padding: const EdgeInsets.only(bottom: 11),
+    child: _Formula(expression: expression, target: false, overrideColor: border,
+      marked: marks.containsKey(id), onTap: () => onFormula(id)),
+  );
+
+  Widget _generalExample(BuildContext context, String label, String id, String problem, String answer, Color ink, bool dark, List<String> terms) {
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const SizedBox(height: 5),
+      Divider(color: ink.withValues(alpha: .18), height: 20),
+      _lead(label, ink),
+      _lead('Problem', ink),
+      _theory(context, '$id:problem', problem, ink, dark, terms),
+      _lead('Solution', ink),
+      _theory(context, id, answer, ink, dark, terms),
+    ]);
   }
 
   @override
@@ -413,22 +441,19 @@ class _TopicView extends StatelessWidget {
     final ink = dark ? const Color(0xffeeeeee) : const Color(0xff152332);
     final general = theoryColor(false, dark);
     final target = theoryColor(true, dark);
-    final orange = dark ? const Color(0xffffb86b) : const Color(0xffa84406);
-    final red = dark ? const Color(0xffff8989) : const Color(0xffb91c1c);
     final paragraphs = topic.body.split('\n\n');
     final examples = workedExamples[number]!;
+    final prompts = generalProblems[number]!;
+    final solution = detailedSolutions[number]!;
     final extra = extraTheory[number];
     final exercise = actualExercises[number]!;
     final originalKey = number == '8.2' ? '8.2:aligned' : number;
-    final textForTerms = [topic.title, topic.body, ...examples.take(3), ...?extra].join(' ');
+    final textForTerms = [topic.title, topic.body, ...examples.take(2), ...?extra,
+      solution.problem, ...solution.steps.map((step) => step.text)].join(' ');
     final terms = glossaryMatchers.entries
         .where((entry) => entry.value.hasMatch(textForTerms))
         .map((entry) => entry.key).toList()
-      ..sort((a,b) {
-        if (a == 'cardinality') return -1;
-        if (b == 'cardinality') return 1;
-        return b.length.compareTo(a.length);
-      });
+      ..sort((a,b) => a.toLowerCase().compareTo(b.toLowerCase()));
     return Padding(
       padding: const EdgeInsets.only(top: 23, bottom: 4),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -436,42 +461,164 @@ class _TopicView extends StatelessWidget {
         const SizedBox(height: 5),
         Text(topic.title, style: TextStyle(fontSize: 21, fontWeight: FontWeight.w700, color: ink)),
         const SizedBox(height: 10),
-        _glossary(context, terms, general),
-        for (var p=0; p<paragraphs.length; p++)
-          if (!_targetParagraph(number,p))
-            _block('$originalKey:p$p', 'GENERAL THEORY / DEFINITION', paragraphs[p], general, dark),
-        if (extra != null) _block('$number:extra0', 'GENERAL THEORY / PREREQUISITE', extra[0], general, dark),
-        if (extra == null && !paragraphs.asMap().keys.any((p) => !_targetParagraph(number,p)))
-          _block('$number:generalFallback', 'GENERAL THEORY / DEFINITION', generalFallback[number] ?? glossary[terms.isNotEmpty ? terms.first : 'statement']!, general, dark),
-        for (var i=0; i<(formulae[number]?.length ?? 0); i++)
-          if (!_targetFormulae.contains('$number:$i'))
-            Padding(padding: const EdgeInsets.only(bottom: 12), child: _Formula(
-              expression: formulae[number]![i], target: false, marked: marks.containsKey('$number:f$i'),
-              onTap: () => onFormula('$number:f$i'))),
-        _block('$number:example0', 'EXAMPLE', examples[0], orange, dark),
-        _block('$number:example1', 'EXCEPTION / COUNTEREXAMPLE', examples[1], orange, dark),
-        for (var p=0; p<paragraphs.length; p++)
-          if (_targetParagraph(number,p))
-            _block('$originalKey:p$p', 'TARGETED THEORY / METHOD', paragraphs[p], target, dark),
-        if (extra != null) _block('$number:extra1', 'TARGETED THEORY / METHOD', extra[1], target, dark),
-        if (extra == null && !paragraphs.asMap().keys.any((p) => _targetParagraph(number,p)))
-          _block('$number:methodFallback', 'TARGETED THEORY / METHOD', targetedFallback[number] ?? 'Apply the relevant definition to arbitrary objects before substituting particular values. Check counterexamples separately.', target, dark),
-        for (var i=0; i<(formulae[number]?.length ?? 0); i++)
-          if (_targetFormulae.contains('$number:$i'))
-            Padding(padding: const EdgeInsets.only(bottom: 12), child: _Formula(
-              expression: formulae[number]![i], target: true, marked: marks.containsKey('$number:f$i'),
-              onTap: () => onFormula('$number:f$i'))),
-        _block('$number:example2', 'WORKED EXAMPLE', examples[2], orange, dark),
-        Padding(padding: const EdgeInsets.only(bottom: 16), child: _Formula(
-          expression: examples[3], target: false, overrideColor: orange,
-          marked: marks.containsKey('$number:exFormula'), onTap: () => onFormula('$number:exFormula'))),
-        if (tables[number] != null) _TheoryTable(data: tables[number]!),
-        if (number == '7.1') const _ComplexPlane(),
-        const SizedBox(height: 8),
+        _card('General theory', general, ink, [
+          for (var p=0; p<paragraphs.length; p++)
+            if (!_targetParagraph(number,p))
+              _theory(context, '$originalKey:p$p', paragraphs[p], ink, dark, terms),
+          if (extra != null) _theory(context, '$number:extra0', extra[0], ink, dark, terms),
+          if (extra == null && !paragraphs.asMap().keys.any((p) => !_targetParagraph(number,p)))
+            _theory(context, '$number:generalFallback', generalFallback[number] ??
+              glossary[terms.isNotEmpty ? terms.first : 'statement']!, ink, dark, terms),
+          for (var i=0; i<(formulae[number]?.length ?? 0); i++)
+            if (!_targetFormulae.contains('$number:$i')) _math('$number:f$i', formulae[number]![i], general),
+          if (tables[number] != null) _TheoryTable(data: tables[number]!),
+          if (number == '7.1') const _ComplexPlane(),
+          _generalExample(context, 'Example', '$number:example0', prompts[0], examples[0], ink, dark, terms),
+          _generalExample(context, 'Exception / counterexample', '$number:example1', prompts[1], examples[1], ink, dark, terms),
+        ]),
+        _card('Targeted theory', target, ink, [
+          for (var p=0; p<paragraphs.length; p++)
+            if (_targetParagraph(number,p))
+              _theory(context, '$originalKey:p$p', paragraphs[p], ink, dark, terms),
+          if (extra != null) _theory(context, '$number:extra1', extra[1], ink, dark, terms),
+          if (extra == null && !paragraphs.asMap().keys.any((p) => _targetParagraph(number,p)))
+            _theory(context, '$number:methodFallback', targetedFallback[number] ??
+              'Apply the relevant definition to arbitrary objects before substituting particular values. Check counterexamples separately.', ink, dark, terms),
+          for (var i=0; i<(formulae[number]?.length ?? 0); i++)
+            if (_targetFormulae.contains('$number:$i')) _math('$number:f$i', formulae[number]![i], target),
+          Divider(color: ink.withValues(alpha: .18), height: 20),
+          _lead('Worked example', ink),
+          _lead('Problem', ink),
+          _theory(context, '$number:workedProblem', solution.problem, ink, dark, terms),
+          _lead('Solution', ink),
+          for (var k=0; k<solution.steps.length; k++) ...[
+            _theory(context, '$number:workedStep$k', solution.steps[k].text, ink, dark, terms),
+            if (solution.steps[k].math.isNotEmpty)
+              _math('$number:workedMath$k', solution.steps[k].math, target),
+            if ((number == '1.1' && k == 2) || (number == '1.6' && k == 3))
+              _TheoryTable(data: workedTruthTables[number]!),
+          ],
+        ]),
         _block('$number:exercise', 'ORIGINAL WORKSHEET · AUFGABE ' + number.split('.').last,
-          exercise.replaceAllMapped(RegExp(r'\s+\((\d+)\)'), (m) => '\n\n(' + m[1]! + ')'), red, dark),
+          exercise.replaceAllMapped(RegExp(r'\s+\((\d+)\)'), (m) => '\n\n(' + m[1]! + ')'), target, dark),
         Divider(color: ink.withValues(alpha: .14), height: 20),
       ]),
+    );
+  }
+}
+
+class _LinkedTheory extends StatefulWidget {
+  final String text;
+  final Color ink;
+  final bool dark;
+  final List<List<int>> marks;
+  final void Function(String) onTerm;
+  final void Function(int, int, bool) onMark;
+  const _LinkedTheory({super.key, required this.text, required this.ink, required this.dark,
+    required this.marks, required this.onTerm, required this.onMark});
+  @override
+  State<_LinkedTheory> createState() => _LinkedTheoryState();
+}
+class _LinkedTheoryState extends State<_LinkedTheory> {
+  final _selection = SelectionListenerNotifier();
+  final Map<String, TapGestureRecognizer> _recognizers = {};
+  @override
+  void didUpdateWidget(covariant _LinkedTheory oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.text != oldWidget.text) {
+      for (final r in _recognizers.values) { r.dispose(); }
+      _recognizers.clear();
+    }
+  }
+  @override
+  void dispose() {
+    for (final r in _recognizers.values) { r.dispose(); }
+    _selection.dispose();
+    super.dispose();
+  }
+
+  TextSpan _linkedSpan() {
+    final text = widget.text;
+    final candidates = <({int start, int end, String term})>[];
+    for (final entry in glossaryMatchers.entries) {
+      for (final match in entry.value.allMatches(text)) {
+        candidates.add((start: match.start, end: match.end, term: entry.key));
+      }
+    }
+    candidates.sort((a,b) => a.start == b.start ? b.end.compareTo(a.end) : a.start.compareTo(b.start));
+    final links = <({int start, int end, String term})>[];
+    for (final candidate in candidates) {
+      if (links.isEmpty || candidate.start >= links.last.end) links.add(candidate);
+    }
+    final bounds = <int>{0,text.length};
+    for (final link in links) { bounds.add(link.start); bounds.add(link.end); }
+    for (final range in widget.marks) {
+      bounds.add(range[0].clamp(0,text.length).toInt());
+      bounds.add(range[1].clamp(0,text.length).toInt());
+    }
+    final sorted = bounds.toList()..sort();
+    final spans = <TextSpan>[];
+    for (var i=0;i<sorted.length-1;i++) {
+      final start=sorted[i], end=sorted[i+1];
+      if (start==end) continue;
+      String? term;
+      String? key;
+      for (final link in links) {
+        if (link.start<=start && end<=link.end) {
+          term=link.term; key=link.start.toString()+':'+link.end.toString()+':'+link.term; break;
+        }
+      }
+      final marked = widget.marks.any((range) => range[0]<=start && end<=range[1]);
+      TapGestureRecognizer? recognizer;
+      if (term != null && key != null) {
+        final selectedTerm = term;
+        recognizer = _recognizers.putIfAbsent(key, () => TapGestureRecognizer());
+        recognizer.onTap = () => widget.onTerm(selectedTerm);
+      }
+      spans.add(TextSpan(
+        text: text.substring(start,end),
+        recognizer: recognizer,
+        style: TextStyle(
+          decoration: term == null ? null : TextDecoration.underline,
+          decorationColor: widget.ink,
+          decorationThickness: 1.1,
+          backgroundColor: marked ? (widget.dark ? const Color(0xff174a80) : const Color(0xffbae6fd)) : null,
+        ),
+      ));
+    }
+    return TextSpan(style: TextStyle(color: widget.ink, fontSize: 16, height: 1.65), children: spans);
+  }
+  @override
+  Widget build(BuildContext context) {
+    return SelectionArea(
+      contextMenuBuilder: (context, state) {
+        final range = _selection.registered ? _selection.selection.range : null;
+        final start = range == null ? 0 : (range.startOffset < range.endOffset ? range.startOffset : range.endOffset);
+        final end = range == null ? 0 : (range.startOffset < range.endOffset ? range.endOffset : range.startOffset);
+        return AdaptiveTextSelectionToolbar.buttonItems(
+          anchors: state.contextMenuAnchors,
+          buttonItems: [
+            ...state.contextMenuButtonItems,
+            if (end > start) ...[
+              ContextMenuButtonItem(label: 'Mark unclear', onPressed: () {
+                ContextMenuController.removeAny(); widget.onMark(start, end, true);
+              }),
+              ContextMenuButtonItem(label: 'Clear highlight', onPressed: () {
+                ContextMenuController.removeAny(); widget.onMark(start, end, false);
+              }),
+            ],
+          ],
+        );
+      },
+      child: SelectionListener(
+        selectionNotifier: _selection,
+        child: Builder(builder: (context) => RichText(
+          text: _linkedSpan(),
+          textScaler: MediaQuery.textScalerOf(context),
+          selectionRegistrar: SelectionContainer.maybeOf(context),
+          selectionColor: const Color(0x8838bdf8),
+        )),
+      ),
     );
   }
 }
@@ -492,7 +639,7 @@ class _Formula extends StatelessWidget {
       child: Container(
         width: double.infinity,
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 15),
-        decoration: BoxDecoration(color: marked ? color.withValues(alpha: .16) : null, border: Border.all(width: 1.5, color: color), borderRadius: BorderRadius.circular(12)),
+        decoration: BoxDecoration(color: marked ? color.withValues(alpha: .16) : null, border: Border.all(width: .8, color: color), borderRadius: BorderRadius.circular(12)),
         child: FittedBox(fit: BoxFit.scaleDown, child: tex.Math.tex(expression,
           mathStyle: tex.MathStyle.display, textStyle: TextStyle(fontSize: 21, color: ink),
           onErrorFallback: (_) => Text(expression, style: TextStyle(color: ink)))),
@@ -1212,6 +1359,40 @@ const Map<String,String> glossary = {
   "ambient dimension": "Dimension of the whole space containing a subspace.",
   "ordered basis": "A basis with a fixed order of its vectors, determining the order of coordinates.",
   "axiom": "A basic required rule or condition accepted as a starting point for a mathematical structure.",
+  "cardinalities": "Sizes of sets. Equal cardinalities mean there is a bijection between the sets.",
+  "matrices": "Plural of matrix: rectangular arrays of entries.",
+  "bases": "Plural of basis: independent spanning sets, or numeral-system radices depending on context.",
+  "indices": "Plural of index: labels indicating positions, such as n in a sequence.",
+  "injectivity": "The property that distinct inputs cannot share an output.",
+  "surjectivity": "The property that every codomain element has a preimage.",
+  "bijectivity": "Both injectivity and surjectivity.",
+  "reflexivity": "Every object is related to itself.",
+  "symmetry": "Reversing a related pair keeps it related.",
+  "antisymmetry": "If xRy and yRx, then x=y.",
+  "transitivity": "From xRy and yRz one may infer xRz.",
+  "linearly dependent": "A set of vectors for which a linear combination with coefficients not all zero gives zero.",
+  "isomorphic": "Related by a bijective structure-preserving map.",
+  "null vector": "The zero vector, which is the additive identity of a vector space.",
+  "nonnegative": "Greater than or equal to zero.",
+  "parity": "Whether an integer is even or odd.",
+  "even": "An integer that equals twice an integer.",
+  "odd": "An integer of the form 2k+1 for an integer k.",
+  "De Morgan's laws": "The negation of AND is OR of the negations, and the negation of OR is AND of the negations.",
+  "homogeneous linear system": "Linear equations with all right-hand sides zero; the zero vector is always a solution.",
+  "echelon form": "A matrix with leading entries moving to the right as rows progress, and zero rows at the bottom.",
+  "pivot column": "A column whose position contains a leading entry in row echelon form.",
+  "division algorithm": "For integer a and positive b, unique integers q,r satisfy a=bq+r with 0≤r<b.",
+  "Euclid’s lemma": "If a prime divides a product of two integers, it divides at least one of the factors.",
+  "multiplicative inverse": "An element b such that ab=ba=1, for example 1/a for nonzero real a.",
+  "additive inverse": "An element b such that a+b=b+a=0, for example −a.",
+  "monomial": "A single term such as 3x².",
+  "two-sided inverse": "An inverse that undoes a map or matrix in both orders.",
+  "residue": "The remainder class of an integer modulo a positive integer.",
+  "counterexamples": "Examples that disprove a universal claim.",
+  "geometric sequence": "A sequence in which each term is obtained by multiplying the previous term by a fixed ratio.",
+  "characteristic root": "A root of a recurrence's characteristic equation.",
+  "adjacent": "Next to or consecutive in a specified order.",
+  "binary representation": "A number written using digits 0 and 1 with powers of 2 as place values.",
 };
 
 final glossaryMatchers = <String,RegExp>{
@@ -1243,4 +1424,533 @@ const Map<String,String> targetedFallback = {
   '8.7':'Multiply each row of the matrix with the input column. Applying the matrix to a standard unit vector extracts the corresponding column.',
   '8.8':'For matrix addition, compare dimensions and add matching entries. For multiplication, form row-column dot products and preserve operand order.',
   '9.5':'Apply the left inverse to an assumed output equality. To prove surjectivity of the left inverse, choose the original function value as a preimage.',
+};
+
+class SolutionStep {
+  final String text, math;
+  const SolutionStep(this.text, [this.math = '']);
+}
+class DetailedSolution {
+  final String problem;
+  final List<SolutionStep> steps;
+  const DetailedSolution(this.problem, this.steps);
+}
+const Map<String,DetailedSolution> detailedSolutions = {
+  "1.1": DetailedSolution("Prove using a truth table that ¬(A ∨ B) and (¬A ∧ ¬B) are equivalent. Also test whether A ∨ B and A ∧ B are equivalent.", [
+    SolutionStep("Step 1 — Count the variables. There are two independent propositions, so four rows are required. The four input pairs are (1,1), (1,0), (0,1), (0,0).", "2^2=4"),
+    SolutionStep("Step 2 — Build intermediate columns. First calculate A OR B, then negate that column. Separately negate A and B, then AND the two negations. For row A=1,B=0, OR=1, NOT OR=0, NOT A=0, NOT B=1, and 0 AND 1=0.", ""),
+    SolutionStep("Step 3 — Check every row in the table below. The two final columns are both 0,0,0,1 in the stated input order. For row 0,0 they are both 1 because both original propositions are false. The equality is established for every possible assignment.", ""),
+    SolutionStep("Step 4 — Test the other claim with a counterexample. In row A=1,B=0, OR has value 1 but AND has value 0. One disagreeing assignment is sufficient to disprove an equivalence.", "1\\lor0=1,\\quad 1\\land0=0"),
+    SolutionStep("Conclusion: the De Morgan formulas are equivalent; OR and AND are not.", "\\neg(A\\lor B)\\equiv\\neg A\\land\\neg B"),
+  ]),
+  "1.2": DetailedSolution("Prove: if the square of an integer is odd, then the integer is odd. Also test whether the converse of “divisible by 6 implies divisible by 3” is valid.", [
+    SolutionStep("Step 1 — Identify the premise and conclusion. Premise P: n² is odd. Conclusion Q: n is odd. Instead of assuming P directly, prove the logically equivalent contrapositive: if n is not odd then n² is not odd.", "P\\Rightarrow Q\\equiv\\neg Q\\Rightarrow\\neg P"),
+    SolutionStep("Step 2 — An integer that is not odd is even, so for some integer k it has the form n=2k. Square both sides. Since 2k² is an integer, the result has the form twice an integer and is therefore even.", "n=2k\\Rightarrow n^2=4k^2=2(2k^2)"),
+    SolutionStep("Step 3 — This proves the contrapositive, and hence the original implication. We did not assume the conclusion of the original proof. An odd square cannot have an even base.", ""),
+    SolutionStep("Step 4 — For the separate converse, write the original rule as P: divisible by 6, Q: divisible by 3. If n=9, Q is true but P is false. Thus Q⇒P is false for this input. The original implication remains true.", "9=3\\cdot3,\\quad 6\\nmid9"),
+    SolutionStep("Conclusion: the odd-square claim is proved by contraposition; reversing an implication is not generally valid.", ""),
+  ]),
+  "1.3": DetailedSolution("Prove that n(n+1) is even for every integer n. Then disprove the claim that n²−n+5 is prime for every natural number n.", [
+    SolutionStep("Step 1 — For an arbitrary integer n, exactly one parity case holds: n=2k or n=2k+1, where k is an integer. It is not enough to test a few examples.", "n=2k\\ \\text{or}\\ n=2k+1"),
+    SolutionStep("Step 2 — In the even case substitute n=2k. Rearrange the expression so it is 2 multiplied by an integer. This establishes evenness for every even n.", "n(n+1)=2k(2k+1)=2[k(2k+1)]"),
+    SolutionStep("Step 3 — In the odd case, n+1=2k+2=2(k+1), also even. Substitute again; the bracketed expression is an integer.", "n(n+1)=(2k+1)2(k+1)=2[(2k+1)(k+1)]"),
+    SolutionStep("Step 4 — Both cases exhaust all integers, so the first claim is proved. For the primality claim try n=5. The value 25 is greater than 1 but has divisor 5 distinct from 1 and 25. One such counterexample disproves the universal assertion.", "5^2-5+5=25=5\\cdot5"),
+    SolutionStep("Conclusion: the first statement is true for all integers; the second is false.", ""),
+  ]),
+  "1.4": DetailedSolution("Cards show E, K, 3 and 8. The rule is: if a vowel is on one side, then an even number is on the other side. Determine exactly which cards must be turned.", [
+    SolutionStep("Step 1 — Let A mean vowel and B mean even number. Identify the only violating combination rather than looking for cards that merely satisfy the rule.", "\\neg(A\\Rightarrow B)\\equiv A\\land\\neg B"),
+    SolutionStep("Step 2 — The E card has A=true. If its hidden number is odd, B=false and the rule fails. Turn E. The K card has A=false, so the implication is true regardless of its hidden number; turning K cannot reveal a violation.", ""),
+    SolutionStep("Step 3 — The 3 card has B=false. If its hidden letter is a vowel, A=true and the rule fails. Turn 3. The 8 card has B=true, so it satisfies the implication irrespective of its hidden letter. Do not turn 8.", ""),
+    SolutionStep("Step 4 — Suppose E has 6 on its back and 3 has T on its back. Neither violates the rule, and the two unchecked cards cannot violate it either. If instead 3 had A on its back, this single card would disprove the rule.", ""),
+    SolutionStep("Conclusion: turn exactly E and 3. Turning the even-number card is a common converse-error.", ""),
+  ]),
+  "1.5": DetailedSolution("Translate and negate: “For every student there is a book that the student has read.” Compare it with “There is a book that every student has read.”", [
+    SolutionStep("Step 1 — Define S as the set of students and B as the set of books. Define R(s,b) to mean student s read book b. The first claim selects a potentially different book for each student.", "\\forall s\\in S\\ \\exists b\\in B:\\ R(s,b)"),
+    SolutionStep("Step 2 — To negate, first replace the outer universal quantifier by an existential quantifier. Keep the student variable in the same position; then replace the inner existential by a universal and negate R.", "\\neg\\forall s\\exists b\\,R(s,b)\\equiv\\exists s\\forall b\\,\\neg R(s,b)"),
+    SolutionStep("Step 3 — Translate back: there is at least one student who has read none of the books. Notice that “every student has not read some book” is not the negation; that is a different claim.", ""),
+    SolutionStep("Step 4 — For the second original statement, the book is chosen before the student. Suppose Ada has read only Book 1 and Ben only Book 2. Everyone has read a book, but no one book was read by both. This is a counterexample to interchanging the quantifiers.", "\\exists b\\in B\\ \\forall s\\in S:\\ R(s,b)"),
+    SolutionStep("Conclusion: quantifier order matters; negation flips each type while preserving the original order.", ""),
+  ]),
+  "1.6": DetailedSolution("Determine whether ((A ⇒ B) ∧ (B ⇒ C)) ⇒ (A ⇒ C) is a tautology. Compare it with (A ⇒ B) ⇒ (B ⇒ A).", [
+    SolutionStep("Step 1 — A tautology is true for every truth assignment. For three variables there are eight possible assignments. Alternatively, prove the implication for arbitrary propositions by deduction.", "2^3=8"),
+    SolutionStep("Step 2 — Assume the outer premise is true. That gives two individual implications, A⇒B and B⇒C. To prove A⇒C, make a temporary additional assumption A=true.", ""),
+    SolutionStep("Step 3 — From A and A⇒B obtain B using modus ponens. From B and B⇒C obtain C using modus ponens again. Discharge the temporary assumption A; this establishes A⇒C whenever the outer premise is true.", "A,\\ A\\Rightarrow B\\vdash B,\\quad B,\\ B\\Rightarrow C\\vdash C"),
+    SolutionStep("Step 4 — When the outer premise is false, the outer implication is automatically true. The truth table below verifies both cases across all eight assignments.", ""),
+    SolutionStep("Step 5 — For the converse example choose A=false and B=true. A⇒B is true, whereas B⇒A is false. Therefore its outer implication is false, so it is not a tautology.", "(0\\Rightarrow1)\\Rightarrow(1\\Rightarrow0)=0"),
+    SolutionStep("Conclusion: transitivity of implication is a tautology; the converse claim is not.", ""),
+  ]),
+  "2.1": DetailedSolution("Prove the set identity A∩(B∪C)=(A∩B)∪(A∩C). Verify it on A={1,2,3}, B={2,4}, C={1,5}.", [
+    SolutionStep("Step 1 — Use the definition of equality of sets: both sets contain exactly the same elements. Let x be an arbitrary element of the ambient universe. Membership in the left-hand side is equivalent to x belonging to A and at least one of B and C.", "x\\in A\\cap(B\\cup C)\\iff x\\in A\\land(x\\in B\\lor x\\in C)"),
+    SolutionStep("Step 2 — Distribute logical AND over OR. This transforms the condition into two alternatives. Each alternative translates directly to an intersection.", "(x\\in A\\land x\\in B)\\lor(x\\in A\\land x\\in C)"),
+    SolutionStep("Step 3 — Translate OR to union and observe that every step was an equivalence. Therefore both directions of inclusion hold and the sets are equal.", "x\\in(A\\cap B)\\cup(A\\cap C)"),
+    SolutionStep("Step 4 — Check the numbers. B∪C={1,2,4,5}; intersecting A gives {1,2}. On the other side A∩B={2}, A∩C={1}; their union is also {1,2}.", "\\{1,2,3\\}\\cap\\{1,2,4,5\\}=\\{1,2\\}"),
+    SolutionStep("Conclusion: the arbitrary-element argument proves the identity universally; the numerical example illustrates it but is not by itself the proof.", ""),
+  ]),
+  "2.2": DetailedSolution("Negate the statement: for all real x there exists an integer y such that if x>2 then y≥x. Do not use NOT, not-equal or not-membership symbols in the answer.", [
+    SolutionStep("Step 1 — Write the quantified statement and identify the inner premise and conclusion. The domain of x is ℝ, the domain of y is ℤ.", "\\forall x\\in\\mathbb R\\ \\exists y\\in\\mathbb Z:\\ (x>2\\Rightarrow y\\ge x)"),
+    SolutionStep("Step 2 — Negation moves through both quantifiers. Replace universal x by existential x, and existential y by universal y. The order and domains remain unchanged.", "\\exists x\\in\\mathbb R\\ \\forall y\\in\\mathbb Z:\\ \\neg(x>2\\Rightarrow y\\ge x)"),
+    SolutionStep("Step 3 — An implication is false exactly when its premise is true and conclusion false. Replace the negated implication with A AND NOT B.", "\\exists x\\in\\mathbb R\\ \\forall y\\in\\mathbb Z:\\ (x>2\\land\\neg(y\\ge x))"),
+    SolutionStep("Step 4 — On the real line the negation of y≥x is y<x, not y≤x. Equality belongs to the original inequality. The final statement contains none of the prohibited negation symbols.", "\\boxed{\\exists x\\in\\mathbb R\\ \\forall y\\in\\mathbb Z:\\ (x>2\\land y<x)}"),
+    SolutionStep("Conclusion: this is the correct logical negation. Its truth is a separate issue; for any real x, a larger integer exists, so the negation is false.", ""),
+  ]),
+  "2.3": DetailedSolution("Translate “there exists an element of A that belongs to neither B nor C” into a statement using only sets. Then translate “every element in A and B belongs to C.”", [
+    SolutionStep("Step 1 — Write the first statement symbolically. The witness x must be in A but outside both B and C.", "\\exists x:\\ x\\in A\\land x\\notin B\\land x\\notin C"),
+    SolutionStep("Step 2 — Being outside both is equivalent to not belonging to their union. The set of possible witnesses is A minus (B∪C). Existence means this set is not empty.", "A\\setminus(B\\cup C)\\ne\\varnothing"),
+    SolutionStep("Step 3 — Example: let A={1,2,3}, B={2,4}, C={3,5}. Their union B∪C is {2,3,4,5}. Removing it from A leaves {1}. Hence the existential claim is true, with witness 1.", "\\{1,2,3\\}\\setminus\\{2,3,4,5\\}=\\{1\\}"),
+    SolutionStep("Step 4 — The second statement has a universal quantifier and an implication. Its premise selects precisely the elements of A∩B. Saying all those elements are in C is a subset condition, not an equality.", "\\forall x:(x\\in A\\land x\\in B)\\Rightarrow x\\in C\\iff A\\cap B\\subseteq C"),
+    SolutionStep("Conclusion: use nonempty set difference for the first claim, and inclusion of the intersection for the second.", ""),
+  ]),
+  "2.4": DetailedSolution("Decide whether P(A)∪P(B)=P(A∪B) is always true, and demonstrate why P(A∩B)=P(A)∩P(B) is always true.", [
+    SolutionStep("Step 1 — The power set contains subsets, not the original elements. Choose A={a}, B={b}, with a≠b. List their power sets explicitly.", "\\mathcal P(A)=\\{\\varnothing,\\{a\\}\\},\\quad\\mathcal P(B)=\\{\\varnothing,\\{b\\}\\}"),
+    SolutionStep("Step 2 — The union of these power sets contains three elements. The power set of A∪B contains four, including the two-element subset {a,b}, which is in neither original power set.", "\\mathcal P(A\\cup B)=\\{\\varnothing,\\{a\\},\\{b\\},\\{a,b\\}\\}"),
+    SolutionStep("Step 3 — The element {a,b} witnesses that the union identity fails. For the intersection identity, let X be an arbitrary subset of A∩B. Then every element of X belongs to both A and B.", "X\\subseteq A\\cap B\\Rightarrow X\\subseteq A\\land X\\subseteq B"),
+    SolutionStep("Step 4 — Conversely, if X is a subset of A and a subset of B, each of its elements lies in A∩B. This proves the reverse implication as well. Rewrite subset conditions as membership in the respective power sets.", "X\\in\\mathcal P(A\\cap B)\\iff X\\in\\mathcal P(A)\\cap\\mathcal P(B)"),
+    SolutionStep("Conclusion: the union identity is false in general; the intersection identity follows from two inclusions.", ""),
+  ]),
+  "2.5": DetailedSolution("Decide whether f:ℝ→ℝ, f(x)=3x−4 is injective, surjective and bijective. Compare with g:ℤ→ℤ, g(n)=3n−4.", [
+    SolutionStep("Step 1 — To test injectivity of f, assume two arbitrary real inputs u,v have equal outputs. Substitute the formula, add 4 to both sides, then divide by the nonzero number 3.", "3u-4=3v-4\\Rightarrow3u=3v\\Rightarrow u=v"),
+    SolutionStep("Step 2 — To test surjectivity, take an arbitrary real target y. Solve f(x)=y for x. The candidate input is real for every real y.", "3x-4=y\\Rightarrow x=\\frac{y+4}{3}"),
+    SolutionStep("Step 3 — Verify the candidate rather than just asserting it. Substitution gives y exactly, so every target is reached. Combined with Step 1, f is bijective and the expression is its inverse.", "f\\left(\\frac{y+4}{3}\\right)=3\\frac{y+4}{3}-4=y"),
+    SolutionStep("Step 4 — For g on integers the same algebra proves injectivity, but the candidate preimage must be an integer. For target y=0, the only possible preimage is 4/3, which is not an integer.", "g(n)=0\\Rightarrow n=\\frac43\\notin\\mathbb Z"),
+    SolutionStep("Conclusion: f is bijective; g is injective but not surjective. The domain and codomain are essential.", ""),
+  ]),
+  "2.6": DetailedSolution("Compute g∘f and f∘g for f(x)=x−2 and g(x)=3x on ℝ. Prove that the composition of two injective maps is injective.", [
+    SolutionStep("Step 1 — Follow the order of composition from right to left. For g∘f, subtract 2 first, then triple. For f∘g, triple first, then subtract 2.", "(g\\circ f)(x)=3(x-2)=3x-6"),
+    SolutionStep("Step 2 — Compute the reverse order explicitly. At input 4 the first composition gives 6 and the reverse composition gives 10. Thus they are different functions.", "(f\\circ g)(x)=3x-2"),
+    SolutionStep("Step 3 — For arbitrary injective maps, assume (g∘f)(u)=(g∘f)(v). Rewrite using the definition of composition. Since g is injective, equal g-outputs force equal g-inputs, so f(u)=f(v).", "g(f(u))=g(f(v))\\Rightarrow f(u)=f(v)"),
+    SolutionStep("Step 4 — Since f is injective, the remaining equality forces u=v. This establishes the definition of injectivity for g∘f. Note the assumption that the functions compose, meaning their intermediate sets match.", "f(u)=f(v)\\Rightarrow u=v"),
+    SolutionStep("Conclusion: composition preserves injectivity but generally does not commute.", ""),
+  ]),
+  "3.1": DetailedSolution("Let M={1,2,3} and R={(1,1),(2,2),(3,3),(1,2),(2,1)}. Test reflexivity, symmetry, antisymmetry and transitivity.", [
+    SolutionStep("Step 1 — Reflexivity requires every diagonal pair. Inspect (1,1),(2,2),(3,3); all three appear. Therefore R is reflexive.", "\\forall x\\in M:\\ (x,x)\\in R"),
+    SolutionStep("Step 2 — Symmetry requires the reverse of every pair. The diagonal pairs reverse to themselves; (1,2) and (2,1) both occur. Therefore R is symmetric.", ""),
+    SolutionStep("Step 3 — Antisymmetry forbids two opposite relations between distinct elements. The pair (1,2) and its reverse both occur, although 1≠2. This is a counterexample.", "1R2\\land2R1,\\quad 1\\ne2"),
+    SolutionStep("Step 4 — Check transitivity by viewing two blocks {1,2} and {3}. Every ordered pair inside each block occurs; no pair connects blocks. If xRy and yRz, all three are in one block, and xRz is in R. In particular 1R2 and 2R1 require 1R1, which exists.", ""),
+    SolutionStep("Conclusion: reflexive, symmetric and transitive, but not antisymmetric; R is an equivalence relation.", ""),
+  ]),
+  "3.2": DetailedSolution("On ℤ define aRb exactly when 4 divides a−b. Prove R an equivalence relation and determine all its classes.", [
+    SolutionStep("Step 1 — Reflexive: for any integer a, a−a=0=4·0. Thus aRa. Symmetric: if a−b=4k, then b−a=−4k=4(−k), so bRa.", "a-b=4k\\Rightarrow b-a=4(-k)"),
+    SolutionStep("Step 2 — Transitive: assume aRb and bRc. There exist integers k,l with a−b=4k and b−c=4l. Add these equations to cancel b.", "a-c=(a-b)+(b-c)=4(k+l)"),
+    SolutionStep("Step 3 — Since k+l is an integer, aRc. All three required properties hold. To find the classes, use the division algorithm: every integer has exactly one remainder r∈{0,1,2,3} upon division by 4.", "a=4q+r,\\quad 0\\le r<4"),
+    SolutionStep("Step 4 — The classes are all multiples of 4, numbers one more, numbers two more, and numbers three more. For example, −3 has remainder 1 because −3=4(−1)+1. Distinct remainders cannot differ by a multiple of 4.", "[r]=\\{4k+r:k\\in\\mathbb Z\\},\\quad r=0,1,2,3"),
+    SolutionStep("Conclusion: there are exactly four equivalence classes, one for each remainder.", ""),
+  ]),
+  "3.3": DetailedSolution("Prove by induction that the sum of the first n positive even integers is n(n+1).", [
+    SolutionStep("Step 1 — State the proposition P(n): sum from j=1 to n of 2j equals n(n+1), for n≥1.", "\\sum_{j=1}^n2j=n(n+1)"),
+    SolutionStep("Step 2 — Base n=1: the left side is 2, the right side is 1·2=2. Thus P(1) holds.", ""),
+    SolutionStep("Step 3 — Let k≥1 be arbitrary and assume the sum through k is k(k+1). Add the next term 2(k+1); do not assume P(k+1).", "\\sum_{j=1}^{k+1}2j=k(k+1)+2(k+1)"),
+    SolutionStep("Step 4 — Factor (k+1). The result is exactly the required formula with n=k+1. Therefore the induction step is valid for all k≥1.", "k(k+1)+2(k+1)=(k+1)(k+2)"),
+    SolutionStep("Conclusion: the base and induction step establish the identity for every positive integer.", ""),
+  ]),
+  "3.4": DetailedSolution("On positive integers, define aRb iff a divides b. Determine whether it is reflexive, transitive, symmetric, antisymmetric and total.", [
+    SolutionStep("Step 1 — Every a divides itself because a=a·1, hence reflexivity. If a divides b and b divides c, write b=ar and c=bs with positive integers r,s. Substitute.", "c=bs=(ar)s=a(rs)"),
+    SolutionStep("Step 2 — Symmetry fails: 2 divides 6 since 6=2·3; 6 does not divide 2 because 2/6 is not an integer.", "2\\mid6,\\quad6\\nmid2"),
+    SolutionStep("Step 3 — For antisymmetry, if a divides b and b divides a, then b=ar and a=bs. Substitute a=ars; divide by positive a to get rs=1. Positive integers r,s must both be 1.", "a=ars\\Rightarrow rs=1\\Rightarrow a=b"),
+    SolutionStep("Step 4 — Totality requires every pair be comparable. Neither 2 divides 3 nor 3 divides 2, so the relation is not total.", ""),
+    SolutionStep("Conclusion: reflexive, transitive and antisymmetric, but neither symmetric nor total; it is a partial order, not an equivalence relation.", ""),
+  ]),
+  "3.5": DetailedSolution("Prove coordinatewise ≤ on ℝ² is a partial order. Are (1,5) and (3,2) comparable?", [
+    SolutionStep("Step 1 — Define (a,b)≤(c,d) exactly if a≤c and b≤d. Both a≤a and b≤b always hold, yielding reflexivity.", "(a,b)\\le(a,b)"),
+    SolutionStep("Step 2 — For antisymmetry assume both (a,b)≤(c,d) and (c,d)≤(a,b). In each coordinate we have two opposite inequalities, so a=c and b=d.", "a\\le c\\le a,\\quad b\\le d\\le b\\Rightarrow(a,b)=(c,d)"),
+    SolutionStep("Step 3 — For transitivity suppose (a,b)≤(c,d)≤(e,f). Real-number transitivity gives a≤e and b≤f; hence the first pair is ≤ the last.", "a\\le c\\le e,\\quad b\\le d\\le f"),
+    SolutionStep("Step 4 — Test the given pairs. In the first direction 1≤3 is true but 5≤2 is false. In the reverse direction 3≤1 is false. Neither direction holds.", ""),
+    SolutionStep("Conclusion: coordinatewise ≤ is a partial order but not a total order; the two pairs are incomparable.", ""),
+  ]),
+  "3.6": DetailedSolution("Use complete induction to prove 3ⁿ≥2n+1 for all n≥1.", [
+    SolutionStep("Step 1 — At n=1, 3¹=3 and 2·1+1=3. Thus the base is satisfied.", ""),
+    SolutionStep("Step 2 — Assume 3ᵏ≥2k+1 for an arbitrary k≥1. Multiply by 3 (positive), preserving the inequality.", "3^{k+1}=3\\cdot3^k\\ge3(2k+1)=6k+3"),
+    SolutionStep("Step 3 — The required next bound is 2(k+1)+1=2k+3. Compare 6k+3 with this: their difference is 4k≥0.", "6k+3-(2k+3)=4k\\ge0"),
+    SolutionStep("Step 4 — Chain the inequalities to get precisely P(k+1).", "3^{k+1}\\ge6k+3\\ge2(k+1)+1"),
+    SolutionStep("Conclusion: by induction, 3ⁿ≥2n+1 for all positive integers. Multiplication by a negative number would reverse the inequality.", ""),
+  ]),
+  "4.1": DetailedSolution("Find and prove an explicit formula for a₀=2, aₙ₊₁=2aₙ+3.", [
+    SolutionStep("Step 1 — Calculate initial terms: a₀=2, a₁=7, a₂=17, a₃=37. Adding 3 to each gives 5,10,20,40, a geometric sequence.", ""),
+    SolutionStep("Step 2 — Define bₙ=aₙ+3. Substitute the recurrence and simplify.", "b_{n+1}=2a_n+3+3=2(a_n+3)=2b_n"),
+    SolutionStep("Step 3 — Since b₀=5, conjecture bₙ=5·2ⁿ and hence aₙ=5·2ⁿ−3. Check n=0: 5−3=2 agrees.", "a_n=5\\cdot2^n-3"),
+    SolutionStep("Step 4 — Assume the formula at k. Substitute into the original recurrence, distribute, combine constants and compare with the formula at k+1.", "a_{k+1}=2(5\\cdot2^k-3)+3=5\\cdot2^{k+1}-3"),
+    SolutionStep("Conclusion: the expression is proved by induction for all n≥0. For a different initial value c, the same method gives (c+3)2ⁿ−3.", ""),
+  ]),
+  "4.2": DetailedSolution("Prove that ℤ and ℚ are countably infinite. Explain why the power set of ℕ is not countable.", [
+    SolutionStep("Step 1 — Enumerate the integers as 0,1,−1,2,−2,3,−3,… . Every integer z appears: positive m at position 2m−1, negative −m at position 2m (counting from zero). This is a bijection.", "f(0)=0,\\quad f(2m-1)=m,\\quad f(2m)=-m"),
+    SolutionStep("Step 2 — Every rational is p/q, with p∈ℤ and q∈ℕ positive. List pairs of numerator and denominator by increasing |p|+q: for each fixed sum only finitely many pairs exist. Each pair eventually appears.", ""),
+    SolutionStep("Step 3 — Example first pairs give 0/1, 1/1, −1/1, 0/2, then further values. Discard repetitions such as 0/2=0/1 and 2/2=1/1. This enumerates ℚ; it is infinite because it contains ℕ.", "\\mathbb Q=\\{p/q:p\\in\\mathbb Z,\\ q\\in\\mathbb N,\\ q>0\\}"),
+    SolutionStep("Step 4 — Suppose all subsets of ℕ were listed as S₀,S₁,… . Construct D containing n exactly when n is not in Sₙ. For each n, D differs from Sₙ on membership of n, so D is absent from the alleged exhaustive list.", "D=\\{n\\in\\mathbb N:n\\notin S_n\\}"),
+    SolutionStep("Conclusion: ℤ and ℚ are countably infinite, whereas P(ℕ) is uncountable.", ""),
+  ]),
+  "4.3": DetailedSolution("Derive and prove a closed form for the recurrence a₀=0, a₁=1, aₙ₊₂=3aₙ₊₁−2aₙ.", [
+    SolutionStep("Step 1 — Try a solution of form rⁿ. Substitution and division by rⁿ for nonzero r give the characteristic equation. Factor it to obtain two roots.", "r^2-3r+2=(r-1)(r-2)=0"),
+    SolutionStep("Step 2 — The powers 1ⁿ and 2ⁿ each satisfy the recurrence. Try aₙ=A·1ⁿ+B·2ⁿ. Use the two initial values to solve A+B=0 and A+2B=1; subtract equations to get B=1 and A=−1.", "a_n=2^n-1"),
+    SolutionStep("Step 3 — Verify both base cases: a₀=0 and a₁=1. For a two-step recurrence assume the formula at k and k+1. Substitute both into the recurrence.", "a_{k+2}=3(2^{k+1}-1)-2(2^k-1)"),
+    SolutionStep("Step 4 — Simplify: 3·2^{k+1}−2·2^k=(6−2)2^k=2^{k+2}; the constants combine to −1.", "a_{k+2}=2^{k+2}-1"),
+    SolutionStep("Conclusion: aₙ=2ⁿ−1 for every n≥0. The same characteristic-root method explains why two roots appear in Binet's Fibonacci formula.", ""),
+  ]),
+  "4.4": DetailedSolution("Show that the cardinality of a set of three elements is strictly smaller than the cardinality of its power set. Then prove the same type of inequality for an arbitrary set A.", [
+    SolutionStep("Step 1 — For A={a,b,c}, list subsets: empty, three singletons, three pairs, and the full set. Hence there are 8 subsets versus 3 elements.", "|\\mathcal P(A)|=1+3+3+1=2^3=8"),
+    SolutionStep("Step 2 — For general A, construct an injection f:A→P(A) sending a to {a}. If {a}={b}, then a=b. Thus cardinality of A is at most cardinality of P(A).", "a\\mapsto\\{a\\}"),
+    SolutionStep("Step 3 — Assume for contradiction that there is a surjection g:A→P(A). Define D as the subset consisting of all a not belonging to g(a). Since g is onto, some d satisfies g(d)=D.", "D=\\{a\\in A:a\\notin g(a)\\}"),
+    SolutionStep("Step 4 — Ask whether d∈D. By construction this is equivalent to d∉g(d); since g(d)=D it is equivalent to d∉D. Both alternatives contradict themselves.", "d\\in D\\iff d\\notin D"),
+    SolutionStep("Conclusion: no surjection exists, so A is strictly smaller than P(A); a largest set cardinality cannot exist.", ""),
+  ]),
+  "4.5": DetailedSolution("Show that eventually-zero binary sequences are countably infinite. Give a concrete encoding and explain why arbitrary binary sequences are different.", [
+    SolutionStep("Step 1 — Encode a function f:ℕ→{0,1} by the set of indices at which it equals 1. Eventually-zero means this support is finite. For example f(2)=f(5)=1 and f=0 elsewhere corresponds to {2,5}.", "S_f=\\{n:f(n)=1\\}"),
+    SolutionStep("Step 2 — Every finite support gives exactly one such function. Encode its members by binary place values: for a support {2,5}, the code is 2²+2⁵=36. Distinct finite supports have distinct binary representations.", "C(S)=\\sum_{n\\in S}2^n,\\qquad C(\\{2,5\\})=36"),
+    SolutionStep("Step 3 — This maps the collection injectively into the natural numbers. It is infinite, since the functions supported at each distinct single index are all different. Therefore it is countably infinite.", ""),
+    SolutionStep("Step 4 — Arbitrary binary sequences may have infinite support, e.g. ones at every even index. There is a bijection between all binary sequences and all subsets of ℕ by the same support map; Cantor's diagonal argument shows the latter is uncountable.", ""),
+    SolutionStep("Conclusion: finite-support sequences are countably infinite, but unrestricted binary sequences are uncountable.", ""),
+  ]),
+  "4.6": DetailedSolution("Analyze the false induction argument: every collection of n distinct positive integers consists of equal integers; remove different elements and use the overlap to identify their common values.", [
+    SolutionStep("Step 1 — P(1) is true: a singleton has only one value. Suppose P(k) says every k-element collection consists of equal values. To prove P(k+1), the argument removes first one object and then another.", ""),
+    SolutionStep("Step 2 — The two remaining k-element collections overlap in exactly k−1 objects. If k≥2, a common object would force the alleged equal values to match. For k=1 the overlap has no members.", "k-1=0\\quad\\text{when }k=1"),
+    SolutionStep("Step 3 — Take the actual set M={1,2}. Removing 1 gives {2}, removing 2 gives {1}. Both singletons have equal internal values, but there is no shared object to equate 1 and 2.", "\\{1\\}\\cap\\{2\\}=\\varnothing"),
+    SolutionStep("Step 4 — The claimed transition P(1)⇒P(2) fails; P(2) is false. Proving transitions only from k≥2 cannot repair this because the necessary base P(2) does not hold.", ""),
+    SolutionStep("Conclusion: a valid induction step must work at the first transition and every later transition; an empty overlap cannot establish equality.", ""),
+  ]),
+  "5.1": DetailedSolution("Decide whether (ℤ,+), (ℕ₀,+), and (ℝ∖{0}, multiplication) are groups. Show each required axiom or a failure.", [
+    SolutionStep("Step 1 — For ℤ under addition: sums of integers are integers (closure); ordinary addition is associative; 0 is an identity; every a has inverse −a∈ℤ.", "a+0=0+a=a,\\quad a+(-a)=0"),
+    SolutionStep("Step 2 — Addition on ℤ is also commutative, so this is an abelian group. For ℕ₀, closure, associativity and identity 0 still hold. But the inverse of 1 would have to be −1, which is not in ℕ₀.", "1+(-1)=0,\\quad -1\\notin\\mathbb N_0"),
+    SolutionStep("Step 3 — For nonzero reals under multiplication, product of nonzero reals is nonzero; multiplication is associative; 1 is identity. For every a≠0, the reciprocal 1/a exists and is nonzero.", "a\\cdot a^{-1}=a\\cdot\\frac1a=1"),
+    SolutionStep("Step 4 — Multiplication is commutative, so nonzero reals form an abelian group. If zero had been included, it would not possess a multiplicative inverse because 0·x=0 for every real x.", ""),
+    SolutionStep("Conclusion: ℤ under addition and ℝ∖{0} under multiplication are abelian groups; ℕ₀ under addition is not.", ""),
+  ]),
+  "5.2": DetailedSolution("A club has 5 available meeting days and 16 members. Must four members choose the same day? Also count the unordered selection of four scoops from six ice-cream flavors, with repetition allowed.", [
+    SolutionStep("Step 1 — Apply the pigeonhole principle. If each of five days were chosen by at most three members, at most 5·3=15 members could be assigned. There are 16, so that assumption is impossible.", "5(4-1)+1=16"),
+    SolutionStep("Step 2 — At least four members choose one day. The bound is sharp: 15 members can choose three per day without any four sharing a day.", ""),
+    SolutionStep("Step 3 — For scoops, ignore order. Let xᵢ be the number of scoops of flavor i, so each xᵢ is a nonnegative integer and the six counts sum to four. A selection corresponds exactly to one such solution.", "x_1+x_2+\\cdots+x_6=4"),
+    SolutionStep("Step 4 — Use stars and bars: four stars and five dividing bars give nine positions. Choose the four stars (or five bars). Compute the binomial coefficient.", "\\binom{6+4-1}{4}=\\binom94=\\frac{9\\cdot8\\cdot7\\cdot6}{4\\cdot3\\cdot2\\cdot1}=126"),
+    SolutionStep("Step 5 — If repetition were prohibited, choose four distinct flavors from six instead: 15 possibilities. This illustrates why ordered/repeated cases must be distinguished.", "\\binom64=15"),
+    SolutionStep("Conclusion: four members must share a day; 126 unordered scoop selections allow repetition.", ""),
+  ]),
+  "5.3": DetailedSolution("Use the subgroup test to determine whether 5ℤ is an additive subgroup of ℤ, and whether the positive integers form a subgroup of ℤ.", [
+    SolutionStep("Step 1 — The subgroup criterion for addition says a nonempty H⊆G is a subgroup if u−v∈H for every u,v∈H. Since 0=5·0, 5ℤ is nonempty.", "H=5\\mathbb Z=\\{5k:k\\in\\mathbb Z\\}"),
+    SolutionStep("Step 2 — Take arbitrary u=5r and v=5s in H. Subtract and factor 5. The difference r−s is an integer; therefore the result belongs to H.", "u-v=5r-5s=5(r-s)\\in H"),
+    SolutionStep("Step 3 — Thus the criterion proves H is a subgroup. For positive integers, take u=v=1. Their difference is zero, which is not positive, so the subgroup criterion fails. Equivalently, the identity is missing.", "1-1=0\\notin\\mathbb N_{>0}"),
+    SolutionStep("Step 4 — Even if zero is allowed, use u=1,v=2; u−v=−1 is not nonnegative. Closure under addition alone is not enough.", ""),
+    SolutionStep("Conclusion: 5ℤ is a subgroup; positive and nonnegative integers are not additive subgroups of ℤ.", ""),
+  ]),
+  "5.4": DetailedSolution("Compare ℤ/5ℤ and ℤ/6ℤ under addition and multiplication. Determine whether each is a field and find concrete inverses or zero divisors.", [
+    SolutionStep("Step 1 — In both residue systems, reduce sums and products modulo n. The additive identity is [0], the inverse of [a] is [−a]; multiplication has identity [1]. Associativity and distributivity descend from integer operations. Both are commutative rings.", ""),
+    SolutionStep("Step 2 — In mod 5 every nonzero class has a multiplicative inverse. Check all four: 1·1≡1; 2·3=6≡1; 3·2≡1; 4·4=16≡1.", "1^{-1}=1,\\ 2^{-1}=3,\\ 3^{-1}=2,\\ 4^{-1}=4\\pmod5"),
+    SolutionStep("Step 3 — Therefore ℤ/5ℤ is a field. In mod 6, 2 and 3 are nonzero but 2·3≡0. They are zero divisors.", "2\\cdot3=6\\equiv0\\pmod6"),
+    SolutionStep("Step 4 — If 2 had an inverse u mod 6, multiplying 2·3≡0 by u would give 3≡0, contradiction. Thus mod 6 is not a field. Note that 5 is still a unit there because 5·5≡1.", ""),
+    SolutionStep("Conclusion: both are rings with identity; mod 5 is a field, while mod 6 is not.", ""),
+  ]),
+  "5.5": DetailedSolution("In an ordered field K, prove that 1>0 and every square is nonnegative. Explain why ℂ cannot be ordered as a field.", [
+    SolutionStep("Step 1 — In a field 1≠0, so a total order gives either 1>0 or 1<0. Suppose 1<0. Adding −1 to both sides yields 0<−1.", ""),
+    SolutionStep("Step 2 — The product of positive elements in an ordered field is positive. Since −1>0, its product with itself must be positive. But that product equals 1, contradicting the supposition 1<0.", "(-1)(-1)=1>0"),
+    SolutionStep("Step 3 — Thus 1>0. For any a, split into cases. If a=0, a²=0. If a>0, a²>0. If a<0 then −a>0, so (−a)²=a²>0 by the positive-product property.", "a^2\\ge0\\qquad(a\\in K)"),
+    SolutionStep("Step 4 — If ℂ admitted such an order, applying the square result to i would give i²≥0. Yet i²=−1 and −1<0, impossible.", "0\\le i^2=-1<0"),
+    SolutionStep("Conclusion: all ordered fields have positive 1 and nonnegative squares; the complex field cannot have a compatible order.", ""),
+  ]),
+  "5.6": DetailedSolution("Count five-digit PINs, then count five-digit PINs with all digits different and with exactly two distinct digits. Leading zeros are allowed.", [
+    SolutionStep("Step 1 — Each of the five positions independently permits 10 digits. The multiplication principle gives 10⁵=100,000 strings, including 00000.", "10^5=100000"),
+    SolutionStep("Step 2 — For all different digits, choices decrease from 10 to 6. Multiply the five factors, without dividing because positions are ordered.", "10\\cdot9\\cdot8\\cdot7\\cdot6=30240"),
+    SolutionStep("Step 3 — For exactly two distinct digits, first choose the unordered pair from ten digits. There are C(10,2)=45 choices. For a fixed pair {a,b}, each of five positions can be either a or b, so there are 2⁵ strings.", "\\binom{10}{2}=45,\\quad2^5=32"),
+    SolutionStep("Step 4 — The two constant strings aaaaa and bbbbb use only one digit and must be excluded. There are 32−2=30 permissible strings for each chosen pair. Each valid PIN determines its digit pair uniquely, so no overcounting occurs.", "45(32-2)=1350"),
+    SolutionStep("Conclusion: 100,000 unrestricted PINs; 30,240 with distinct digits; 1,350 with exactly two different digits.", ""),
+  ]),
+  "5.7": DetailedSolution("From ten people, count a three-person team, two labeled disjoint teams of sizes three and two, and two unlabeled five-person teams.", [
+    SolutionStep("Step 1 — A three-person team is an unordered subset. Count ordered selections 10·9·8, then divide by 3! since each set has six internal orderings.", "\\binom{10}{3}=120"),
+    SolutionStep("Step 2 — For labeled teams A and B of sizes 3 and 2, choose A first (120 choices). Seven people remain. Choose B in C(7,2)=21 ways. Distinct A,B assignments are counted once.", "\\binom{10}{3}\\binom72=120\\cdot21=2520"),
+    SolutionStep("Step 3 — For two five-person teams covering everyone, choose a first team. The other is forced to be its complement: C(10,5)=252. But the teams are unnamed, so choosing the complement first produces the same split.", ""),
+    SolutionStep("Step 4 — Since the two nonempty teams are always distinct, every unordered split was counted exactly twice. Divide by 2!.", "\\frac{\\binom{10}{5}}{2!}=\\frac{252}{2}=126"),
+    SolutionStep("Conclusion: 120 single teams, 2,520 labeled two-team selections, 126 unlabeled splits.", ""),
+  ]),
+  "6.1": DetailedSolution("Distribute four distinct balls into three identical boxes, first requiring all boxes nonempty and then allowing empty boxes.", [
+    SolutionStep("Step 1 — Identical boxes are unlabeled; occupied boxes correspond to blocks in a set partition. Exactly three occupied boxes means block sizes 2,1,1. Choose the pair belonging together; the two singletons are then forced.", "S(4,3)=\\binom42=6"),
+    SolutionStep("Step 2 — Check using the Stirling recurrence. S(3,2)=3 (choose the singleton among three), S(3,3)=1. Thus S(4,3)=S(3,2)+3S(3,3)=3+3=6.", "S(4,3)=3+3\\cdot1=6"),
+    SolutionStep("Step 3 — If empty boxes are allowed, there may be one, two or three occupied boxes. One occupied block gives S(4,1)=1. For two blocks, sizes 1+3 give four partitions, and sizes 2+2 give C(4,2)/2=3 partitions.", "S(4,2)=4+\\frac{\\binom42}{2}=7"),
+    SolutionStep("Step 4 — These cases are disjoint, and empty identical boxes contribute no ordering factor. Add the counts for occupied block numbers 1,2,3.", "S(4,1)+S(4,2)+S(4,3)=1+7+6=14"),
+    SolutionStep("Conclusion: six distributions with all boxes nonempty, fourteen when empty boxes are allowed.", ""),
+  ]),
+  "6.2": DetailedSolution("Let p=5, and suppose 5 divides a and c but not b. Classify 5 dividing a+b, bc, and ka+lb; determine exactly when the last statement is true.", [
+    SolutionStep("Step 1 — Work with residues modulo 5. Write a≡0, c≡0, and b≡r with r∈{1,2,3,4}. This encodes the hypotheses independently of particular a,b,c.", ""),
+    SolutionStep("Step 2 — Reduce a+b: its residue is r, which is not zero. Thus 5 never divides a+b under these assumptions. For example a=10,b=3 gives 13.", "a+b\\equiv r\\not\\equiv0\\pmod5"),
+    SolutionStep("Step 3 — Reduce bc: one factor has residue 0, therefore the product has residue 0 for every b. Thus 5 always divides bc.", "bc\\equiv r\\cdot0=0\\pmod5"),
+    SolutionStep("Step 4 — Reduce ka+lb: its residue is lr. Because 5 is prime and r is nonzero modulo 5, Euclid’s lemma forces 5 to divide l whenever 5 divides lr. Conversely if 5 divides l then the residue is zero.", "ka+lb\\equiv lr\\pmod5,\\quad 5\\mid(ka+lb)\\iff5\\mid l"),
+    SolutionStep("Step 5 — Example a=10,b=3,k=2: with l=5 the sum is 35, divisible; with l=1 it is 23, not divisible.", ""),
+    SolutionStep("Conclusion: false, true, and conditionally true exactly when 5 divides l, respectively.", ""),
+  ]),
+  "6.3": DetailedSolution("Prove the recurrence S(n,k)=S(n−1,k−1)+kS(n−1,k) and compute S(5,2).", [
+    SolutionStep("Step 1 — Choose a distinguished element x in an n-element set. Every partition into k nonempty unlabeled blocks belongs to exactly one case: x is alone, or it shares a block with other elements.", ""),
+    SolutionStep("Step 2 — If x is alone, remove its singleton block. The remaining n−1 elements partition into k−1 nonempty blocks. Conversely any such partition gives one original partition by adding {x}. Count: S(n−1,k−1).", ""),
+    SolutionStep("Step 3 — If x is not alone, remove x from its block. Exactly k nonempty blocks remain. Every partition into k blocks admits k choices for which block receives x. Count: kS(n−1,k). The two cases cannot overlap.", "S(n,k)=S(n-1,k-1)+kS(n-1,k)"),
+    SolutionStep("Step 4 — Compute S(4,2): S(3,1)=1 and S(3,2)=3, hence 1+2·3=7. Then S(5,2)=S(4,1)+2S(4,2), with S(4,1)=1.", "S(5,2)=1+2\\cdot7=15"),
+    SolutionStep("Conclusion: the recurrence follows by a disjoint counting argument; S(5,2)=15.", ""),
+  ]),
+  "6.4": DetailedSolution("A group of 40 people attends at least one of courses A,B,C. Counts are A=25, B=18, C=12; A∩B=9, A∩C=5, and A∩B∩C=2. Determine how many attend both B and C.", [
+    SolutionStep("Step 1 — Set x=|B∩C|. The total union is 40 because everyone attends at least one course. Inclusion–exclusion for three sets adds single counts, subtracts pairwise overlaps and adds the triple overlap once.", "|A\\cup B\\cup C|=|A|+|B|+|C|-|A\\cap B|-|A\\cap C|-|B\\cap C|+|A\\cap B\\cap C|"),
+    SolutionStep("Step 2 — Substitute all known numbers. Do not remove the triple overlap from the provided pairwise counts separately; the formula already corrects it.", "40=25+18+12-9-5-x+2"),
+    SolutionStep("Step 3 — Simplify the known quantities: 55−14+2=43. Hence 40=43−x, and x=3.", "x=43-40=3"),
+    SolutionStep("Step 4 — Validate against the triple count: three people attend B and C, two of whom also attend A. The pairwise overlap is at least the triple overlap, as required.", ""),
+    SolutionStep("Conclusion: three people attend both B and C, including the two attending all three.", ""),
+  ]),
+  "6.5": DetailedSolution("Three people initially occupy three designated seats among four distinct seats. Count new seating arrangements in which nobody returns to their own original seat.", [
+    SolutionStep("Step 1 — Every new assignment is injective from people to seats: four choices for person 1, three for person 2, two for person 3. Total 24 assignments.", "4\\cdot3\\cdot2=24"),
+    SolutionStep("Step 2 — Let Eᵢ be the event person i occupies their old seat. Fix any one person: the remaining two choose distinct seats from three, giving 3·2=6 assignments. There are three choices of fixed person, so subtract 18.", ""),
+    SolutionStep("Step 3 — For each pair of fixed people, one person remains and can sit in either of two unoccupied seats. There are three fixed pairs. Add back 6 assignments because they were subtracted twice.", ""),
+    SolutionStep("Step 4 — Fix all three people: one assignment. Subtract this triple-overlap contribution. Apply inclusion–exclusion.", "24-\\binom31(6)+\\binom32(2)-\\binom33(1)=24-18+6-1=11"),
+    SolutionStep("Step 5 — Generalize: fixing j selected people leaves m−j distinct people and n−j seats. The number of injective assignments is (n−j)!/(n−m)!. Alternating the signs excludes every fixed-point event.", "\\sum_{j=0}^m(-1)^j\\binom mj\\frac{(n-j)!}{(n-m)!}"),
+    SolutionStep("Conclusion: 11 assignments for the concrete problem. The displayed sum handles n≥m in general.", ""),
+  ]),
+  "6.6": DetailedSolution("Convert decimal 23 into bases 2, 3 and 5, showing the remainders and a reverse check.", [
+    SolutionStep("Step 1 — Base 2: repeatedly divide by 2. 23=2·11+1; 11=2·5+1; 5=2·2+1; 2=2·1+0; 1=2·0+1. Reverse the remainders 1,1,1,0,1 to get 10111.", "23=1\\cdot16+0\\cdot8+1\\cdot4+1\\cdot2+1"),
+    SolutionStep("Step 2 — Base 3: 23=3·7+2; 7=3·2+1; 2=3·0+2. Read remainders backwards: 212. Verify using powers of three.", "(212)_3=2\\cdot9+1\\cdot3+2=23"),
+    SolutionStep("Step 3 — Base 5: 23=5·4+3; 4=5·0+4. Reverse 3,4 to get 43. Verify.", "(43)_5=4\\cdot5+3=23"),
+    SolutionStep("Step 4 — Every remainder is less than the base, and the process terminates at quotient zero. Reading from the last remainder to the first is necessary because the first remainder is the least significant digit.", ""),
+    SolutionStep("Conclusion: 23₁₀=10111₂=212₃=43₅.", ""),
+  ]),
+  "7.1": DetailedSolution("For z=2−2i, compute conjugate, modulus, inverse, square, and polar form. Describe the effect of multiplication by z.", [
+    SolutionStep("Step 1 — Identify a=2 and b=−2. Conjugation changes the sign of the imaginary coefficient; the modulus is the Euclidean distance from zero.", "\\overline z=2+2i,\\quad |z|=\\sqrt{2^2+(-2)^2}=2\\sqrt2"),
+    SolutionStep("Step 2 — Compute the reciprocal by multiplying by the conjugate. The denominator becomes the squared modulus, 8. Separate real and imaginary parts.", "z^{-1}=\\frac{2+2i}{(2-2i)(2+2i)}=\\frac{2+2i}{8}=\\frac14+\\frac14i"),
+    SolutionStep("Step 3 — Square using distributivity and i²=−1. The real terms cancel and the imaginary terms combine.", "z^2=4-8i+4i^2=-8i"),
+    SolutionStep("Step 4 — The point (2,−2) is in quadrant IV, at angle −π/4; its radius is 2√2. Write the polar form and check cos(−π/4)=√2/2 and sin(−π/4)=−√2/2.", "z=2\\sqrt2\\left(\\cos(-\\frac\\pi4)+i\\sin(-\\frac\\pi4)\\right)"),
+    SolutionStep("Conclusion: multiplying any nonzero complex number by z scales its modulus by 2√2 and rotates its argument clockwise by π/4.", ""),
+  ]),
+  "7.2": DetailedSolution("For U={(x,y,z):x+2y−z=0} and W={(x,y,z):x+2y−z=1}, determine which is a subspace of ℝ³. Find a basis and dimension for U.", [
+    SolutionStep("Step 1 — U contains (0,0,0), since 0+0−0=0. W does not contain zero, so it immediately fails a necessary subspace condition.", ""),
+    SolutionStep("Step 2 — Let u=(x₁,y₁,z₁) and v=(x₂,y₂,z₂) belong to U. For arbitrary real scalars α,β, evaluate the defining expression for αu+βv. Each original defining expression is zero.", "\\alpha(x_1+2y_1-z_1)+\\beta(x_2+2y_2-z_2)=0"),
+    SolutionStep("Step 3 — U is closed under linear combinations and contains zero. Now find a basis: solve the equation for z=x+2y. Let x=s and y=t be free real parameters.", "(x,y,z)=(s,t,s+2t)=s(1,0,1)+t(0,1,2)"),
+    SolutionStep("Step 4 — The two direction vectors span U. To check independence, assume their combination is zero. Its first coordinate is s and second is t, so s=t=0. Both basis properties hold.", ""),
+    SolutionStep("Conclusion: U is a subspace with basis {(1,0,1),(0,1,2)} and dimension 2; W is not a subspace.", ""),
+  ]),
+  "7.3": DetailedSolution("Solve z²−4z+8=0 over ℂ, factor the polynomial, and find all cube roots of −8.", [
+    SolutionStep("Step 1 — For the quadratic, a=1,b=−4,c=8. Compute the discriminant 16−32=−16. Its square roots are ±4i.", "z=\\frac{4\\pm\\sqrt{-16}}2=\\frac{4\\pm4i}2=2\\pm2i"),
+    SolutionStep("Step 2 — Use the roots to factor the monic polynomial. Multiplying the conjugate factors gives (z−2)²+4, which expands to z²−4z+8.", "(z-2-2i)(z-2+2i)=z^2-4z+8"),
+    SolutionStep("Step 3 — For z³=−8, express the right side in polar form: modulus 8, argument π. Each root has modulus 8^{1/3}=2, with angles (π+2πk)/3 for k=0,1,2.", "z_k=2e^{i(\\pi+2\\pi k)/3}"),
+    SolutionStep("Step 4 — Substitute k: angles π/3, π, 5π/3. Convert with cos and sin: first root 1+i√3, second −2, third 1−i√3. Cubing each multiplies its angle by 3, giving π modulo 2π and modulus 8.", ""),
+    SolutionStep("Conclusion: quadratic roots 2±2i; cube roots of −8 are 1+i√3, −2, 1−i√3.", ""),
+  ]),
+  "7.4": DetailedSolution("For v₁=(1,0,1), v₂=(0,1,1), v₃=(2,1,3), find a basis of their span, test w=(3,2,5), and extend the basis to ℝ³.", [
+    SolutionStep("Step 1 — Observe v₃=2v₁+v₂, so it adds no direction to the span. Check independence of v₁,v₂: αv₁+βv₂=(α,β,α+β)=0 forces α=β=0.", "v_3=2v_1+v_2"),
+    SolutionStep("Step 2 — Consequently {v₁,v₂} is an independent spanning list of the original span and its dimension is two. Test w by solving αv₁+βv₂=(3,2,5). The first two coordinates give α=3 and β=2.", ""),
+    SolutionStep("Step 3 — Verify the third coordinate α+β=5, which matches. This gives an explicit combination of original generators (coefficient of v₃ can be zero).", "w=3v_1+2v_2+0v_3"),
+    SolutionStep("Step 4 — To extend, try e₃=(0,0,1). Any combination of v₁ and v₂ with first two coordinates zero has third coordinate zero, so e₃ is outside their span. Add e₃. Three independent vectors in ℝ³ form a basis.", "\\{v_1,v_2,e_3\\}\\ \\text{is a basis of }\\mathbb R^3"),
+    SolutionStep("Conclusion: span dimension 2, w belongs to it, and adding e₃ yields an ambient-space basis.", ""),
+  ]),
+  "7.5": DetailedSolution("Determine whether vectors (1,2,1), (2,1,0), and (3,3,1) are independent. Compare the first two vectors alone.", [
+    SolutionStep("Step 1 — Write a linear combination equal to zero using unknowns α,β,γ. Equating coordinates gives three homogeneous equations.", "\\alpha+2\\beta+3\\gamma=0,\\quad2\\alpha+\\beta+3\\gamma=0,\\quad\\alpha+\\gamma=0"),
+    SolutionStep("Step 2 — From the last equation α=−γ. Substitute into the first: −γ+2β+3γ=0, giving β=−γ. Check the second: −2γ−γ+3γ=0 for every γ.", ""),
+    SolutionStep("Step 3 — Choose γ=1, α=β=−1. This is a nonzero coefficient solution, proving dependence. It also reveals the third vector equals the sum of the first two.", "-(1,2,1)-(2,1,0)+(3,3,1)=0"),
+    SolutionStep("Step 4 — For the first two alone, solve α(1,2,1)+β(2,1,0)=0. The third coordinate gives α=0; then the first gives 2β=0 and β=0. Hence only the trivial solution exists.", ""),
+    SolutionStep("Conclusion: all three are dependent, whereas the first two are independent.", ""),
+  ]),
+  "7.6": DetailedSolution("Given vectors (1,0,0), (2,0,0), (0,1,0), (1,1,0) in ℝ³, find a basis of their span and extend it to a basis of ℝ³.", [
+    SolutionStep("Step 1 — The second is twice the first, so discard it without changing the span. The fourth is the sum of the first and third, so discard it too.", "(2,0,0)=2(1,0,0),\\quad (1,1,0)=(1,0,0)+(0,1,0)"),
+    SolutionStep("Step 2 — The remaining vectors e₁ and e₂ span all original vectors and are independent: a e₁+b e₂=0 gives a=b=0. Thus they form a basis of the xy-plane.", "\\operatorname{span}(e_1,e_2)=\\{(x,y,0):x,y\\in\\mathbb R\\}"),
+    SolutionStep("Step 3 — The span has dimension 2, not 4 despite the original list having four vectors. It is not all of ℝ³ because (0,0,1) is absent.", ""),
+    SolutionStep("Step 4 — Add e₃=(0,0,1), which cannot be formed from vectors with zero third coordinate. The enlarged set spans arbitrary (x,y,z) with unique coefficients x,y,z.", "(x,y,z)=xe_1+ye_2+ze_3"),
+    SolutionStep("Conclusion: {e₁,e₂} is a basis of the original span; {e₁,e₂,e₃} is a basis of ℝ³.", ""),
+  ]),
+  "8.1": DetailedSolution("In P₂, let B=(1,1+x,x+x²). Prove B is a basis, then find B-coordinates of p(x)=4+5x+2x².", [
+    SolutionStep("Step 1 — Rewrite a combination of the basis candidates using standard monomials. Equate coefficients to the zero polynomial to test independence.", "a+b(1+x)+c(x+x^2)=(a+b)+(b+c)x+cx^2"),
+    SolutionStep("Step 2 — Setting coefficients equal to zero gives c=0, then b+c=0 ⇒ b=0, then a+b=0 ⇒ a=0. The three polynomials are independent; P₂ has dimension three, so B is a basis.", ""),
+    SolutionStep("Step 3 — For the target polynomial match coefficients: a+b=4, b+c=5, c=2. Solve from bottom to top: c=2, b=3, a=1.", "[p]_B=\\begin{pmatrix}1\\\\3\\\\2\\end{pmatrix}"),
+    SolutionStep("Step 4 — Verify by substituting the coefficients back: 1+3(1+x)+2(x+x²)=4+5x+2x², exactly the target. Standard coordinates of p remain (4,5,2).", ""),
+    SolutionStep("Conclusion: B is a basis; the coordinates are (1,3,2), not the standard monomial coefficients.", ""),
+  ]),
+  "8.2": DetailedSolution("For f:ℝ³→ℝ² defined by f(x,y,z)=(x+z,y+z), prove linearity, determine kernel and image bases, test injectivity/surjectivity, and verify rank–nullity.", [
+    SolutionStep("Step 1 — Since every output coordinate is a sum of input coordinates with constant coefficients, distributing across αu+βv shows linearity. Evaluate on e₁,e₂,e₃ to obtain columns (1,0),(0,1),(1,1).", "A=\\begin{pmatrix}1&0&1\\\\0&1&1\\end{pmatrix}"),
+    SolutionStep("Step 2 — Kernel: solve Ax=0. The equations are x+z=0 and y+z=0. Let z=t; then x=−t,y=−t. Every kernel vector has the following form, with one free parameter.", "(x,y,z)=t(-1,-1,1)"),
+    SolutionStep("Step 3 — The nonzero direction (−1,−1,1) spans the kernel and is independent, so nullity=1. The nontrivial kernel also shows f is not injective.", ""),
+    SolutionStep("Step 4 — Image: the first two original columns are pivots and form the standard basis of ℝ². They are independent and span the codomain. For any target (a,b), choose input (a,b,0) to reach it, proving surjectivity.", "f(a,b,0)=(a,b),\\quad\\operatorname{rank}A=2"),
+    SolutionStep("Step 5 — Check the dimension formula using the input dimension (three), not the output dimension (two).", "\\dim\\ker f+\\dim\\operatorname{im}f=1+2=3"),
+    SolutionStep("Conclusion: kernel basis {(-1,-1,1)}, image basis {(1,0),(0,1)}, f is surjective but not injective, and rank–nullity holds.", ""),
+  ]),
+  "8.3": DetailedSolution("Find bases for U∩W and U+W, where U=span(e₁,e₂), W=span(e₂,e₃) in ℝ³. Check whether the sum is direct.", [
+    SolutionStep("Step 1 — A vector in U has form (a,b,0); one in W has form (0,c,d). In the intersection they must be equal. Equating coordinates gives a=0,d=0,b=c.", "U\\cap W=\\{(0,t,0):t\\in\\mathbb R\\}=\\operatorname{span}(e_2)"),
+    SolutionStep("Step 2 — The intersection has basis {e₂} and dimension 1. To find the sum, collect the generating lists e₁,e₂,e₂,e₃ and remove the duplicate.", "U+W=\\operatorname{span}(e_1,e_2,e_3)=\\mathbb R^3"),
+    SolutionStep("Step 3 — The remaining standard vectors are independent, so dimension of the sum is 3. Check the dimension formula.", "\\dim U+\\dim W=2+2=1+3=\\dim(U\\cap W)+\\dim(U+W)"),
+    SolutionStep("Step 4 — A direct sum requires the intersection to be {0}. Here e₂ is a nonzero common vector; decomposition is not unique. For instance e₂=e₂+0=0+e₂ with the first component from U and the second from W.", ""),
+    SolutionStep("Conclusion: intersection dimension 1, sum dimension 3; the sum is not direct.", ""),
+  ]),
+  "8.4": DetailedSolution("Is f(x,y)=(3x−y,2y) linear? Compare g(x,y)=(x+y,2y+1).", [
+    SolutionStep("Step 1 — Test the zero vector: f(0,0)=(0,0), a necessary condition. For g, g(0,0)=(0,1)≠0; hence g is immediately not linear.", "g(0,0)=(0,1)\\ne(0,0)"),
+    SolutionStep("Step 2 — Prove f's linearity for arbitrary u=(a,b),v=(c,d), α,β∈ℝ. Apply f to the linear combination.", "f(\\alpha u+\\beta v)=(3(\\alpha a+\\beta c)-(\\alpha b+\\beta d),2(\\alpha b+\\beta d))"),
+    SolutionStep("Step 3 — Distribute and regroup by the two scalars. The resulting components are exactly α times f(u) plus β times f(v).", "(\\alpha(3a-b)+\\beta(3c-d),\\alpha(2b)+\\beta(2d))=\\alpha f(u)+\\beta f(v)"),
+    SolutionStep("Step 4 — The criterion holds for all inputs and scalars. For a numerical check, u=(1,2),v=(2,1), α=2,β=−1 gives 2u−v=(0,3). Directly f(0,3)=(-3,6); separately 2f(1,2)−f(2,1)=2(1,4)−(5,2)=(-3,6).", ""),
+    SolutionStep("Conclusion: f is linear, g is not. Testing zero alone can disprove linearity but cannot prove it.", ""),
+  ]),
+  "8.5": DetailedSolution("Let h:ℝ²→ℝ² send b₁=(1,2) to e₁ and b₂=(1,−1) to e₂. Find its formula and inverse, and show it is an isomorphism.", [
+    SolutionStep("Step 1 — Express (x,y)=a(1,2)+b(1,−1). This gives a+b=x and 2a−b=y. Add equations; then substitute back. The coefficient pair is unique for every x,y.", "a=\\frac{x+y}{3},\\quad b=\\frac{2x-y}{3}"),
+    SolutionStep("Step 2 — By linearity, h(x,y)=a e₁+b e₂. Thus h sends a vector to its coordinates in B, and the formula is a homogeneous linear combination.", "h(x,y)=\\left(\\frac{x+y}3,\\frac{2x-y}3\\right)"),
+    SolutionStep("Step 3 — To invert, start with coordinate pair (a,b) and reconstruct the original vector using the basis. This yields a linear candidate inverse.", "h^{-1}(a,b)=(a+b,2a-b)"),
+    SolutionStep("Step 4 — Verify both compositions: h(a+b,2a−b)=(a,b); and replacing a,b by the formulas in Step 1 yields (x,y). Hence h is bijective as well as linear.", ""),
+    SolutionStep("Conclusion: h is a linear isomorphism with the displayed inverse.", ""),
+  ]),
+  "8.6": DetailedSolution("Find the standard matrices of f(x,y)=(x+y,2x,y) and g(a,b,c)=(a+c,b−c). Compute both compositions.", [
+    SolutionStep("Step 1 — Evaluate f on e₁,e₂: f(1,0)=(1,2,0), f(0,1)=(1,0,1). Place images as columns of the 3×2 matrix.", "F=\\begin{pmatrix}1&1\\\\2&0\\\\0&1\\end{pmatrix}"),
+    SolutionStep("Step 2 — Evaluate g on the three standard inputs: (1,0), (0,1), (1,−1). Build the 2×3 matrix.", "G=\\begin{pmatrix}1&0&1\\\\0&1&-1\\end{pmatrix}"),
+    SolutionStep("Step 3 — For g∘f multiply GF (2×3 times 3×2). Row 1 dot columns gives 1 and 2; row 2 gives 2 and −1.", "GF=\\begin{pmatrix}1&2\\\\2&-1\\end{pmatrix}"),
+    SolutionStep("Step 4 — Check directly: g(f(x,y))=g(x+y,2x,y)=(x+2y,2x−y), which matches GF. The reverse order FG has size 3×3. Multiply row by column.", "FG=\\begin{pmatrix}1&1&0\\\\2&0&2\\\\0&1&-1\\end{pmatrix}"),
+    SolutionStep("Conclusion: GF represents g after f; FG represents f after g, with different domains and dimensions.", ""),
+  ]),
+  "8.7": DetailedSolution("Given A with rows (2,−1,3), (1,0,4) and column v=(1,2,−1), compute Av and interpret Ae₁,Ae₂,Ae₃.", [
+    SolutionStep("Step 1 — A has size 2×3 and v has size 3×1, so the product exists and has size 2×1. Each output entry is one row dot v.", "A=\\begin{pmatrix}2&-1&3\\\\1&0&4\\end{pmatrix},\\quad v=\\begin{pmatrix}1\\\\2\\\\-1\\end{pmatrix}"),
+    SolutionStep("Step 2 — First row: 2·1+(−1)·2+3·(−1)=2−2−3=−3. Second row: 1·1+0·2+4·(−1)=1−4=−3.", "Av=\\begin{pmatrix}-3\\\\-3\\end{pmatrix}"),
+    SolutionStep("Step 3 — Multiplying by e₁=(1,0,0) selects the first column (2,1); e₂ selects (−1,0); e₃ selects (3,4). The other column weights are zero.", ""),
+    SolutionStep("Step 4 — Verify using a linear combination of columns with coefficients from v: 1 times column 1, plus 2 times column 2, minus column 3.", "(2,1)+2(-1,0)-(3,4)=(-3,-3)"),
+    SolutionStep("Conclusion: Av=(-3,-3); the columns are precisely the images of the standard unit vectors.", ""),
+  ]),
+  "8.8": DetailedSolution("For A=[[1,1],[0,2]] and B=[[0,1],[1,1]], calculate A+B, 2A, AB and BA. Determine whether multiplication commutes.", [
+    SolutionStep("Step 1 — The shapes agree so add entries in corresponding positions; multiply each A entry by two for the scalar product.", "A+B=\\begin{pmatrix}1&2\\\\1&3\\end{pmatrix},\\quad 2A=\\begin{pmatrix}2&2\\\\0&4\\end{pmatrix}"),
+    SolutionStep("Step 2 — AB: row 1 dot column 1 gives 1·0+1·1=1; row 1 dot column 2 gives 1+1=2. Row 2 gives 0·0+2·1=2 and 0·1+2·1=2.", "AB=\\begin{pmatrix}1&2\\\\2&2\\end{pmatrix}"),
+    SolutionStep("Step 3 — BA: row 1 dot A's columns gives 0 and 2; row 2 gives 1 and 1+2=3.", "BA=\\begin{pmatrix}0&2\\\\1&3\\end{pmatrix}"),
+    SolutionStep("Step 4 — Compare the top-left entries, 1 and 0. Since even a single differing entry suffices, AB≠BA.", ""),
+    SolutionStep("Conclusion: both products exist but are not equal. Matrix multiplication is generally noncommutative.", ""),
+  ]),
+  "9.1": DetailedSolution("Let f(x,y)=(2x+y,x−y), with domain basis B=((1,1),(1,0)) and codomain basis C=((1,0),(1,1)). Find M from B to C and use it to find C-coordinates of f(3,2).", [
+    SolutionStep("Step 1 — Compute images of the domain basis vectors: f(1,1)=(3,0), f(1,0)=(2,1). To express (p,q) in C, solve α(1,0)+β(1,1)=(p,q). Thus β=q and α=p−q.", "[(p,q)]_C=\\begin{pmatrix}p-q\\\\q\\end{pmatrix}"),
+    SolutionStep("Step 2 — Express the images in C: (3,0) becomes (3,0), and (2,1) becomes (1,1). Place these as columns, preserving the order of B.", "M_{C\\leftarrow B}=\\begin{pmatrix}3&1\\\\0&1\\end{pmatrix}"),
+    SolutionStep("Step 3 — Convert ordinary input u=(3,2) to B-coordinates. Solve a(1,1)+b(1,0)=(3,2), giving a=2,b=1. Do not feed the ordinary coordinates directly into M.", "[u]_B=\\begin{pmatrix}2\\\\1\\end{pmatrix}"),
+    SolutionStep("Step 4 — Multiply the representation matrix by the coordinate column. Convert the result back to ordinary coordinates to verify.", "[f(u)]_C=\\begin{pmatrix}3&1\\\\0&1\\end{pmatrix}\\begin{pmatrix}2\\\\1\\end{pmatrix}=\\begin{pmatrix}7\\\\1\\end{pmatrix}"),
+    SolutionStep("Step 5 — In C, 7(1,0)+1(1,1)=(8,1). Directly f(3,2)=(8,1), so the calculation is correct.", ""),
+    SolutionStep("Conclusion: M has rows (3,1),(0,1); the desired C-coordinates are (7,1).", ""),
+  ]),
+  "9.2": DetailedSolution("Let A=[[1,2],[1,0]] and B=[[2,1],[0,1]]. Compute AB and BA; identify the matrix of f_A∘f_B and evaluate it at (1,2).", [
+    SolutionStep("Step 1 — Compute AB by row-column multiplication. Top-left 1·2+2·0=2, top-right 1·1+2·1=3; bottom-left 2, bottom-right 1.", "AB=\\begin{pmatrix}2&3\\\\2&1\\end{pmatrix}"),
+    SolutionStep("Step 2 — Compute BA: top-left 2·1+1·1=3; top-right 2·2+1·0=4; bottom row is (1,0).", "BA=\\begin{pmatrix}3&4\\\\1&0\\end{pmatrix}"),
+    SolutionStep("Step 3 — The map f_A after f_B means apply B first then A, so the matrix is AB, not BA. For u=(1,2), apply B first to produce (4,2) and then A to produce (8,4).", "B\\begin{pmatrix}1\\\\2\\end{pmatrix}=\\begin{pmatrix}4\\\\2\\end{pmatrix}"),
+    SolutionStep("Step 4 — Multiply AB directly by u: first result 2+6=8; second 2+2=4. This verifies the representation.", "AB\\begin{pmatrix}1\\\\2\\end{pmatrix}=\\begin{pmatrix}8\\\\4\\end{pmatrix}"),
+    SolutionStep("Conclusion: f_A∘f_B has matrix AB and sends (1,2) to (8,4); BA represents the reverse composition.", ""),
+  ]),
+  "9.3": DetailedSolution("An operator f(x,y)=(3x,y) has standard matrix A=diag(3,1). Find its matrix in B=((1,1),(0,1)).", [
+    SolutionStep("Step 1 — Compute f(b₁)=(3,1) and f(b₂)=(0,1). Express arbitrary (p,q) in B: α(1,1)+β(0,1)=(α,α+β)=(p,q), so α=p, β=q−p.", "[(p,q)]_B=\\begin{pmatrix}p\\\\q-p\\end{pmatrix}"),
+    SolutionStep("Step 2 — The first image has B-coordinates (3,1−3)=(3,−2); the second (0,1). Arrange them as columns.", "M_{B\\leftarrow B}(f)=\\begin{pmatrix}3&0\\\\-2&1\\end{pmatrix}"),
+    SolutionStep("Step 3 — Verify with change-of-basis formula. P has columns b₁,b₂, and its inverse changes ordinary coordinates to B.", "P=\\begin{pmatrix}1&0\\\\1&1\\end{pmatrix},\\quad P^{-1}=\\begin{pmatrix}1&0\\\\-1&1\\end{pmatrix}"),
+    SolutionStep("Step 4 — Compute AP=[[3,0],[1,1]], then left-multiply by P⁻¹. The result is the same matrix. The order P⁻¹AP is important: convert into standard coordinates, apply A, convert back.", "P^{-1}AP=\\begin{pmatrix}3&0\\\\-2&1\\end{pmatrix}"),
+    SolutionStep("Conclusion: the matrix changes with coordinates, not the linear map itself.", ""),
+  ]),
+  "9.4": DetailedSolution("For B=((2,1),(1,1)), construct the basis-change matrix and its inverse, then find B-coordinates of (7,4).", [
+    SolutionStep("Step 1 — Put basis vectors as columns of P. Its determinant is 2·1−1·1=1, which is nonzero, confirming a basis and invertibility.", "P=\\begin{pmatrix}2&1\\\\1&1\\end{pmatrix},\\quad\\det P=1"),
+    SolutionStep("Step 2 — Use the 2×2 inverse rule: interchange diagonal entries, negate off-diagonal entries, divide by the determinant.", "P^{-1}=\\frac11\\begin{pmatrix}1&-1\\\\-1&2\\end{pmatrix}"),
+    SolutionStep("Step 3 — Multiply P⁻¹ by ordinary coordinates (7,4). First component 7−4=3; second −7+8=1.", "[(7,4)]_B=P^{-1}\\begin{pmatrix}7\\\\4\\end{pmatrix}=\\begin{pmatrix}3\\\\1\\end{pmatrix}"),
+    SolutionStep("Step 4 — Check by reconstructing the original vector: 3(2,1)+1(1,1)=(6,3)+(1,1)=(7,4). Also P P⁻¹=I by direct multiplication.", ""),
+    SolutionStep("Conclusion: P maps B-coordinates into standard coordinates; P⁻¹ maps in the opposite direction; the desired coordinate vector is (3,1).", ""),
+  ]),
+  "9.5": DetailedSolution("Let f:ℝ→ℝ² send t↦(t,2t) and g:ℝ²→ℝ send (x,y)↦x. Verify g∘f=id and prove what this implies for injectivity and surjectivity.", [
+    SolutionStep("Step 1 — Compose the maps: f(t)=(t,2t); then g sends that to t. Hence g∘f equals the identity on ℝ.", "(g\\circ f)(t)=g(t,2t)=t"),
+    SolutionStep("Step 2 — Prove injectivity of f abstractly. Assume f(u)=f(v). Apply g to both sides, using g∘f=id to simplify. The resulting equality is u=v.", "g(f(u))=g(f(v))\\Rightarrow u=v"),
+    SolutionStep("Step 3 — Prove surjectivity of g: choose arbitrary target t∈ℝ; use f(t)=(t,2t) as a preimage. Its g-output is t by the identity relation.", "g(f(t))=t"),
+    SolutionStep("Step 4 — Check what is not guaranteed. f is not surjective onto ℝ² because (0,1) is not of the form (t,2t). g is not injective because g(1,0)=g(1,2)=1 although the inputs differ.", ""),
+    SolutionStep("Conclusion: the left inverse relation forces f injective and g surjective, but need not make either map bijective.", ""),
+  ]),
+  "9.6": DetailedSolution("Suppose M' = QMP with invertible P and Q. Prove M' invertible exactly when M is invertible. Illustrate using M=[[1,2],[0,1]], P=[[2,0],[0,1]], Q=I.", [
+    SolutionStep("Step 1 — If M is invertible, propose N=P⁻¹M⁻¹Q⁻¹. Verify by multiplying M'N and associating the inverse pairs in their correct order.", "M'N=QMPP^{-1}M^{-1}Q^{-1}=I"),
+    SolutionStep("Step 2 — Verify the other direction of multiplication, not assuming commutativity: N M'=P⁻¹M⁻¹Q⁻¹QMP=I. Thus N is the inverse.", "(QMP)^{-1}=P^{-1}M^{-1}Q^{-1}"),
+    SolutionStep("Step 3 — Conversely if M' is invertible, solve M=Q⁻¹M'P⁻¹. Every factor on the right is invertible, so M is invertible with inverse PM'⁻¹Q.", ""),
+    SolutionStep("Step 4 — In the example Q=I and MP=[[2,2],[0,1]]. Its determinant is 2, nonzero. M⁻¹=[[1,−2],[0,1]] and P⁻¹=diag(1/2,1), so the inverse of MP is [[1/2,−1],[0,1]].", "\\begin{pmatrix}2&2\\\\0&1\\end{pmatrix}^{-1}=\\begin{pmatrix}1/2&-1\\\\0&1\\end{pmatrix}"),
+    SolutionStep("Conclusion: changing bases multiplies by invertible matrices, so it cannot change whether a map is invertible.", ""),
+  ]),
+  "10.1": DetailedSolution("For f:ℝ³→ℝ², f(x,y,z)=(x+2y−z,2x+4y−2z), find its standard matrix, kernel basis and image basis, and verify rank–nullity.", [
+    SolutionStep("Step 1 — Evaluate on standard input vectors: f(e₁)=(1,2), f(e₂)=(2,4), f(e₃)=(-1,-2). Use these images as columns.", "A=\\begin{pmatrix}1&2&-1\\\\2&4&-2\\end{pmatrix}"),
+    SolutionStep("Step 2 — Solve Ax=0 by subtracting twice row 1 from row 2. The second row becomes zero. The remaining equation is x+2y−z=0, so x=−2y+z.", "A\\sim\\begin{pmatrix}1&2&-1\\\\0&0&0\\end{pmatrix}"),
+    SolutionStep("Step 3 — Let y=s,z=t and split into direction vectors. These are independent because their y and z coordinates form the standard coordinate directions.", "(x,y,z)=s(-2,1,0)+t(1,0,1)"),
+    SolutionStep("Step 4 — The single pivot is in column 1; take that original column (1,2) as an image basis. The other original columns are respectively 2 and −1 times it. Thus rank=1 and nullity=2.", "\\operatorname{im}f=\\operatorname{span}\\{(1,2)\\}"),
+    SolutionStep("Step 5 — Check rank–nullity: 2+1=3, the dimension of ℝ³. Neither injectivity nor surjectivity holds, because the kernel is nontrivial and the image is only a line in ℝ².", ""),
+    SolutionStep("Conclusion: kernel basis {(-2,1,0),(1,0,1)}, image basis {(1,2)}, dimensions 2 and 1.", ""),
+  ]),
+  "10.2": DetailedSolution("Find the matrix of f with standard matrix A=[[4,1],[1,4]] in basis B=((1,1),(1,−1)); verify using the basis-change formula.", [
+    SolutionStep("Step 1 — Evaluate f on both basis vectors. A(1,1)=(5,5)=5b₁, and A(1,−1)=(3,−3)=3b₂. Thus their coordinates are (5,0) and (0,3).", "M_{B\\leftarrow B}=\\begin{pmatrix}5&0\\\\0&3\\end{pmatrix}"),
+    SolutionStep("Step 2 — Build P with the basis columns, then compute its inverse. The determinant of P is −2, so the basis is valid.", "P=\\begin{pmatrix}1&1\\\\1&-1\\end{pmatrix},\\quad P^{-1}=\\frac12\\begin{pmatrix}1&1\\\\1&-1\\end{pmatrix}"),
+    SolutionStep("Step 3 — Multiply A by P first. This yields precisely the ordinary-coordinate images of the basis vectors.", "AP=\\begin{pmatrix}5&3\\\\5&-3\\end{pmatrix}"),
+    SolutionStep("Step 4 — Premultiply by P⁻¹: the top row gives (10,0)/2; bottom gives (0,6)/2. This equals the matrix found from basis images.", "P^{-1}AP=\\frac12\\begin{pmatrix}10&0\\\\0&6\\end{pmatrix}=\\begin{pmatrix}5&0\\\\0&3\\end{pmatrix}"),
+    SolutionStep("Conclusion: both methods give the same diagonal representation matrix, with diagonal entries 5 and 3.", ""),
+  ]),
+  "10.3": DetailedSolution("For g:ℝ²→ℝ², g(x,y)=(3x+y,6x+2y), determine rank, nullity, kernel and image.", [
+    SolutionStep("Step 1 — Construct the standard matrix from coefficients. The second row is twice the first; eliminate it by subtracting 2R₁ from R₂.", "A=\\begin{pmatrix}3&1\\\\6&2\\end{pmatrix}\\sim\\begin{pmatrix}3&1\\\\0&0\\end{pmatrix}"),
+    SolutionStep("Step 2 — There is one pivot and one free variable. Rank=1 and nullity=1. To obtain the kernel, solve 3x+y=0. Let x=t and then y=−3t.", "\\ker g=\\{t(1,-3):t\\in\\mathbb R\\}"),
+    SolutionStep("Step 3 — The original pivot column is (3,6). The other column (1,2) is one third of it; both span the same line. We may choose (1,2) as the simpler image basis.", "\\operatorname{im}g=\\operatorname{span}\\{(1,2)\\}"),
+    SolutionStep("Step 4 — Rank plus nullity is 1+1=2, matching the domain dimension. A nontrivial kernel prevents injectivity and rank smaller than codomain dimension prevents surjectivity.", ""),
+    SolutionStep("Conclusion: rank 1, nullity 1, kernel basis {(1,−3)}, image basis {(1,2)}.", ""),
+  ]),
+  "10.4": DetailedSolution("For A=[[0,1],[0,0]] and B=[[0,0],[1,0]], compare (A+B)² with A²+2AB+B² and explain the result.", [
+    SolutionStep("Step 1 — Add first: A+B=[[0,1],[1,0]]. Multiply this matrix by itself: the diagonal dot products are 1, and off-diagonal entries are 0.", "(A+B)^2=\\begin{pmatrix}1&0\\\\0&1\\end{pmatrix}"),
+    SolutionStep("Step 2 — Multiply A by itself and B by itself; both give the zero matrix. Compute AB and BA separately.", "AB=\\begin{pmatrix}1&0\\\\0&0\\end{pmatrix},\\quad BA=\\begin{pmatrix}0&0\\\\0&1\\end{pmatrix}"),
+    SolutionStep("Step 3 — The scalar-style expression A²+2AB+B² equals 2AB, or [[2,0],[0,0]], which differs from the identity found in Step 1.", "A^2+2AB+B^2=\\begin{pmatrix}2&0\\\\0&0\\end{pmatrix}\\ne I"),
+    SolutionStep("Step 4 — Distributivity gives the correct expansion; because AB and BA are different here, they cannot be combined into 2AB. Their actual sum equals I.", "(A+B)^2=A^2+AB+BA+B^2"),
+    SolutionStep("Conclusion: the familiar scalar square identity requires AB=BA; it is not generally valid for matrices.", ""),
+  ]),
+  "10.5": DetailedSolution("Let f(x,y)=(x−y,2y,x+y), and g(a,b,c)=(a+b,c−a). Construct the standard matrices and compute g∘f.", [
+    SolutionStep("Step 1 — f maps ℝ² to ℝ³, so F is 3×2; coefficient rows are (1,−1),(0,2),(1,1). g maps ℝ³ to ℝ², so G is 2×3 with rows (1,1,0),(−1,0,1).", "F=\\begin{pmatrix}1&-1\\\\0&2\\\\1&1\\end{pmatrix},\\quad G=\\begin{pmatrix}1&1&0\\\\-1&0&1\\end{pmatrix}"),
+    SolutionStep("Step 2 — Multiply GF (2×3 times 3×2). Row 1 and column 1 give 1+0=1; row 1 and column 2 give −1+2=1. Row 2 and column 1 give −1+1=0; row 2 and column 2 give 1+1=2.", "GF=\\begin{pmatrix}1&1\\\\0&2\\end{pmatrix}"),
+    SolutionStep("Step 3 — Check directly: substitute f's three outputs into g. The first is (x−y)+2y=x+y. The second is (x+y)−(x−y)=2y.", "(g\\circ f)(x,y)=(x+y,2y)"),
+    SolutionStep("Step 4 — Test on input (3,1): f yields (2,2,4); g then gives (4,2). GF times (3,1) also equals (4,2).", ""),
+    SolutionStep("Conclusion: the composition matrix is [[1,1],[0,2]] and its domain and codomain both have dimension two.", ""),
+  ]),
+  "10.6": DetailedSolution("Solve the homogeneous system x+2y−z=0, 2x+4y−2z=0. Find a basis and dimension of the solution space.", [
+    SolutionStep("Step 1 — Write the augmented matrix with zero right-hand side. The second row is twice the first, so perform R₂←R₂−2R₁.", "\\left(\\begin{array}{ccc|c}1&2&-1&0\\\\2&4&-2&0\\end{array}\\right)\\sim\\left(\\begin{array}{ccc|c}1&2&-1&0\\\\0&0&0&0\\end{array}\\right)"),
+    SolutionStep("Step 2 — Only x is a pivot variable; y and z are free. Let y=s and z=t. Solve the remaining equation x=−2s+t.", "(x,y,z)=(-2s+t,s,t)"),
+    SolutionStep("Step 3 — Split by the free parameters. This gives two candidate basis vectors, each corresponding to setting one free variable to one and the other to zero.", "(x,y,z)=s(-2,1,0)+t(1,0,1)"),
+    SolutionStep("Step 4 — Verify each vector satisfies the original equations: for (-2,1,0), first equation −2+2=0, second −4+4=0; for (1,0,1), first 1−1=0, second 2−2=0. Independence follows from the y and z coordinates forcing s=t=0.", ""),
+    SolutionStep("Conclusion: the solution set is the span of (-2,1,0) and (1,0,1); these form a basis and its dimension is 2.", ""),
+  ]),
+};
+const Map<String,List<String>> generalProblems = {
+  "1.1": ["Let A mean 4 is even and B mean 4 is prime. Find the truth values of A, B, A∧B and A∨B.", "Can an inclusive OR be true when both inputs are true? Does agreement in only some truth-table rows establish equivalence?"],
+  "1.2": ["Write the contrapositive of “if an integer is divisible by 4, then it is even.”", "Is the converse of that claim always true? Give a counterexample."],
+  "1.3": ["Express 8 and 9 in the defining forms for even and odd integers.", "Does checking a few natural numbers prove a universal primality claim? Test n²+n+41."],
+  "1.4": ["A-card rule: every A has a 2 on its reverse. What happens when its reverse is 2 or 7?", "If a card shows 2, must the reverse be A? What about a non-A card with 7?"],
+  "1.5": ["Give a witness proving every integer has a larger integer.", "Can one fixed integer be larger than every integer?"],
+  "1.6": ["Classify A∨¬A and A∧¬A.", "Is A⇒B a tautology?"],
+  "2.1": ["Given A={1,2}, B={2,3}, universe {1,2,3,4}, calculate union, intersection and A's complement.", "Does complement depend on the universe? Must two nonempty sets intersect?"],
+  "2.2": ["Negate x≥3.", "Is x≤3 its negation? Test equality."],
+  "2.3": ["A={1,2}, B={2,3}. Give a witness that the intersection is nonempty.", "Can a universal implication over an empty set be true?"],
+  "2.4": ["List every element of the power set of {a,b}.", "Is the power set of ∅ empty? Does taking power sets commute with unions?"],
+  "2.5": ["Classify f:ℝ→ℝ, f(x)=2x+3 as injective/surjective/bijective.", "What changes for x² on ℝ, or on nonnegative reals?"],
+  "2.6": ["For f(x)=x+1, g(x)=2x, compute g(f(3)).", "Does f(g(3)) give the same output?"],
+  "3.1": ["Identify the basic relation properties of ≤ on integers, and of equality.", "Does antisymmetric mean that distinct elements cannot be related at all?"],
+  "3.2": ["Which of 1,4,7,−2 lie in the same equivalence class modulo 3?", "Can equivalence classes partially overlap? What about a symmetric nontransitive relation?"],
+  "3.3": ["What are the two parts of a proof by induction? Explain with the domino analogy.", "What happens when the induction step works but the base case is missing?"],
+  "3.4": ["Show that 3 divides 12, and identify two divisors of 6.", "Are 2 and 3 comparable by divisibility? What happens on negative integers?"],
+  "3.5": ["Compare (1,2) and (3,5) coordinatewise.", "Are (1,5) and (3,2) comparable?"],
+  "3.6": ["Give an inequality comparing 2ⁿ with n for positive n.", "What happens to an inequality when multiplying it by −1?"],
+  "4.1": ["Generate the first four terms of a₀=3, aₙ₊₁=aₙ+2 and guess an explicit formula.", "Does a two-step recurrence determine a sequence from only one starting value?"],
+  "4.2": ["Give an enumeration of all integers.", "Is every infinite set countable?"],
+  "4.3": ["Compute the first seven Fibonacci numbers with F₀=0,F₁=1.", "Why does the starting index matter for Fibonacci identities?"],
+  "4.4": ["Compare cardinalities of a two-element set and its power set.", "Can an infinite set have equal cardinality to one of its proper subsets?"],
+  "4.5": ["A function is 5 only at indices 2 and 9, zero elsewhere. Find its support.", "Is a function equal to 1 at every even index finitely supported?"],
+  "4.6": ["Explain a valid induction step for the sum formula.", "Why is the overlap argument invalid when an overlap is empty?"],
+  "5.1": ["Check identity and inverse in the additive group of integers.", "Do natural numbers under addition form a group? Can zero be included in the multiplicative group of reals?"],
+  "5.2": ["Choose two of five people as a committee, then as president and vice-president. Compare counts.", "Can we always divide an ordered count by two when repetitions are allowed?"],
+  "5.3": ["Are even integers an additive subgroup of integers?", "Does closure under addition suffice for a subgroup? Test nonnegative integers."],
+  "5.4": ["In ℤ/6ℤ, show that the residue 5 has a multiplicative inverse.", "Is ℤ/6ℤ a field? Find nonzero zero divisors."],
+  "5.5": ["Give an example of order compatibility in the real field.", "Can ℂ be an ordered field with i²=−1?"],
+  "5.6": ["How many four-position PINs exist if leading zeros are allowed?", "How many four-digit numbers exist if leading zero is prohibited? What does exactly two distinct digits mean?"],
+  "5.7": ["Select an unordered team of three from eight people.", "When a leader is chosen too, is the count the same? What about equal-sized unlabeled teams?"],
+  "6.1": ["List the partitions of {a,b,c} into two nonempty unlabeled blocks.", "Is S(3,4) zero? What is S(0,0)?"],
+  "6.2": ["Check Euclid's prime-divisibility lemma for 7 and 21·5.", "Can we replace the prime by a composite number? Test 6 and 2·3."],
+  "6.3": ["For a partition of four objects into two blocks, what possibilities exist for a distinguished object?", "In the recurrence, how many existing blocks can receive the distinguished object?"],
+  "6.4": ["In a class of 30, 18 study Java, 12 Python, 5 both. Find the union count.", "Why is 18+12 incorrect for the union?"],
+  "6.5": ["Give a derangement of two objects and count derangements of three.", "Can the identity on one object be a derangement? What about zero objects?"],
+  "6.6": ["Convert binary 1011 to decimal.", "Is digit 2 allowed in binary? Do leading zeros change numerical value?"],
+  "7.1": ["Find the real part, imaginary part, conjugate and modulus of 3+4i.", "Can zero be inverted? Does it have a unique argument?"],
+  "7.2": ["Show why {(t,2t):t∈ℝ} is a subspace of the plane.", "Is {(t,2t+1):t∈ℝ} a subspace? Is the union of two distinct lines always a subspace?"],
+  "7.3": ["Solve z²=−1 in ℂ.", "Does z²=0 have two distinct roots?"],
+  "7.4": ["Find the span of (1,0),(0,1), and compare the span of (1,2) alone.", "Must a generating set contain zero for its span to contain zero?"],
+  "7.5": ["Show that (1,0),(0,1) are independent.", "Can a list containing zero or two proportional vectors be independent?"],
+  "7.6": ["Give a standard basis and its dimension for ℝ².", "Is every spanning set a basis? Is the empty set a basis of the zero space?"],
+  "8.1": ["Give the standard coordinate vector of p=2−x+3x².", "Do coordinates stay identical in different bases?"],
+  "8.2": ["Find kernel and image of f(x,y)=(x,0).", "Does every image equal its codomain? Does a nontrivial kernel prevent injectivity?"],
+  "8.3": ["Describe how the x-axis and y-axis give a direct sum of the plane.", "Is their union a subspace? Can two identical nonzero subspaces form a direct sum?"],
+  "8.4": ["Is f(x,y)=(2x+y,−y) linear?", "Is a zero-preserving function automatically linear? Test x² and x+1."],
+  "8.5": ["Give a linear isomorphism between P₁ and ℝ².", "Can ℝ² and ℝ³ be linearly isomorphic just because both are infinite?"],
+  "8.6": ["Find the columns of the standard matrix of f(x,y)=(x+2y,3x−y).", "May we write the basis images as rows rather than columns?"],
+  "8.7": ["What happens when a 2×3 matrix acts on a three-coordinate vector?", "Can it multiply a two-coordinate column vector?"],
+  "8.8": ["How do addition and multiplication of matrices differ?", "Do square matrices necessarily commute? Can rectangular product dimensions differ by order?"],
+  "9.1": ["Can the identity map have a nonidentity representation if different input/output bases are used?", "Can a rectangular linear map use the same basis on both sides?"],
+  "9.2": ["Compose doubling f(t)=2t with g(t)=(t,3t).", "Does the order of composition correspond to reversing matrix multiplication?"],
+  "9.3": ["What is the representation of the operator that doubles both coordinates in any basis?", "Must every operator retain its standard matrix under a change of basis?"],
+  "9.4": ["In basis B=((1,0),(1,1)), what ordinary vector has B-coordinates (2,3)?", "Can dependent proposed basis vectors define an invertible basis-change matrix?"],
+  "9.5": ["For f(t)=(t,0) and g(x,y)=x, calculate g∘f.", "Does one-sided invertibility in unequal dimensions imply both maps are bijective?"],
+  "9.6": ["Does the identity map remain invertible in any two bases?", "Can changing coordinates turn a singular map into an invertible one?"],
+  "10.1": ["For f(x,y)=(x,0), identify kernel and image dimensions.", "Does a zero map have a zero-dimensional kernel?"],
+  "10.2": ["What is the matrix of the operator 3I under any basis change?", "Can we reverse P and P⁻¹ in the basis-change formula?"],
+  "10.3": ["A 3×4 matrix has two pivots. Find rank and nullity.", "Can we count nonzero original rows to determine rank?"],
+  "10.4": ["For diagonal matrices A and B, does the scalar square identity hold?", "Give two square matrices for which AB≠BA."],
+  "10.5": ["What dimensions do matrices for maps ℝ²→ℝ³ and ℝ³→ℝ have?", "Can those matrices be multiplied in both orders?"],
+  "10.6": ["Why does x+y+z=0 have infinitely many solutions?", "Does every homogeneous system have a nonzero solution?"],
+};
+const Map<String,List<List<String>>> workedTruthTables = {
+  '1.1': [["A","B","A∨B","¬(A∨B)","¬A","¬B","¬A∧¬B"],["1","1","1","0","0","0","0"],["1","0","1","0","0","1","0"],["0","1","1","0","1","0","0"],["0","0","0","1","1","1","1"]],
+  '1.6': [["A","B","C","A⇒B","B⇒C","A⇒C","Formula"],["1","1","1","1","1","1","1"],["1","1","0","1","0","0","1"],["1","0","1","0","1","1","1"],["1","0","0","0","1","0","1"],["0","1","1","1","1","1","1"],["0","1","0","1","0","1","1"],["0","0","1","1","1","1","1"],["0","0","0","1","1","1","1"]],
 };
