@@ -1,6 +1,7 @@
-# No APK is published yet. Copy the build and release steps from ub-learn-plus.yml
-# (tag prefix ub-learn-plus-quiz-, without --latest) once the app has a quiz.
-name: Test UB Learn Plus Quiz
+# Builds the quiz APK on every push and keeps one rolling download release,
+# "ub-learn-plus-quiz-preview", so the link below always serves the newest build:
+# https://github.com/atchoglogilbert5/ub-learn-plus/releases/download/ub-learn-plus-quiz-preview/UB-Learn-Plus-Quiz.apk
+name: Build and publish UB Learn Plus Quiz
 on:
   push:
     branches: ['**']
@@ -13,7 +14,7 @@ concurrency:
   group: ub-learn-plus-quiz-${{ github.ref }}
   cancel-in-progress: true
 permissions:
-  contents: read
+  contents: write
 jobs:
   android:
     runs-on: ubuntu-latest
@@ -47,3 +48,23 @@ jobs:
           flutter pub get
           flutter analyze --no-fatal-infos
           flutter test
+      - name: Build separately installable APK
+        working-directory: apps/ub_learn_plus_quiz
+        run: flutter build apk --release
+      - name: Stage APK
+        run: |
+          mkdir -p dist
+          cp "apps/ub_learn_plus_quiz/build/app/outputs/flutter-apk/app-release.apk" dist/UB-Learn-Plus-Quiz.apk
+          test -s dist/UB-Learn-Plus-Quiz.apk
+      - name: Publish rolling APK download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Chrome downloads the file directly from this asset URL. The release is recreated
+          # on each push so its tag points at the newest commit; --latest is never set,
+          # so the reader's release stays the repository's latest.
+          tag=ub-learn-plus-quiz-preview
+          gh release delete "$tag" --yes --cleanup-tag >/dev/null 2>&1 || true
+          gh release create "$tag" dist/UB-Learn-Plus-Quiz.apk --target "$GITHUB_SHA" \
+            --title "UB Learn Plus Quiz · Android preview" \
+            --notes "Newest quiz build from commit ${GITHUB_SHA:0:8}. Separately installable preview signed with a temporary key."

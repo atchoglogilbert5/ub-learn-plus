@@ -10,6 +10,7 @@ class QuizApp extends StatelessWidget {
     brightness: brightness,
     colorScheme: ColorScheme.fromSeed(
       seedColor: const Color(0xff38bdf8), brightness: brightness),
+    scaffoldBackgroundColor: brightness == Brightness.dark ? Colors.black : Colors.white,
   );
   @override
   Widget build(BuildContext context) => MaterialApp(
