@@ -2,21 +2,25 @@ import 'package:flutter/material.dart';
 import 'package:flutter_math_fork/flutter_math.dart';
 import 'inline_math.dart';
 
-// The maths fonts look smaller than the text font at the same size.
-const _mathScale = 1.12;
+/// STIX Two Text, a book font made for scientific texts.
+const stixFont = 'packages/ub_ui/STIX Two Text';
+
+// The maths fonts look smaller than a sans-serif text font at the same size,
+// but almost match STIX.
+double _mathScale(String? textFont) => textFont == stixFont ? 1.05 : 1.12;
 
 // Height 1 keeps the line spacing of the surrounding text.
-TextStyle? mathStyle(MathFont font, double size) => switch (font) {
+TextStyle? mathStyle(MathFont font, double size, {String? textFont}) => switch (font) {
   MathFont.none => null,
   MathFont.italic => TextStyle(fontFamily: 'KaTeX_Math', package: 'flutter_math_fork',
-    fontStyle: FontStyle.italic, fontWeight: FontWeight.normal, height: 1, fontSize: size * _mathScale),
+    fontStyle: FontStyle.italic, fontWeight: FontWeight.normal, height: 1, fontSize: size * _mathScale(textFont)),
   MathFont.main => TextStyle(fontFamily: 'KaTeX_Main', package: 'flutter_math_fork',
-    fontWeight: FontWeight.normal, height: 1, fontSize: size * _mathScale),
+    fontWeight: FontWeight.normal, height: 1, fontSize: size * _mathScale(textFont)),
   MathFont.blackboard => TextStyle(fontFamily: 'KaTeX_AMS', package: 'flutter_math_fork',
-    fontWeight: FontWeight.normal, height: 1, fontSize: size * _mathScale),
+    fontWeight: FontWeight.normal, height: 1, fontSize: size * _mathScale(textFont)),
 };
 
-InlineSpan texSpan(String tex, {required double size, required Color color, Color? background}) => WidgetSpan(
+InlineSpan texSpan(String tex, {required double size, required Color color, Color? background, String? textFont}) => WidgetSpan(
   alignment: PlaceholderAlignment.baseline,
   baseline: TextBaseline.alphabetic,
   // The surrounding text already applies the reader's text size setting.
@@ -28,7 +32,7 @@ InlineSpan texSpan(String tex, {required double size, required Color color, Colo
         fit: BoxFit.scaleDown,
         child: Math.tex(tex,
           mathStyle: MathStyle.text,
-          textStyle: TextStyle(fontSize: size * _mathScale, color: color),
+          textStyle: TextStyle(fontSize: size * _mathScale(textFont), color: color),
           onErrorFallback: (_) => Text(tex, style: TextStyle(fontSize: size, color: color))),
       ),
     )),
@@ -51,12 +55,12 @@ class MathText extends StatelessWidget {
       TextSpan(children: [
         for (final piece in parseInline(data))
           switch (piece) {
-            TextPiece(:final text, :final font) => TextSpan(text: text, style: mathStyle(font, size)),
-            TexPiece(:final tex) => texSpan(tex, size: size, color: color),
+            TextPiece(:final text, :final font) => TextSpan(text: text, style: mathStyle(font, size, textFont: merged.fontFamily)),
+            TexPiece(:final tex) => texSpan(tex, size: size, color: color, textFont: merged.fontFamily),
           },
       ]),
       style: style,
-      strutStyle: StrutStyle(fontSize: size, height: merged.height),
+      strutStyle: StrutStyle(fontFamily: merged.fontFamily, fontSize: size, height: merged.height),
       textAlign: textAlign,
       softWrap: softWrap,
     );

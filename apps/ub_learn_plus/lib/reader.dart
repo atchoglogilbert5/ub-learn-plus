@@ -241,9 +241,9 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
                 decoration: BoxDecoration(border: Border(bottom: BorderSide(color: accent.withValues(alpha: .45)))),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('ÜBUNGSBLATT ${entry.sheet + 1}', style: TextStyle(color: ink,
-                    fontWeight: FontWeight.w800, letterSpacing: 1.0, fontSize: 12)),
+                    fontWeight: FontWeight.w800, letterSpacing: 1.0, fontSize: 13)),
                   const SizedBox(height: 8),
-                  Text(sheet.title, style: TextStyle(color: ink, fontSize: 25, fontWeight: FontWeight.w800)),
+                  Text(sheet.title, style: TextStyle(color: ink, fontSize: 27, fontWeight: FontWeight.w800)),
                 ]),
               ),
             _TopicView(topic: sheet.topics[entry.topic], number: entry.number,
@@ -344,7 +344,7 @@ class ProgressCircle extends StatelessWidget {
             padding: const EdgeInsets.all(8),
             child: FittedBox(
               fit: BoxFit.scaleDown,
-              child: Text('$percent%', style: TextStyle(color: ink, fontSize: 12,
+              child: Text('$percent%', style: TextStyle(color: ink, fontSize: 13,
                 fontWeight: FontWeight.w700, fontFeatures: const [FontFeature.tabularFigures()])),
             ),
           ),
@@ -372,7 +372,7 @@ class BlankScriptScreen extends StatelessWidget {
           ]),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 24, 16, 0),
-            child: Text(course.title, style: TextStyle(color: ink, fontSize: 25, fontWeight: FontWeight.w800)),
+            child: Text(course.title, style: TextStyle(color: ink, fontSize: 27, fontWeight: FontWeight.w800)),
           ),
         ]),
       ),
@@ -409,7 +409,7 @@ class _TopicView extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(label, style: TextStyle(color: color, fontSize: 17, fontWeight: FontWeight.w800)),
+        Text(label, style: TextStyle(color: color, fontSize: 19, fontWeight: FontWeight.w800)),
         const SizedBox(height: 8),
         _LinkedTheory(key: ValueKey(id), text: value, ink: ink, dark: dark, marks: marks[id] ?? [],
           onMark: (start, end, add) => onMark(id, start, end, add)),
@@ -431,7 +431,7 @@ class _TopicView extends StatelessWidget {
           content: SizedBox(
             width: 360,
             child: single != null
-                ? SingleChildScrollView(child: SelectionArea(child: MathText(glossary[single]!, style: const TextStyle(fontSize: 16, height: 1.5))))
+                ? SingleChildScrollView(child: SelectionArea(child: MathText(glossary[single]!, style: const TextStyle(fontSize: _textSize, height: 1.45))))
                 : SizedBox(height: 400, child: Column(children: [
                     TextField(
                       onChanged: (value) => update(() {query = value;}),
@@ -450,7 +450,7 @@ class _TopicView extends StatelessWidget {
                             Text(entries[i], style: TextStyle(
                               fontWeight: FontWeight.bold)),
                             const SizedBox(height: 5),
-                            SelectionArea(child: MathText(glossary[entries[i]]!, style: const TextStyle(fontSize: 16, height: 1.5))),
+                            SelectionArea(child: MathText(glossary[entries[i]]!, style: const TextStyle(fontSize: _textSize, height: 1.45))),
                           ]),
                         ),
                       )),
@@ -472,7 +472,7 @@ class _TopicView extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(title, style: TextStyle(color: color, fontSize: 17, fontWeight: FontWeight.w800)),
+        Text(title, style: TextStyle(color: color, fontSize: 19, fontWeight: FontWeight.w800)),
         const SizedBox(height: 10),
         ...children,
       ]),
@@ -481,7 +481,7 @@ class _TopicView extends StatelessWidget {
 
   Widget _lead(String label, Color ink) => Padding(
     padding: const EdgeInsets.only(top: 5, bottom: 6),
-    child: Text(label, style: TextStyle(color: ink, fontWeight: FontWeight.w700, fontSize: 14)),
+    child: Text(label, style: TextStyle(color: ink, fontWeight: FontWeight.w700, fontSize: 16)),
   );
 
   Widget _theory(BuildContext context, String id, String value, Color ink, bool dark, List<String> terms) => Padding(
@@ -536,7 +536,7 @@ class _TopicView extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(number, style: TextStyle(color: ink, fontWeight: FontWeight.w700, letterSpacing: 1.0)),
         const SizedBox(height: 5),
-        Text(topic.title, style: TextStyle(fontSize: 21, fontWeight: FontWeight.w700, color: ink)),
+        Text(topic.title, style: TextStyle(fontSize: 23, fontWeight: FontWeight.w700, color: ink)),
         const SizedBox(height: 10),
         _section('General theory', general, [
           for (var p=0; p<paragraphs.length; p++)
@@ -609,6 +609,8 @@ List<({int start, int end, String term})> _linksFor(String text) => _linkCache.p
   return links;
 });
 
+const _textSize = 17.5;
+
 class _LinkedTheory extends StatefulWidget {
   final String text;
   final Color ink;
@@ -656,7 +658,7 @@ class _LinkedTheoryState extends State<_LinkedTheory> {
   }
   // Marks count characters of the ordinary text; formulas drawn as widgets have none.
   TextSpan _linkedSpan() {
-    const size = 16.0;
+    const size = _textSize;
     final markColor = widget.dark ? const Color(0xff174a80) : const Color(0xffbae6fd);
     final spans = <InlineSpan>[];
     var offset = 0;
@@ -664,7 +666,7 @@ class _LinkedTheoryState extends State<_LinkedTheory> {
       switch (piece) {
         case TexPiece(:final tex):
           final marked = widget.marks.any((range) => range[0] < offset && offset < range[1]);
-          spans.add(texSpan(tex, size: size, color: widget.ink, background: marked ? markColor : null));
+          spans.add(texSpan(tex, size: size, textFont: stixFont, color: widget.ink, background: marked ? markColor : null));
         case TextPiece(:final text, :final font):
           final links = widget.onTerm == null || font != MathFont.none ? const <({int start, int end, String term})>[] : _linksFor(text);
           final bounds = <int>{0, text.length};
@@ -686,7 +688,7 @@ class _LinkedTheoryState extends State<_LinkedTheory> {
             spans.add(TextSpan(
               text: text.substring(start, end),
               recognizer: recognizer,
-              style: (mathStyle(font, size) ?? const TextStyle()).copyWith(
+              style: (mathStyle(font, size, textFont: stixFont) ?? const TextStyle()).copyWith(
                 decoration: link == null ? null : TextDecoration.underline,
                 decorationColor: widget.ink,
                 decorationThickness: 1.1,
@@ -697,7 +699,7 @@ class _LinkedTheoryState extends State<_LinkedTheory> {
           offset += text.length;
       }
     }
-    return TextSpan(style: TextStyle(color: widget.ink, fontSize: size, height: 1.65), children: spans);
+    return TextSpan(style: TextStyle(fontFamily: stixFont, color: widget.ink, fontSize: size, height: 1.55), children: spans);
   }
   @override
   Widget build(BuildContext context) {
@@ -723,7 +725,7 @@ class _LinkedTheoryState extends State<_LinkedTheory> {
           key: _paragraph,
           text: _linkedSpan(),
           // Lines that hold only maths stay as high as the others.
-          strutStyle: const StrutStyle(fontSize: 16, height: 1.65),
+          strutStyle: const StrutStyle(fontFamily: stixFont, fontSize: _textSize, height: 1.55),
           textScaler: MediaQuery.textScalerOf(context),
           selectionRegistrar: SelectionContainer.maybeOf(context),
           selectionColor: const Color(0x8838bdf8),
@@ -778,7 +780,7 @@ class _TheoryTable extends StatelessWidget {
             TableRow(children:[
               for(final cell in data[r])
                 Padding(padding: const EdgeInsets.symmetric(horizontal: 3,vertical: 10),
-                  child: _cell(cell, TextStyle(fontSize: 13, color: ink,
+                  child: _cell(cell, TextStyle(fontSize: 14, color: ink,
                     fontWeight: r==0 ? FontWeight.w700 : FontWeight.normal))),
             ]),
         ],

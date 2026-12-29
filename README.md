@@ -6,7 +6,7 @@ Two Flutter apps that share the same courses.
 | --- | --- |
 | `apps/ub_learn_plus` | **UB Read**, the theory reader (published) |
 | `apps/ub_learn_plus_quiz` | **UB Quiz** (skeleton, not published yet) |
-| `packages/ub_ui` | Shared widgets, such as text with maths |
+| `packages/ub_ui` | Shared widgets, such as text with maths, and the font STIX Two Text |
 | `packages/ub_content` | Courses, theory, exercises, glossary, solutions and pictures used by both |
 
 Both apps load content with `import 'package:ub_content/ub_content.dart';`. Each course has its own folder in `packages/ub_content/lib/src/` and a picture in `packages/ub_content/assets/courses/`; add new courses to `courses.dart`. Write maths in any text between dollar signs in a raw string, such as `r'The map $f_{A}(x)=Ax$'`. Changing one app builds only that app. Changing the shared content builds both.
