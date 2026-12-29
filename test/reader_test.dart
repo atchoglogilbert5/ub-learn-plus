@@ -58,7 +58,9 @@ void main() {
     restored.jumpTo(restored.position.maxScrollExtent);
     await tester.pumpAndSettle();
     expect(tester.widget<CircularProgressIndicator>(ring).value, 1);
-    expect(find.text('00:00'), findsOneWidget);
+    expect(find.text('00:00'), findsNothing);
+    expect(find.text('est. left'), findsNothing);
+    expect(find.text('Amazing!'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
   });
