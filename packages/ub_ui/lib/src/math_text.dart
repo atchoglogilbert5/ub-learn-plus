@@ -5,6 +5,11 @@ import 'inline_math.dart';
 /// STIX Two Text, a book font made for scientific texts.
 const stixFont = 'packages/ub_ui/STIX Two Text';
 
+/// JetBrains Mono, for program code.
+const codeFont = 'packages/ub_ui/JetBrains Mono';
+// Arrows and comparisons stay the characters one has to type.
+const codeFeatures = [FontFeature.disable('calt'), FontFeature.disable('liga')];
+
 // The maths fonts look smaller than a sans-serif text font at the same size,
 // but almost match STIX.
 double _mathScale(String? textFont) => textFont == stixFont ? 1.05 : 1.12;
@@ -18,6 +23,7 @@ TextStyle? mathStyle(MathFont font, double size, {String? textFont}) => switch (
     fontWeight: FontWeight.normal, height: 1, fontSize: size * _mathScale(textFont)),
   MathFont.blackboard => TextStyle(fontFamily: 'KaTeX_AMS', package: 'flutter_math_fork',
     fontWeight: FontWeight.normal, height: 1, fontSize: size * _mathScale(textFont)),
+  MathFont.code => TextStyle(fontFamily: codeFont, letterSpacing: 0, height: 1, fontSize: size * .86, fontFeatures: codeFeatures),
 };
 
 InlineSpan texSpan(String tex, {required double size, required Color color, Color? background, String? textFont}) => WidgetSpan(
@@ -39,7 +45,7 @@ InlineSpan texSpan(String tex, {required double size, required Color color, Colo
   ),
 );
 
-/// Text with maths between dollar signs.
+/// Text with maths between dollar signs and code between backticks.
 class MathText extends StatelessWidget {
   final String data;
   final TextStyle style;

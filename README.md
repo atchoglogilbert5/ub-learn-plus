@@ -12,9 +12,11 @@ Two Flutter apps that share the same courses.
 Both apps load content with `import 'package:ub_content/ub_content.dart';`. Each course has its own folder in `packages/ub_content/lib/src/` and a picture in `packages/ub_content/assets/courses/`; add new courses to `courses.dart`. Write maths in any text between dollar signs in a raw string, such as `r'The map $f_{A}(x)=Ax$'`. Changing one app builds only that app. Changing the shared content builds both.
 
 ## UB Read
-A standalone, blue-themed Flutter theory reader. Includes 63 theory sections covering Mathematik I Übungsblätter 1–10. The circular reading progress stays visible as content scrolls. No quizzes or practice tasks.
+A standalone, blue-themed Flutter theory reader. Includes 63 theory sections covering Mathematik I Übungsblätter 1–10 and 24 sections on functional programming in Haskell covering Übungsblätter 1–5. The circular reading progress stays visible as content scrolls. No quizzes or practice tasks.
 
-The home page lists started courses first, then the others. A course that reached 100% stays completed. Card pictures are original drawings.
+The home page lists started courses first, then the others. A course that reached 100% stays completed. Each course has its own reading position and highlights. Card pictures are original drawings.
+
+Every course with theory has a `Script` in `packages/ub_content`. New lessons are written as plain text, see `functional_programming/blatt_1.dart` and `parseBlocks`. `python3 packages/ub_content/tool/check_haskell.py` compiles and runs all Haskell examples (needs GHC).
 
 ## Android download
 Open [Releases](../../releases) and select the newest UB-Read.apk.

@@ -7,7 +7,7 @@ sealed class InlinePiece {
   const InlinePiece();
 }
 
-enum MathFont { none, italic, main, blackboard }
+enum MathFont { none, italic, main, blackboard, code }
 
 class TextPiece extends InlinePiece {
   final String text;
@@ -34,9 +34,9 @@ const _binary = {
 };
 const _ordinary = {r'\neg': '¬', r'\forall': '∀', r'\exists': '∃', r'\emptyset': '∅', r'\ldots': '…'};
 const _greek = {
-  r'\alpha': 'α', r'\beta': 'β', r'\gamma': 'γ', r'\theta': 'θ', r'\pi': 'π', r'\varphi': 'φ', r'\psi': 'ψ',
+  r'\alpha': 'α', r'\beta': 'β', r'\gamma': 'γ', r'\lambda': 'λ', r'\theta': 'θ', r'\pi': 'π', r'\varphi': 'φ', r'\psi': 'ψ',
 };
-const _functions = {r'\dim', r'\ker', r'\det', r'\gcd', r'\max', r'\min', r'\cos', r'\sin', r'\arg'};
+const _functions = {r'\dim', r'\ker', r'\det', r'\gcd', r'\max', r'\min', r'\cos', r'\sin', r'\log', r'\arg'};
 
 enum _Kind { ordinary, open, close, relation, binary, punctuation, function, space }
 
@@ -155,11 +155,31 @@ List<_Atom> _atoms(String tex) {
   return atoms;
 }
 
-/// Parses text with maths between dollar signs.
+// Two backticks on each side allow backticks inside the code.
+final _code = RegExp('``(.+?)``(?!`)|`([^`]+)`');
+
+/// Parses text with maths between dollar signs and code between backticks.
 List<InlinePiece> parseInline(String source) {
+  final pieces = <InlinePiece>[];
+  var end = 0;
+  void text(String value) {
+    if (value.contains('`')) throw FormatException('Unbalanced backticks', source);
+    _parseMath(value, pieces);
+  }
+  for (final match in _code.allMatches(source)) {
+    text(source.substring(end, match.start));
+    final code = match[1] ?? match[2]!;
+    // Short code stays on one line.
+    pieces.add(TextPiece(code.length <= 16 ? code.replaceAll(' ', _nbsp) : code, MathFont.code));
+    end = match.end;
+  }
+  text(source.substring(end));
+  return pieces;
+}
+
+void _parseMath(String source, List<InlinePiece> pieces) {
   final parts = source.split(r'$');
   if (parts.length.isEven) throw FormatException('Unbalanced dollar signs', source);
-  final pieces = <InlinePiece>[];
   void add(String text, MathFont font) {
     if (text.isEmpty) return;
     final last = pieces.lastOrNull;
@@ -251,8 +271,7 @@ List<InlinePiece> parseInline(String source) {
       }
     }
   }
-  return pieces;
 }
 
-/// The same text without its maths, for searching words.
-String withoutMath(String source) => source.replaceAll(RegExp(r'\$[^$]*\$'), ' ');
+/// The same text without its maths and code, for searching words.
+String withoutMath(String source) => source.replaceAll(_code, ' ').replaceAll(RegExp(r'\$[^$]*\$'), ' ');

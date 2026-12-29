@@ -9,57 +9,108 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ub_content/ub_content.dart';
 import 'package:ub_ui/ub_ui.dart';
 
-// One lazily built list item per topic. Reading progress is measured by topic
+// One lazily built list item per lesson. Reading progress is measured by lesson
 // and weighted by text length, so it never depends on estimated list heights.
 class _Entry {
-  final int sheet, topic;
-  const _Entry(this.sheet, this.topic);
-  String get number => '${sheet + 1}.${topic + 1}';
+  final int sheet;
+  final Lesson lesson;
+  final bool first, last;
+  const _Entry(this.sheet, this.lesson, {required this.first, required this.last});
 }
-final List<_Entry> _entries = [
-  for (var i = 0; i < sheets.length; i++)
-    for (var j = 0; j < sheets[i].topics.length; j++) _Entry(i, j),
-];
-final List<double> _starts = () {
-  final sums = <double>[0];
-  for (final e in _entries) {
-    final solution = detailedSolutions[e.number]!;
-    var length = sheets[e.sheet].topics[e.topic].body.length + actualExercises[e.number]!.length + solution.problem.length + 400;
-    for (final text in [...workedExamples[e.number]!.take(2), ...generalProblems[e.number]!, ...?extraTheory[e.number]]) {
-      length += text.length;
-    }
-    for (final step in solution.steps) { length += step.text.length + 60; }
-    sums.add(sums.last + length);
-  }
-  return [for (final sum in sums) sum / sums.last];
-}();
+class _Index {
+  final Script script;
+  _Index(this.script);
+  static final _all = <String, _Index>{};
+  static _Index of(Script script) => _all.putIfAbsent(script.course.id, () => _Index(script));
 
-const readerProgressKey = 'reader.progress.v2';
+  late final List<_Entry> entries = [
+    for (final (i, sheet) in script.sheets.indexed)
+      for (final (j, lesson) in sheet.lessons.indexed)
+        _Entry(i, lesson, first: j == 0, last: j == sheet.lessons.length - 1),
+  ];
+  late final List<double> starts = () {
+    final sums = <double>[0];
+    for (final entry in entries) {
+      var length = 400;
+      for (final block in entry.lesson.blocks) {
+        length += switch (block) {
+          TextBlock(:final text) => text.length,
+          MathBlock() || FigureBlock() => 60,
+          CodeBlock(:final code) => 40 * '\n'.allMatches(code).length + 60,
+          TableBlock(:final rows) => 50 * rows.length,
+        };
+      }
+      sums.add(sums.last + length);
+    }
+    return [for (final sum in sums) sum / sums.last];
+  }();
+  int entryAt(double progress) {
+    var index = entries.length - 1;
+    while (index > 0 && starts[index] > progress) { index--; }
+    return index;
+  }
+
+  // A plain substring check rules out most terms before running their slower regex.
+  Iterable<MapEntry<String, RegExp>> _matchersIn(String text) {
+    final lower = text.toLowerCase();
+    return script.matchers.entries.where((entry) => lower.contains(entry.key.toLowerCase()));
+  }
+  final _terms = <String, List<String>>{};
+  List<String> termsOf(Lesson lesson) => _terms.putIfAbsent(lesson.number, () {
+    final text = [lesson.title, for (final block in lesson.theory) if (block is TextBlock) withoutMath(block.text)].join(' ');
+    return [for (final entry in _matchersIn(text)) if (entry.value.hasMatch(text)) entry.key]
+      ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+  });
+  // Glossary matches depend only on the text, so compute them once per paragraph.
+  final _links = <String, List<_Link>>{};
+  List<_Link> linksIn(String text) => _links.putIfAbsent(text, () {
+    final candidates = <_Link>[];
+    for (final entry in _matchersIn(text)) {
+      for (final match in entry.value.allMatches(text)) {
+        candidates.add((start: match.start, end: match.end, term: entry.key));
+      }
+    }
+    candidates.sort((a,b) => a.start == b.start ? b.end.compareTo(a.end) : a.start.compareTo(b.start));
+    final links = <_Link>[];
+    for (final candidate in candidates) {
+      if (links.isEmpty || candidate.start >= links.last.end) links.add(candidate);
+    }
+    return links;
+  });
+}
+typedef _Link = ({int start, int end, String term});
+
+// Mathematics I keeps the keys from the time when it was the only course.
+String progressKeyOf(Course course) => course.id == mathematik1.id ? 'reader.progress.v2' : 'reader.progress.${course.id}';
+String marksKeyOf(Course course) => course.id == mathematik1.id ? 'reader.unclear.v3' : 'reader.unclear.${course.id}';
 // Set the first time the end is reached and never cleared, so scrolling back or
 // new content cannot undo a completed course.
-const courseCompletedKey = 'course.completed.mathematik_1';
+String completedKeyOf(Course course) => 'course.completed.${course.id}';
+const lastCourseKey = 'reader.last_course';
 // Index of the sheet that a stored reading progress falls into.
-int sheetAtProgress(double progress) {
-  var index = _entries.length - 1;
-  while (index > 0 && _starts[index] > progress) { index--; }
-  return _entries[index].sheet;
+int sheetAtProgress(Script script, double progress) {
+  final index = _Index.of(script);
+  return index.entries[index.entryAt(progress)].sheet;
 }
 
 class ReadingScreen extends StatefulWidget {
-  const ReadingScreen({super.key});
+  final Script script;
+  const ReadingScreen(this.script, {super.key});
   @override
   State<ReadingScreen> createState() => _ReadingScreenState();
 }
 
 class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserver {
   static const blue = Color(0xff38bdf8);
-  static const progressKey = readerProgressKey;
-  static const marksKey = 'reader.unclear.v3';
+  late final _Index _index = _Index.of(widget.script);
+  late final List<_Entry> _entries = _index.entries;
+  late final List<double> _starts = _index.starts;
+  Course get _course => widget.script.course;
   final ScrollController _scroll = ScrollController();
   final ValueNotifier<double> _progress = ValueNotifier(0);
   static const _anchorKey = ValueKey('reading-anchor');
   final GlobalKey _viewportKey = GlobalKey();
-  final List<GlobalKey> _itemKeys = List.generate(_entries.length, (_) => GlobalKey());
+  late final List<GlobalKey> _itemKeys = List.generate(_entries.length, (_) => GlobalKey());
   int _anchor = 0; // The topic placed at scroll offset zero.
   final Map<String, List<List<int>>> _marks = {};
   SharedPreferences? _prefs;
@@ -78,9 +129,10 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
     final prefs = await SharedPreferences.getInstance();
     if (!mounted) return;
     _prefs = prefs;
-    final saved = (prefs.getDouble(progressKey) ?? 0).clamp(0.0, 1.0).toDouble();
+    unawaited(prefs.setString(lastCourseKey, _course.id));
+    final saved = (prefs.getDouble(progressKeyOf(_course)) ?? 0).clamp(0.0, 1.0).toDouble();
     try {
-      final stored = jsonDecode(prefs.getString(marksKey) ?? '{}') as Map<String, dynamic>;
+      final stored = jsonDecode(prefs.getString(marksKeyOf(_course)) ?? '{}') as Map<String, dynamic>;
       for (final entry in stored.entries) {
         _marks[entry.key] = (entry.value as List).map((range) =>
           (range as List).map((n) => (n as num).toInt()).toList()).where((r) => r.length == 2).toList();
@@ -92,15 +144,16 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
   }
   void _markCompleted() {
     final prefs = _prefs;
-    if (prefs != null && prefs.getBool(courseCompletedKey) != true) unawaited(prefs.setBool(courseCompletedKey, true));
+    final key = completedKeyOf(_course);
+    if (prefs != null && prefs.getBool(key) != true) unawaited(prefs.setBool(key, true));
   }
   void _saveProgress() {
     final prefs = _prefs;
-    if (prefs != null && !_restoring) unawaited(prefs.setDouble(progressKey, _progress.value));
+    if (prefs != null && !_restoring) unawaited(prefs.setDouble(progressKeyOf(_course), _progress.value));
   }
   void _saveMarks() {
     final prefs = _prefs;
-    if (prefs != null) unawaited(prefs.setString(marksKey, jsonEncode(_marks)));
+    if (prefs != null) unawaited(prefs.setString(marksKeyOf(_course), jsonEncode(_marks)));
   }
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
@@ -147,8 +200,7 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
   }
   // Re-anchors the list at the target topic, so the topics in between are never built.
   void _goTo(double target) {
-    var index = _entries.length - 1;
-    while (index > 0 && _starts[index] > target) { index--; }
+    final index = _index.entryAt(target);
     final fraction = ((target - _starts[index]) / (_starts[index + 1] - _starts[index])).clamp(0.0, 1.0).toDouble();
     _restoring = true;
     setState(() => _anchor = index);
@@ -226,16 +278,15 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
       );
     }
     final entry = _entries[index];
-    final sheet = sheets[entry.sheet];
     return Padding(
       key: _itemKeys[index],
       padding: EdgeInsets.fromLTRB(16, index == 0 ? 24 : 0, 16,
-        entry.topic == sheet.topics.length - 1 ? 30 : 0),
+        entry.last ? 30 : 0),
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 760),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            if (entry.topic == 0)
+            if (entry.first)
               Container(
                 padding: const EdgeInsets.only(bottom: 15, top: 8),
                 decoration: BoxDecoration(border: Border(bottom: BorderSide(color: accent.withValues(alpha: .45)))),
@@ -243,10 +294,10 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
                   Text('ÜBUNGSBLATT ${entry.sheet + 1}', style: TextStyle(color: ink,
                     fontWeight: FontWeight.w800, letterSpacing: 1.0, fontSize: 13)),
                   const SizedBox(height: 8),
-                  Text(sheet.title, style: TextStyle(color: ink, fontSize: 27, fontWeight: FontWeight.w800)),
+                  Text(widget.script.sheets[entry.sheet].title, style: TextStyle(color: ink, fontSize: 27, fontWeight: FontWeight.w800)),
                 ]),
               ),
-            _TopicView(topic: sheet.topics[entry.topic], number: entry.number,
+            _LessonView(index: _index, lesson: entry.lesson,
               marks: _marks, onMark: _editMark, onFormula: _toggleFormula),
           ]),
         ),
@@ -278,8 +329,8 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
                   child: PopupMenuButton<int>(
                     tooltip: 'Jump to a sheet',
                     onSelected: _jump,
-                    itemBuilder: (_) => List.generate(sheets.length, (i) =>
-                      PopupMenuItem(value: i, child: Text('Blatt ${i + 1} · ${sheets[i].title}'))),
+                    itemBuilder: (_) => List.generate(widget.script.sheets.length, (i) =>
+                      PopupMenuItem(value: i, child: Text('Blatt ${i + 1} · ${widget.script.sheets[i].title}'))),
                     child: ProgressCircle(progress),
                   ),
                 ),
@@ -380,44 +431,21 @@ class BlankScriptScreen extends StatelessWidget {
   }
 }
 
-// Semantic classification of the existing theory paragraphs.
-const _targetFirst = {'1.4','2.2','3.3','3.6','4.6','5.2','5.6','5.7','6.3','7.3','9.1','9.5','10.3'};
-const _generalSecond = {'2.4','2.6','3.4','3.5','5.1','5.4','5.5','8.3','8.5','8.7','8.8','9.5'};
-bool _targetParagraph(String number, int index) => index == 0
-    ? _targetFirst.contains(number)
-    : index == 1 && !_generalSecond.contains(number);
-const _targetFormulae = {'1.1:3','1.2:1','1.3:1','1.4:0','1.5:2','1.6:0',
-  '2.2:0','2.2:1','3.3:0','3.3:1','3.6:0','4.4:1','4.6:0',
-  '5.2:0','5.2:1','5.2:2','5.3:0','5.6:0','5.6:1','5.7:0',
-  '6.1:0','6.3:0','6.4:0','6.5:0','6.5:1','7.1:2','7.3:0','7.3:1',
-  '8.6:0','8.7:0','8.8:0','9.1:0','9.3:0','9.4:1','9.6:0','10.2:0','10.3:0','10.4:0','10.6:0'};
 Color theoryColor(bool target, bool dark) => target
     ? (dark ? const Color(0xffff8989) : const Color(0xffb91c1c))
     : (dark ? const Color(0xff86efac) : const Color(0xff166534));
 
 typedef MarkCallback = void Function(String, int, int, bool);
-class _TopicView extends StatelessWidget {
-  final Topic topic;
-  final String number;
+class _LessonView extends StatelessWidget {
+  final _Index index;
+  final Lesson lesson;
   final Map<String, List<List<int>>> marks;
   final MarkCallback onMark;
   final void Function(String) onFormula;
-  const _TopicView({required this.topic, required this.number, required this.marks, required this.onMark, required this.onFormula});
-
-  Widget _block(String id, String label, String value, Color color, bool dark) {
-    final ink = dark ? const Color(0xffeeeeee) : const Color(0xff152332);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(label, style: TextStyle(color: color, fontSize: 19, fontWeight: FontWeight.w800)),
-        const SizedBox(height: 8),
-        _LinkedTheory(key: ValueKey(id), text: value, ink: ink, dark: dark, marks: marks[id] ?? [],
-          onMark: (start, end, add) => onMark(id, start, end, add)),
-      ]),
-    );
-  }
+  const _LessonView({required this.index, required this.lesson, required this.marks, required this.onMark, required this.onFormula});
 
   void _showDefinitions(BuildContext context, List<String> terms, {String? single}) {
+    final glossary = index.script.glossary;
     final thisContext = context;
     String query = '';
     showDialog<void>(
@@ -484,134 +512,72 @@ class _TopicView extends StatelessWidget {
     child: Text(label, style: TextStyle(color: ink, fontWeight: FontWeight.w700, fontSize: 16)),
   );
 
-  Widget _theory(BuildContext context, String id, String value, Color ink, bool dark, List<String> terms) => Padding(
-    padding: const EdgeInsets.only(bottom: 11),
-    child: _LinkedTheory(
-      key: ValueKey(id), text: value, ink: ink, dark: dark, marks: marks[id] ?? [],
-      onTerm: (term) => _showDefinitions(context, terms, single: term),
-      onMark: (start, end, add) => onMark(id, start, end, add),
-    ),
-  );
-
-  Widget _math(String id, String expression) => Padding(
-    padding: const EdgeInsets.only(bottom: 11),
-    child: _Formula(expression: expression,
-      marked: marks.containsKey(id), onTap: () => onFormula(id)),
-  );
-
-  Widget _generalExample(BuildContext context, String label, String id, String problem, String answer, Color ink, bool dark, List<String> terms) {
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const SizedBox(height: 5),
-      Divider(color: ink.withValues(alpha: .18), height: 20),
-      _lead(label, ink),
-      _lead('Problem', ink),
-      _theory(context, '$id:problem', problem, ink, dark, terms),
-      _lead('Solution', ink),
-      _theory(context, id, answer, ink, dark, terms),
-    ]);
+  Widget _block(BuildContext context, Block block, Color ink, bool dark, {bool links = true}) {
+    final id = block.id;
+    final terms = index.termsOf(lesson);
+    return Padding(
+      padding: EdgeInsets.only(bottom: block is TableBlock ? 14 : block is FigureBlock ? 0 : 11),
+      child: switch (block) {
+        TextBlock(:final text) => _LinkedTheory(
+          key: ValueKey(id), index: index, text: text, ink: ink, dark: dark, marks: marks[id] ?? [],
+          onTerm: links ? (term) => _showDefinitions(context, terms, single: term) : null,
+          onMark: (start, end, add) => onMark(id, start, end, add),
+        ),
+        MathBlock(:final tex) => _Formula(expression: tex, marked: marks.containsKey(id), onTap: () => onFormula(id)),
+        CodeBlock(:final code, :final highlighted) => _Code(key: ValueKey(id), code: code, highlighted: highlighted,
+          marked: marks.containsKey(id), onTap: () => onFormula(id)),
+        TableBlock(:final rows) => _TheoryTable(data: rows),
+        FigureBlock() => const _ComplexPlane(),
+      },
+    );
   }
+
+  List<Widget> _example(BuildContext context, String label, Example example, Color ink, bool dark) => [
+    Divider(color: ink.withValues(alpha: .18), height: 20),
+    _lead(label, ink),
+    _lead('Problem', ink),
+    for (final block in example.problem) _block(context, block, ink, dark),
+    _lead('Solution', ink),
+    for (final block in example.solution) _block(context, block, ink, dark),
+  ];
 
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final ink = dark ? const Color(0xffeeeeee) : const Color(0xff152332);
-    final general = theoryColor(false, dark);
     final target = theoryColor(true, dark);
-    final paragraphs = topic.body.split('\n\n');
-    final examples = workedExamples[number]!;
-    final prompts = generalProblems[number]!;
-    final solution = detailedSolutions[number]!;
-    final extra = extraTheory[number];
-    final exercise = actualExercises[number]!;
-    final originalKey = number == '8.2' ? '8.2:aligned' : number;
-    final terms = _termsCache.putIfAbsent(number, () {
-      final text = withoutMath([topic.title, topic.body, ...examples.take(2), ...?extra,
-        solution.problem, ...solution.steps.map((step) => step.text)].join(' '));
-      return _matchersIn(text).where((entry) => entry.value.hasMatch(text))
-          .map((entry) => entry.key).toList()
-        ..sort((a,b) => a.toLowerCase().compareTo(b.toLowerCase()));
-    });
     return Padding(
       padding: const EdgeInsets.only(top: 23, bottom: 4),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(number, style: TextStyle(color: ink, fontWeight: FontWeight.w700, letterSpacing: 1.0)),
+        Text(lesson.number, style: TextStyle(color: ink, fontWeight: FontWeight.w700, letterSpacing: 1.0)),
         const SizedBox(height: 5),
-        Text(topic.title, style: TextStyle(fontSize: 23, fontWeight: FontWeight.w700, color: ink)),
+        Text(lesson.title, style: TextStyle(fontSize: 23, fontWeight: FontWeight.w700, color: ink)),
         const SizedBox(height: 10),
-        _section('General theory', general, [
-          for (var p=0; p<paragraphs.length; p++)
-            if (!_targetParagraph(number,p))
-              _theory(context, '$originalKey:p$p', paragraphs[p], ink, dark, terms),
-          if (extra != null) _theory(context, '$number:extra0', extra[0], ink, dark, terms),
-          if (extra == null && !paragraphs.asMap().keys.any((p) => !_targetParagraph(number,p)))
-            _theory(context, '$number:generalFallback', generalFallback[number] ??
-              glossary[terms.isNotEmpty ? terms.first : 'statement']!, ink, dark, terms),
-          for (var i=0; i<(formulae[number]?.length ?? 0); i++)
-            if (!_targetFormulae.contains('$number:$i')) _math('$number:f$i', formulae[number]![i]),
-          if (tables[number] != null) _TheoryTable(data: tables[number]!),
-          if (number == '7.1') const _ComplexPlane(),
-          _generalExample(context, 'Example', '$number:example0', prompts[0], examples[0], ink, dark, terms),
-          _generalExample(context, 'Exception / counterexample', '$number:example1', prompts[1], examples[1], ink, dark, terms),
+        _section('General theory', theoryColor(false, dark), [
+          for (final block in lesson.general) _block(context, block, ink, dark),
+          ..._example(context, 'Example', lesson.example, ink, dark),
+          ..._example(context, 'Exception / counterexample', lesson.exception, ink, dark),
         ]),
         _section('Targeted theory', target, [
-          for (var p=0; p<paragraphs.length; p++)
-            if (_targetParagraph(number,p))
-              _theory(context, '$originalKey:p$p', paragraphs[p], ink, dark, terms),
-          if (extra != null) _theory(context, '$number:extra1', extra[1], ink, dark, terms),
-          if (extra == null && !paragraphs.asMap().keys.any((p) => _targetParagraph(number,p)))
-            _theory(context, '$number:methodFallback', targetedFallback[number] ??
-              'Apply the relevant definition to arbitrary objects before substituting particular values. Check counterexamples separately.', ink, dark, terms),
-          for (var i=0; i<(formulae[number]?.length ?? 0); i++)
-            if (_targetFormulae.contains('$number:$i')) _math('$number:f$i', formulae[number]![i]),
-          Divider(color: ink.withValues(alpha: .18), height: 20),
-          _lead('Worked example', ink),
-          _lead('Problem', ink),
-          _theory(context, '$number:workedProblem', solution.problem, ink, dark, terms),
-          _lead('Solution', ink),
-          for (var k=0; k<solution.steps.length; k++) ...[
-            _theory(context, '$number:workedStep$k', solution.steps[k].text, ink, dark, terms),
-            if (solution.steps[k].math.isNotEmpty)
-              _math('$number:workedMath$k', solution.steps[k].math),
-            if ((number == '1.1' && k == 2) || (number == '1.6' && k == 3))
-              _TheoryTable(data: workedTruthTables[number]!),
-          ],
+          for (final block in lesson.targeted) _block(context, block, ink, dark),
+          ..._example(context, 'Worked example', lesson.worked, ink, dark),
         ]),
-        _block('$number:exercise', 'Original worksheet · Aufgabe ' + number.split('.').last,
-          exercise.replaceAllMapped(RegExp(r'\s+\((\d+)\)'), (m) => '\n\n(' + m[1]! + ')'), target, dark),
+        _section('Original worksheet · ${lesson.worksheetLabel}', target, [
+          for (final block in lesson.worksheet) _block(context, block, ink, dark, links: false),
+        ]),
         Divider(color: ink.withValues(alpha: .14), height: 20),
       ]),
     );
   }
 }
 
-final _termsCache = <String, List<String>>{};
-// A plain substring check rules out most terms before running their slower regex.
-Iterable<MapEntry<String, RegExp>> _matchersIn(String text) {
-  final lower = text.toLowerCase();
-  return glossaryMatchers.entries.where((entry) => lower.contains(entry.key.toLowerCase()));
-}
 final _pieceCache = <String, List<InlinePiece>>{};
 List<InlinePiece> _piecesFor(String text) => _pieceCache.putIfAbsent(text, () => parseInline(text));
-// Glossary matches depend only on the text, so compute them once per paragraph.
-final _linkCache = <String, List<({int start, int end, String term})>>{};
-List<({int start, int end, String term})> _linksFor(String text) => _linkCache.putIfAbsent(text, () {
-  final candidates = <({int start, int end, String term})>[];
-  for (final entry in _matchersIn(text)) {
-    for (final match in entry.value.allMatches(text)) {
-      candidates.add((start: match.start, end: match.end, term: entry.key));
-    }
-  }
-  candidates.sort((a,b) => a.start == b.start ? b.end.compareTo(a.end) : a.start.compareTo(b.start));
-  final links = <({int start, int end, String term})>[];
-  for (final candidate in candidates) {
-    if (links.isEmpty || candidate.start >= links.last.end) links.add(candidate);
-  }
-  return links;
-});
 
 const _textSize = 17.5;
 
 class _LinkedTheory extends StatefulWidget {
+  final _Index index;
   final String text;
   final Color ink;
   final bool dark;
@@ -619,7 +585,7 @@ class _LinkedTheory extends StatefulWidget {
   // Null turns glossary links off.
   final void Function(String)? onTerm;
   final void Function(int, int, bool) onMark;
-  const _LinkedTheory({super.key, required this.text, required this.ink, required this.dark,
+  const _LinkedTheory({super.key, required this.index, required this.text, required this.ink, required this.dark,
     required this.marks, this.onTerm, required this.onMark});
   @override
   State<_LinkedTheory> createState() => _LinkedTheoryState();
@@ -668,7 +634,7 @@ class _LinkedTheoryState extends State<_LinkedTheory> {
           final marked = widget.marks.any((range) => range[0] < offset && offset < range[1]);
           spans.add(texSpan(tex, size: size, textFont: stixFont, color: widget.ink, background: marked ? markColor : null));
         case TextPiece(:final text, :final font):
-          final links = widget.onTerm == null || font != MathFont.none ? const <({int start, int end, String term})>[] : _linksFor(text);
+          final links = widget.onTerm == null || font != MathFont.none ? const <_Link>[] : widget.index.linksIn(text);
           final bounds = <int>{0, text.length};
           for (final link in links) { bounds.add(link.start); bounds.add(link.end); }
           for (final range in widget.marks) {
@@ -757,6 +723,63 @@ class _Formula extends StatelessWidget {
     );
   }
 }
+// Program code. Long lines make the text a little smaller; if that is not
+// enough, the code scrolls sideways instead of wrapping.
+class _Code extends StatelessWidget {
+  final String code;
+  final bool highlighted, marked;
+  final VoidCallback onTap;
+  const _Code({super.key, required this.code, required this.highlighted, required this.marked, required this.onTap});
+  static final _tokens = RegExp(
+    r'''(--.*)|("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)')|(^ghci>)|\b(case|class|data|deriving|do|else|if|import|in|instance|let|module|of|otherwise|then|type|where)\b|\b([A-Z]\w*)|\b(\d+)\b|([a-z_]\w*'*)''',
+    multiLine: true);
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final ink = dark ? const Color(0xffeeeeee) : const Color(0xff152332);
+    final muted = dark ? const Color(0xff8b98a5) : const Color(0xff64748b);
+    final text = dark ? const Color(0xfffcd34d) : const Color(0xff9a5b00);
+    final keyword = dark ? const Color(0xffc4a7ff) : const Color(0xff6d28d9);
+    final type = dark ? const Color(0xff7dd3fc) : const Color(0xff0369a1);
+    final spans = <TextSpan>[];
+    if (!highlighted) {
+      spans.add(TextSpan(text: code));
+    } else {
+      var end = 0;
+      for (final match in _tokens.allMatches(code)) {
+        final color = match[1] != null || match[3] != null ? muted
+            : match[2] != null || match[6] != null ? text
+            : match[4] != null ? keyword
+            : match[5] != null ? type : null;
+        spans.add(TextSpan(text: code.substring(end, match.start)));
+        spans.add(TextSpan(text: match[0], style: TextStyle(color: color)));
+        end = match.end;
+      }
+      spans.add(TextSpan(text: code.substring(end)));
+    }
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        // Only code marked as unclear gets a background.
+        decoration: BoxDecoration(color: marked ? const Color(0x2938bdf8) : null, borderRadius: BorderRadius.circular(8)),
+        child: LayoutBuilder(builder: (context, box) {
+          // Every character of the font is 0.6 times as wide as the font size.
+          final longest = code.split('\n').map((line) => line.length).reduce(math.max);
+          final fitting = (box.maxWidth - 1) / (MediaQuery.textScalerOf(context).scale(.6 * 14) / 14 * math.max(longest, 1));
+          return SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Text.rich(TextSpan(children: spans), softWrap: false,
+              style: TextStyle(fontFamily: codeFont, fontFeatures: codeFeatures, letterSpacing: 0,
+                color: ink, fontSize: fitting.clamp(11.0, 14.0), height: 1.6)),
+          );
+        }),
+      ),
+    );
+  }
+}
 class _TheoryTable extends StatelessWidget {
   final List<List<String>> data;
   const _TheoryTable({required this.data});
@@ -771,8 +794,7 @@ class _TheoryTable extends StatelessWidget {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final ink = dark ? Colors.white : const Color(0xff152332);
     final blue = dark ? const Color(0xff38bdf8) : const Color(0xff0369a1);
-    return Padding(padding: const EdgeInsets.only(bottom: 14),
-      child: Table(
+    return Table(
         border: TableBorder.all(color: blue.withValues(alpha: .3), borderRadius: BorderRadius.circular(8)),
         defaultVerticalAlignment: TableCellVerticalAlignment.middle,
         children: [
@@ -784,7 +806,6 @@ class _TheoryTable extends StatelessWidget {
                     fontWeight: r==0 ? FontWeight.w700 : FontWeight.normal))),
             ]),
         ],
-      ),
     );
   }
 }

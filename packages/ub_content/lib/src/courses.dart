@@ -4,11 +4,11 @@ import 'models.dart';
 const contentPackage = 'ub_content';
 
 const mathematik1 = Course('mathematik_1', 'Mathematics I', 'assets/courses/mathematik_1.png');
+const functionalProgramming = Course('functional_programming', 'Functional Programming', 'assets/courses/functional_programming.png');
 // English titles follow the module catalogue of Bielefeld University (ekvv.uni-bielefeld.de).
 const List<Course> courses = [
   mathematik1,
-  Course('functional_programming', 'Functional Programming', 'assets/courses/functional_programming.png',
-    hasContent: false),
+  functionalProgramming,
   Course('object_oriented_programming', 'Object-Oriented Programming', 'assets/courses/object_oriented_programming.png',
     hasContent: false),
   Course('formal_logic', 'Formal Logic', 'assets/courses/formal_logic.png', hasContent: false),

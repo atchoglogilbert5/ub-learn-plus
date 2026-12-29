@@ -15,8 +15,10 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  double _progress = 0;
-  bool _completed = false;
+  // Reading position and completed courses by course id.
+  Map<String, double> _progress = {};
+  Set<String> _completed = {};
+  String? _last;
 
   @override
   void initState() {
@@ -27,19 +29,28 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _refresh() async {
     final prefs = await SharedPreferences.getInstance();
     if (!mounted) return;
+    final progress = <String, double>{};
+    final completed = <String>{};
+    for (final course in courses.where((c) => c.hasContent)) {
+      final value = (prefs.getDouble(progressKeyOf(course)) ?? 0).clamp(0.0, 1.0).toDouble();
+      progress[course.id] = value;
+      if (completedBefore.contains(course.id) || value >= 0.999999 || prefs.getBool(completedKeyOf(course)) == true) {
+        completed.add(course.id);
+      }
+    }
     setState(() {
-      _progress = (prefs.getDouble(readerProgressKey) ?? 0).clamp(0.0, 1.0).toDouble();
-      _completed = completedBefore.contains(mathematik1.id) || _progress >= 0.999999 || prefs.getBool(courseCompletedKey) == true;
+      _progress = progress;
+      _completed = completed;
+      _last = prefs.getString(lastCourseKey);
     });
   }
 
-  Future<void> _openMaths() async {
-    await Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const ReadingScreen()));
+  Future<void> _open(Course course) async {
+    final script = scripts[course.id];
+    await Navigator.push(context, MaterialPageRoute<void>(
+      builder: (_) => script == null ? BlankScriptScreen(course) : ReadingScreen(script)));
     await _refresh();
   }
-
-  void _openBlank(Course course) =>
-    Navigator.push(context, MaterialPageRoute<void>(builder: (_) => BlankScriptScreen(course)));
 
   TextSpan _title(Course course, Color ink) => TextSpan(
     text: course.title,
@@ -65,8 +76,14 @@ class _HomeScreenState extends State<HomeScreen> {
     final accent = dark ? const Color(0xff38bdf8) : const Color(0xff0369a1);
     final done = dark ? const Color(0xff4ade80) : const Color(0xff15803d);
     final panel = dark ? const Color(0xff15191e) : Colors.white;
-    final percent = _progress >= 0.999999 ? '100.00' : ((_progress * 10000).floor() / 100).toStringAsFixed(2);
-    final sheet = sheetAtProgress(_progress);
+    bool completed(Course course) => _completed.contains(course.id);
+    // The button continues the last opened course, or else suggests an active one.
+    final readable = courses.where((c) => c.hasContent);
+    final current = readable.where((c) => c.id == _last).firstOrNull ??
+        readable.where((c) => !completed(c)).firstOrNull ?? readable.first;
+    final position = _progress[current.id] ?? 0;
+    final script = scripts[current.id]!;
+    final sheet = sheetAtProgress(script, position);
 
     Widget heading(String text) => Padding(
       padding: const EdgeInsets.only(top: 28, bottom: 12),
@@ -81,14 +98,34 @@ class _HomeScreenState extends State<HomeScreen> {
         for (final card in cards) SizedBox(width: width, child: card(height)),
       ]);
     });
-    Widget Function(double) card(Course course, VoidCallback onTap, Widget status) => (titleHeight) => Material(
+    Widget status(Course course) {
+      final value = completed(course) ? 1.0 : _progress[course.id] ?? 0;
+      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        if (completed(course))
+          Row(children: [
+            Icon(Icons.check_circle, color: done, size: 17),
+            const SizedBox(width: 6),
+            Flexible(child: Text('Completed', style: TextStyle(color: done, fontSize: 14.5, fontWeight: FontWeight.w600))),
+          ])
+        else
+          Text(value > 0 ? '${((value * 10000).floor() / 100).toStringAsFixed(2)}%' : 'Not started',
+            style: TextStyle(color: muted, fontSize: 14.5)),
+        const SizedBox(height: 6),
+        LinearProgressIndicator(
+          value: value, minHeight: 4,
+          backgroundColor: accent.withValues(alpha: .18),
+          valueColor: AlwaysStoppedAnimation(completed(course) ? done : accent),
+        ),
+      ]);
+    }
+    Widget Function(double) card(Course course) => (titleHeight) => Material(
       color: panel,
       elevation: dark ? 0 : 1,
       shadowColor: const Color(0x55152332),
       borderRadius: BorderRadius.circular(8),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: onTap,
+        onTap: () => _open(course),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           AspectRatio(
             aspectRatio: 16 / 9,
@@ -105,34 +142,12 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Text.rich(_title(course, ink), strutStyle: StrutStyle.disabled),
               ),
               const SizedBox(height: 12),
-              status,
+              status(course),
             ]),
           ),
         ]),
       ),
     );
-
-    final notStarted = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text('Not started', style: TextStyle(color: muted, fontSize: 14.5)),
-      const SizedBox(height: 6),
-      LinearProgressIndicator(value: 0, minHeight: 4, backgroundColor: accent.withValues(alpha: .18)),
-    ]);
-    final progress = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      if (_completed)
-        Row(children: [
-          Icon(Icons.check_circle, color: done, size: 17),
-          const SizedBox(width: 6),
-          Flexible(child: Text('Completed', style: TextStyle(color: done, fontSize: 14.5, fontWeight: FontWeight.w600))),
-        ])
-      else
-        Text('$percent%', style: TextStyle(color: muted, fontSize: 14.5)),
-      const SizedBox(height: 6),
-      LinearProgressIndicator(
-        value: _completed ? 1 : _progress, minHeight: 4,
-        backgroundColor: accent.withValues(alpha: .18),
-        valueColor: AlwaysStoppedAnimation(_completed ? done : accent),
-      ),
-    ]);
 
     return Scaffold(
       backgroundColor: dark ? Colors.black : const Color(0xfff2f4f6),
@@ -149,17 +164,13 @@ class _HomeScreenState extends State<HomeScreen> {
                 Text('here is an overview of your courses.', style: TextStyle(color: muted, fontSize: 16.5)),
                 // Courses that can be opened come first; empty groups are hidden.
                 for (final (title, group) in [
-                  ('Active courses', courses.where((c) => c.hasContent && !_completed)),
-                  ('Completed courses', courses.where((c) => c.hasContent && _completed)),
+                  ('Active courses', readable.where((c) => !completed(c))),
+                  ('Completed courses', readable.where(completed)),
                   ('Future courses', courses.where((c) => !c.hasContent)),
                 ])
                   if (group.isNotEmpty) ...[
                     heading(title),
-                    grid([
-                      for (final course in group)
-                        card(course, course.hasContent ? _openMaths : () => _openBlank(course),
-                          course.hasContent ? progress : notStarted),
-                    ]),
+                    grid([for (final course in group) card(course)]),
                   ],
               ]),
             ),
@@ -178,21 +189,22 @@ class _HomeScreenState extends State<HomeScreen> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(mathematik1.title, style: TextStyle(color: ink, fontSize: 16.5, fontWeight: FontWeight.w600)),
-                  Text('Blatt ${sheet + 1} · ${sheets[sheet].title}', maxLines: 1, overflow: TextOverflow.ellipsis,
+                  Text(current.title, maxLines: 1, overflow: TextOverflow.ellipsis,
+                     style: TextStyle(color: ink, fontSize: 16.5, fontWeight: FontWeight.w600)),
+                  Text('Blatt ${sheet + 1} · ${script.sheets[sheet].title}', maxLines: 1, overflow: TextOverflow.ellipsis,
                     style: TextStyle(color: muted, fontSize: 14.5)),
                 ],
               )),
               const SizedBox(width: 12),
               FilledButton(
-                onPressed: _openMaths,
+                onPressed: () => _open(current),
                 style: FilledButton.styleFrom(
                   backgroundColor: accent,
                   foregroundColor: dark ? Colors.black : Colors.white,
                   minimumSize: const Size(112, 48),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                 ),
-                child: Text(_progress > 0 && _progress < 0.999999 ? 'Continue' : _completed ? 'Open' : 'Start'),
+                child: Text(position > 0 && position < 0.999999 ? 'Continue' : completed(current) ? 'Open' : 'Start'),
               ),
             ]),
           ),

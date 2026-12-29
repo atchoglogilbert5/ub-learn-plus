@@ -8,6 +8,9 @@ String show(String source) => parseInline(source)
     .map((p) => switch (p) { TextPiece(:final text) => text, TexPiece(:final tex) => '<$tex>' })
     .join().replaceAll('\u00a0', '~');
 
+Iterable<Block> _blocks(Script script) =>
+    script.sheets.expand((sheet) => sheet.lessons).expand((lesson) => lesson.blocks);
+
 Iterable<String> allTexts() sync* {
   for (final sheet in sheets) { for (final topic in sheet.topics) { yield topic.title; yield topic.body; } }
   for (final list in [...generalProblems.values, ...extraTheory.values]) { yield* list; }
@@ -16,6 +19,13 @@ Iterable<String> allTexts() sync* {
   for (final solution in detailedSolutions.values) {
     yield solution.problem;
     for (final step in solution.steps) { yield step.text; }
+  }
+  for (final script in scripts.values) {
+    yield* script.glossary.values;
+    for (final block in _blocks(script)) {
+      if (block is TextBlock) yield block.text;
+      if (block is TableBlock) { for (final row in block.rows) { yield* row; } }
+    }
   }
   for (final table in [...tables.values, ...workedTruthTables.values]) { for (final row in table) { yield* row; } }
 }
@@ -32,6 +42,18 @@ void main() {
     expect(show(r'$P_{B}$-basis'), r'<P_{B}\text{-}>basis');
     expect(show(r'$M_{D\leftarrow C}(g) = M_{C\leftarrow B}(f)\circ g$'), contains('=> <'));
     expect(show('plain 12 text'), 'plain 12 text');
+  });
+  test('code between backticks is not read as maths', () {
+    final pieces = parseInline(r'Use `f $ x` for $x$ or ``n `mod` 2``.');
+    expect(pieces.whereType<TextPiece>().where((p) => p.font == MathFont.code).map((p) => p.text.replaceAll('\u00a0', ' ')),
+      [r'f $ x', 'n `mod` 2']);
+    expect(withoutMath(r'Use `f $ x` for $x$ here').contains('x'), isFalse);
+    expect(() => parseInline('one ` only'), throwsFormatException);
+  });
+  test('every formula on its own line is valid', () {
+    for (final block in scripts.values.expand(_blocks).whereType<MathBlock>()) {
+      expect(() => TexParser(block.tex, const TexParserSettings()).parse(), returnsNormally, reason: block.id);
+    }
   });
   test('every text in the courses is valid', () {
     // Maths characters that must not be left in ordinary text.

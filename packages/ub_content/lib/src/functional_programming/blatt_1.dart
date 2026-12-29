@@ -1,0 +1,644 @@
+import '../script.dart';
+
+final blatt1 = ScriptSheet('Sets, lambdas and first functions', [
+  lesson('1.1', 'Sets and relations', general: r'''
+A set is a collection of distinct elements; order and repetition do not matter, so $\{1,2,2\}=\{2,1\}$. A small set is written by listing its elements. A larger set is described by a rule: $\{x\in M : P(x)\}$ is the set of all $x$ from $M$ for which the predicate $P(x)$ is true.
+
+Another form describes how each element is built: $\{2n : n\in\mathbb{N}\}$ is the set of all even natural numbers. Haskell copies this notation in its list comprehensions.
+
+The Cartesian product $A\times B$ contains all pairs $(a,b)$ with $a\in A$ and $b\in B$. In a pair the order matters: $(1,2)\ne (2,1)$.
+
+A relation on $M$ is a subset $R\subseteq M\times M$. The statement $(x,y)\in R$ means that $x$ is related to $y$. For example, $<$ on the integers is the set of all pairs whose first entry is smaller.
+
+| Property | Meaning for all $x,y,z\in M$ |
+| Reflexive | $(x,x)\in R$ |
+| Symmetric | $(x,y)\in R \Rightarrow (y,x)\in R$ |
+| Transitive | $(x,y)\in R \land (y,z)\in R \Rightarrow (x,z)\in R$ |
+
+A function is a special relation: every input is related to exactly one output. This is why sets and relations come first in a course about functions.
+''', example: (r'''
+Write the set of odd natural numbers below 10 by listing it and by a rule. Is $<$ on the integers transitive?
+''', r'''
+Listing gives $\{1,3,5,7,9\}$, a rule gives $\{n\in\mathbb{N} : n<10 \land n \text{ odd}\}$.
+
+The relation $<$ is transitive: from $x<y$ and $y<z$ follows $x<z$.
+'''), exception: (r'''
+Take $R=\{(1,2),(2,3)\}$ on $\{1,2,3\}$. Is it transitive? And what about $S=\{(1,2)\}$?
+''', r'''
+$R$ is not transitive: $(1,2)$ and $(2,3)$ are in $R$, but $(1,3)$ is missing.
+
+$S$ is transitive. There is no chain $(x,y),(y,z)$ in $S$ to check, so the implication has a false premise and is true in every case.
+'''), targeted: r'''
+To write a set from a description, answer two questions: which basic set do the elements come from ($\mathbb{N}$, $\mathbb{Z}$ or pairs $\mathbb{Z}\times\mathbb{Z}$), and which condition selects them? If the description names a construction such as "all cubes", the form $\{\ldots : n\in\mathbb{N}\}$ is shorter.
+
+For a distance between two numbers use the absolute value. A difference of exactly $d$ in either direction is $|x-y|=d$; writing $x-y=d$ would forget the pairs in which $y$ is larger.
+
+To prove transitivity, take arbitrary $x,y,z$, assume $(x,y)\in R$ and $(y,z)\in R$, write both assumptions as equations or inequalities and combine them until $(x,z)\in R$ appears.
+
+To disprove it, one counterexample with concrete numbers is enough. A useful trick is to try $z=x$: if $x$ is related to $y$ and $y$ to $x$, transitivity would force $(x,x)\in R$.
+''', worked: (r'''
+(1) Write as sets: the results of tossing a coin twice, all cube numbers, and all pairs of integers with sum 10. (2) Check for transitivity: $(x,y)\in R$ if $x-y$ is even, and $(x,y)\in S$ if $|x-y|\le 1$, both on $\mathbb{Z}$.
+''', r'''
+Step 1 — Tossing twice gives pairs. With $H$ and $T$ the set is $\{(H,H),(H,T),(T,H),(T,T)\}$, or shorter $\{H,T\}\times\{H,T\}$.
+
+Step 2 — Cubes are built from natural numbers, so the constructing form fits.
+
+$$ \{n^3 : n\in\mathbb{N}\} $$
+
+Step 3 — Pairs of integers come from $\mathbb{Z}\times\mathbb{Z}$ and the condition is the sum.
+
+$$ \{(x,y)\in\mathbb{Z}\times\mathbb{Z} : x+y=10\} $$
+
+Step 4 — $R$ is transitive. Let $x-y=2k$ and $y-z=2m$ with integers $k,m$. Adding both equations gives a multiple of 2 again.
+
+$$ x-z=(x-y)+(y-z)=2(k+m) $$
+
+Step 5 — $S$ is not transitive. Choose $x=1$, $y=2$, $z=3$: both steps have distance 1, but $|1-3|=2$ is too large.
+
+Conclusion: $R$ is transitive because even differences add up to an even difference. $S$ fails because two small steps can make one big step.
+'''), worksheet: ('Aufgabe 1', r'''
+a) Geben Sie folgende Mengen in mathematischer Mengenschreibweise an.
+
+(1) Die Menge der verschiedenen Augenzahlen eines Würfel
+
+(2) Die Menge aller Quadratzahlen
+
+(3) Die Menge aller Paare ganzer Zahlen, deren Werte sich um genau 3 unterscheiden
+
+b) Untersuchen Sie die folgenden Relationen auf Transitivität und begründen Sie Ihre Antworten kurz.
+
+(1) $(x,y)\in R_1$ genau dann, wenn $x\le y$
+
+(2) $(x,y)\in R_2$ genau dann, wenn $x\ne y$
+
+(3) $(x,y)\in R_3$ genau dann, wenn $x$ durch $y$ ohne Rest teilbar ist
+''')),
+
+  lesson('1.2', 'Lambda expressions', general: r'''
+A lambda expression describes a function without giving it a name. In $\lambda x\to x+1$ the part before the arrow is the parameter, the part after it is the body, the value that is returned.
+
+The definition $f(x)=x+1$ and the expression $\lambda x\to x+1$ describe the same function. The first one also introduces the name $f$, the second one can be used directly, for example as an argument of another function.
+
+In Haskell the letter $\lambda$ is written as a backslash:
+
+```hs
+increase = \x -> x + 1
+```
+
+```ghci
+ghci> increase 4
+5
+ghci> (\x -> x + 1) 4
+5
+```
+
+A lambda takes exactly one parameter. A function with two parameters is a function that returns another function: $\lambda x\to(\lambda y\to x+y)$. This technique is called currying. The short form $\lambda x\,y\to x+y$ means the same.
+
+A variable is bound if a surrounding $\lambda$ introduces it, otherwise it is free. In $\lambda x\to x+a$ the variable $x$ is bound and $a$ is free: its value must come from outside.
+''', example: (r'''
+Write $f(x)=3x$ and $g(x,y)=x-y$ as lambda expressions and in Haskell.
+''', r'''
+As lambda expressions: $\lambda x\to 3x$ and $\lambda x\to(\lambda y\to x-y)$.
+
+```ghci
+ghci> (\x -> 3 * x) 5
+15
+ghci> (\x y -> x - y) 9 4
+5
+```
+'''), exception: (r'''
+Do $\lambda x\to x-y$ and $\lambda y\to x-y$ describe the same function? And $\lambda x\to x+1$ and $\lambda z\to z+1$?
+''', r'''
+The first two are different: one waits for the number that is subtracted from, the other for the number that is subtracted. The parameter decides which variable the argument replaces.
+
+The last two are the same function. The name of a bound variable does not matter as long as it is renamed everywhere in the body; this is called alpha conversion.
+'''), targeted: r'''
+Translate a definition $f(x)=\ldots$ in one move: the parameters in the brackets go behind $\lambda$, the right side becomes the body.
+
+Look closely at the brackets. Only the names listed there become parameters. In $f(y)=\ldots$ a variable $x$ on the right side stays free, even though we often use $x$ as an input.
+
+With several parameters, write one $\lambda$ per parameter from left to right. The order is important because arguments are supplied in this order.
+
+In Haskell every multiplication needs the sign `*`: write `3 * x`, not `3x`. Powers are written with `^`, for example `x ^ 2`.
+''', worked: (r'''
+Write as lambda expressions: $f(x)=5-x$, $f(z)=z\cdot a^2$, $f(x,y)=2x-y$ and $f(a,b,c)=(a-b)\cdot c$.
+''', r'''
+Step 1 — One parameter $x$ and body $5-x$.
+
+$$ \lambda x\to 5-x $$
+
+Step 2 — Only $z$ is listed in the brackets, so $a$ is a free variable and gets no $\lambda$.
+
+$$ \lambda z\to z\cdot a^2 $$
+
+Step 3 — Two parameters, so two lambdas are nested. The outer one takes $x$.
+
+$$ \lambda x\to(\lambda y\to 2x-y) $$
+
+Step 4 — Three parameters in the order $a$, $b$, $c$.
+
+$$ \lambda a\to(\lambda b\to(\lambda c\to(a-b)\cdot c)) $$
+
+Step 5 — Test the last two in GHCi with small numbers: $2\cdot 5-1=9$ and $(7-3)\cdot 2=8$.
+
+```ghci
+ghci> (\x -> (\y -> 2*x - y)) 5 1
+9
+ghci> (\a b c -> (a - b) * c) 7 3 2
+8
+```
+
+Conclusion: the names in the brackets become lambdas in the same order, everything else in the body stays as it is.
+'''), worksheet: ('Aufgabe 2', r'''
+Schreiben Sie die folgenden Funktionen als Lambda-Ausdrücke:
+
+(1) $f(x)=x+2$
+
+(2) $f(y)=y+x^2$
+
+(3) $f(x,y)=y+3x$
+
+(4) $f(x,y,z)=(x+y)\cdot(z-x)$
+''')),
+
+  lesson('1.3', 'Function application', general: r'''
+Applying a function means giving it an argument. In Haskell and in the lambda calculus the argument simply stands behind the function: $f\,3$ instead of $f(3)$.
+
+Evaluating $(\lambda x\to B)\,a$ takes one step: every free occurrence of $x$ in the body $B$ is replaced by the argument $a$, and the $\lambda x$ disappears. This step is called beta reduction.
+
+$$ (\lambda x\to 2x+1)\;4 \;=\; 2\cdot 4+1 \;=\; 9 $$
+
+Application binds to the left: `f 1 2` means `(f 1) 2`. The first argument produces a new function, which then receives the second argument. Giving fewer arguments than possible is called partial application.
+
+```hs
+add = \x -> (\y -> x + y)
+addTen = add 10
+```
+
+```ghci
+ghci> add 3 4
+7
+ghci> addTen 5
+15
+```
+
+An expression without any possible step is in normal form. If an evaluation ends at all, every order of steps leads to the same normal form.
+''', example: (r'''
+Evaluate $(\lambda x\to(\lambda y\to x\cdot y))\,3\,5$ step by step.
+''', r'''
+The first argument 3 belongs to the outer $\lambda x$, the second argument 5 to the $\lambda y$ that remains.
+
+```eval
+  (\x -> (\y -> x * y)) 3 5
+= (\y -> 3 * y) 5
+= 3 * 5
+= 15
+```
+'''), exception: (r'''
+May $a$ always be put into the body without thinking? Try $(\lambda x\to(\lambda y\to x))\,y$.
+''', r'''
+No. Direct replacement would give $\lambda y\to y$. The $y$ that came from outside was free, but now it is caught by the inner $\lambda y$. This mistake is called variable capture.
+
+Rename the bound variable first: $\lambda y\to x$ is the same function as $\lambda z\to x$. Then the step gives $\lambda z\to y$, a function that always returns the outer $y$.
+'''), targeted: r'''
+Write every step on its own line and change only one application per line. Mark which $\lambda$ takes which argument.
+
+With nested lambdas such as $(\lambda y\to(\lambda x\to\ldots)\,a)\,b$, find out which argument stands directly behind which bracket. The inner bracket $(\lambda x\to\ldots)$ takes $a$, the whole outer bracket takes $b$. You may start inside or outside, the result is the same.
+
+Before replacing, check the argument: does it contain a variable that is also bound inside the body? If yes, rename the bound variable first.
+
+The result can be a function. $\lambda z\to z+x$ is a finished answer when no argument is left, even though $x$ is unknown.
+''', worked: (r'''
+Evaluate step by step: $(\lambda x\to 4x)\,6$, then $(\lambda a\to(\lambda b\to b^2-a)\,5)\,3$, and finally $(\lambda a\to(\lambda b\to a\cdot b))\,b$.
+''', r'''
+Step 1 — One application. Replace $x$ by 6 and calculate.
+
+```eval
+  (\x -> 4 * x) 6
+= 4 * 6
+= 24
+```
+
+Step 2 — In the second expression 3 belongs to $\lambda a$ and 5 belongs to $\lambda b$. Start outside: replace $a$ by 3.
+
+Step 3 — Now the inner application is left. Replace $b$ by 5.
+
+```eval
+  (\a -> (\b -> b^2 - a) 5) 3
+= (\b -> b^2 - 3) 5   -- a is 3
+= 5^2 - 3             -- b is 5
+= 22
+```
+
+Step 4 — In the third expression the argument is the free variable $b$, but the body contains $\lambda b$. Rename the bound variable: $\lambda b\to a\cdot b$ becomes $\lambda c\to a\cdot c$.
+
+Step 5 — Now the replacement is safe.
+
+$$ (\lambda a\to(\lambda c\to a\cdot c))\;b \;=\; \lambda c\to b\cdot c $$
+
+Conclusion: the results are 24, 22 and the function $\lambda c\to b\cdot c$. Without renaming, the last answer would be $\lambda b\to b\cdot b$, the square function, which is wrong.
+'''), worksheet: ('Aufgabe 3', r'''
+Werten Sie die folgenden Lambda-Ausdrücke schrittweise aus. Geben Sie dabei alle notwendigen Zwischenschritte an.
+
+(1) $(\lambda x\to x+3)\,5$
+
+(2) $(\lambda x\to x^2)\,3$
+
+(3) $(\lambda y\to(\lambda x\to x^2+y)\,3)\,5$
+
+(4) $(\lambda y\to(\lambda x\to x+y))\,x$
+''')),
+
+  lesson('1.4', 'Type signatures', general: r'''
+Every expression in Haskell has a type, which says what kind of value it is. The sign `::` is read as "has type".
+
+| Type | Values |
+| `Int` | whole numbers of limited size |
+| `Integer` | whole numbers of any size |
+| `Double` | numbers with decimals |
+| `Bool` | `True`, `False` |
+| `Char` | one character: `'a'` |
+| `String` | text, the same as `[Char]` |
+| `[a]` | list of values of type `a` |
+| `(a, b)` | pair of an `a` and a `b` |
+
+The type signature of a function lists its parameters and its result, separated by `->`. The last type is always the result.
+
+```hs
+isLonger :: String -> Int -> Bool
+isLonger text n = length text > n
+```
+
+A small letter such as `a` is a type variable and stands for any type. A function whose type contains type variables is polymorphic: it works in the same way for every type.
+
+```ghci
+ghci> :t length "abc"
+length "abc" :: Int
+ghci> :t fst
+fst :: (a, b) -> a
+```
+
+A type class restricts a type variable to types that support certain operations. `Num a =>` allows arithmetic, `Eq a =>` allows `==`, `Ord a =>` allows `<`, and `Show a =>` allows printing.
+''', example: (r'''
+Which signatures fit a function that checks whether a number is even, and a function that returns the length of any list?
+''', r'''
+Checking one whole number gives a Boolean value. The length does not depend on what is in the list, so its elements get a type variable.
+
+```hs
+isEven :: Int -> Bool
+isEven n = n `mod` 2 == 0
+
+size :: [a] -> Int
+size xs = length xs
+```
+'''), exception: (r'''
+Is `a -> a -> Bool` a possible type for a function that tests whether two values are equal? Is `Int -> Int` wrong for a function that returns its input unchanged?
+''', r'''
+The first signature is too general: not every type can be compared, for example functions cannot. The class `Eq` is needed.
+
+```hs
+same :: Eq a => a -> a -> Bool
+same x y = x == y
+```
+
+`Int -> Int` is not wrong, but less precise than possible. `a -> a` allows the function for every type.
+'''), targeted: r'''
+Read the description sentence by sentence. What goes in gives the types before the arrows, "returns" gives the last type.
+
+For each input, ask whether the function does anything that needs a special type. If the elements are only moved, copied or put into a pair, use a type variable. If they are added or multiplied, use `Int` as in the description or a class such as `Num a =>`.
+
+Use different type variables if the types may differ. `a -> a -> (a, a)` forces both inputs to have the same type, `a -> b -> (a, b)` does not.
+
+A list can be taken apart with the pattern `(x:xs)`: `x` is the first element and `xs` is the rest. If only one part is needed, `_` takes the place of the other.
+
+A function that takes the first element of a list has no result for the empty list. It is a partial function; this is allowed, but calling it with `[]` stops the program with an error.
+''', worked: (r'''
+Give a precise type signature and implement: `triple` multiplies a whole number by 3, `lengths` returns the lengths of several texts, `swap` exchanges the two parts of a pair, and `second` returns the second element of a list.
+''', r'''
+Step 1 — `triple` takes a whole number and returns a whole number.
+
+```hs
+triple :: Int -> Int
+triple n = 3 * n
+```
+
+Step 2 — `lengths` takes a list of texts and returns a list of whole numbers.
+
+```hs
+lengths :: [String] -> [Int]
+lengths texts = map length texts
+```
+
+Step 3 — `swap` only moves two values. They may have different types, so two type variables are needed, and the result has them in the other order.
+
+```hs
+swap :: (a, b) -> (b, a)
+swap (x, y) = (y, x)
+```
+
+Step 4 — `second` works for lists of any type. The pattern skips the first element and names the next one.
+
+```hs
+second :: [a] -> a
+second (_:x:_) = x
+```
+
+Step 5 — Test with different types to see that the type variables work.
+
+```ghci
+ghci> triple 4
+12
+ghci> lengths ["ab", "", "xyz"]
+[2,0,3]
+ghci> swap (1, True)
+(True,1)
+ghci> second "hello"
+'e'
+```
+
+Conclusion: use concrete types where the function calculates, and type variables where it only passes values on. `second` is partial because lists with fewer than two elements have no result.
+'''), worksheet: ('Aufgabe 4', r'''
+a) Geben Sie für die folgenden Funktionen jeweils eine geeignete (möglichst präzise) Typsignatur an.
+
+(1) `addOne` nimmt eine ganze Zahl entgegen und gibt diese um eins erhöht zurück.
+
+(2) `sumList` nimmt eine Liste ganzer Zahlen entgegen und gibt deren Summe zurück.
+
+(3) `firstElement` gibt das erste Element einer übergebenen Liste zurück.
+
+(4) `doubleAll` multipliziert jedes Element einer übergebenen Liste mit zwei.
+
+(5) `makePair` nimmt zwei Werte beliebiger Typen entgegen und gibt diese als Tupel zurück.
+
+b) Implementieren Sie die Funktion `addOne` in Haskell.
+
+c) Implementieren Sie die Funktion `firstElement` in Haskell.
+
+d) Implementieren Sie die Funktion `makePair` in Haskell.
+''')),
+
+  lesson('1.5', 'If, patterns and guards', general: r'''
+Haskell offers several ways to choose between results. All of them are expressions: they have a value, and every branch must have the same type.
+
+The form `if c then a else b` needs a condition of type `Bool`. The `else` part is required because there must be a value in every case.
+
+```hs
+sign1 :: Int -> String
+sign1 n = if n < 0 then "minus"
+          else if n == 0 then "zero"
+          else "plus"
+```
+
+With pattern matching a function has several equations. Haskell tries them from top to bottom and uses the first one whose pattern fits. A pattern can be a fixed value, a variable that fits everything, or `_` for a value that is not needed.
+
+```hs
+sayNumber :: Int -> String
+sayNumber 0 = "zero"
+sayNumber 1 = "one"
+sayNumber _ = "many"
+```
+
+Guards are conditions behind a vertical bar. They are also tested from top to bottom, and `otherwise` is just another name for `True`.
+
+```hs
+sign2 :: Int -> String
+sign2 n
+  | n < 0     = "minus"
+  | n == 0    = "zero"
+  | otherwise = "plus"
+```
+''', example: (r'''
+Write a function that returns the larger of two numbers, once with if and once with guards.
+''', r'''
+```hs
+larger1, larger2 :: Int -> Int -> Int
+larger1 x y = if x > y then x else y
+larger2 x y
+  | x > y     = x
+  | otherwise = y
+```
+
+```ghci
+ghci> larger1 3 8
+8
+ghci> larger2 3 8
+8
+```
+'''), exception: (r'''
+Does the order of equations matter? And can the pattern `(x, x)` test whether both parts of a pair are equal?
+''', r'''
+Order matters. If the general case comes first, it takes every input and the special case below is never reached:
+
+```hs
+bad :: Int -> String
+bad _ = "many"
+bad 0 = "zero"
+```
+
+```ghci
+ghci> bad 0
+"many"
+```
+
+The pattern `(x, x)` is not allowed, because a variable may occur only once in a pattern. Use `(x, y)` with the guard `x == y`.
+'''), targeted: r'''
+A tuple can be taken apart directly in the parameter: `f (x, y) = ...` names both parts. Values and variables can be mixed, so `(0, y)` fits every pair whose first part is 0.
+
+Start with the most special case. "Both parts" must be tested before "only one part", otherwise the case for one part catches it first.
+
+With this order the word "only" in a description needs no extra test: if the case "both" has already been handled, reaching the next case means that not both conditions hold.
+
+Compare the three styles: patterns are shortest when you test for fixed values. Guards are best for comparisons such as `x > 0`. A chain of if and else can do both but is harder to read.
+''', worked: (r'''
+Two dice are thrown. `describeRoll` takes the pair of numbers and returns "double six" if both are 6, "first six" if only the first is 6, "second six" if only the second is 6, and "no six" otherwise. Write it in three ways.
+''', r'''
+Step 1 — The input is a pair of whole numbers and the output is text, so the type is `(Int, Int) -> String`. The case "both" comes first.
+
+Step 2 — With if and else, combine two tests with `&&`.
+
+```hs
+describeRoll :: (Int, Int) -> String
+describeRoll (x, y) =
+  if x == 6 && y == 6 then "double six"
+  else if x == 6 then "first six"
+  else if y == 6 then "second six"
+  else "no six"
+```
+
+Step 3 — With patterns the number 6 is written directly into the pair.
+
+```hs
+describeRoll :: (Int, Int) -> String
+describeRoll (6, 6) = "double six"
+describeRoll (6, _) = "first six"
+describeRoll (_, 6) = "second six"
+describeRoll _      = "no six"
+```
+
+Step 4 — With guards the conditions are the same as with if, but aligned.
+
+```hs
+describeRoll :: (Int, Int) -> String
+describeRoll (x, y)
+  | x == 6 && y == 6 = "double six"
+  | x == 6           = "first six"
+  | y == 6           = "second six"
+  | otherwise        = "no six"
+```
+
+Step 5 — Test every case once.
+
+```ghci
+ghci> map describeRoll [(6,6),(6,1)]
+["double six","first six"]
+ghci> map describeRoll [(2,6),(3,4)]
+["second six","no six"]
+```
+
+Conclusion: all three versions give the same results. Only the order of the cases keeps "first six" from appearing for the pair of two sixes.
+'''), worksheet: ('Aufgabe 5', r'''
+Implementieren Sie eine Funktion `classifyPoint`, die ein Tupel aus zwei ganzen Zahlen entgegennimmt und abhängig von den Koordinaten einen String zurückgibt:
+
+• „Ursprung“, wenn beide Koordinaten 0 sind,
+
+• „x-Achse“, wenn nur die y-Koordinate 0 ist,
+
+• „y-Achse“, wenn nur die x-Koordinate 0 ist,
+
+• „Sonstiges“ in allen anderen Fällen.
+
+Implementieren Sie die Funktion auf drei verschiedene Arten:
+
+(1) Mithilfe von if-then-else
+
+(2) Mithilfe von Mustern (Pattern Matching)
+
+(3) Mithilfe von Wächtern (Guards)
+''')),
+
+  lesson('1.6', 'Boolean operators', general: r'''
+The type `Bool` has exactly two values, `True` and `False`. They are constructors, so they can be used as patterns.
+
+Haskell has the operators `&&` (and), `||` (or) and the function `not`. They could be defined by pattern matching like this:
+
+```hs
+myNot :: Bool -> Bool
+myNot True  = False
+myNot False = True
+
+myAnd :: Bool -> Bool -> Bool
+myAnd True True = True
+myAnd _    _    = False
+```
+
+A truth table with two inputs has four rows. Every row can become one equation, and equations with the same result can often be joined with a variable or `_`.
+
+A function with two parameters can be written between its arguments if its name is put in backquotes. The function `mod`, for example, is usually written between two numbers.
+
+Pattern matching from top to bottom also saves work: `False && x` never looks at `x`. This is called lazy evaluation.
+
+```ghci
+ghci> False && (1 `div` 0 == 1)
+False
+```
+''', example: (r'''
+Define "or" by pattern matching with as few equations as possible.
+''', r'''
+Only the row with two false inputs gives `False`, so this row comes first and everything else is `True`.
+
+```hs
+myOr :: Bool -> Bool -> Bool
+myOr False False = False
+myOr _     _     = True
+```
+
+```ghci
+ghci> myOr False True
+True
+ghci> False `myOr` False
+False
+```
+'''), exception: (r'''
+Is exclusive or the same as "or"? Is a definition with only three of the four rows acceptable?
+''', r'''
+They differ in one row: if both inputs are `True`, "or" gives `True` but exclusive or gives `False`.
+
+With a missing row the function is partial. Haskell accepts the program, but it stops with an error when this row is needed.
+
+```hs
+broken :: Bool -> Bool -> Bool
+broken True  _    = True
+broken False True = True
+```
+
+```ghci
+ghci> broken True False
+True
+ghci> broken False False
+*** Exception: Non-exhaustive patterns
+```
+'''), targeted: r'''
+"Only pattern matching" means: no `if`, no guards, no `==`, no `&&` or `||`. The right side of each equation is a fixed value or one of the parameters.
+
+The safe way is to copy the truth table, one equation per row. Then check that all four combinations are covered.
+
+To shorten it, fix the first input and read the other column. If the result is always equal to the second input, return it. If it is always the opposite, return `not` of it. If the result does not depend on it, use `_`.
+''', worked: (r'''
+Define the implication `implies` by pattern matching. It is `False` only if the first input is `True` and the second is `False`. First use all rows, then shorten the definition.
+''', r'''
+Step 1 — Write down the truth table.
+
+| `a` | `b` | `implies a b` |
+| True | True | True |
+| True | False | False |
+| False | True | True |
+| False | False | True |
+
+Step 2 — Turn each row into an equation. The type is `Bool -> Bool -> Bool`.
+
+```hs
+implies :: Bool -> Bool -> Bool
+implies True  True  = True
+implies True  False = False
+implies False True  = True
+implies False False = True
+```
+
+Step 3 — Look for a common result. For the first input `True` the result is equal to the second input. For the first input `False` the result is always `True`.
+
+Step 4 — Use this for a definition with two equations.
+
+```hs
+implies :: Bool -> Bool -> Bool
+implies True b = b
+implies _    _ = True
+```
+
+Step 5 — Check all four rows, in the order of the table.
+
+```ghci
+ghci> implies True True
+True
+ghci> implies True False
+False
+ghci> implies False True
+True
+ghci> implies False False
+True
+```
+
+Conclusion: the short version covers all rows because `True b` handles the upper two and the wildcards handle the lower two.
+'''), worksheet: ('Aufgabe 6', r'''
+Definieren Sie eine Funktion `xor`, die den booleschen Operator EXCLUSIVE OR (XOR) implementiert. Dieser liefert genau dann `True`, wenn sich die beiden Eingabewerte unterscheiden, andernfalls `False`.
+
+Die Funktion soll sich entsprechend der folgenden Wahrheitstabelle verhalten:
+
+| `a` | `b` | `xor a b` |
+| True | True | False |
+| True | False | True |
+| False | True | True |
+| False | False | False |
+
+Implementieren Sie die Funktion `xor` in Haskell ausschließlich mithilfe von Mustern (Pattern Matching).
+''')),
+]);
