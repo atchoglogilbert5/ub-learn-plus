@@ -37,6 +37,31 @@ class Sheet {
   const Sheet(this.title, this.topics);
 }
 
+// One lazily built list item per topic. Reading progress is measured by topic
+// and weighted by text length, so it never depends on estimated list heights.
+class _Entry {
+  final int sheet, topic;
+  const _Entry(this.sheet, this.topic);
+  String get number => '${sheet + 1}.${topic + 1}';
+}
+final List<_Entry> _entries = [
+  for (var i = 0; i < sheets.length; i++)
+    for (var j = 0; j < sheets[i].topics.length; j++) _Entry(i, j),
+];
+final List<double> _starts = () {
+  final sums = <double>[0];
+  for (final e in _entries) {
+    final solution = detailedSolutions[e.number]!;
+    var length = sheets[e.sheet].topics[e.topic].body.length + actualExercises[e.number]!.length + solution.problem.length + 400;
+    for (final text in [...workedExamples[e.number]!.take(2), ...generalProblems[e.number]!, ...?extraTheory[e.number]]) {
+      length += text.length;
+    }
+    for (final step in solution.steps) { length += step.text.length + 60; }
+    sums.add(sums.last + length);
+  }
+  return [for (final sum in sums) sum / sums.last];
+}();
+
 class ReadingScreen extends StatefulWidget {
   const ReadingScreen({super.key});
   @override
@@ -49,7 +74,10 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
   static const marksKey = 'reader.unclear.v2';
   final ScrollController _scroll = ScrollController();
   final ValueNotifier<double> _progress = ValueNotifier(0);
-  late final List<GlobalKey> _sheetKeys = List.generate(sheets.length, (_) => GlobalKey());
+  static const _anchorKey = ValueKey('reading-anchor');
+  final GlobalKey _viewportKey = GlobalKey();
+  final List<GlobalKey> _itemKeys = List.generate(_entries.length, (_) => GlobalKey());
+  int _anchor = 0; // The topic placed at scroll offset zero.
   final Map<String, List<List<int>>> _marks = {};
   SharedPreferences? _prefs;
   Timer? _saveTimer;
@@ -59,7 +87,7 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _scroll.addListener(_updateProgress);
+    _scroll.addListener(_scheduleUpdate);
     _load();
   }
 
@@ -75,14 +103,7 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
           (range as List).map((n) => (n as num).toInt()).toList()).where((r) => r.length == 2).toList();
       }
     } catch (_) { _marks.clear(); }
-    setState(() {});
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      if (_scroll.hasClients) _scroll.jumpTo(saved * _scroll.position.maxScrollExtent);
-      _restoring = false;
-      _progress.value = saved;
-      _updateProgress();
-    });
+    _goTo(saved);
   }
   void _saveProgress() {
     final prefs = _prefs;
@@ -97,17 +118,34 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
     if (state != AppLifecycleState.resumed) _saveProgress();
   }
 
+  RenderBox? _box(GlobalKey key) {
+    final object = key.currentContext?.findRenderObject();
+    return object is RenderBox && object.attached && object.hasSize ? object : null;
+  }
   void _updateProgress() {
     if (!mounted || !_scroll.hasClients || _restoring) return;
-    final p = _scroll.position;
-    if (!p.hasContentDimensions) return;
-    final extent = p.maxScrollExtent - p.minScrollExtent;
-    final next = extent <= 0 ? 1.0 : ((p.pixels - p.minScrollExtent) / extent).clamp(0.0, 1.0).toDouble();
-    if ((next - _progress.value).abs() < 0.0000001) return;
+    final viewport = _box(_viewportKey);
+    if (viewport == null || !_scroll.position.hasContentDimensions) return;
+    double? next;
+    if (_scroll.position.extentAfter < 0.5 && _box(_itemKeys.last) != null) {
+      next = 1;
+    } else {
+      for (var i = 0; i < _itemKeys.length; i++) {
+        final box = _box(_itemKeys[i]);
+        if (box == null || box.size.height <= 0) continue;
+        final top = box.localToGlobal(Offset.zero, ancestor: viewport).dy;
+        if (top + box.size.height <= 0) continue;
+        final fraction = (-top / box.size.height).clamp(0.0, 1.0).toDouble();
+        next = _starts[i] + fraction * (_starts[i + 1] - _starts[i]);
+        break;
+      }
+    }
+    if (next == null || (next - _progress.value).abs() < 0.0000001) return;
     _progress.value = next;
     _saveTimer?.cancel();
     _saveTimer = Timer(const Duration(milliseconds: 350), _saveProgress);
   }
+  // Positions are read after layout, never while the offset is still changing.
   void _scheduleUpdate() {
     if (_scheduled) return;
     _scheduled = true;
@@ -115,27 +153,31 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
       _scheduled = false;
       _updateProgress();
     });
+    WidgetsBinding.instance.scheduleFrame();
   }
-  void _jump(int index) {
-    final context = _sheetKeys[index].currentContext;
-    if (context != null) {
-      Scrollable.ensureVisible(context, duration: const Duration(milliseconds: 450),
-        curve: Curves.easeInOut, alignment: 0);
-      return;
-    }
-    // The sheet is not built yet (lazy list): jump near it first, then align it.
-    if (!_scroll.hasClients) return;
-    final max = _scroll.position.maxScrollExtent;
-    _scroll.jumpTo((max * index / sheets.length).clamp(0.0, max).toDouble());
+  // Re-anchors the list at the target topic, so the topics in between are never built.
+  void _goTo(double target) {
+    var index = _entries.length - 1;
+    while (index > 0 && _starts[index] > target) { index--; }
+    final fraction = ((target - _starts[index]) / (_starts[index + 1] - _starts[index])).clamp(0.0, 1.0).toDouble();
+    _restoring = true;
+    setState(() => _anchor = index);
+    if (_scroll.hasClients) _scroll.jumpTo(0);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      final built = _sheetKeys[index].currentContext;
-      if (built != null) {
-        Scrollable.ensureVisible(built, duration: const Duration(milliseconds: 300),
-          curve: Curves.easeInOut, alignment: 0);
+      final box = _box(_itemKeys[index]);
+      if (box != null && _scroll.hasClients && fraction > 0) {
+        final offset = fraction * box.size.height;
+        final max = _scroll.position.maxScrollExtent;
+        _scroll.jumpTo(offset < max ? offset : max);
       }
+      _restoring = false;
+      _progress.value = target;
+      _saveProgress();
+      _scheduleUpdate();
     });
   }
+  void _jump(int sheet) => _goTo(_starts[_entries.indexWhere((e) => e.sheet == sheet)]);
   void _editMark(String id, int start, int end, bool add) {
     if (end <= start || start < 0) return;
     setState(() {
@@ -176,10 +218,50 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
     WidgetsBinding.instance.removeObserver(this);
     _saveTimer?.cancel();
     _saveProgress();
-    _scroll.removeListener(_updateProgress);
+    _scroll.removeListener(_scheduleUpdate);
     _scroll.dispose();
     _progress.dispose();
     super.dispose();
+  }
+
+  Widget _item(int index, Color ink, Color accent) {
+    if (index == _entries.length) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
+        child: Column(children: [
+          Icon(Icons.flag_rounded, color: accent, size: 32),
+          const SizedBox(height: 12),
+          Text('Reading complete', textAlign: TextAlign.center, style: TextStyle(color: ink, fontWeight: FontWeight.w700)),
+        ]),
+      );
+    }
+    final entry = _entries[index];
+    final sheet = sheets[entry.sheet];
+    return Padding(
+      key: _itemKeys[index],
+      padding: EdgeInsets.fromLTRB(16, index == 0 ? 24 : 0, 16,
+        entry.topic == sheet.topics.length - 1 ? 30 : 0),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 760),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            if (entry.topic == 0)
+              Container(
+                padding: const EdgeInsets.only(bottom: 15, top: 8),
+                decoration: BoxDecoration(border: Border(bottom: BorderSide(color: accent.withValues(alpha: .45)))),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('ÜBUNGSBLATT ${entry.sheet + 1}', style: TextStyle(color: ink,
+                    fontWeight: FontWeight.w800, letterSpacing: 1.0, fontSize: 12)),
+                  const SizedBox(height: 8),
+                  Text(sheet.title, style: TextStyle(color: ink, fontSize: 25, fontWeight: FontWeight.w800)),
+                ]),
+              ),
+            _TopicView(topic: sheet.topics[entry.topic], number: entry.number,
+              marks: _marks, onMark: _editMark, onFormula: _toggleFormula),
+          ]),
+        ),
+      ),
+    );
   }
 
   @override
@@ -195,47 +277,21 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
           Positioned.fill(
             child: NotificationListener<ScrollMetricsNotification>(
               onNotification: (_) { _scheduleUpdate(); return false; },
-              child: ListView.builder(
+              child: CustomScrollView(
+                key: _viewportKey,
                 controller: _scroll,
-                padding: const EdgeInsets.fromLTRB(16, 24, 16, 28),
-                itemCount: sheets.length + 1,
-                itemBuilder: (context, i) {
-                  if (i == sheets.length) {
-                    return Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 760),
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                          Icon(Icons.flag_rounded, color: accent, size: 32),
-                          const SizedBox(height: 12),
-                          Text('Reading complete', textAlign: TextAlign.center, style: TextStyle(color: ink, fontWeight: FontWeight.w700)),
-                        ]),
-                      ),
-                    );
-                  }
-                  // One sheet per list item, so only nearby sheets are laid out.
-                  return Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 760),
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                        Container(
-                          key: _sheetKeys[i],
-                          padding: const EdgeInsets.only(bottom: 15, top: 8),
-                          decoration: BoxDecoration(border: Border(bottom: BorderSide(color: accent.withValues(alpha: .45)))),
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text('ÜBUNGSBLATT ${i+1}', style: TextStyle(color: ink,
-                              fontWeight: FontWeight.w800, letterSpacing: 1.0, fontSize: 12)),
-                            const SizedBox(height: 8),
-                            Text(sheets[i].title, style: TextStyle(color: ink, fontSize: 25, fontWeight: FontWeight.w800)),
-                          ]),
-                        ),
-                        for (var j = 0; j < sheets[i].topics.length; j++)
-                          _TopicView(topic: sheets[i].topics[j], number: '${i+1}.${j+1}',
-                            marks: _marks, onMark: _editMark, onFormula: _toggleFormula),
-                        const SizedBox(height: 30),
-                      ]),
-                    ),
-                  );
-                },
+                center: _anchorKey,
+                slivers: [
+                  SliverList.builder(
+                    itemCount: _anchor,
+                    itemBuilder: (_, i) => _item(_anchor - 1 - i, ink, accent),
+                  ),
+                  SliverList.builder(
+                    key: _anchorKey,
+                    itemCount: _entries.length + 1 - _anchor,
+                    itemBuilder: (_, i) => _item(_anchor + i, ink, accent),
+                  ),
+                ],
               ),
             ),
           ),
@@ -473,12 +529,13 @@ class _TopicView extends StatelessWidget {
     final extra = extraTheory[number];
     final exercise = actualExercises[number]!;
     final originalKey = number == '8.2' ? '8.2:aligned' : number;
-    final textForTerms = [topic.title, topic.body, ...examples.take(2), ...?extra,
-      solution.problem, ...solution.steps.map((step) => step.text)].join(' ');
-    final terms = glossaryMatchers.entries
-        .where((entry) => entry.value.hasMatch(textForTerms))
-        .map((entry) => entry.key).toList()
-      ..sort((a,b) => a.toLowerCase().compareTo(b.toLowerCase()));
+    final terms = _termsCache.putIfAbsent(number, () {
+      final text = [topic.title, topic.body, ...examples.take(2), ...?extra,
+        solution.problem, ...solution.steps.map((step) => step.text)].join(' ');
+      return _matchersIn(text).where((entry) => entry.value.hasMatch(text))
+          .map((entry) => entry.key).toList()
+        ..sort((a,b) => a.toLowerCase().compareTo(b.toLowerCase()));
+    });
     return Padding(
       padding: const EdgeInsets.only(top: 23, bottom: 4),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -532,11 +589,17 @@ class _TopicView extends StatelessWidget {
   }
 }
 
+final _termsCache = <String, List<String>>{};
+// A plain substring check rules out most terms before running their slower regex.
+Iterable<MapEntry<String, RegExp>> _matchersIn(String text) {
+  final lower = text.toLowerCase();
+  return glossaryMatchers.entries.where((entry) => lower.contains(entry.key.toLowerCase()));
+}
 // Glossary matches depend only on the text, so compute them once per paragraph.
 final _linkCache = <String, List<({int start, int end, String term})>>{};
 List<({int start, int end, String term})> _linksFor(String text) => _linkCache.putIfAbsent(text, () {
   final candidates = <({int start, int end, String term})>[];
-  for (final entry in glossaryMatchers.entries) {
+  for (final entry in _matchersIn(text)) {
     for (final match in entry.value.allMatches(text)) {
       candidates.add((start: match.start, end: match.end, term: entry.key));
     }

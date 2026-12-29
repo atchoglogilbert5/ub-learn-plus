@@ -31,6 +31,8 @@ void main() {
     await tester.pumpWidget(const MathsReader());
     await tester.pumpAndSettle();
     final bar = find.byType(LinearProgressIndicator);
+    expect(find.text('ÜBUNGSBLATT 1'), findsOneWidget);
+    expect(find.text('ÜBUNGSBLATT 10'), findsNothing); // Distant sheets are not built.
     final originalPosition = tester.getTopLeft(bar);
     expect(tester.widget<Scaffold>(find.byType(Scaffold)).backgroundColor, Colors.black);
     expect(find.text('UB LEARN PLUS'), findsNothing);
@@ -59,22 +61,53 @@ void main() {
     final viewportHeight = tester.view.physicalSize.height / tester.view.devicePixelRatio;
     expect(tester.getSize(bar).width, closeTo(viewportWidth, 1));
     expect(tester.getBottomLeft(bar).dy, closeTo(viewportHeight, 1));
-    final scroll = tester.widget<ListView>(find.byType(ListView).first).controller!;
-    scroll.jumpTo(scroll.position.maxScrollExtent / 2);
-    await tester.pump(const Duration(milliseconds: 400));
+    double value() => tester.widget<LinearProgressIndicator>(bar).value!;
+    ScrollController controller() => tester.widget<CustomScrollView>(find.byType(CustomScrollView)).controller!;
+    controller().jumpTo(controller().position.maxScrollExtent / 2);
     await tester.pumpAndSettle();
-    expect(tester.widget<LinearProgressIndicator>(bar).value, closeTo(0.5, 0.01));
+    await tester.pump(const Duration(milliseconds: 400));
+    final middle = value();
+    expect(middle, inInclusiveRange(0.2, 0.8));
     expect(tester.getTopLeft(bar), originalPosition);
     final prefs = await SharedPreferences.getInstance();
-    expect(prefs.getDouble('reader.progress.v2'), closeTo(0.5, 0.01));
+    expect(prefs.getDouble('reader.progress.v2'), closeTo(middle, 0.000001));
+    // Reopening returns to exactly the same place.
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpWidget(const MathsReader());
     await tester.pumpAndSettle();
-    expect(tester.widget<LinearProgressIndicator>(bar).value, closeTo(0.5, 0.01));
-    final restored = tester.widget<ListView>(find.byType(ListView).first).controller!;
-    restored.jumpTo(restored.position.maxScrollExtent);
+    expect(value(), closeTo(middle, 0.0001));
+    // Scrolling back from a restored position lowers the progress.
+    controller().jumpTo(controller().offset - 3000);
     await tester.pumpAndSettle();
-    expect(tester.widget<LinearProgressIndicator>(bar).value, 1);
+    expect(value(), lessThan(middle));
+    // The sheet menu lands exactly on the heading, forwards and backwards.
+    for (final sheet in [10, 3]) {
+      await tester.tap(find.byType(PopupMenuButton<int>));
+      await tester.pumpAndSettle();
+      final entry = find.byWidgetPredicate((w) => w is PopupMenuItem<int> && w.value == sheet - 1);
+      await tester.ensureVisible(entry);
+      await tester.pumpAndSettle();
+      await tester.tap(entry);
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(find.text('ÜBUNGSBLATT $sheet')).dy, inInclusiveRange(0, 40));
+    }
+    // The real end reads 100 percent, and stays there after reopening.
+    for (var i = 0; i < 40 && value() < 1; i++) {
+      controller().jumpTo(controller().position.maxScrollExtent);
+      await tester.pumpAndSettle();
+    }
+    expect(value(), 1);
+    expect(find.text('Reading complete'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpWidget(const MathsReader());
+    await tester.pumpAndSettle();
+    expect(value(), 1);
+    // The beginning reads zero again.
+    for (var i = 0; i < 80 && value() > 0; i++) {
+      controller().jumpTo(controller().position.minScrollExtent);
+      await tester.pumpAndSettle();
+    }
+    expect(value(), 0);
     expect(find.text('00:00'), findsNothing);
     expect(find.text('est. left'), findsNothing);
     expect(find.text('Amazing!'), findsNothing);
