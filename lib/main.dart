@@ -210,7 +210,7 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
                           padding: const EdgeInsets.only(bottom: 15, top: 8),
                           decoration: BoxDecoration(border: Border(bottom: BorderSide(color: accent.withValues(alpha: .45)))),
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text('ÜBUNGSBLATT ${i+1}', style: TextStyle(color: accent,
+                            Text('ÜBUNGSBLATT ${i+1}', style: TextStyle(color: ink,
                               fontWeight: FontWeight.w800, letterSpacing: 1.0, fontSize: 12)),
                             const SizedBox(height: 8),
                             Text(sheets[i].title, style: TextStyle(color: ink, fontSize: 25, fontWeight: FontWeight.w800)),
@@ -323,7 +323,7 @@ class _TopicView extends StatelessWidget {
       final end = r[1].clamp(start, paragraph.length).toInt();
       if (start > offset) spans.add(TextSpan(text: paragraph.substring(offset, start)));
       if (end > start) spans.add(TextSpan(text: paragraph.substring(start, end),
-        style: TextStyle(backgroundColor: dark ? const Color(0xff174a80) : const Color(0xffbae6fd), color: dark ? Colors.white : const Color(0xff12365b))));
+        style: TextStyle(backgroundColor: dark ? const Color(0xff174a80) : const Color(0xffbae6fd), color: ink)));
       offset = end;
     }
     if (offset < paragraph.length) spans.add(TextSpan(text: paragraph.substring(offset)));
@@ -356,15 +356,20 @@ class _TopicView extends StatelessWidget {
   }
 
   Widget _block(String id, String label, String value, Color color, bool dark) {
+    final ink = dark ? const Color(0xffeeeeee) : const Color(0xff152332);
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: Container(
-        padding: const EdgeInsets.only(left: 10),
-        decoration: BoxDecoration(border: Border(left: BorderSide(width: 2, color: color))),
+        width: double.infinity,
+        padding: const EdgeInsets.all(13),
+        decoration: BoxDecoration(
+          border: Border.all(width: 1.5, color: color),
+          borderRadius: BorderRadius.circular(12),
+        ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(label, style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: .5)),
-          const SizedBox(height: 4),
-          _selectable(id, value, color, dark),
+          Text(label, style: TextStyle(color: ink, fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: .5)),
+          const SizedBox(height: 7),
+          _selectable(id, value, ink, dark),
         ]),
       ),
     );
@@ -400,7 +405,6 @@ class _TopicView extends StatelessWidget {
                           padding: const EdgeInsets.symmetric(vertical: 6),
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                             Text(entries[i], style: TextStyle(
-                              color: theoryColor(false, Theme.of(context).brightness == Brightness.dark),
                               fontWeight: FontWeight.bold)),
                             const SizedBox(height: 5),
                             SelectableText(glossary[entries[i]]!),
@@ -422,12 +426,14 @@ class _TopicView extends StatelessWidget {
       child: Wrap(spacing: 5, runSpacing: 0, children: [
         for (final term in terms.take(3))
           ActionChip(
-            label: Text(term, style: TextStyle(color: color, fontSize: 11)),
+            label: Text(term, style: const TextStyle(fontSize: 11)),
+            side: BorderSide(color: color.withValues(alpha: .55)),
             visualDensity: VisualDensity.compact,
             onPressed: () => _showDefinitions(context, terms, single: term),
           ),
         ActionChip(
-          label: Text('All definitions (' + terms.length.toString() + ')', style: TextStyle(color: color, fontSize: 11)),
+          label: Text('All definitions (' + terms.length.toString() + ')', style: const TextStyle(fontSize: 11)),
+          side: BorderSide(color: color.withValues(alpha: .55)),
           visualDensity: VisualDensity.compact,
           onPressed: () => _showDefinitions(context, terms),
         ),
@@ -460,7 +466,7 @@ class _TopicView extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(top: 23, bottom: 4),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(number, style: TextStyle(color: general, fontWeight: FontWeight.w700, letterSpacing: 1.0)),
+        Text(number, style: TextStyle(color: ink, fontWeight: FontWeight.w700, letterSpacing: 1.0)),
         const SizedBox(height: 5),
         Text(topic.title, style: TextStyle(fontSize: 21, fontWeight: FontWeight.w700, color: ink)),
         const SizedBox(height: 10),
@@ -512,15 +518,15 @@ class _Formula extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final ink = overrideColor ?? theoryColor(target, dark);
-    final color = marked ? const Color(0xff38bdf8) : ink;
+    final ink = dark ? const Color(0xffeeeeee) : const Color(0xff152332);
+    final color = marked ? const Color(0xff38bdf8) : (overrideColor ?? theoryColor(target, dark));
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(9),
+      borderRadius: BorderRadius.circular(12),
       child: Container(
         width: double.infinity,
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 15),
-        decoration: BoxDecoration(color: marked ? color.withValues(alpha: .16) : null, border: Border.all(color: color.withValues(alpha: marked ? 1 : .55)), borderRadius: BorderRadius.circular(9)),
+        decoration: BoxDecoration(color: marked ? color.withValues(alpha: .16) : null, border: Border.all(width: 1.5, color: color), borderRadius: BorderRadius.circular(12)),
         child: FittedBox(fit: BoxFit.scaleDown, child: tex.Math.tex(expression,
           mathStyle: tex.MathStyle.display, textStyle: TextStyle(fontSize: 21, color: ink),
           onErrorFallback: (_) => Text(expression, style: TextStyle(color: ink)))),
@@ -546,7 +552,7 @@ class _TheoryTable extends StatelessWidget {
               for(final cell in data[r])
                 Padding(padding: const EdgeInsets.symmetric(horizontal: 3,vertical: 10),
                   child: Text(cell, textAlign: TextAlign.center, style: TextStyle(fontSize: 13,
-                    color: r==0 ? blue : cell=='1' ? const Color(0xff22c55e) : ink,
+                    color: ink,
                     fontWeight: r==0 ? FontWeight.w700 : FontWeight.normal))),
             ]),
         ],
