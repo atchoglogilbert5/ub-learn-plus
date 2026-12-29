@@ -46,22 +46,13 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
   static const blue = Color(0xff38bdf8);
   static const progressKey = 'reader.progress.v2';
   static const marksKey = 'reader.unclear.v2';
-  // A transparent reading-time estimate, rather than a mastery score.
-  static final fullSeconds = ([
-    ...sheets.expand((s) => s.topics).map((t) => t.body),
-    ...workedExamples.values.expand((e) => e.take(3)),
-    ...actualExercises.values,
-    ...extraTheory.values.expand((t) => t),
-    ...generalFallback.values, ...targetedFallback.values,
-  ].fold<int>(0, (n, t) => n + t.trim().split(RegExp(r'\s+')).length) / 180 * 60).ceil();
   final ScrollController _scroll = ScrollController();
   final ValueNotifier<double> _progress = ValueNotifier(0);
-  final ValueNotifier<int> _remaining = ValueNotifier(fullSeconds);
   late final List<GlobalKey> _sheetKeys = List.generate(sheets.length, (_) => GlobalKey());
   final Map<String, List<List<int>>> _marks = {};
   SharedPreferences? _prefs;
-  Timer? _saveTimer, _countdown;
-  bool _restoring = true, _scheduled = false, _active = true;
+  Timer? _saveTimer;
+  bool _restoring = true, _scheduled = false;
 
   @override
   void initState() {
@@ -69,9 +60,6 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
     WidgetsBinding.instance.addObserver(this);
     _scroll.addListener(_updateProgress);
     _load();
-    _countdown = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (_active && !_restoring && _remaining.value > 0) _remaining.value--;
-    });
   }
 
   Future<void> _load() async {
@@ -92,7 +80,6 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
       if (_scroll.hasClients) _scroll.jumpTo(saved * _scroll.position.maxScrollExtent);
       _restoring = false;
       _progress.value = saved;
-      _remaining.value = (fullSeconds * (1 - saved)).ceil();
       _updateProgress();
     });
   }
@@ -106,8 +93,7 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
   }
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    _active = state == AppLifecycleState.resumed;
-    if (!_active) _saveProgress();
+    if (state != AppLifecycleState.resumed) _saveProgress();
   }
 
   void _updateProgress() {
@@ -118,7 +104,6 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
     final next = extent <= 0 ? 1.0 : ((p.pixels - p.minScrollExtent) / extent).clamp(0.0, 1.0).toDouble();
     if ((next - _progress.value).abs() < 0.0000001) return;
     _progress.value = next;
-    _remaining.value = (fullSeconds * (1 - next)).ceil();
     _saveTimer?.cancel();
     _saveTimer = Timer(const Duration(milliseconds: 350), _saveProgress);
   }
@@ -175,12 +160,10 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _saveTimer?.cancel();
-    _countdown?.cancel();
     _saveProgress();
     _scroll.removeListener(_updateProgress);
     _scroll.dispose();
     _progress.dispose();
-    _remaining.dispose();
     super.dispose();
   }
 
@@ -236,23 +219,18 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
               padding: const EdgeInsets.only(right: 6),
               child: ValueListenableBuilder<double>(
                 valueListenable: _progress,
-                builder: (context, progress, _) => ValueListenableBuilder<int>(
-                  valueListenable: _remaining,
-                  builder: (context, remaining, _) {
+                builder: (context, progress, _) {
                     final done = progress >= 0.999999;
                     final percent = done ? 100 : (progress * 100).floor();
                     final color = done ? const Color(0xff34d399) : accent;
-                    final time = '${remaining ~/ 60}:${(remaining % 60).toString().padLeft(2, '0')}';
                     final encouragement = done ? 'Amazing!' : percent >= 90 ? 'So close!' :
                       percent >= 75 ? 'Keep going!' : percent >= 50 ? 'Halfway!' :
                       percent >= 25 ? 'Nice work!' : 'You got this!';
-                    final warning = !done && remaining == 0 ? 'Time estimate elapsed' :
-                      !done && remaining <= 120 ? 'Under 2 min' : !done && remaining <= 300 ? 'Under 5 min' : '';
                     return Container(
                       width: 72,
-                      height: 280,
+                      height: 144,
                       color: background,
-                      padding: const EdgeInsets.only(top: 110),
+                      padding: const EdgeInsets.only(top: 42),
                       child: Column(mainAxisSize: MainAxisSize.max, children: [
                         PopupMenuButton<int>(
                           tooltip: 'Jump to a sheet',
@@ -272,16 +250,10 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
                           ),
                         ),
                         const SizedBox(height: 8),
-                        Text(done ? '00:00' : time, style: TextStyle(color: ink, fontSize: 14, fontWeight: FontWeight.w700)),
-                        Text('est. left', style: TextStyle(color: ink.withValues(alpha: .55), fontSize: 10)),
-                        const SizedBox(height: 5),
                         Text(encouragement, textAlign: TextAlign.center, style: TextStyle(color: color, fontSize: 11, fontWeight: FontWeight.w600)),
-                        if (warning.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 5), child: Text(warning,
-                          textAlign: TextAlign.center, style: const TextStyle(color: Color(0xffd97706), fontSize: 10))),
                       ]),
                     );
-                  },
-                ),
+                },
               ),
             ),
           )),
