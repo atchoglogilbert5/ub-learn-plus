@@ -8,6 +8,8 @@ import 'progress_store.dart';
 import 'reader.dart';
 import 'status.dart';
 import 'github_progress.dart';
+import 'github_sign_in.dart';
+import 'github_oauth.dart';
 import 'github_refresh.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -45,27 +47,34 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   Future<void> _github() async {
     final sync = GithubProgressSync.instance;
-    var enteredToken = '';
     final action = await showDialog<String>(context: context, builder: (context) => AlertDialog(
       title: const Text('GitHub progress'),
       content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
         ValueListenableBuilder<String>(valueListenable: sync.status, builder: (_, status, _) => Text(status)),
         const SizedBox(height: 12),
-        const Text('Private repository: ub-sololearn-progress. GitHub is the only persistent progress storage. Connect before studying; unsynced progress is lost if the app closes. Sync runs on startup, after changes and every two minutes.'),
-        const SizedBox(height: 12),
-        const Text('Use a fine-grained GitHub token restricted to that repository, with Contents read/write permission.'),
-        const SizedBox(height: 8),
-        TextField(onChanged: (value) => enteredToken = value, obscureText: true, autocorrect: false, enableSuggestions: false,
-          decoration: const InputDecoration(labelText: 'GitHub token')),
+        const Text('GitHub is the only persistent progress storage. Sync runs on startup, after changes and every two minutes. Unsynced progress can be lost when the app closes.'),
+        if (!sync.configured) ...[
+          const SizedBox(height: 12),
+          const Text('GitHub sign-in requires one-time app registration by the repository owner. No personal access token is needed.'),
+        ],
       ])),
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close')),
-        if (sync.connected) TextButton(onPressed: () => Navigator.pop(context, ''), child: const Text('Sync now')),
-        FilledButton(onPressed: () { if (enteredToken.trim().isNotEmpty) Navigator.pop(context, enteredToken.trim()); }, child: const Text('Connect')),
+        if (sync.connected) TextButton(onPressed: () => Navigator.pop(context, 'sync'), child: const Text('Sync now')),
+        FilledButton(onPressed: sync.configured ? () => Navigator.pop(context, 'signin') : null,
+          child: const Text('Sign in with GitHub')),
       ],
     ));
     if (action == null || !mounted) return;
-    final success = action.isEmpty ? await sync.syncNow() : await sync.connect(action);
+    bool success;
+    if (action == 'sync') {
+      success = await sync.syncNow();
+    } else {
+      final session = await showDialog<GithubOAuthSession>(context: context,
+        builder: (_) => const GithubSignInDialog());
+      if (session == null || !mounted) return;
+      success = await sync.connect(session);
+    }
     if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(success ? 'Progress synced to GitHub' : sync.status.value)));
   }
 

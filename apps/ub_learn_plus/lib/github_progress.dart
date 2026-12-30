@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:ub_content/ub_content.dart';
+import 'github_oauth.dart';
 import 'progress.dart';
 import 'progress_store.dart';
 import 'status.dart';
@@ -11,7 +12,7 @@ import 'status.dart';
 typedef Json = Map<String, dynamic>;
 
 /// The private data repository is separate from the public application source.
-const progressRepository = 'atchoglogilbert5/ub-sololearn-progress';
+const progressRepository = 'atchoglogilbert5/ub-learn-plus-progress';
 const progressFile = 'learn-plus-progress.json';
 
 String _cloudStatus(CourseStatus status) => switch (status) {
@@ -149,7 +150,7 @@ class GithubProgressApi {
   Future<void> sync(ProgressStore store) async {
     final repo = await _request(_repoPath);
     if (repo.statusCode != 200 || _decode(repo)['private'] != true) {
-      throw StateError('Private progress repository unavailable. Check your token and repository privacy.');
+      throw StateError('Private Learn Plus progress repository unavailable. Check the GitHub App installation and repository privacy.');
     }
     for (var attempt = 0; attempt < 4; attempt++) {
       final result = await _request(_filePath);
@@ -181,16 +182,17 @@ class GithubProgressSync {
   GithubProgressSync._();
   static final instance = GithubProgressSync._();
   static const _storage = FlutterSecureStorage();
-  static const _tokenKey = 'learn_plus_progress_token';
+  static const _sessionKey = 'learn_plus_github_oauth_session';
   final status = ValueNotifier<String>('Not connected');
   final revision = ValueNotifier<int>(0);
   ProgressStore? _store;
-  String? _token;
+  GithubOAuthSession? _session;
   Timer? _timer;
-  bool _busy = false, _pending = false;
+  bool _pending = false;
   Future<void>? _initialization;
   Future<bool>? _running;
-  bool get connected => _token != null;
+  bool get connected => _session != null;
+  bool get configured => buildGithubClientId.isNotEmpty;
 
   Future<void> initialize(ProgressStore store) => !store.live ? Future<void>.value() : (_initialization ??= _initialize(store));
 
@@ -198,8 +200,15 @@ class GithubProgressSync {
     _store = store;
     store.onChanged = schedule;
     try {
-      _token = await _storage.read(key: _tokenKey);
-      if (connected) await syncNow();
+      final saved = await _storage.read(key: _sessionKey);
+      if (saved != null && configured) {
+        final session = GithubOAuthSession.fromJson(jsonDecode(saved) as Json);
+        if (session.clientId == buildGithubClientId) {
+          _session = session;
+          await syncNow();
+        }
+      }
+      if (!configured) status.value = 'GitHub sign-in is not configured in this build';
     } catch (_) {
       status.value = 'GitHub connection unavailable';
     }
@@ -215,49 +224,59 @@ class GithubProgressSync {
     });
   }
 
-  Future<bool> connect(String token) async {
-    if (_busy || _store == null || token.trim().isEmpty) return false;
-    final previous = _token;
-    _token = token.trim();
+  Future<bool> connect(GithubOAuthSession session) async {
+    if (_running != null || _store == null || !configured ||
+        session.clientId != buildGithubClientId) return false;
+    final previous = _session;
+    _session = session;
     final success = await syncNow();
     if (success) {
       try {
-        await _storage.write(key: _tokenKey, value: _token);
+        await _storage.write(key: _sessionKey, value: jsonEncode(_session!.toJson()));
       } catch (_) {
-        _token = previous;
-        status.value = 'Could not save credentials securely';
+        _session = previous;
+        status.value = 'Could not save your GitHub session securely';
         return false;
       }
     } else {
-      _token = previous;
+      _session = previous;
     }
     return success;
   }
 
   Future<bool> syncNow() {
     if (_running case final running?) return running;
-    final token = _token, store = _store;
-    if (token == null || store == null) return Future.value(false);
-    return _running = _performSync(token, store);
+    final session = _session, store = _store;
+    if (session == null || store == null) return Future.value(false);
+    return _running = _performSync(session, store);
   }
 
-  Future<bool> _performSync(String token, ProgressStore store) async {
-    _busy = true;
+  Future<bool> _performSync(GithubOAuthSession session, ProgressStore store) async {
     _pending = false;
     status.value = 'Syncing…';
     final client = http.Client();
     try {
-      await GithubProgressApi(token, client).sync(store);
+      if (session.needsRefresh) {
+        session = await GithubDeviceAuth(client).refresh(session);
+        await _storage.write(key: _sessionKey, value: jsonEncode(session.toJson()));
+        _session = session;
+      }
+      await GithubProgressApi(session.accessToken, client).sync(store);
       await store.finishLegacyMigration();
       status.value = 'Synced with GitHub';
       revision.value++;
       return true;
+    } on GithubAuthException catch (error) {
+      status.value = error.message;
+      return false;
+    } on StateError catch (error) {
+      status.value = '${error.message} Unsynced progress is only held in this session.';
+      return false;
     } catch (_) {
       status.value = 'Sync pending — unsaved progress is only held in this session';
       return false;
     } finally {
       client.close();
-      _busy = false;
       _running = null;
       if (_pending) schedule();
     }

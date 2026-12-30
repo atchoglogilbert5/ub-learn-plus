@@ -58,10 +58,12 @@ jobs:
           key: gradle-flutter-3.50.3-${{ hashFiles('apps/ub_learn_plus/pubspec.yaml') }}
           restore-keys: gradle-flutter-3.50.3-
       - name: Build separately installable APK
+        env:
+          UB_GITHUB_CLIENT_ID: ${{ vars.UB_GITHUB_CLIENT_ID }}
         working-directory: apps/ub_learn_plus
         run: |
           for wait in 60 120 240 0; do
-            flutter build apk --release && exit 0
+            flutter build apk --release --dart-define="UB_GITHUB_CLIENT_ID=$UB_GITHUB_CLIENT_ID" && exit 0
             [ "$wait" -gt 0 ] && echo "Build failed, retrying in $wait seconds" && sleep "$wait"
           done
           exit 1
