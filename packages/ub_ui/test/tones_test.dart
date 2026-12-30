@@ -9,10 +9,10 @@ Map<String, Tone> code(String source) => {
 void main() {
   test('program code', () {
     expect(code('isLonger :: String -> Int\nisLonger text x1 = length text + 5 -- why'), {
-      'String': Tone.type, 'Int': Tone.type, '5': Tone.value, '-- why': Tone.comment,
+      'String': Tone.type, 'Int': Tone.type, '-- why': Tone.comment,
     });
     expect(code("ghci> if a' then True else 'b'"), {
-      'ghci>': Tone.comment, 'if': Tone.keyword, 'then': Tone.keyword, 'True': Tone.value, 'else': Tone.keyword, "'b'": Tone.value,
+      'ghci>': Tone.comment, 'if': Tone.keyword, 'then': Tone.keyword, 'else': Tone.keyword,
     });
   });
   test('all colours are readable on black and on white', () {
@@ -21,7 +21,7 @@ void main() {
       return ((x > y ? x : y) + .05) / ((x > y ? y : x) + .05);
     }
     for (final dark in [true, false]) {
-      for (final color in [termColor(dark), keyPointColor(dark), for (final tone in Tone.values) tone.color(dark)]) {
+      for (final color in [importantColor(dark), for (final tone in Tone.values) tone.color(dark)]) {
         expect(contrast(color, dark ? Colors.black : Colors.white), greaterThan(4.5));
       }
     }

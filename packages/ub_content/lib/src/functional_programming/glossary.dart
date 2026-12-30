@@ -14,7 +14,6 @@ const Map<String, String> haskellGlossary = {
   'free variable': r'A variable without a surrounding $\lambda$ that introduces it. Its value comes from outside.',
   'currying': r'Writing a function with several parameters as a chain of functions with one parameter each: $\lambda x\to(\lambda y\to\ldots)$.',
   'functional application': 'Applying a function to an argument. The parameter in the body is replaced by the argument.',
-  'application': 'Applying a function to an argument, written `f x` in Haskell.',
   'partial application': 'Giving a function fewer arguments than it can take. The result is a function for the remaining ones. Example: `max 0`.',
   'beta reduction': r'One evaluation step: $(\lambda x\to B)\,a$ becomes $B$ with $a$ in place of $x$.',
   'alpha conversion': r'Renaming a bound variable. Example: $\lambda x\to x$ is the same as $\lambda z\to z$.',
@@ -75,5 +74,4 @@ const Map<String, String> haskellGlossary = {
   'pure function': 'A function whose result depends only on its arguments and which has no other effect.',
   'action': 'A value of type `IO a`. When it is carried out, it may read or print and then returns a value.',
   'do block': 'A sequence of actions that are carried out one after the other.',
-  'echo': 'Showing typed characters on the screen.',
 };

@@ -1,18 +1,17 @@
 import 'dart:convert';
 import 'dart:math' as math;
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ub_content/ub_content.dart';
-import 'reader.dart';
+import 'progress_store.dart';
 
 // Read before the app stored completion, so a reinstall cannot lose it.
 const readBefore = {'mathematik_1'};
 
-double savedProgress(SharedPreferences prefs, Course course) =>
-  (prefs.getDouble(progressKeyFor(course)) ?? 0).clamp(0.0, 1.0).toDouble();
+double savedProgress(ProgressStore store, Course course) =>
+  (store.position(course) ?? 0).clamp(0.0, 1.0).toDouble();
 
 // The position also covers readers who reached the end before that was stored.
-bool readingDone(SharedPreferences prefs, Course course) => readBefore.contains(course.id) ||
-  prefs.getBool(completedKeyFor(course)) == true || savedProgress(prefs, course) >= 0.999999;
+bool readingDone(ProgressStore store, Course course) => readBefore.contains(course.id) ||
+  store.read(course) || savedProgress(store, course) >= 0.999999;
 
 /// Rules of the tests: one for each sheet, and a final test on everything.
 class TestRules {
@@ -26,23 +25,22 @@ class TestRules {
 
 // The best number of correct answers. The section is the number of a sheet, unit
 // or lecture, and null for the final test.
-String bestKeyFor(Course course, int? section) => 'test.best.${course.id}.${section ?? 'final'}';
-int? bestScore(SharedPreferences prefs, Course course, int? section) => prefs.getInt(bestKeyFor(course, section));
-bool testPassed(SharedPreferences prefs, Course course, int? section) =>
-  (bestScore(prefs, course, section) ?? 0) >= TestRules.of(section).pass;
-Future<void> storeScore(SharedPreferences prefs, Course course, int? section, int score) async {
-  if (score > (bestScore(prefs, course, section) ?? -1)) await prefs.setInt(bestKeyFor(course, section), score);
+int? bestScore(ProgressStore store, Course course, int? section) => store.best(course, section);
+bool testPassed(ProgressStore store, Course course, int? section) =>
+  (bestScore(store, course, section) ?? 0) >= TestRules.of(section).pass;
+Future<void> storeScore(ProgressStore store, Course course, int? section, int score) async {
+  if (score > (bestScore(store, course, section) ?? -1)) await store.saveBest(course, section, score);
 }
 
 /// The three things that complete a course: reading, the tests of all sheets, the final test.
 class CourseSteps {
   final bool reading, finalTest;
   final int passed, sections;
-  CourseSteps(SharedPreferences prefs, Script script) :
-    reading = readingDone(prefs, script.course),
-    finalTest = testPassed(prefs, script.course, null),
+  CourseSteps(ProgressStore store, Script script) :
+    reading = readingDone(store, script.course),
+    finalTest = testPassed(store, script.course, null),
     passed = [for (var i = 0; i < script.sheets.length; i++) script.numberOf(i)]
-      .where((n) => testPassed(prefs, script.course, n)).length,
+      .where((n) => testPassed(store, script.course, n)).length,
     sections = script.sheets.length;
   bool get tests => passed == sections;
   int get done => [reading, tests, finalTest].where((step) => step).length;
@@ -94,17 +92,16 @@ class RunningTest {
   // Whether the solution of the current question is shown, in a sheet test.
   bool checked;
   RunningTest(this.section, this.end, this.items, {this.at = 0, this.checked = false});
-  static String keyFor(Course course, int? section) => 'test.running.${course.id}.${section ?? 'final'}';
   static String _id(Question q) => '${q.text}\n${q.code ?? ''}';
 
-  static RunningTest start(SharedPreferences prefs, Script script, int? section) {
+  static RunningTest start(ProgressStore store, Script script, int? section) {
     final time = TestRules.of(section).time;
     final run = RunningTest(section, time == null ? null : DateTime.now().add(time), drawTest(script, section));
-    run.store(prefs, script.course);
+    run.save(store, script.course);
     return run;
   }
-  static RunningTest? load(SharedPreferences prefs, Course course, int? section) {
-    final stored = prefs.getString(keyFor(course, section));
+  static RunningTest? load(ProgressStore store, Course course, int? section) {
+    final stored = store.running(course, section);
     if (stored == null) return null;
     try {
       final data = jsonDecode(stored) as Map<String, dynamic>;
@@ -119,14 +116,14 @@ class RunningTest {
         at: (data['at'] as int).clamp(0, items.length - 1), checked: data['checked'] as bool);
     } catch (_) { return null; }
   }
-  Future<void> store(SharedPreferences prefs, Course course) => prefs.setString(keyFor(course, section), jsonEncode({
+  Future<void> save(ProgressStore store, Course course) => store.saveRunning(course, section, jsonEncode({
     'end': end?.millisecondsSinceEpoch, 'at': at, 'checked': checked,
     'items': [for (final item in items) {'q': _id(item.question), 'o': item.options, 'a': ?item.answer}],
   }));
   /// Ends the test and keeps the best score.
-  Future<void> finish(SharedPreferences prefs, Course course) async {
-    await storeScore(prefs, course, section, items.where((item) => item.correct).length);
-    await prefs.remove(keyFor(course, section));
+  Future<void> finish(ProgressStore store, Course course) async {
+    await storeScore(store, course, section, items.where((item) => item.correct).length);
+    await store.saveRunning(course, section, null);
   }
   Duration? get left => end?.difference(DateTime.now());
   bool get late => left != null && left! <= Duration.zero;

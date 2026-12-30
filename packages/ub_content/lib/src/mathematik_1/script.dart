@@ -31,7 +31,7 @@ final Script mathematik1Script = Script(mathematik1, [
     ScriptSheet(sheets[i].title, [
       for (var j = 0; j < sheets[i].topics.length; j++) _lesson('${i + 1}.${j + 1}', j + 1, sheets[i].topics[j]),
     ]),
-], glossary);
+], mathsGlossary);
 
 Lesson _lesson(String number, int task, Topic topic) {
   final paragraphs = topic.body.split('\n\n');
@@ -50,7 +50,7 @@ Lesson _lesson(String number, int task, Topic topic) {
       target
           ? TextBlock('$number:methodFallback', targetedFallback[number] ??
               'Apply the relevant definition to arbitrary objects before substituting particular values. Check counterexamples separately.')
-          : TextBlock('$number:generalFallback', generalFallback[number] ?? glossary['statement']!),
+          : TextBlock('$number:generalFallback', generalFallback[number] ?? r'A sentence with exactly one truth value, true or false. Example: $2+2=4$.'),
     for (var f = 0; f < maths.length; f++)
       if (_targetFormulae.contains('$number:$f') == target) MathBlock('$number:f$f', maths[f]),
   ];

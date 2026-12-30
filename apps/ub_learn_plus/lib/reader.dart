@@ -8,7 +8,9 @@ import 'package:flutter_math_fork/flutter_math.dart' as tex;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ub_content/ub_content.dart';
 import 'package:ub_ui/ub_ui.dart';
+import 'contents.dart';
 import 'progress.dart';
+import 'progress_store.dart';
 import 'status.dart';
 import 'tests.dart';
 
@@ -83,13 +85,9 @@ class _Index {
 }
 typedef _Link = ({int start, int end, String term});
 
-const readerProgressKey = 'reader.progress.v2';
-// Mathematics I keeps the keys from the time when it was the only course.
-String progressKeyFor(Course course) => course.id == mathematik1.id ? readerProgressKey : '$readerProgressKey.${course.id}';
+// Highlights and the last course are kept in the preferences, progress in the database.
+// Mathematics I keeps the key from the time when it was the only course.
 String marksKeyFor(Course course) => course.id == mathematik1.id ? 'reader.unclear.v3' : 'reader.unclear.v3.${course.id}';
-// Set the first time the end is reached and never cleared, so scrolling back or
-// new content cannot undo a finished reading. The tests are stored in progress.dart.
-String completedKeyFor(Course course) => 'course.completed.${course.id}';
 const lastCourseKey = 'reader.lastCourse';
 // Index of the sheet that a stored reading progress falls into.
 int sheetAtProgress(Script script, double progress) {
@@ -123,6 +121,11 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
   int _anchor = 0; // The topic placed at scroll offset zero.
   final Map<String, List<List<int>>> _marks = {};
   SharedPreferences? _prefs;
+  ProgressStore? _store;
+  final Map<int?, GlobalKey> _testKeys = {};
+  // The test that was opened from the contents. Going there skips the text before
+  // it, so it does not move the reading position.
+  ({int? section})? _skippedTo;
   Timer? _saveTimer;
   bool _restoring = true, _scheduled = false;
   // Null until loaded. Until "Start reading" is pressed, looking around stores no progress.
@@ -139,11 +142,13 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
 
   Future<void> _load() async {
     final prefs = await SharedPreferences.getInstance();
+    final store = await ProgressStore.open();
     if (!mounted) return;
     _prefs = prefs;
-    _status = statusOf(_course, prefs);
+    _store = store;
+    _status = statusOf(_course, store);
     if (_tracking) unawaited(prefs.setString(lastCourseKey, _course.id));
-    final saved = savedProgress(prefs, _course);
+    final saved = savedProgress(store, _course);
     try {
       final stored = jsonDecode(prefs.getString(marksKeyFor(_course)) ?? '{}') as Map<String, dynamic>;
       for (final entry in stored.entries) {
@@ -158,28 +163,27 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
   }
   // The final test can complete the course.
   void _refreshStatus() {
-    if (_prefs case final prefs? when mounted) setState(() => _status = statusOf(_course, prefs));
+    if (_store case final store? when mounted) setState(() => _status = statusOf(_course, store));
   }
   void _start() {
-    final prefs = _prefs;
-    if (prefs == null || _tracking) return;
-    unawaited(prefs.setBool(startedKeyFor(_course), true));
+    final prefs = _prefs, store = _store;
+    if (prefs == null || store == null || _tracking) return;
+    unawaited(store.markStarted(_course));
     unawaited(prefs.setString(lastCourseKey, _course.id));
     setState(() => _status = CourseStatus.active);
     // Someone who only looked at the end has not read the course.
-    if (_progress.value >= 0.999999) { _goTo(0); } else { _saveProgress(); }
+    if (_progress.value >= 0.999999 && !readingDone(store, _course)) { _goTo(0); } else { _saveProgress(); }
   }
   void _markCompleted() {
     if (!_tracking) return;
-    final prefs = _prefs;
-    final key = completedKeyFor(_course);
-    if (prefs == null || prefs.getBool(key) == true) return;
-    unawaited(prefs.setBool(key, true));
+    final store = _store;
+    if (store == null || store.read(_course)) return;
+    unawaited(store.markRead(_course));
     _refreshStatus();
   }
   void _saveProgress() {
-    final prefs = _prefs;
-    if (prefs != null && !_restoring && _tracking) unawaited(prefs.setDouble(progressKeyFor(_course), _progress.value));
+    final store = _store;
+    if (store != null && !_restoring && _tracking) unawaited(store.savePosition(_course, _progress.value));
   }
   void _saveMarks() {
     final prefs = _prefs;
@@ -201,7 +205,15 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
     double? next;
     // The tests are no reading, so the end is where the script ends, not the final test.
     final end = _box(_endKey);
-    if (end != null && end.localToGlobal(Offset.zero, ancestor: viewport).dy + end.size.height <= viewport.size.height + 0.5) {
+    final atEnd = end != null &&
+      end.localToGlobal(Offset.zero, ancestor: viewport).dy + end.size.height <= viewport.size.height + 0.5;
+    if (_skippedTo case final skipped?) {
+      final test = switch (_testKeys[skipped.section]) { final key? => _box(key), null => null };
+      final top = test?.localToGlobal(Offset.zero, ancestor: viewport).dy;
+      if (atEnd || (top != null && top < viewport.size.height && top + test!.size.height > 0)) return;
+      _skippedTo = null; // Back in the text, reading counts again.
+    }
+    if (atEnd) {
       next = 1;
     } else {
       for (var i = 0; i < _itemKeys.length; i++) {
@@ -250,6 +262,37 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
       _saveProgress();
       _scheduleUpdate();
     });
+  }
+  // Opens a test and brings it to the top of the screen.
+  void _goToTest(int? section) {
+    final index = section == null ? _entries.length - 1
+      : _entries.lastIndexWhere((entry) => widget.script.numberOf(entry.sheet) == section);
+    _skippedTo = index == _index.entryAt(_progress.value) ? null : (section: section);
+    _tests.putIfAbsent(section, TestState.new).open = true;
+    _restoring = true;
+    setState(() => _anchor = section == null ? _entries.length : index);
+    if (_scroll.hasClients) _scroll.jumpTo(0);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final test = _testKeys[section]?.currentContext;
+      if (test != null) unawaited(Scrollable.ensureVisible(test));
+      _restoring = false;
+      _scheduleUpdate();
+    });
+  }
+  Future<void> _openContents() async {
+    final store = _store;
+    if (store == null) return;
+    final target = await showContents(context, widget.script, store,
+      current: _entries[_index.entryAt(_progress.value)].sheet, tests: widget.review == null);
+    if (!mounted || target == null) return;
+    final sheet = target.sheet;
+    if (target.test) {
+      _goToTest(sheet == null ? null : widget.script.numberOf(sheet));
+    } else if (sheet != null) {
+      _skippedTo = null;
+      _jump(sheet);
+    }
   }
   void _jump(int sheet) => _goTo(_starts[_entries.indexWhere((e) => e.sheet == sheet)]);
   void _editMark(String id, int start, int end, bool add) {
@@ -300,13 +343,14 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
 
   // Reading about a mistake leaves the tests out.
   Widget _test(int? section) {
-    final prefs = _prefs;
-    if (prefs == null || widget.review != null) return const SizedBox.shrink();
+    final store = _store;
+    if (store == null || widget.review != null) return const SizedBox.shrink();
     return Padding(
+      key: _testKeys.putIfAbsent(section, () => GlobalKey()),
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 34),
       child: Center(heightFactor: 1, child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 760),
-        child: TestPanel(widget.script, section, prefs, _tests.putIfAbsent(section, TestState.new), onScore: _refreshStatus),
+        child: TestPanel(widget.script, section, store, _tests.putIfAbsent(section, TestState.new), onScore: _refreshStatus),
       )),
     );
   }
@@ -393,12 +437,13 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
                 padding: const EdgeInsets.symmetric(vertical: 6),
                 child: Center(
                   heightFactor: 1,
-                  child: PopupMenuButton<int>(
-                    tooltip: 'Jump to a sheet',
-                    onSelected: _jump,
-                    itemBuilder: (_) => List.generate(widget.script.sheets.length, (i) =>
-                      PopupMenuItem(value: i, child: Text('${widget.script.label} ${widget.script.numberOf(i)} · ${widget.script.sheets[i].title}'))),
-                    child: ProgressCircle(progress),
+                  child: Tooltip(
+                    message: 'Contents',
+                    child: InkWell(
+                      onTap: _openContents,
+                      customBorder: const CircleBorder(),
+                      child: ProgressCircle(progress),
+                    ),
                   ),
                 ),
               );
@@ -406,9 +451,8 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
           ),
           if (Navigator.canPop(context))
             Positioned(left: 4, child: BackButton(color: ink)),
-          if (_status case final status?) StatusLabel(status),
           ]),
-          if (_prefs case final prefs? when widget.review == null) StepsLine(CourseSteps(prefs, widget.script)),
+          if (_store case final store? when widget.review == null) StepsLine(CourseSteps(store, widget.script)),
           Expanded(
             child: NotificationListener<ScrollMetricsNotification>(
               onNotification: (_) { _scheduleUpdate(); return false; },
@@ -489,7 +533,6 @@ class BlankScriptScreen extends StatelessWidget {
           Stack(alignment: Alignment.center, children: [
             const Padding(padding: EdgeInsets.symmetric(vertical: 6), child: ProgressCircle(0)),
             Positioned(left: 4, child: BackButton(color: ink)),
-            const StatusLabel(CourseStatus.notReady),
           ]),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 24, 16, 0),
@@ -711,7 +754,7 @@ class _LinkedTheoryState extends State<_LinkedTheory> {
     final spans = <InlineSpan>[];
     var offset = 0;
     for (final (:piece, :key) in _piecesFor(widget.text, widget.keyPoint)) {
-      final textColor = key ? keyPointColor(widget.dark) : widget.ink;
+      final textColor = key ? importantColor(widget.dark) : widget.ink;
       switch (piece) {
         case TexPiece(:final tex):
           final marked = widget.marks.any((range) => range[0] < offset && offset < range[1]);
@@ -732,7 +775,7 @@ class _LinkedTheoryState extends State<_LinkedTheory> {
             final link = links.where((link) => link.start <= start && end <= link.end).firstOrNull;
             final marked = widget.marks.any((range) => range[0] <= offset + start && offset + end <= range[1]);
             final tone = tones.where((range) => range.start <= start && end <= range.end).firstOrNull?.tone;
-            final color = link != null ? termColor(widget.dark) : tone?.color(widget.dark) ?? textColor;
+            final color = link != null ? importantColor(widget.dark) : tone?.color(widget.dark) ?? textColor;
             TapGestureRecognizer? recognizer;
             if (link != null) {
               recognizer = _recognizers.putIfAbsent('${offset + link.start}:${link.term}', TapGestureRecognizer.new)

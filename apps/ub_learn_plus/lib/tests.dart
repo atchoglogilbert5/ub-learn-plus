@@ -1,10 +1,10 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ub_content/ub_content.dart';
 import 'package:ub_ui/ub_ui.dart';
 import 'look.dart';
 import 'progress.dart';
+import 'progress_store.dart';
 import 'reader.dart';
 
 /// What a test inside the script shows. The reader keeps it, because the list
@@ -22,10 +22,10 @@ class TestPanel extends StatefulWidget {
   final Script script;
   // The number of a sheet, unit or lecture. Null for the final test.
   final int? section;
-  final SharedPreferences prefs;
+  final ProgressStore store;
   final TestState state;
   final VoidCallback onScore;
-  const TestPanel(this.script, this.section, this.prefs, this.state, {super.key, required this.onScore});
+  const TestPanel(this.script, this.section, this.store, this.state, {super.key, required this.onScore});
   @override
   State<TestPanel> createState() => _TestPanelState();
 }
@@ -42,7 +42,7 @@ class _TestPanelState extends State<TestPanel> {
   void initState() {
     super.initState();
     if (_state.run == null && _state.result == null) {
-      _state.run = RunningTest.load(widget.prefs, _course, widget.section);
+      _state.run = RunningTest.load(widget.store, _course, widget.section);
     }
     _watch();
   }
@@ -74,12 +74,12 @@ class _TestPanelState extends State<TestPanel> {
 
   void _start() {
     setState(() {
-      _state..result = null ..late = false ..run = RunningTest.start(widget.prefs, widget.script, widget.section);
+      _state..result = null ..late = false ..run = RunningTest.start(widget.store, widget.script, widget.section);
     });
     _watch();
     _show();
   }
-  void _store() => unawaited(_state.run!.store(widget.prefs, _course));
+  void _store() => unawaited(_state.run!.save(widget.store, _course));
   void _goTo(int index) {
     FocusScope.of(context).unfocus();
     setState(() => _state.run!..at = index ..checked = false);
@@ -100,7 +100,7 @@ class _TestPanelState extends State<TestPanel> {
     if (_finishing || run == null) return;
     _finishing = true;
     _clock?.cancel();
-    await run.finish(widget.prefs, _course);
+    await run.finish(widget.store, _course);
     _finishing = false;
     // Also right if the page was scrolled on or closed in the meantime.
     _state..run = null ..result = run.items ..late = late ..open = true;
@@ -131,11 +131,11 @@ class _TestPanelState extends State<TestPanel> {
   @override
   Widget build(BuildContext context) {
     final look = Look(context);
-    final TestPanel(:script, :section, :prefs) = widget;
-    final passed = testPassed(prefs, _course, section);
+    final TestPanel(:script, :section, :store) = widget;
+    final passed = testPassed(store, _course, section);
     final run = _state.run, result = _state.result;
-    final locked = _isFinal && !passed && run == null && result == null && !CourseSteps(prefs, script).tests;
-    final best = bestScore(prefs, _course, section);
+    final locked = _isFinal && !passed && run == null && result == null && !CourseSteps(store, script).tests;
+    final best = bestScore(store, _course, section);
     final count = TestRules.of(section).count;
     final noun = sectionNoun(_course);
     final line = run != null ? 'Running, question ${run.at + 1} of ${run.items.length}'

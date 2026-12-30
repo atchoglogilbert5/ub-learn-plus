@@ -39,6 +39,9 @@ jobs:
           for package in ub_content ub_ui; do
             (cd "packages/$package" && flutter pub get && flutter analyze --no-fatal-infos && flutter test)
           done
+      # The database test runs with the SQLite library of the computer.
+      - name: Install SQLite
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq libsqlite3-0 libsqlite3-dev
       - name: Analyze and test
         working-directory: apps/ub_learn_plus
         run: |

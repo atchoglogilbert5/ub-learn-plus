@@ -1,42 +1,26 @@
-import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ub_content/ub_content.dart';
 import 'progress.dart';
+import 'progress_store.dart';
 
-/// The four statuses of a course, shown on its reading page.
+/// The four statuses of a course. They are the groups of the home page, in this order.
 enum CourseStatus {
-  /// Active: "Start reading" was pressed on the reading page.
-  active('Immersed'),
-  /// Can start: has content, but "Start reading" was never pressed.
-  ready('Beckoning'),
+  /// "Start reading" was pressed on the reading page.
+  active('Active'),
+  /// Has content, but "Start reading" was never pressed.
+  ready('Can do'),
+  /// Listed, but without content yet.
+  notReady('Coming soon'),
   /// Read, and all tests passed.
-  completed('Accomplished'),
-  /// Not yet ready: listed, but without content.
-  notReady('Forthcoming');
+  completed('Completed');
 
   final String label;
   const CourseStatus(this.label);
 }
 
-/// The status in the corner opposite the back button.
-class StatusLabel extends StatelessWidget {
-  final CourseStatus status;
-  const StatusLabel(this.status, {super.key});
-  @override
-  Widget build(BuildContext context) => Positioned(
-    right: 16,
-    child: Text(status.label, style: TextStyle(fontSize: 13,
-      color: Theme.of(context).brightness == Brightness.dark ? const Color(0xffa3adb8) : const Color(0xff5b6875))),
-  );
-}
-
-// Set only by the "Start reading" button. A saved position alone starts nothing.
-String startedKeyFor(Course course) => 'course.started.${course.id}';
-
-CourseStatus statusOf(Course course, SharedPreferences prefs) {
+CourseStatus statusOf(Course course, ProgressStore store) {
   if (!course.hasContent) return CourseStatus.notReady;
-  final steps = CourseSteps(prefs, scripts[course.id]!);
+  final steps = CourseSteps(store, scripts[course.id]!);
   if (steps.completed) return CourseStatus.completed;
-  // A course that has been read stays active until its tests are passed.
-  return steps.reading || prefs.getBool(startedKeyFor(course)) == true ? CourseStatus.active : CourseStatus.ready;
+  // Nothing but the button makes a course active, not even a finished reading.
+  return store.started(course) ? CourseStatus.active : CourseStatus.ready;
 }

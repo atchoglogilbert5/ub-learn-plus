@@ -19,6 +19,8 @@ void main() {
     expect(count, 63);
     expect(glossary.length, greaterThanOrEqualTo(200));
     expect(glossary['cardinality'], contains('size'));
+    for (final word in ['conclusion', 'statement', 'even']) { expect(glossary, isNot(contains(word))); }
+    expect(scripts['mathematik_1']!.glossary, isNot(contains('term')));
   });
   test('every course with content has a complete script', () {
     expect(scripts.keys, unorderedEquals(courses.where((c) => c.hasContent).map((c) => c.id)));

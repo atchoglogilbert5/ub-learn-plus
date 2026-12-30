@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ub_content/ub_content.dart';
 import 'progress.dart';
+import 'progress_store.dart';
 import 'reader.dart';
+import 'status.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -12,9 +14,10 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  // Reading position, and the courses that were read or completed, by course id.
+  // Reading position, finished steps and status by course id.
   Map<String, double> _progress = {};
-  Set<String> _read = {}, _completed = {};
+  Map<String, CourseSteps> _steps = {};
+  Map<String, CourseStatus> _status = {};
   String? _last;
 
   @override
@@ -25,19 +28,12 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _refresh() async {
     final prefs = await SharedPreferences.getInstance();
+    final store = await ProgressStore.open();
     if (!mounted) return;
-    final progress = <String, double>{};
-    final read = <String>{}, completed = <String>{};
-    for (final course in courses.where((c) => c.hasContent)) {
-      final steps = CourseSteps(prefs, scripts[course.id]!);
-      progress[course.id] = savedProgress(prefs, course);
-      if (steps.reading) read.add(course.id);
-      if (steps.completed) completed.add(course.id);
-    }
     setState(() {
-      _progress = progress;
-      _read = read;
-      _completed = completed;
+      _progress = {for (final script in scripts.values) script.course.id: savedProgress(store, script.course)};
+      _steps = {for (final script in scripts.values) script.course.id: CourseSteps(store, script)};
+      _status = {for (final course in courses) course.id: statusOf(course, store)};
       _last = prefs.getString(lastCourseKey);
     });
   }
@@ -74,11 +70,13 @@ class _HomeScreenState extends State<HomeScreen> {
     final done = dark ? const Color(0xff4ade80) : const Color(0xff15803d);
     final panel = dark ? const Color(0xff15191e) : Colors.white;
     final statusHeight = math.max(18.0, MediaQuery.textScalerOf(context).scale(13) * 1.45);
-    bool completed(Course course) => _completed.contains(course.id);
+    CourseStatus statusFor(Course course) => _status[course.id] ?? (course.hasContent ? CourseStatus.ready : CourseStatus.notReady);
+    bool completed(Course course) => statusFor(course) == CourseStatus.completed;
+    bool read(Course course) => _steps[course.id]?.reading ?? false;
     // The button continues the last opened course, or else suggests an active one.
     final readable = courses.where((c) => c.hasContent);
     final current = readable.where((c) => c.id == _last).firstOrNull ??
-        readable.where((c) => !_read.contains(c.id)).firstOrNull ?? readable.first;
+        readable.where((c) => !read(c)).firstOrNull ?? readable.first;
     final position = _progress[current.id] ?? 0;
     final script = scripts[current.id]!;
     final sheet = sheetAtProgress(script, position);
@@ -97,7 +95,7 @@ class _HomeScreenState extends State<HomeScreen> {
       ]);
     });
     Widget status(Course course) {
-      final value = _read.contains(course.id) ? 1.0 : _progress[course.id] ?? 0;
+      final value = read(course) ? 1.0 : _progress[course.id] ?? 0;
       return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         // The icon must not make completed cards taller.
         SizedBox(height: statusHeight, child: completed(course)
@@ -116,6 +114,16 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       ]);
     }
+    // A part of the course: an empty circle, or a green check when it is done.
+    Widget part(String name, bool isDone) => Padding(
+      padding: const EdgeInsets.only(top: 9),
+      child: Row(children: [
+        Icon(isDone ? Icons.check_circle : Icons.radio_button_unchecked, size: 20,
+          color: isDone ? done : muted, semanticLabel: isDone ? 'Done' : 'Open'),
+        const SizedBox(width: 8),
+        Expanded(child: Text(name, style: TextStyle(color: ink, fontSize: 14))),
+      ]),
+    );
     Widget Function(double) card(Course course) => (titleHeight) => Material(
       key: ValueKey('course-${course.id}'),
       color: panel,
@@ -142,6 +150,10 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               const SizedBox(height: 12),
               status(course),
+              const SizedBox(height: 7),
+              part('Reading', read(course)),
+              part('Tests', _steps[course.id]?.tests ?? false),
+              part('Final test', _steps[course.id]?.finalTest ?? false),
             ]),
           ),
         ]),
@@ -161,11 +173,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 Text('Hey Kossivi,', style: TextStyle(color: ink, fontSize: 28, fontWeight: FontWeight.w500)),
                 const SizedBox(height: 4),
                 Text('here is an overview of your courses.', style: TextStyle(color: muted, fontSize: 15)),
-                // Courses that can be opened come first; empty groups are hidden.
+                // One group for each status; empty groups are hidden.
                 for (final (title, group) in [
-                  ('Active courses', readable.where((c) => !completed(c))),
-                  ('Completed courses', readable.where(completed)),
-                  ('Future courses', courses.where((c) => !c.hasContent)),
+                  for (final status in CourseStatus.values)
+                    (status.label, courses.where((course) => statusFor(course) == status)),
                 ])
                   if (group.isNotEmpty) ...[
                     heading(title),
@@ -203,7 +214,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   minimumSize: const Size(112, 48),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                 ),
-                child: Text(position > 0 && position < 0.999999 ? 'Continue' : _read.contains(current.id) ? 'Open' : 'Start'),
+                child: Text(position > 0 && position < 0.999999 ? 'Continue' : read(current) ? 'Open' : 'Start'),
               ),
             ]),
           ),

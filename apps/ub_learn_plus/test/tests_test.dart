@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ub_content/ub_content.dart';
 import 'package:ub_learn_plus/main.dart';
 import 'package:ub_learn_plus/progress.dart';
+import 'package:ub_learn_plus/progress_store.dart';
 import 'package:ub_learn_plus/reader.dart';
 import 'package:ub_learn_plus/status.dart';
 import 'package:ub_learn_plus/tests.dart';
@@ -69,7 +70,10 @@ Future<void> tapTest(WidgetTester tester, String name) async {
 double position(WidgetTester tester) => tester.widget<ProgressCircle>(find.byType(ProgressCircle)).progress;
 
 void main() {
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  setUp(() {
+    SharedPreferences.setMockInitialValues({startedKeyFor(mathematik1): true});
+    ProgressStore.useMemory();
+  });
 
   test('drawn tests have the right size and cover the course evenly', () {
     for (final script in scripts.values) {
@@ -89,23 +93,23 @@ void main() {
   });
 
   test('a course is completed only with reading, all sheet tests and the final test', () async {
-    final prefs = await SharedPreferences.getInstance();
-    expect(statusOf(mathematik1, prefs), CourseStatus.active);
-    expect(statusOf(bwl, prefs), CourseStatus.ready);
+    final store = await ProgressStore.open();
+    expect(statusOf(mathematik1, store), CourseStatus.active);
+    expect(statusOf(bwl, store), CourseStatus.ready);
     for (final (course, script) in [(mathematik1, maths), (vwl, scripts['vwl']!)]) {
-      for (var i = 0; i < script.sheets.length; i++) { await storeScore(prefs, course, script.numberOf(i), 6); }
-      expect(CourseSteps(prefs, script).tests, isTrue);
-      await storeScore(prefs, course, null, 13);
-      expect(CourseSteps(prefs, script).completed, isFalse);
-      await storeScore(prefs, course, null, 14);
+      for (var i = 0; i < script.sheets.length; i++) { await storeScore(store, course, script.numberOf(i), 6); }
+      expect(CourseSteps(store, script).tests, isTrue);
+      await storeScore(store, course, null, 13);
+      expect(CourseSteps(store, script).completed, isFalse);
+      await storeScore(store, course, null, 14);
       // A worse attempt later does not take the test away again.
-      await storeScore(prefs, course, null, 3);
-      expect(bestScore(prefs, course, null), 14);
+      await storeScore(store, course, null, 3);
+      expect(bestScore(store, course, null), 14);
     }
-    expect(statusOf(mathematik1, prefs), CourseStatus.completed);
-    expect(statusOf(vwl, prefs), CourseStatus.ready, reason: 'not read yet');
-    await prefs.setBool(completedKeyFor(vwl), true);
-    expect(statusOf(vwl, prefs), CourseStatus.completed);
+    expect(statusOf(mathematik1, store), CourseStatus.completed);
+    expect(statusOf(vwl, store), CourseStatus.ready, reason: 'not read yet');
+    await store.markRead(vwl);
+    expect(statusOf(vwl, store), CourseStatus.completed);
   });
 
   testWidgets('a course opens as its script, with a test in the text after each sheet', (tester) async {
@@ -162,12 +166,15 @@ void main() {
     expect(shown(tester).question, question);
     expect(find.text('Next question'), findsOneWidget);
     // Neither the test nor the lesson counts as reading.
-    expect((await SharedPreferences.getInstance()).getKeys(), {RunningTest.keyFor(functionalProgramming, 1)});
+    final store = await ProgressStore.open();
+    expect(store.running(functionalProgramming, 1), isNotNull);
+    expect(store.position(functionalProgramming), isNull);
+    expect(store.started(functionalProgramming), isFalse);
   });
 
   testWidgets('the final test keeps its answers and completes the course', (tester) async {
     phone(tester);
-    SharedPreferences.setMockInitialValues({readerProgressKey: 1.0, for (var i = 1; i <= 10; i++) bestKeyFor(mathematik1, i): 8});
+    SharedPreferences.setMockInitialValues({startedKeyFor(mathematik1): true, readerProgressKey: 1.0, for (var i = 1; i <= 10; i++) bestKeyFor(mathematik1, i): 8});
     await openCourse(tester, 'mathematik_1');
     expect(find.text('Tests 10 of 10'), findsOneWidget);
     await tapTest(tester, 'Final test');
@@ -200,32 +207,30 @@ void main() {
     await press(tester, find.text('Hand in'));
     await press(tester, find.widgetWithText(TextButton, 'Hand in'));
     expect(find.text('17 of 20 correct. You need 14 to pass.'), findsOneWidget);
-    expect(find.text('Accomplished'), findsOneWidget);
-    final prefs = await SharedPreferences.getInstance();
-    expect(prefs.getString(RunningTest.keyFor(mathematik1, null)), isNull);
+    final store = await ProgressStore.open();
+    expect(store.running(mathematik1, null), isNull);
     await press(tester, find.byType(BackButton));
-    expect(find.text('Completed courses'), findsOneWidget);
-    expect(find.text('Completed'), findsOneWidget);
+    expect(find.text('Completed'), findsNWidgets(2)); // The group and the card.
     expect(tester.takeException(), isNull);
   });
 
   testWidgets('a final test whose time is up is handed in', (tester) async {
     phone(tester);
-    SharedPreferences.setMockInitialValues({readerProgressKey: 1.0, for (var i = 1; i <= 10; i++) bestKeyFor(mathematik1, i): 8});
-    final prefs = await SharedPreferences.getInstance();
+    SharedPreferences.setMockInitialValues({startedKeyFor(mathematik1): true, readerProgressKey: 1.0, for (var i = 1; i <= 10; i++) bestKeyFor(mathematik1, i): 8});
+    final store = await ProgressStore.open();
     final run = RunningTest(null, DateTime.now().subtract(const Duration(minutes: 1)), drawTest(maths, null));
     for (final item in run.items.take(4)) { item.answer = item.question.solution; }
-    await run.store(prefs, mathematik1);
+    await run.save(store, mathematik1);
     await openCourse(tester, 'mathematik_1');
     await tester.scrollUntilVisible(find.textContaining('Time is up.'), 300, scrollable: find.byType(Scrollable).first);
     expect(find.text('Time is up. 4 of 20 correct. You need 14 to pass.'), findsOneWidget);
     expect(find.textContaining('You: no answer'), findsNWidgets(16));
-    expect(bestScore(prefs, mathematik1, null), 4);
+    expect(bestScore(store, mathematik1, null), 4);
   });
 
   testWidgets('the final test stays closed until all sheet tests are passed', (tester) async {
     phone(tester);
-    SharedPreferences.setMockInitialValues({readerProgressKey: 1.0,
+    SharedPreferences.setMockInitialValues({startedKeyFor(mathematik1): true, readerProgressKey: 1.0,
       for (var i = 1; i <= 8; i++) bestKeyFor(vwl, i): 8, bestKeyFor(vwl, 10): 5, progressKeyFor(vwl): 1.0});
     await openCourse(tester, 'vwl');
     expect(find.text('Lecture 10 test'), findsOneWidget);

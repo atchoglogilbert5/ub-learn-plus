@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 /// The colours of program code.
 enum Tone {
   type(Color(0xff7dd3fc), Color(0xff0369a1)),
-  value(Color(0xfffcd34d), Color(0xff9a5b00)), // Numbers, texts, True and False
   keyword(Color(0xffc4a7ff), Color(0xff6d28d9)),
   comment(Color(0xff8b98a5), Color(0xff64748b)); // Comments and the GHCi prompt
 
@@ -12,18 +11,17 @@ enum Tone {
   Color color(bool dark) => dark ? onDark : onLight;
 }
 
-/// In ordinary text only two things have a colour: technical words that have a
-/// definition, and the sentence of a lesson that is worth remembering.
-Color termColor(bool dark) => dark ? const Color(0xffff6b6b) : const Color(0xffc81e1e);
-Color keyPointColor(bool dark) => dark ? const Color(0xfffcd34d) : const Color(0xff9a5b00);
+/// The only colour in ordinary text. It marks technical words that have a definition,
+/// and the sentence of a lesson that is worth remembering.
+Color importantColor(bool dark) => dark ? const Color(0xffff6b6b) : const Color(0xffc81e1e);
 
 typedef ToneRange = ({int start, int end, Tone tone});
 
-/// The coloured parts of Haskell code.
+/// The coloured parts of Haskell code. Numbers, texts, True and False stay plain.
 List<ToneRange> codeTones(String code) => [
   for (final match in _code.allMatches(code))
-    for (final (i, tone) in const [Tone.comment, Tone.value, Tone.keyword, Tone.type].indexed)
-      if (match[i + 1] != null) (start: match.start, end: match.end, tone: tone),
+    for (final (i, tone) in const [Tone.comment, null, Tone.keyword, Tone.type].indexed)
+      if (tone != null && match[i + 1] != null) (start: match.start, end: match.end, tone: tone),
 ];
 
 // The backslash of a lambda is its λ. Lower-case names match last, without a
