@@ -27,7 +27,7 @@ TextStyle? mathStyle(MathFont font, double size, {String? textFont}) => switch (
   MathFont.code => TextStyle(fontFamily: codeFont, letterSpacing: 0, height: 1, fontSize: size * .86, fontFeatures: codeFeatures),
 };
 
-InlineSpan texSpan(String tex, {required double size, required Color color, required bool dark, Color? background, String? textFont}) => WidgetSpan(
+InlineSpan texSpan(String tex, {required double size, required Color color, Color? background, String? textFont}) => WidgetSpan(
   alignment: PlaceholderAlignment.baseline,
   baseline: TextBaseline.alphabetic,
   // The surrounding text already applies the reader's text size setting.
@@ -37,7 +37,7 @@ InlineSpan texSpan(String tex, {required double size, required Color color, requ
       color: background ?? Colors.transparent,
       child: FittedBox(
         fit: BoxFit.scaleDown,
-        child: Math.tex(colouredTex(tex, dark),
+        child: Math.tex(tex,
           mathStyle: MathStyle.text,
           textStyle: TextStyle(fontSize: size * _mathScale(textFont), color: color),
           onErrorFallback: (_) => Text(tex, style: TextStyle(fontSize: size, color: color))),
@@ -46,17 +46,17 @@ InlineSpan texSpan(String tex, {required double size, required Color color, requ
   ),
 );
 
-/// One piece of a text, split where its colour changes.
-List<InlineSpan> tonedSpans(TextPiece piece, {required bool dark, TextStyle? style}) {
+/// Code, split where its colour changes.
+List<InlineSpan> codeSpans(String code, {required bool dark, TextStyle? style}) {
   final spans = <InlineSpan>[];
   var end = 0;
-  for (final range in tonesOf(piece)) {
-    if (range.start > end) spans.add(TextSpan(text: piece.text.substring(end, range.start), style: style));
-    spans.add(TextSpan(text: piece.text.substring(range.start, range.end),
+  for (final range in codeTones(code)) {
+    if (range.start > end) spans.add(TextSpan(text: code.substring(end, range.start), style: style));
+    spans.add(TextSpan(text: code.substring(range.start, range.end),
       style: (style ?? const TextStyle()).copyWith(color: range.tone.color(dark))));
     end = range.end;
   }
-  if (end < piece.text.length) spans.add(TextSpan(text: piece.text.substring(end), style: style));
+  if (end < code.length) spans.add(TextSpan(text: code.substring(end), style: style));
   return spans;
 }
 
@@ -77,9 +77,10 @@ class MathText extends StatelessWidget {
       TextSpan(children: [
         for (final piece in parseInline(data))
           switch (piece) {
-            TextPiece(:final font) => TextSpan(children: tonedSpans(piece, dark: dark,
-              style: mathStyle(font, size, textFont: merged.fontFamily))),
-            TexPiece(:final tex) => texSpan(tex, size: size, color: color, dark: dark, textFont: merged.fontFamily),
+            TextPiece(:final text, font: MathFont.code) => TextSpan(children: codeSpans(text, dark: dark,
+              style: mathStyle(MathFont.code, size, textFont: merged.fontFamily))),
+            TextPiece(:final text, :final font) => TextSpan(text: text, style: mathStyle(font, size, textFont: merged.fontFamily)),
+            TexPiece(:final tex) => texSpan(tex, size: size, color: color, textFont: merged.fontFamily),
           },
       ]),
       style: style,

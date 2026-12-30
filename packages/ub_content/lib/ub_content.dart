@@ -1,5 +1,6 @@
 // Courses, theory, exercises and pictures used by all UB Learn apps.
 export 'src/courses.dart';
+export 'src/key_points.dart';
 export 'src/models.dart';
 export 'src/script.dart';
 export 'src/scripts.dart';

@@ -548,14 +548,14 @@ class _LessonView extends StatelessWidget {
     child: Text(label, style: TextStyle(color: ink, fontWeight: FontWeight.w700, fontSize: 14)),
   );
 
-  Widget _block(BuildContext context, Block block, Color ink, bool dark, {bool links = true}) {
+  Widget _block(BuildContext context, Block block, Color ink, bool dark, {bool links = true, String? keyPoint}) {
     final id = block.id;
     final terms = index.termsOf(lesson);
     return Padding(
       padding: EdgeInsets.only(bottom: block is TableBlock ? 14 : block is FigureBlock ? 0 : 11),
       child: switch (block) {
         TextBlock(:final text) => _LinkedTheory(
-          key: ValueKey(id), index: index, text: text, ink: ink, dark: dark, marks: marks[id] ?? [],
+          key: ValueKey(id), index: index, text: text, ink: ink, dark: dark, marks: marks[id] ?? [], keyPoint: keyPoint,
           onTerm: links ? (term) => _showDefinitions(context, terms, single: term) : null,
           onMark: (start, end, add) => onMark(id, start, end, add),
         ),
@@ -590,7 +590,8 @@ class _LessonView extends StatelessWidget {
         Text(lesson.title, style: TextStyle(fontSize: 21, fontWeight: FontWeight.w700, color: ink)),
         const SizedBox(height: 10),
         _section('General theory', theoryColor(false, dark), [
-          for (final block in lesson.general) _block(context, block, ink, dark),
+          for (final block in lesson.general)
+            _block(context, block, ink, dark, keyPoint: keyPoints[index.script.course.id]?[lesson.number]),
           for (final (label, example) in lesson.examples) ..._example(context, label, example, ink, dark),
         ]),
         if (lesson.targeted.isNotEmpty) _section('Targeted theory', target, [
@@ -606,11 +607,20 @@ class _LessonView extends StatelessWidget {
   }
 }
 
-final _pieceCache = <String, List<InlinePiece>>{};
-List<InlinePiece> _piecesFor(String text) => _pieceCache.putIfAbsent(text, () => parseInline(text));
+typedef _Piece = ({InlinePiece piece, bool key});
+final _pieceCache = <String, List<_Piece>>{};
+// The pieces of a text, with the sentence to remember in pieces of its own.
+List<_Piece> _piecesFor(String text, String? keyPoint) {
+  final at = keyPoint == null ? -1 : text.indexOf(keyPoint);
+  if (at < 0) return _pieceCache.putIfAbsent(text, () => [for (final piece in parseInline(text)) (piece: piece, key: false)]);
+  final end = at + keyPoint!.length;
+  return _pieceCache.putIfAbsent('$at:$end:$text', () => [
+    for (final (part, key) in [(text.substring(0, at), false), (keyPoint, true), (text.substring(end), false)])
+      for (final piece in parseInline(part)) (piece: piece, key: key),
+  ]);
+}
 
 const _textSize = 16.0;
-final _stepLabel = RegExp(r'(?:Step \d+|Conclusion)(?=\s?[—:])');
 
 class _LinkedTheory extends StatefulWidget {
   final _Index index;
@@ -618,11 +628,13 @@ class _LinkedTheory extends StatefulWidget {
   final Color ink;
   final bool dark;
   final List<List<int>> marks;
+  // The sentence to remember, if this text contains it.
+  final String? keyPoint;
   // Null turns glossary links off.
   final void Function(String)? onTerm;
   final void Function(int, int, bool) onMark;
   const _LinkedTheory({super.key, required this.index, required this.text, required this.ink, required this.dark,
-    required this.marks, this.onTerm, required this.onMark});
+    required this.marks, this.keyPoint, this.onTerm, required this.onMark});
   @override
   State<_LinkedTheory> createState() => _LinkedTheoryState();
 }
@@ -664,16 +676,16 @@ class _LinkedTheoryState extends State<_LinkedTheory> {
     final markColor = widget.dark ? const Color(0xff174a80) : const Color(0xffbae6fd);
     final spans = <InlineSpan>[];
     var offset = 0;
-    for (final piece in _piecesFor(widget.text)) {
+    for (final (:piece, :key) in _piecesFor(widget.text, widget.keyPoint)) {
+      final textColor = key ? keyPointColor(widget.dark) : widget.ink;
       switch (piece) {
         case TexPiece(:final tex):
           final marked = widget.marks.any((range) => range[0] < offset && offset < range[1]);
-          spans.add(texSpan(tex, size: size, color: widget.ink, dark: widget.dark, background: marked ? markColor : null));
+          spans.add(texSpan(tex, size: size, color: textColor, background: marked ? markColor : null));
         case TextPiece(:final text, :final font):
           final links = widget.onTerm == null || font != MathFont.none ? const <_Link>[] : widget.index.linksIn(text);
-          final tones = tonesOf(piece);
-          final step = offset == 0 && font == MathFont.none ? _stepLabel.matchAsPrefix(text)?.end ?? 0 : 0;
-          final bounds = <int>{0, step, text.length};
+          final tones = font == MathFont.code && !key ? codeTones(text) : const <ToneRange>[];
+          final bounds = <int>{0, text.length};
           for (final range in tones) { bounds.add(range.start); bounds.add(range.end); }
           for (final link in links) { bounds.add(link.start); bounds.add(link.end); }
           for (final range in widget.marks) {
@@ -686,7 +698,7 @@ class _LinkedTheoryState extends State<_LinkedTheory> {
             final link = links.where((link) => link.start <= start && end <= link.end).firstOrNull;
             final marked = widget.marks.any((range) => range[0] <= offset + start && offset + end <= range[1]);
             final tone = tones.where((range) => range.start <= start && end <= range.end).firstOrNull?.tone;
-            final color = end <= step || link != null ? null : tone?.color(widget.dark);
+            final color = link != null ? termColor(widget.dark) : tone?.color(widget.dark) ?? textColor;
             TapGestureRecognizer? recognizer;
             if (link != null) {
               recognizer = _recognizers.putIfAbsent('${offset + link.start}:${link.term}', TapGestureRecognizer.new)
@@ -697,9 +709,8 @@ class _LinkedTheoryState extends State<_LinkedTheory> {
               recognizer: recognizer,
               style: (mathStyle(font, size) ?? const TextStyle()).copyWith(
                 color: color,
-                fontWeight: end <= step ? FontWeight.w700 : null,
                 decoration: link == null ? null : TextDecoration.underline,
-                decorationColor: widget.ink,
+                decorationColor: color,
                 decorationThickness: 1.1,
                 backgroundColor: marked ? markColor : null,
               ),
@@ -759,7 +770,7 @@ class _Formula extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 10),
         // Only a formula marked as unclear gets a background.
         decoration: BoxDecoration(color: marked ? const Color(0x2938bdf8) : null, borderRadius: BorderRadius.circular(8)),
-        child: FittedBox(fit: BoxFit.scaleDown, child: tex.Math.tex(colouredTex(expression, dark),
+        child: FittedBox(fit: BoxFit.scaleDown, child: tex.Math.tex(expression,
           mathStyle: tex.MathStyle.display, textStyle: TextStyle(fontSize: 21, color: ink),
           onErrorFallback: (_) => Text(expression, style: TextStyle(color: ink)))),
       ),
@@ -778,7 +789,7 @@ class _Code extends StatelessWidget {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final ink = dark ? const Color(0xffeeeeee) : const Color(0xff152332);
     final spans = highlighted
-        ? tonedSpans(TextPiece(code, MathFont.code), dark: dark)
+        ? codeSpans(code, dark: dark)
         : [TextSpan(text: code)];
     return InkWell(
       onTap: onTap,

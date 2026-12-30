@@ -89,4 +89,17 @@ void main() {
       }
     }
   });
+  test('every lesson has one sentence to remember, word for word from its general theory', () {
+    for (final script in scripts.values) {
+      final points = keyPoints[script.course.id]!;
+      final lessons = {for (final sheet in script.sheets) for (final lesson in sheet.lessons) lesson.number: lesson};
+      expect(points.keys, unorderedEquals(lessons.keys), reason: script.course.id);
+      for (final MapEntry(:key, :value) in points.entries) {
+        final texts = [for (final block in lessons[key]!.general) if (block is TextBlock) block.text];
+        expect(texts.where((text) => text.contains(value)), hasLength(1), reason: '${script.course.id} $key');
+        // Cutting it out must not tear a formula or a piece of code apart.
+        expect(r'$'.allMatches(value).length.isEven && '`'.allMatches(value).length.isEven, isTrue, reason: '${script.course.id} $key');
+      }
+    }
+  });
 }

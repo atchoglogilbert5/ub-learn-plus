@@ -8,6 +8,7 @@ import 'package:ub_content/ub_content.dart';
 import 'package:ub_learn_plus/main.dart';
 import 'package:ub_learn_plus/reader.dart';
 import 'package:ub_learn_plus/status.dart';
+import 'package:ub_ui/ub_ui.dart';
 
 Future<void> openMaths(WidgetTester tester) async {
   await tester.pumpWidget(const MathsReader());
@@ -389,5 +390,28 @@ void main() {
     expect(prefs.getDouble(progressKeyFor(formalLogic)), closeTo(position, .000001));
     expect(prefs.getString('reader.lastCourse'), formalLogic.id);
     expect(tester.takeException(), isNull);
+  });
+  testWidgets('only technical words and the sentence to remember are coloured in text', (tester) async {
+    tester.binding.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    addTearDown(tester.binding.platformDispatcher.clearPlatformBrightnessTestValue);
+    await openMaths(tester);
+    Map<Color, String> colours(String id) {
+      final text = tester.renderObject<RenderParagraph>(
+        find.descendant(of: find.byKey(ValueKey(id)), matching: find.byType(RichText)).first).text;
+      final found = <Color, String>{};
+      text.visitChildren((span) {
+        if (span is TextSpan && span.text != null) found.update(span.style!.color!, (t) => t + span.text!, ifAbsent: () => span.text!);
+        return true;
+      });
+      return found;
+    }
+    final plain = colours('1.1:p0');
+    expect(plain.keys, unorderedEquals([const Color(0xffeeeeee), termColor(true)]));
+    expect(plain[termColor(true)], contains('statement'));
+    expect(plain[const Color(0xffeeeeee)], contains('2')); // Numbers stay plain.
+    final id = scripts[mathematik1.id]!.sheets.first.lessons.first.general
+      .firstWhere((block) => block is TextBlock && block.text.contains(keyPoints[mathematik1.id]!['1.1']!)).id;
+    expect(colours(id)[keyPointColor(true)], contains(' give '));
+    await tester.pumpWidget(const SizedBox.shrink());
   });
 }
