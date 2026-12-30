@@ -154,14 +154,14 @@ void main() {
     // Mathematics I has been read, but its tests are still open.
     expect(find.text('Completed'), findsNothing);
     expect(find.text('100.00%'), findsOneWidget);
-    // Cards end at the progress bar; incomplete courses remain selectable but faded.
+    // Cards end at the progress bar and are not faded.
     for (final part in ['Reading', 'Tests', 'Final test']) {
       expect(find.text(part), findsNothing);
     }
     for (final course in courses) {
       final card = find.byKey(ValueKey('course-${course.id}'));
       expect(find.ancestor(of: card, matching: find.byWidgetPredicate(
-        (w) => w is Opacity && w.opacity == .45)), findsOneWidget);
+        (w) => w is Opacity && w.opacity < 1.0)), findsNothing);
     }
     final heights = {for (final card in find.ancestor(of: find.byType(LinearProgressIndicator), matching: find.byType(InkWell)).evaluate()) card.size!.height.round()};
     expect(heights, hasLength(1), reason: 'all cards have the same height');
@@ -254,9 +254,7 @@ void main() {
     final card = find.byKey(const ValueKey('course-bwl'));
     expect(find.descendant(of: card, matching: find.byIcon(Icons.radio_button_unchecked)), findsNothing);
     expect(find.ancestor(of: card, matching: find.byWidgetPredicate(
-      (w) => w is Opacity && w.opacity == 1.0)), findsWidgets);
-    expect(find.ancestor(of: card, matching: find.byWidgetPredicate(
-      (w) => w is Opacity && w.opacity == .45)), findsNothing);
+      (w) => w is Opacity && w.opacity < 1.0)), findsNothing);
   });
   testWidgets('every Functional Programming lesson is drawn', (tester) async {
     tester.view.physicalSize = const Size(1080, 2340);

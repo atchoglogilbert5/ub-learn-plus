@@ -118,35 +118,32 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       ]);
     }
-    Widget Function(double) card(Course course) => (titleHeight) => Opacity(
-      opacity: completed(course) ? 1.0 : .45,
-      child: Material(
-        key: ValueKey('course-${course.id}'),
-        color: panel,
-        elevation: dark ? 0 : 1,
-        shadowColor: const Color(0x55152332),
-        borderRadius: BorderRadius.circular(8),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: () => _open(course),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            AspectRatio(
-              aspectRatio: 16 / 9,
-              child: Image.asset(course.image, package: contentPackage, fit: BoxFit.cover, excludeFromSemantics: true),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                SizedBox(
-                  height: titleHeight,
-                  child: Text.rich(_title(course, ink), strutStyle: StrutStyle.disabled),
-                ),
-                const SizedBox(height: 12),
-                status(course),
-              ]),
-            ),
-          ]),
-        ),
+    Widget Function(double) card(Course course) => (titleHeight) => Material(
+      key: ValueKey('course-${course.id}'),
+      color: panel,
+      elevation: dark ? 0 : 1,
+      shadowColor: const Color(0x55152332),
+      borderRadius: BorderRadius.circular(8),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => _open(course),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          AspectRatio(
+            aspectRatio: 16 / 9,
+            child: Image.asset(course.image, package: contentPackage, fit: BoxFit.cover, excludeFromSemantics: true),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              SizedBox(
+                height: titleHeight,
+                child: Text.rich(_title(course, ink), strutStyle: StrutStyle.disabled),
+              ),
+              const SizedBox(height: 12),
+              status(course),
+            ]),
+          ),
+        ]),
       ),
     );
 
