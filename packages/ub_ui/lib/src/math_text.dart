@@ -47,10 +47,10 @@ InlineSpan texSpan(String tex, {required double size, required Color color, requ
 );
 
 /// One piece of a text, split where its colour changes.
-List<InlineSpan> tonedSpans(TextPiece piece, {required bool dark, TextStyle? style, Set<String> functions = const {}}) {
+List<InlineSpan> tonedSpans(TextPiece piece, {required bool dark, TextStyle? style}) {
   final spans = <InlineSpan>[];
   var end = 0;
-  for (final range in tonesOf(piece, functions: functions)) {
+  for (final range in tonesOf(piece)) {
     if (range.start > end) spans.add(TextSpan(text: piece.text.substring(end, range.start), style: style));
     spans.add(TextSpan(text: piece.text.substring(range.start, range.end),
       style: (style ?? const TextStyle()).copyWith(color: range.tone.color(dark))));
@@ -66,9 +66,7 @@ class MathText extends StatelessWidget {
   final TextStyle style;
   final TextAlign textAlign;
   final bool softWrap;
-  // Names of functions that the course defines, for the colours of code.
-  final Set<String> functions;
-  const MathText(this.data, {super.key, required this.style, this.textAlign = TextAlign.start, this.softWrap = true, this.functions = const {}});
+  const MathText(this.data, {super.key, required this.style, this.textAlign = TextAlign.start, this.softWrap = true});
   @override
   Widget build(BuildContext context) {
     final merged = DefaultTextStyle.of(context).style.merge(style);
@@ -79,7 +77,7 @@ class MathText extends StatelessWidget {
       TextSpan(children: [
         for (final piece in parseInline(data))
           switch (piece) {
-            TextPiece(:final font) => TextSpan(children: tonedSpans(piece, dark: dark, functions: functions,
+            TextPiece(:final font) => TextSpan(children: tonedSpans(piece, dark: dark,
               style: mathStyle(font, size, textFont: merged.fontFamily))),
             TexPiece(:final tex) => texSpan(tex, size: size, color: color, dark: dark, textFont: merged.fontFamily),
           },
