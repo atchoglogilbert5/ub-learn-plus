@@ -163,6 +163,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         ),
       ]);
     }
+    // Only unfinished list elements are faded, never the card or cover.
+    Widget part(String name, bool isDone) => Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Opacity(opacity: isDone ? 1 : .50, child: Row(children: [
+        Icon(isDone ? Icons.check_circle : Icons.radio_button_unchecked, size: 18,
+          color: isDone ? done : ink, semanticLabel: isDone ? 'Done' : 'Not completed'),
+        const SizedBox(width: 8),
+        Expanded(child: Text(name, style: TextStyle(color: ink, fontSize: 13))),
+      ])),
+    );
     Widget Function(double) card(Course course) => (titleHeight) => Material(
       key: ValueKey('course-${course.id}'),
       color: panel,
@@ -186,6 +196,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               ),
               const SizedBox(height: 12),
               status(course),
+              const SizedBox(height: 7),
+              part('Reading', read(course)),
+              part('Tests', steps(course)?.tests ?? false),
+              part('Final test', steps(course)?.finalTest ?? false),
             ]),
           ),
         ]),

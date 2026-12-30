@@ -154,10 +154,11 @@ void main() {
     // Mathematics I has been read, but its tests are still open.
     expect(find.text('Completed'), findsNothing);
     expect(find.text('100.00%'), findsOneWidget);
-    // Cards end at the progress bar and are not faded.
+    // Every card retains all three list rows; only unfinished rows are muted.
     for (final part in ['Reading', 'Tests', 'Final test']) {
-      expect(find.text(part), findsNothing);
+      expect(find.text(part), findsNWidgets(courses.length));
     }
+    expect(find.byWidgetPredicate((w) => w is Opacity && w.opacity == .50), findsNWidgets(3 * courses.length - 1));
     for (final course in courses) {
       final card = find.byKey(ValueKey('course-${course.id}'));
       expect(find.ancestor(of: card, matching: find.byWidgetPredicate(
