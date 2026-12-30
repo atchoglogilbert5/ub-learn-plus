@@ -10,8 +10,8 @@ const contentPackage = 'ub_content';
 const mathematik1 = Course('mathematik_1', 'Mathematics I', 'assets/courses/mathematik_1.png');
 const functionalProgramming = Course('functional_programming', 'Functional Programming', 'assets/courses/functional_programming.png');
 const formalLogic = Course('formal_logic', 'Formal Logic', 'assets/courses/formal_logic.png');
-const bwl = Course('bwl', 'BWL', 'assets/courses/bwl.png');
-const vwl = Course('vwl', 'VWL', 'assets/courses/vwl.png');
+const bwl = Course('bwl', 'Business Administration', 'assets/courses/bwl.png', german: 'Betriebswirtschaftslehre');
+const vwl = Course('vwl', 'Economics', 'assets/courses/vwl.png', german: 'Volkswirtschaftslehre');
 // English titles follow the module catalogue of Bielefeld University (ekvv.uni-bielefeld.de).
 const List<Course> courses = [
   mathematik1,

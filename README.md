@@ -11,7 +11,7 @@ One Flutter learning app: theory to read, and online tests on it.
 The app loads content with `import 'package:ub_content/ub_content.dart';`. Each course has its own folder in `packages/ub_content/lib/src/` and a picture in `packages/ub_content/assets/courses/`; add new courses to `courses.dart`. Write maths in any text between dollar signs in a raw string, such as `r'The map $f_{A}(x)=Ax$'`. Changes to the reader or shared packages build the reader.
 
 ## UB Read
-A standalone, blue-themed Flutter theory reader. Includes 63 theory sections covering Mathematik I Übungsblätter 1–10, 24 on functional programming in Haskell covering Übungsblätter 1–5, 44 on Formal Logic exercise sheets 1–11, and general theory for BWL and VWL. The circular reading progress stays visible as content scrolls.
+A standalone, blue-themed Flutter theory reader. Includes 63 theory sections covering Mathematik I Übungsblätter 1–10, 24 on functional programming in Haskell covering Übungsblätter 1–5, 44 on Formal Logic exercise sheets 1–11, and general theory for Business Administration (Betriebswirtschaftslehre) and Economics (Volkswirtschaftslehre). The circular reading progress stays visible as content scrolls.
 
 The home page groups the courses by status (`apps/ub_learn_plus/lib/status.dart`):
 
@@ -23,6 +23,8 @@ The home page groups the courses by status (`apps/ub_learn_plus/lib/status.dart`
 | Upcoming | Has no content yet |
 
 Only active cards list Reading, Section tests and Final test, with a green check for every part that is done. Reading has its progress bar and percentage below it, Section tests how many are passed (3/5) and one box per test: its number, or a check once it is passed. Bar and boxes are blue on the way and green when that part is done; the final test is faded until it is passed. Completed cards show one green check, upcoming cards only picture and title.  All cards and all pictures have the same height. Tapping a course opens its script. Holding the progress circle opens a popup with its looks (`progress_circle.dart`); the choice is kept on the phone. A tap on the circle opens a menu with one list: every sheet followed by its test, and the final test at the end. Going to a test does not move the reading position.
+
+Pulling down at the top of any page moves the whole page down like a sheet of paper and synchronizes the progress (`github_refresh.dart`). Behind it an animated cover appears, there is no loading circle. While it works, a settings button at the top right of the cover opens a popup with the four covers: Bits chart, Terminal, Network and Stock code (`pull_covers.dart`). The choice is kept on the phone.
 
 Progress is persisted only in GitHub; the app holds an in-memory session view. The former SQLite database and progress preferences are imported and removed only after successful cloud synchronization. Highlights stay in preferences.
 
@@ -37,15 +39,15 @@ The tests are part of the script: one at the end of each sheet (unit, lecture), 
 
 | | Section test | Final test |
 |---|---|---|
-| Questions | Every lesson: 2 tasks like its Aufgabe and 1 general question, or up to 3 general questions in courses without such tasks | 30, spread evenly over all sections. 2 of 3 are like the sheets where a course has such tasks |
-| Needed to pass | 75% | 70% (21) |
+| Questions | Courses with exercise sheets: only tasks like the sheet, at least one for every part of every Aufgabe, and always all of them. Courses without sheets: up to 3 questions for every lesson | Courses with sheets: the same number of tasks from every Aufgabe of all sheets, at least 40. Courses without: 30, spread evenly over all sections |
+| Needed to pass | 75% | 70% |
 | Time | 90 seconds for each task like the sheet, 45 for every other question. The clock stops while an explanation is shown | The same, without a pause |
 | When the time is up | The test is handed in as it is, and is passed or not | The same |
 | Links | Every question leads to the part of the script that answers it | The same, in the result |
 | Explanations | After each question | Only at the end |
 | Opens | After **Start reading** | After all sheet tests are passed |
 
-Attempts are not limited and the best score counts. It is stored on the scale of the first version (8 and 20 questions), so that results of all devices stay comparable. A running test is kept when the reader scrolls on or leaves the app. The rules are in `apps/ub_learn_plus/lib/progress.dart`. The questions are in `packages/ub_content/lib/src/tests/`, one file per course; `questions.dart` there explains the format. The tasks like those on the Mathematics I sheets are in `mathematik_1_sheets.dart`: the same kind of task with other numbers, never the sheet task itself.
+Attempts are not limited and the best score counts. It is stored on the scale of the first version (8 and 20 questions), so that results of all devices stay comparable. A running test is kept when the reader scrolls on or leaves the app. The rules are in `apps/ub_learn_plus/lib/progress.dart`. The questions are in `packages/ub_content/lib/src/tests/`, one file per course; `questions.dart` there explains the format. Mathematics I, Functional Programming and Formal Logic have no questions on general theory. Each task names the part of the Aufgabe it is like (`# 1.2 (3)`), the app shows it above the question (Like Aufgabe 2 (3)), and `questions_test.dart` fails if a part of a sheet has no task.
 
 ## Android download
 Open [Releases](../../releases) and select the newest UB-Read.apk.

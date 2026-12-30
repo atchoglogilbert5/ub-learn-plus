@@ -290,6 +290,12 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('Active'), findsOneWidget);
     expect({for (final course in courses) tester.getSize(find.byKey(ValueKey('course-${course.id}')))}, hasLength(1));
+    // No title breaks in the middle of a word.
+    for (final course in courses) {
+      final title = tester.renderObject<RenderParagraph>(find.descendant(
+        of: find.byKey(ValueKey('course-${course.id}')), matching: find.text(course.title, findRichText: true)).first);
+      expect(title.getMinIntrinsicWidth(double.infinity), lessThanOrEqualTo(title.constraints.maxWidth), reason: course.title);
+    }
   });
   testWidgets('a course at 100 percent whose tests are passed is completed', (tester) async {
     SharedPreferences.setMockInitialValues({startedKeyFor(bwl): true, progressKeyFor(bwl): 1.0,

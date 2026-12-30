@@ -466,7 +466,7 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
           )),
         ),
       ),
-      body: SafeArea(
+      body: GithubRefresh(afterRefresh: () async => _refreshStatus(), background: background, builder: (context, physics) => SafeArea(
         child: Column(children: [
           Stack(alignment: Alignment.center, children: [
           ValueListenableBuilder<double>(
@@ -508,8 +508,8 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
           Expanded(
             child: NotificationListener<ScrollMetricsNotification>(
               onNotification: (_) { _scheduleUpdate(); return false; },
-              child: GithubRefresh(afterRefresh: () async => _refreshStatus(), child: CustomScrollView(
-                physics: const AlwaysScrollableScrollPhysics(),
+              child: CustomScrollView(
+                physics: physics,
                 key: _viewportKey,
                 controller: _scroll,
                 center: _anchorKey,
@@ -524,11 +524,11 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
                     itemBuilder: (_, i) => _item(_anchor + i, ink, accent),
                   ),
                 ],
-              )),
+              ),
             ),
           ),
         ]),
-      ),
+      )),
       ),
     );
   }
@@ -542,21 +542,22 @@ class BlankScriptScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final ink = dark ? const Color(0xffeeeeee) : const Color(0xff152332);
+    final background = dark ? Colors.black : Colors.white;
     return Scaffold(
-      backgroundColor: dark ? Colors.black : Colors.white,
-      body: SafeArea(
+      backgroundColor: background,
+      body: GithubRefresh(background: background, builder: (context, physics) => SafeArea(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Stack(alignment: Alignment.center, children: [
             const Padding(padding: EdgeInsets.symmetric(vertical: 6), child: ProgressCircle(0)),
             Positioned(left: 4, child: BackButton(color: ink)),
           ]),
-          Expanded(child: GithubRefresh(child: ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
+          Expanded(child: ListView(
+            physics: physics,
             padding: const EdgeInsets.fromLTRB(16, 24, 16, 0),
-            children: [Text(course.title, style: TextStyle(color: ink, fontSize: 25, fontWeight: FontWeight.w800))],
-          ))),
+            children: [Text(course.fullTitle, style: TextStyle(color: ink, fontSize: 25, fontWeight: FontWeight.w800))],
+          )),
         ]),
-      ),
+      )),
     );
   }
 }

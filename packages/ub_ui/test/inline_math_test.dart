@@ -53,6 +53,15 @@ void main() {
     expect(withoutMath(r'Use `f $ x` for $x$ here').contains('x'), isFalse);
     expect(() => parseInline('one ` only'), throwsFormatException);
   });
+  test('every test question can be drawn, and its code is in one piece', () {
+    for (final question in questions.values.expand((all) => all)) {
+      for (final text in [question.text, ...question.options, question.explanation]) {
+        // Code that has backticks itself needs two on each side, or it falls apart here.
+        final code = parseInline(text).whereType<TextPiece>().where((piece) => piece.font == MathFont.code);
+        for (final piece in code) { expect(piece.text.replaceAll('\u00a0', ' '), piece.text.replaceAll('\u00a0', ' ').trim(), reason: text); }
+      }
+    }
+  });
   test('every formula on its own line is valid', () {
     for (final block in scripts.values.expand(_blocks).whereType<MathBlock>()) {
       expect(() => TexParser(block.tex, const TexParserSettings()).parse(), returnsNormally, reason: block.id);

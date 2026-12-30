@@ -6,6 +6,7 @@ import 'package:ub_content/ub_content.dart';
 import 'progress.dart';
 import 'progress_circle.dart';
 import 'progress_store.dart';
+import 'pull_covers.dart';
 import 'reader.dart';
 import 'status.dart';
 import 'github_progress.dart';
@@ -43,7 +44,7 @@ class MadeWith extends StatelessWidget {
 const _parts = ['Reading', 'Section tests', 'Final test'];
 // A part has its value below the name if both do not fit on one line.
 typedef _PartSize = ({double height, bool below});
-typedef _CardSizes = ({double title, List<_PartSize> parts, double card});
+typedef _CardSizes = ({double textWidth, double title, List<_PartSize> parts, double card});
 // Around the boxes of the section tests, and between the parts of a card.
 const _boxGap = 3.0, _under = 5.0, _between = 8.0;
 
@@ -94,6 +95,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Future<void> _refresh() async {
     final prefs = await SharedPreferences.getInstance();
     loadProgressLook(prefs);
+    loadPullCover(prefs);
     final store = await ProgressStore.open();
     if (!mounted) return;
     await GithubProgressSync.instance.initialize(store);
@@ -113,9 +115,19 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     await _refresh();
   }
 
-  TextSpan _title(Course course, Color ink) => TextSpan(
-    text: course.title,
-    style: TextStyle(color: ink, fontSize: 15, height: 1.3, fontWeight: FontWeight.w600),
+  // Large text becomes smaller where the longest word would break in the middle.
+  TextSpan _title(BuildContext context, Course course, Color ink, double width) {
+    TextSpan span(String text, double size) => TextSpan(text: text,
+      style: TextStyle(color: ink, fontSize: size, height: 1.3, fontWeight: FontWeight.w600));
+    final words = course.title.split(' ');
+    var size = 15.0;
+    while (size > 1 && words.any((word) => _textSize(context, span(word, size), double.infinity).width > width)) { size -= .5; }
+    return span(course.title, size);
+  }
+  // The German name stands on one line below the title, smaller if it has to be.
+  TextSpan _german(Course course, Color color) => TextSpan(
+    text: '(${course.german})',
+    style: TextStyle(color: color, fontSize: 12, height: 1.4, letterSpacing: 0),
   );
   TextSpan _part(String name, Color ink) => TextSpan(text: name,
     style: TextStyle(color: ink, fontSize: 13, letterSpacing: 0));
@@ -143,6 +155,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final accent = dark ? const Color(0xff38bdf8) : const Color(0xff0369a1);
     final done = dark ? const Color(0xff4ade80) : const Color(0xff15803d);
     final panel = dark ? const Color(0xff15191e) : Colors.white;
+    final background = dark ? Colors.black : const Color(0xfff2f4f6);
     final line = Look(context).line;
     // The numbers in the boxes grow only a little with the text size, so many boxes still fit.
     final boxScaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3);
@@ -171,7 +184,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       final columns = (space.maxWidth / 220).floor().clamp(2, 5);
       final width = (space.maxWidth - 14 * (columns - 1)) / columns;
       // All cards get the height of a started course with the longest title and the most tests.
-      final title = courses.map((course) => _textHeight(context, _title(course, ink), width - 24)).reduce(math.max);
+      final title = courses.map((course) => _textHeight(context, _title(context, course, ink, width - 24), width - 24)
+        + (course.german.isEmpty ? 0 : _textHeight(context, _german(course, muted), double.infinity))).reduce(math.max);
       final inner = width - 24 - 26;
       final most = scripts.values.map((script) => script.sheets.length).reduce(math.max);
       _PartSize sizeOf(String name, [String? widest]) {
@@ -185,7 +199,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       final parts = [sizeOf(_parts[0], '100%'), sizeOf(_parts[1], '$most/$most'), sizeOf(_parts[2])];
       final perRow = math.max(1, ((inner + _boxGap) / (box.width + _boxGap)).floor());
       final rows = (most / perRow).ceil();
-      final sizes = (title: title, parts: parts,
+      final sizes = (textWidth: width - 24, title: title, parts: parts,
         card: width * 9 / 16 + 10 + title + 12 + parts.fold(0.0, (sum, part) => sum + part.height) + 2 * _between
           + _under + 4 + _under + rows * (box.height + _boxGap) - _boxGap + 12);
       return Wrap(spacing: 14, runSpacing: 14, children: [
@@ -271,7 +285,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               SizedBox(
                 height: sizes.title,
-                child: Text.rich(_title(course, ink), strutStyle: StrutStyle.disabled),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  // Measured inside the card, where the font is the one of the card.
+                  Builder(builder: (context) => Text.rich(_title(context, course, ink, sizes.textWidth), strutStyle: StrutStyle.disabled)),
+                  if (course.german.isNotEmpty) FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft,
+                    child: Text.rich(_german(course, muted), strutStyle: StrutStyle.disabled)),
+                ]),
               ),
               // Only a started course lists its parts.
               if (course.hasContent) const SizedBox(height: 12),
@@ -284,11 +303,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
 
     return Scaffold(
-      backgroundColor: dark ? Colors.black : const Color(0xfff2f4f6),
-      body: SafeArea(
+      backgroundColor: background,
+      body: GithubRefresh(afterRefresh: _refresh, background: background, builder: (context, physics) => SafeArea(
         bottom: false,
-        child: GithubRefresh(afterRefresh: _refresh, child: SingleChildScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
+        child: SingleChildScrollView(
+          physics: physics,
           padding: const EdgeInsets.fromLTRB(16, 24, 16, 28),
           child: Center(
             child: ConstrainedBox(
@@ -313,8 +332,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               ]),
             ),
           ),
-        )),
-      ),
+        ),
+      )),
       bottomNavigationBar: Material(
         color: panel,
         elevation: 8,

@@ -1,9 +1,12 @@
 // Data types shared by every UB Learn app. No widgets belong in this package.
 class Course {
   final String id, title, image;
+  // The German name, where the course is better known by it. Empty for all others.
+  final String german;
   // False while a course is only listed and has no content yet.
   final bool hasContent;
-  const Course(this.id, this.title, this.image, {this.hasContent = true});
+  const Course(this.id, this.title, this.image, {this.german = '', this.hasContent = true});
+  String get fullTitle => german.isEmpty ? title : '$title ($german)';
 }
 
 class Topic {

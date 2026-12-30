@@ -1,10 +1,7 @@
 import '../script.dart';
 import 'bwl.dart';
-import 'formal_logic.dart';
 import 'formal_logic_practice.dart';
-import 'functional_programming.dart';
 import 'functional_programming_sheets.dart';
-import 'mathematik_1.dart';
 import 'mathematik_1_sheets.dart';
 import 'vwl.dart';
 
@@ -12,9 +9,12 @@ import 'vwl.dart';
 class Question {
   /// The lesson that explains it, for example '1.2'.
   final String lesson;
-  /// The part of the lesson that has the answer: 2 for the title 1.2.2, 'p' for the
-  /// practice, null for the beginning of the lesson.
+  /// The title inside the general theory that has the answer: 2 for the title 1.2.2.
+  /// Null for the beginning of the lesson, and for a task like the one on a sheet.
   final String? part;
+  /// The parts of the Aufgabe on the sheet that are solved in the same way, for example
+  /// '(2)' or 'a) (1)'. Empty if the Aufgabe has no parts or the task belongs to all of them.
+  final List<String> sheetParts;
   final String text;
   /// Program code below the question.
   final String? code;
@@ -25,7 +25,7 @@ class Question {
   final String explanation;
   /// Whether it is a task like the one with the same number on the exercise sheet.
   final bool likeSheet;
-  const Question({required this.lesson, this.part, required this.text, this.code, this.options = const [],
+  const Question({required this.lesson, this.part, this.sheetParts = const [], required this.text, this.code, this.options = const [],
     this.typed = const [], required this.explanation, this.likeSheet = false});
 
   bool get isTyped => typed.isNotEmpty;
@@ -50,7 +50,9 @@ String _plain(String answer) {
 /// Reads questions separated by blank lines:
 ///
 ///     # 1.2.3            the lesson that explains it, and the title inside its general theory;
-///                        1.2.p is its practice, and 1.2 alone the lesson as a whole
+///                        1.2 alone is the lesson as a whole
+///     # 1.2 (3)          a task like part (3) of the Aufgabe on the sheet; several parts
+///                        are separated by a semicolon, and 1.2 alone is the whole Aufgabe
 ///     ? question         maths between dollar signs, code between backticks;
 ///                        code of its own follows between ``` lines
 ///     + correct option
@@ -83,17 +85,19 @@ Question _parse(String block, bool likeSheet) {
   final complete = !inCode && lesson != null && text != null && explanation != null &&
     (typed.isEmpty ? correct.length == 1 && wrong.length == 3 : correct.isEmpty && wrong.isEmpty);
   if (!complete) throw FormatException('Incomplete question', block);
-  final place = RegExp(r'^(\d+\.\d+)(?:\.(\d+|p))?$').firstMatch(lesson);
+  final place = RegExp(likeSheet ? r'^(\d+\.\d+)(?: (.+))?$' : r'^(\d+\.\d+)(?:\.(\d+))?$').firstMatch(lesson);
   if (place == null) throw FormatException('Unknown lesson in a question', lesson);
-  return Question(lesson: place[1]!, part: place[2], text: text, code: code.isEmpty ? null : code.join('\n'),
+  return Question(lesson: place[1]!, part: likeSheet ? null : place[2],
+    sheetParts: likeSheet ? place[2]?.split('; ') ?? const [] : const [], text: text, code: code.isEmpty ? null : code.join('\n'),
     options: [...correct, ...wrong], typed: typed, explanation: explanation, likeSheet: likeSheet);
 }
 
-/// The test questions of every course with content, by course id.
+/// The test questions of every course with content, by course id. Where a course has
+/// exercise sheets, they are only tasks like those: together all parts of all sheets.
 final Map<String, List<Question>> questions = {
-  'mathematik_1': [...parseQuestions(mathematik1Questions), ...parseQuestions(mathematik1SheetQuestions, likeSheet: true)],
-  'functional_programming': [...parseQuestions(functionalProgrammingQuestions), ...parseQuestions(functionalProgrammingSheetQuestions, likeSheet: true)],
-  'formal_logic': [...parseQuestions(formalLogicQuestions), ...parseQuestions(formalLogicPracticeQuestions, likeSheet: true)],
+  'mathematik_1': parseQuestions(mathematik1SheetQuestions, likeSheet: true),
+  'functional_programming': parseQuestions(functionalProgrammingSheetQuestions, likeSheet: true),
+  'formal_logic': parseQuestions(formalLogicPracticeQuestions, likeSheet: true),
   'bwl': parseQuestions(bwlQuestions),
   'vwl': parseQuestions(vwlQuestions),
 };
@@ -105,7 +109,7 @@ final Map<String, List<Question>> questions = {
   final lesson = script.sheets.expand((sheet) => sheet.lessons).firstWhere((one) => one.number == question.lesson);
   final number = lesson.number;
   final part = question.part;
-  if (question.likeSheet || part == 'p') return (lesson: lesson, title: '$number Practice', block: lesson.worked!.problem.first.id);
+  if (question.likeSheet) return (lesson: lesson, title: '$number Practice', block: lesson.worked!.problem.first.id);
   if (part == null) return (lesson: lesson, title: '$number ${lesson.title}', block: null);
   final heading = lesson.general.whereType<HeadingBlock>().firstWhere((one) => '${one.position}' == part);
   return (lesson: lesson, title: '$number.$part ${heading.title}', block: heading.id);

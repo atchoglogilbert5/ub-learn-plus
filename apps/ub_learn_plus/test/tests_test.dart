@@ -12,6 +12,8 @@ import 'package:ub_learn_plus/status.dart';
 import 'package:ub_learn_plus/tests.dart';
 
 final maths = scripts['mathematik_1']!;
+// The numbers of the first section test and of the final test of Mathematics I.
+final sheetRules = TestRules.of(maths, 1), finalRules = TestRules.of(maths, null);
 
 void phone(WidgetTester tester) {
   tester.view.physicalSize = const Size(1080, 2340);
@@ -88,7 +90,17 @@ void main() {
         expect(items.every((item) => item.question.section == script.numberOf(i)), isTrue);
       }
       final last = drawTest(script, null);
-      expect(last.map((item) => item.question).toSet(), hasLength(30));
+      expect(last.map((item) => item.question).toSet(), hasLength(last.length));
+      final lessons = script.sheets.expand((sheet) => sheet.lessons).map((lesson) => lesson.number);
+      if (last.first.question.likeSheet) {
+        // Every Aufgabe of every sheet comes up equally often.
+        expect(last.length, greaterThanOrEqualTo(40));
+        for (final lesson in lessons) {
+          expect(last.where((item) => item.question.lesson == lesson), hasLength(last.length ~/ lessons.length), reason: '${script.course.id} $lesson');
+        }
+        continue;
+      }
+      expect(last, hasLength(30));
       final counts = <int, int>{};
       for (final item in last) { counts.update(item.question.section, (n) => n + 1, ifAbsent: () => 1); }
       expect(counts, hasLength(script.sheets.length));
@@ -97,18 +109,24 @@ void main() {
     }
   });
 
-  test('a test covers the general theory and the tasks of every Aufgabe', () {
+  test('a sheet test asks every part of its sheet, in order, and nothing else', () {
     for (final script in [maths, scripts['functional_programming']!, scripts['formal_logic']!]) {
       for (final (i, sheet) in script.sheets.indexed) {
-        for (var seed = 0; seed < 20; seed++) {
-          final items = drawTest(script, script.numberOf(i), math.Random(seed)).map((item) => item.question);
-          for (final lesson in sheet.lessons) {
-            final own = items.where((q) => q.lesson == lesson.number);
-            expect([own.where((q) => q.likeSheet).length, own.where((q) => !q.likeSheet).length], [2, 1], reason: lesson.number);
-          }
+        final own = questions[script.course.id]!.where((q) => q.section == script.numberOf(i)).toList();
+        expect(own.every((q) => q.likeSheet), isTrue);
+        for (var seed = 0; seed < 5; seed++) {
+          expect(drawTest(script, script.numberOf(i), math.Random(seed)).map((item) => item.question), own, reason: sheet.title);
         }
       }
     }
+  });
+
+  test('a task names the part of the sheet it is like', () {
+    expect(likeText('Aufgabe 2', []), 'Like Aufgabe 2');
+    expect(likeText('Aufgabe 2', ['(3)']), 'Like Aufgabe 2 (3)');
+    expect(likeText('Aufgabe 1', ['a) (1)', 'b) (2)']), 'Like Aufgabe 1 a) (1) and b) (2)');
+    expect(likeText('Aufgabe 3', ['3.']), 'Like Aufgabe 3, part 3');
+    expect(likeText('Aufgabe 4', ['1. (a)', '1. (b)']), 'Like Aufgabe 4, part 1 (a) and 1 (b)');
   });
 
   test('the rules hold for every draw, and the time fits the questions', () {
@@ -123,9 +141,10 @@ void main() {
         expect(rules.pass / rules.count, greaterThanOrEqualTo(section == null ? .7 : .75));
       }
     }
-    final last = TestRules.of(maths, null), sheet = TestRules.of(maths, 1);
-    expect([last.count, last.pass, last.time.inMinutes], [30, 21, 38]);
-    expect([sheet.count, sheet.pass, sheet.time.inMinutes], [18, 14, 23]);
+    // A task like one on a sheet has 90 seconds, a general question 45.
+    expect(finalRules.time, Duration(seconds: finalRules.count * 90 + finalRules.count % 2 * 30));
+    final economics = TestRules.of(scripts['vwl']!, null);
+    expect([economics.count, economics.pass, economics.time.inMinutes], [30, 21, 23]);
   });
 
   test('a result is stored on the scale of the first version', () async {
@@ -136,16 +155,16 @@ void main() {
       await RunningTest(section, null, items).finish(store, course);
       return bestScore(store, course, section);
     }
-    expect(await stored(mathematik1, 1, 13), 5);
+    expect(await stored(mathematik1, 1, sheetRules.pass - 1), 5);
     expect(testPassed(store, mathematik1, 1), isFalse);
-    expect(await stored(mathematik1, 1, 14), 6);
+    expect(await stored(mathematik1, 1, sheetRules.pass), 6);
     expect(testPassed(store, mathematik1, 1), isTrue);
-    expect(await stored(mathematik1, 1, 18), storedSection);
-    expect(await stored(mathematik1, null, 20), 13);
+    expect(await stored(mathematik1, 1, sheetRules.count), storedSection);
+    expect(await stored(mathematik1, null, finalRules.pass - 1), 13);
     expect(testPassed(store, mathematik1, null), isFalse);
-    expect(await stored(mathematik1, null, 21), 14);
+    expect(await stored(mathematik1, null, finalRules.pass), 14);
     expect(testPassed(store, mathematik1, null), isTrue);
-    expect(await stored(mathematik1, null, 30), storedFinal);
+    expect(await stored(mathematik1, null, finalRules.count), storedFinal);
   });
 
   test('reading an explanation costs no time, also after closing the app', () async {
@@ -193,21 +212,24 @@ void main() {
     expect(find.byType(ReadingScreen), findsOneWidget);
     expect(await passedTests(maths), 0);
     await tapTest(tester, 'Sheet 1 test');
-    expect(find.text('14 of 18 (77%)'), findsOneWidget);
-    expect(find.text('23 minutes'), findsOneWidget);
+    final count = sheetRules.count, pass = sheetRules.pass;
+    expect(find.text(sheetRules.passText), findsOneWidget);
+    expect(find.text('$count, all parts of the sheet'), findsOneWidget);
+    expect(find.text('${sheetRules.time.inMinutes} minutes'), findsOneWidget);
     await press(tester, find.text('Start test'));
     final first = shown(tester).question;
-    expect(find.text('Like Aufgabe ${first.task}'), first.likeSheet ? findsOneWidget : findsNothing);
-    await takeSheetTest(tester, count: 18, right: 13);
+    expect(first.sheetParts, isNotEmpty);
+    expect(find.text('Like Aufgabe ${first.task} (1)'), findsOneWidget);
+    await takeSheetTest(tester, count: count, right: pass - 1);
     expect(find.text('Not passed yet'), findsWidgets);
-    expect(find.textContaining('Answer: '), findsNWidgets(5));
+    expect(find.textContaining('Answer: '), findsNWidgets(count - pass + 1));
     // Every question has its link, also those with a right answer.
-    expect(find.byIcon(Icons.menu_book_outlined), findsNWidgets(18));
+    expect(find.byIcon(Icons.menu_book_outlined), findsNWidgets(count));
     expect(await passedTests(maths), 0);
     await press(tester, find.text('Try again'));
-    await takeSheetTest(tester, count: 18, right: 14);
+    await takeSheetTest(tester, count: count, right: pass);
     expect(find.text('Passed'), findsWidgets);
-    expect(find.text('14 of 18 correct. You need 14 to pass.'), findsOneWidget);
+    expect(find.text('$pass of $count correct. You need $pass to pass.'), findsOneWidget);
     expect(await passedTests(maths), 1);
     await press(tester, find.text('Close test'));
     expect(find.text('Passed'), findsWidgets);
@@ -274,7 +296,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Press “Start reading” to take this test'), findsNothing);
     await press(tester, button);
-    expect(find.text('Question 1 of 18'), findsOneWidget);
+    expect(find.text('Question 1 of ${TestRules.of(scripts['functional_programming']!, 1).count}'), findsOneWidget);
     expect(store.running(functionalProgramming, 1), isNotNull);
     expect(tester.takeException(), isNull);
   });
@@ -297,7 +319,8 @@ void main() {
     await openCourse(tester, 'mathematik_1');
     expect(await passedTests(maths), 10);
     await tapTest(tester, 'Final test');
-    expect(find.text('21 of 30 (70%)'), findsOneWidget);
+    final count = finalRules.count, pass = finalRules.pass;
+    expect(find.text(finalRules.passText), findsOneWidget);
     await press(tester, find.text('Start final test'));
     final first = shown(tester).question.text;
     for (var i = 0; i < 5; i++) {
@@ -310,22 +333,22 @@ void main() {
     // Leaving, even closing the app, keeps the attempt.
     await tester.pumpWidget(const SizedBox.shrink());
     await openCourse(tester, 'mathematik_1');
-    expect(find.text('Running, question 6 of 30'), findsOneWidget);
+    expect(find.text('Running, question 6 of $count'), findsOneWidget);
     await tapTest(tester, 'Final test');
     for (var i = 0; i < 5; i++) { await press(tester, find.text('Previous')); }
     expect(shown(tester).question.text, first);
-    for (var i = 0; i < 29; i++) { await press(tester, find.text('Next')); }
+    for (var i = 0; i < count - 1; i++) { await press(tester, find.text('Next')); }
     await press(tester, find.text('Hand in'));
-    expect(find.textContaining('25 questions have no answer yet'), findsOneWidget);
+    expect(find.textContaining('${count - 5} questions have no answer yet'), findsOneWidget);
     await press(tester, find.text('Go back'));
-    expect(find.text('Question 6 of 30'), findsOneWidget);
-    for (var i = 5; i < 30; i++) {
-      await answer(tester, right: i < 24);
-      if (i < 29) await press(tester, find.text('Next'));
+    expect(find.text('Question 6 of $count'), findsOneWidget);
+    for (var i = 5; i < count; i++) {
+      await answer(tester, right: i < pass + 3);
+      if (i < count - 1) await press(tester, find.text('Next'));
     }
     await press(tester, find.text('Hand in'));
     await press(tester, find.widgetWithText(TextButton, 'Hand in'));
-    expect(find.text('23 of 30 correct. You need 21 to pass.'), findsOneWidget);
+    expect(find.text('${pass + 2} of $count correct. You need $pass to pass.'), findsOneWidget);
     final store = await ProgressStore.open();
     expect(store.running(mathematik1, null), isNull);
     await press(tester, find.byType(BackButton));
@@ -342,12 +365,12 @@ void main() {
     await run.save(store, mathematik1);
     await openCourse(tester, 'mathematik_1');
     await tester.scrollUntilVisible(find.textContaining('Time is up.'), 300, scrollable: find.byType(Scrollable).first);
-    expect(find.text('Time is up. 4 of 30 correct. You need 21 to pass.'), findsOneWidget);
-    expect(find.textContaining('You: no answer'), findsNWidgets(26));
-    expect(bestScore(store, mathematik1, null), 2);
+    expect(find.text('Time is up. 4 of ${finalRules.count} correct. You need ${finalRules.pass} to pass.'), findsOneWidget);
+    expect(find.textContaining('You: no answer'), findsNWidgets(finalRules.count - 4));
+    expect(bestScore(store, mathematik1, null), 4 * storedFinal ~/ finalRules.count);
   });
 
-  for (final (right, title) in [(14, 'Passed'), (3, 'Not passed yet')]) {
+  for (final (right, title) in [(sheetRules.pass, 'Passed'), (3, 'Not passed yet')]) {
     testWidgets('a section test whose time is up closes with $right right answers', (tester) async {
       phone(tester);
       SharedPreferences.setMockInitialValues({startedKeyFor(mathematik1): true});
@@ -357,24 +380,22 @@ void main() {
       await run.save(store, mathematik1);
       await openCourse(tester, 'mathematik_1');
       await tester.scrollUntilVisible(find.textContaining('Time is up.'), 400, scrollable: find.byType(Scrollable).first, maxScrolls: 200);
-      expect(find.text('Time is up. $right of 18 correct. You need 14 to pass.'), findsOneWidget);
+      expect(find.text('Time is up. $right of ${sheetRules.count} correct. You need ${sheetRules.pass} to pass.'), findsOneWidget);
       expect(find.text(title), findsWidgets);
       expect(store.running(mathematik1, 1), isNull);
-      expect(testPassed(store, mathematik1, 1), right == 14);
+      expect(testPassed(store, mathematik1, 1), right == sheetRules.pass);
     });
   }
 
   testWidgets('links from a question open the exact part of the script', (tester) async {
     phone(tester);
     final all = questions['mathematik_1']!;
-    for (final question in [
-      all.firstWhere((q) => q.lesson == '8.2' && q.part == '2'),
-      all.firstWhere((q) => q.lesson == '7.1' && q.part == 'p'),
-      all.lastWhere((q) => q.lesson == '10.6' && q.likeSheet),
-      all.firstWhere((q) => q.lesson == '1.1' && q.likeSheet),
+    for (final (script, question) in [
+      for (final id in ['bwl', 'vwl']) (scripts[id]!, questions[id]!.lastWhere((q) => q.part != null)),
+      for (final lesson in ['1.1', '7.1', '10.6']) (maths, all.lastWhere((q) => q.lesson == lesson)),
     ]) {
-      final place = placeOf(maths, question);
-      await tester.pumpWidget(MaterialApp(home: ReadingScreen(maths, review: question.lesson, reviewBlock: place.block)));
+      final place = placeOf(script, question);
+      await tester.pumpWidget(MaterialApp(home: ReadingScreen(script, review: question.lesson, reviewBlock: place.block)));
       await tester.pumpAndSettle();
       final top = tester.getTopLeft(find.byKey(ValueKey(place.block!))).dy;
       expect(top, inInclusiveRange(0, 260), reason: '${place.title} at $top');

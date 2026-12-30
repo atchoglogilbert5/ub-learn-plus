@@ -64,6 +64,14 @@ class CourseSteps {
 String sectionNoun(Course course) => switch (course.id) { 'bwl' => 'unit', 'vwl' => 'lecture', _ => 'sheet' };
 String capitalized(String text) => text[0].toUpperCase() + text.substring(1);
 
+/// Names the task on the paper sheet: 'Like Aufgabe 2 (3)', or 'Like Aufgabe 3, part 4'
+/// where the sheet writes the part as a number with a dot.
+String likeText(String label, List<String> parts) {
+  if (parts.isEmpty) return 'Like $label';
+  final names = parts.map((part) => part.replaceAll('.', '')).join(' and ');
+  return parts.first.startsWith(RegExp(r'\d')) ? 'Like $label, part $names' : 'Like $label $names';
+}
+
 /// One question of a running test, with its options in the order shown.
 class TestItem {
   final Question question;
@@ -77,20 +85,20 @@ class TestItem {
 
 /// Draws the questions of a test, in the order of the lessons.
 ///
-/// A section test covers every lesson: two tasks like the one on the sheet and a general
-/// question, or up to three general questions where a course has no such tasks.
-/// The final test has 30 questions, as evenly as possible from all sections and from
-/// different lessons. Two of three are like the sheets, where a course has such tasks.
+/// The test of a sheet has all its tasks, so whoever finishes it has practised every part
+/// of the sheet. The final test then has the same number of tasks from every Aufgabe of
+/// all sheets, and at least 40. A course without sheets asks up to three questions for
+/// every lesson, and 30 in the final test, as evenly as possible from all sections.
 List<TestItem> drawTest(Script script, int? section, [math.Random? source]) {
   final random = source ?? math.Random();
   final byLesson = <String, List<Question>>{};
   for (final q in [...questions[script.course.id]!]..shuffle(random)) { byLesson.putIfAbsent(q.lesson, () => []).add(q); }
   final drawn = <Question>{};
+  final sheets = questions[script.course.id]!.first.likeSheet;
   if (section != null) {
-    for (final pool in byLesson.values.where((pool) => pool.first.section == section)) {
-      final like = pool.where((q) => q.likeSheet).take(2).toList();
-      drawn..addAll(like) ..addAll(pool.where((q) => !q.likeSheet).take(like.isEmpty ? 3 : 1));
-    }
+    for (final pool in byLesson.values.where((pool) => pool.first.section == section)) { drawn.addAll(sheets ? pool : pool.take(3)); }
+  } else if (sheets) {
+    for (final pool in byLesson.values) { drawn.addAll(pool.take((40 / byLesson.length).ceil())); }
   } else {
     final sections = [for (var i = 0; i < script.sheets.length; i++) script.numberOf(i)]..shuffle(random);
     final lessons = {for (final s in sections) s: byLesson.keys.where((lesson) => byLesson[lesson]!.first.section == s).toList()..shuffle(random)};
@@ -98,12 +106,11 @@ List<TestItem> drawTest(Script script, int? section, [math.Random? source]) {
       final own = lessons[sections[i % sections.length]]!, turn = i ~/ sections.length;
       // The lesson whose turn it is comes first, then the others of the section.
       final open = [for (var j = 0; j < own.length; j++) ...byLesson[own[(turn + j) % own.length]]!].where((q) => !drawn.contains(q));
-      drawn.add(open.where((q) => q.likeSheet == (i % 3 != 2)).firstOrNull ?? open.first);
+      drawn.add(open.first);
     }
   }
-  int place(Question q) => q.section * 100 + q.task;
-  final sorted = drawn.toList()..sort((a, b) => place(a) != place(b) ? place(a) - place(b) : (a.likeSheet ? 1 : 0) - (b.likeSheet ? 1 : 0));
-  return [for (final q in sorted) TestItem.shuffled(q, random)];
+  // The questions are stored in the order of the lessons and of the parts of an Aufgabe.
+  return [for (final q in questions[script.course.id]!) if (drawn.contains(q)) TestItem.shuffled(q, random)];
 }
 
 /// A running test. It is stored after every step, so it survives leaving the

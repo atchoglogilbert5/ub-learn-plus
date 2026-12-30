@@ -204,7 +204,7 @@ class _TestPanelState extends State<TestPanel> {
     return [
       row('Minimum to pass', rules.passText),
       row('Questions', _isFinal ? '${rules.count}, from all ${widget.script.sheets.length} ${sectionNoun(_course)}s'
-        : '${rules.count}, from all $lessons topics'),
+        : questions[_course.id]!.first.likeSheet ? '${rules.count}, all parts of the sheet' : '${rules.count}, from all $lessons topics'),
       row('Time limit', '${rules.time.inMinutes} minutes'),
       row('Attempts', 'No limit'),
       row('Explanations', _isFinal ? 'Only at the end' : 'After each question'),
@@ -237,7 +237,7 @@ class _TestPanelState extends State<TestPanel> {
         backgroundColor: look.accent.withValues(alpha: .18), valueColor: AlwaysStoppedAnimation(look.accent)),
       // Shows which task on the paper sheet can be solved in the same way.
       if (!_isFinal && item.question.likeSheet) Padding(padding: const EdgeInsets.only(top: 10),
-        child: Text('Like ${placeOf(widget.script, item.question).lesson.worksheetLabel}',
+        child: Text(likeText(placeOf(widget.script, item.question).lesson.worksheetLabel, item.question.sheetParts),
           style: TextStyle(color: look.accent, fontSize: 14, fontWeight: FontWeight.w600))),
       const SizedBox(height: 18),
       QuestionView(item, key: ValueKey('${identityHashCode(run)}:${run.at}'), checked: run.checked,

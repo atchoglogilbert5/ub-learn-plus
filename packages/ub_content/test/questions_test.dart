@@ -1,6 +1,34 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ub_content/ub_content.dart';
 
+/// The parts of an Aufgabe, read from the text of the sheet: '(1)', '(2)', ...
+Set<String> _partsIn(List<Block> sheet) {
+  final text = sheet.map((block) => switch (block) { TextBlock(:final text) => text, MathBlock(:final tex) => tex, _ => '' }).join('\n');
+  return {for (final match in RegExp(r'(?:^|\s)(\(\d\))', multiLine: true).allMatches(text)) match[1]!};
+}
+
+/// The parts of the other sheets, by lesson. An Aufgabe without parts is not listed.
+const _parts = {
+  'functional_programming': {
+    '1.1': 'a) (1) ; a) (2) ; a) (3) ; b) (1) ; b) (2) ; b) (3)', '1.2': '(1) ; (2) ; (3) ; (4)', '1.3': '(1) ; (2) ; (3) ; (4)',
+    '1.4': 'a) (1) ; a) (2) ; a) (3) ; a) (4) ; a) (5) ; b) ; c) ; d)', '1.5': '(1) ; (2) ; (3)',
+    '2.2': '(1) ; (2)', '2.4': '1. (a) ; 1. (b) ; 2. ; 3. ; 4.',
+    '3.1': '1. ; 2. ; 3. ; 4. ; 5.', '3.2': '1. ; 2. ; 3. ; 4. ; 5.', '3.3': '1. ; 2. ; 3. ; 4.', '3.4': '1. ; 2. ; 3. ; 4. ; 5.',
+    '4.1': 'a) ; b)', '4.2': 'a) ; b) ; c)', '4.3': 'a) ; b)', '4.4': 'a) ; b) ; c) ; d)',
+    '5.3': '(1) ; (2) ; (3) ; (4)', '5.5': '(1) ; (2) ; (3)',
+  },
+  'formal_logic': {
+    '1.2': '(a) ; (b) ; (c) ; (d) ; (e)', '1.3': '(a) ; (b)', '1.4': '(a) ; (b) ; (c)',
+    '2.1': '(a) ; (b) ; (c)', '2.2': '(a) ; (b) ; (c) ; (d)', '2.3': '(a) ; (b) ; (c) ; (d)', '2.4': '(a) ; (b)',
+    '3.3': '(a) ; (b)', '3.4': '(a) ; (b) ; (c)', '4.1': '(a) ; (b)', '4.2': '(a) ; (b)',
+    '5.2': '(a) ; (b)', '5.3': '(a) ; (b)', '5.4': '(a) ; (b) ; (c) ; (d)',
+    '6.1': '(a) ; (b)', '6.2': '(a) ; (b) ; (c) ; (d)', '6.3': '(a) ; (b)', '6.4': '1. ; 2. ; 3. ; 4. ; 5. ; 6.',
+    '7.2': '(a) ; (b) ; (c) ; (d)', '7.3': '(a) ; (b)', '7.4': '(a) ; (b)',
+    '10.2': '(a) ; (b) ; (c) ; (d)', '10.3': '(a) ; (b) ; (c) ; (d)', '10.4': '(a) ; (b) ; (c) ; (d)',
+    '11.1': '(a) ; (b) ; (c) ; (d)', '11.2': '(a) ; (b)', '11.3': '(a) ; (b)', '11.4': '(a) ; (b)',
+  },
+};
+
 void main() {
   test('every sheet of every course has enough sound questions', () {
     expect(questions.keys, unorderedEquals(scripts.keys));
@@ -27,15 +55,23 @@ void main() {
       }
     }
   });
-  test('every lesson has a general question, and every Aufgabe two tasks like it', () {
+  test('the tests of a course with sheets ask every part of every sheet, and nothing else', () {
     for (final MapEntry(key: id, value: script) in scripts.entries) {
+      final all = questions[id]!;
+      expect(all.map((q) => q.likeSheet).toSet(), {!isTheoryOnly(script.course)}, reason: id);
       for (final lesson in script.sheets.expand((sheet) => sheet.lessons)) {
-        final own = questions[id]!.where((q) => q.lesson == lesson.number);
-        expect(own.where((q) => !q.likeSheet), isNotEmpty, reason: '$id ${lesson.number}');
-        expect(own.where((q) => q.likeSheet).length, lesson.worksheetLabel.isEmpty ? 0 : greaterThanOrEqualTo(2), reason: '$id ${lesson.number}');
+        final own = all.where((q) => q.lesson == lesson.number);
+        expect(own, isNotEmpty, reason: '$id ${lesson.number}');
+        if (isTheoryOnly(script.course)) continue;
+        final reason = '$id ${lesson.number} ${lesson.worksheetLabel}';
+        expect(own.length, greaterThanOrEqualTo(2), reason: reason);
+        final parts = id == 'mathematik_1' ? _partsIn(lesson.worksheet) : (_parts[id]![lesson.number] ?? '').split(' ; ').where((one) => one.isNotEmpty).toSet();
+        expect(own.expand((q) => q.sheetParts).toSet(), parts, reason: reason);
       }
+      // Tests show the questions in this order.
+      final places = [for (final q in all) q.section * 100 + q.task];
+      expect(places, [...places]..sort(), reason: id);
     }
-    expect(questions['mathematik_1']!.where((q) => !q.likeSheet).length, 100);
   });
   test('every question leads to an existing part of its lesson', () {
     for (final MapEntry(key: id, value: script) in scripts.entries) {

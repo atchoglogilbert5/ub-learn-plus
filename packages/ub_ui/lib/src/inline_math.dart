@@ -30,7 +30,7 @@ const _relations = {
 const _binary = {
   '+': '+', '-': '−', '*': '∗',
   r'\cdot': '⋅', r'\times': '×', r'\circ': '∘', r'\cap': '∩', r'\cup': '∪', r'\setminus': '∖',
-  r'\land': '∧', r'\lor': '∨', r'\pm': '±', r'\oplus': '⊕',
+  r'\land': '∧', r'\lor': '∨', r'\pm': '±', r'\oplus': '⊕', r'\downarrow': '↓',
 };
 const _ordinary = {r'\neg': '¬', r'\forall': '∀', r'\exists': '∃', r'\Delta': 'Δ', r'\Gamma': 'Γ', r'\emptyset': '∅', r'\ldots': '…'};
 // Only the font of the blackboard letters has the two modal operators.
