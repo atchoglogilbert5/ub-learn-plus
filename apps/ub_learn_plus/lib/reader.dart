@@ -309,7 +309,7 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
     return [
       for (final (i, sheet) in script.sheets.indexed) ...[
         item('$i', '${script.label} ${script.numberOf(i)} · ${sheet.title}', (sheet: i, test: false)),
-        if (widget.review == null) item('test-$i', 'Test ${script.numberOf(i)}', (sheet: i, test: true),
+        if (widget.review == null) item('test-$i', 'Test ${script.numberOf(i)}', (sheet: i, test: true)),
       ],
       if (widget.review == null) item('final', 'Final test', (sheet: null, test: true)),
     ];
