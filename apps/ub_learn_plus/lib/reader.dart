@@ -301,15 +301,15 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
   // One list: every sheet, followed by its test, and the final test at the end.
   List<PopupMenuEntry<_Target>> _menu(Color ink, Color accent) {
     final script = widget.script;
-    PopupMenuItem<_Target> item(String key, String text, _Target target, {double indent = 0}) => PopupMenuItem(
+    PopupMenuItem<_Target> item(String key, String text, _Target target) => PopupMenuItem(
       key: ValueKey('menu-$key'), value: target, height: 44,
-      padding: EdgeInsets.fromLTRB(16 + indent, 6, 16, 6),
+      padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
       child: Text(text, style: TextStyle(color: target.test ? accent : ink, fontSize: 15, height: 1.3, fontWeight: FontWeight.w500)),
     );
     return [
       for (final (i, sheet) in script.sheets.indexed) ...[
         item('$i', '${script.label} ${script.numberOf(i)} · ${sheet.title}', (sheet: i, test: false)),
-        if (widget.review == null) item('test-$i', 'Test ${script.numberOf(i)}', (sheet: i, test: true), indent: 16),
+        if (widget.review == null) item('test-$i', 'Test ${script.numberOf(i)}', (sheet: i, test: true),
       ],
       if (widget.review == null) item('final', 'Final test', (sheet: null, test: true)),
     ];
