@@ -13,8 +13,9 @@ Iterable<Block> _blocks(Script script) =>
 
 Iterable<String> allTexts() sync* {
   for (final sheet in sheets) { for (final topic in sheet.topics) { yield topic.title; yield topic.body; } }
-  for (final list in [...generalProblems.values, ...extraTheory.values]) { yield* list; }
-  for (final list in workedExamples.values) { yield* list.take(3); }
+  yield* generalProblems.values;
+  for (final list in extraTheory.values) { yield* list; }
+  for (final list in workedExamples.values) { yield* list.take(2); }
   yield* [...actualExercises.values, ...glossary.values, ...generalFallback.values, ...targetedFallback.values];
   for (final solution in detailedSolutions.values) {
     yield solution.problem;
