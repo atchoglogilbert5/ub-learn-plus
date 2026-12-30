@@ -64,12 +64,15 @@ class Lesson {
   final List<Block> worksheet, worksheetEnglish;
   // Examples below the general theory, each with its heading.
   final List<(String, Example)> examples;
+  // The official sheet with the original task, where the app does not contain its text.
+  final String? worksheetUrl;
   // The original task with other values, part by part.
   final Example? worked;
   // Targeted theory, approach, worked example and worksheet are left out where a course has none.
   const Lesson({
     required this.number, required this.title, required this.general, required this.examples,
     this.targeted = const [], this.approach = const [], this.worked, this.worksheetLabel = '', this.worksheet = const [], this.worksheetEnglish = const [],
+    this.worksheetUrl,
   });
   Iterable<Block> get _general => [
     ...general,

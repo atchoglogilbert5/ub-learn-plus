@@ -6,6 +6,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_math_fork/flutter_math.dart' as tex;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:ub_content/ub_content.dart';
 import 'package:ub_ui/ub_ui.dart';
 import 'progress.dart';
@@ -698,6 +699,9 @@ class _LessonView extends StatelessWidget {
           _lead('German', ink),
           for (final block in lesson.worksheet) _block(context, block, ink, dark, links: false),
         ]),
+        if (lesson.worksheetUrl case final url?) _section('Original worksheet · ${lesson.worksheetLabel}', target, [
+          _SheetLink(url),
+        ]),
         if (lesson.targeted.isNotEmpty) _section('Targeted theory', target, [
           for (final block in lesson.targeted) _block(context, block, ink, dark),
           if (lesson.worked case final worked? when lesson.approach.isEmpty) ..._example(context, 'Worked example', worked, ink, dark),
@@ -905,6 +909,25 @@ class _Code extends StatelessWidget {
     );
   }
 }
+// Opens the official exercise sheet in the browser.
+class _SheetLink extends StatelessWidget {
+  final String url;
+  const _SheetLink(this.url);
+  @override
+  Widget build(BuildContext context) => Padding(padding: const EdgeInsets.only(bottom: 11), child: OutlinedButton.icon(
+    icon: const Icon(Icons.picture_as_pdf_outlined, size: 20),
+    label: const Text('Open the sheet'),
+    style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48),
+      foregroundColor: Theme.of(context).brightness == Brightness.dark ? const Color(0xff38bdf8) : const Color(0xff0369a1)),
+    onPressed: () async {
+      final messenger = ScaffoldMessenger.maybeOf(context);
+      var opened = false;
+      try { opened = await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication); } catch (_) {}
+      if (!opened) messenger?.showSnackBar(SnackBar(content: Text('Could not open $url')));
+    },
+  ));
+}
+
 class _TheoryTable extends StatelessWidget {
   final List<List<String>> data;
   const _TheoryTable({required this.data});

@@ -1,6 +1,7 @@
 import '../script.dart';
 import 'bwl.dart';
 import 'formal_logic.dart';
+import 'formal_logic_practice.dart';
 import 'functional_programming.dart';
 import 'functional_programming_sheets.dart';
 import 'mathematik_1.dart';
@@ -92,7 +93,7 @@ Question _parse(String block, bool likeSheet) {
 final Map<String, List<Question>> questions = {
   'mathematik_1': [...parseQuestions(mathematik1Questions), ...parseQuestions(mathematik1SheetQuestions, likeSheet: true)],
   'functional_programming': [...parseQuestions(functionalProgrammingQuestions), ...parseQuestions(functionalProgrammingSheetQuestions, likeSheet: true)],
-  'formal_logic': parseQuestions(formalLogicQuestions),
+  'formal_logic': [...parseQuestions(formalLogicQuestions), ...parseQuestions(formalLogicPracticeQuestions, likeSheet: true)],
   'bwl': parseQuestions(bwlQuestions),
   'vwl': parseQuestions(vwlQuestions),
 };

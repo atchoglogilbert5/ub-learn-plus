@@ -32,7 +32,7 @@ void main() {
       for (final lesson in script.sheets.expand((sheet) => sheet.lessons)) {
         final own = questions[id]!.where((q) => q.lesson == lesson.number);
         expect(own.where((q) => !q.likeSheet), isNotEmpty, reason: '$id ${lesson.number}');
-        expect(own.where((q) => q.likeSheet).length, lesson.worksheet.isEmpty ? 0 : greaterThanOrEqualTo(2), reason: '$id ${lesson.number}');
+        expect(own.where((q) => q.likeSheet).length, lesson.worksheetLabel.isEmpty ? 0 : greaterThanOrEqualTo(2), reason: '$id ${lesson.number}');
       }
     }
     expect(questions['mathematik_1']!.where((q) => !q.likeSheet).length, 100);

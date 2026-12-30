@@ -32,7 +32,9 @@ const _binary = {
   r'\cdot': '⋅', r'\times': '×', r'\circ': '∘', r'\cap': '∩', r'\cup': '∪', r'\setminus': '∖',
   r'\land': '∧', r'\lor': '∨', r'\pm': '±', r'\oplus': '⊕',
 };
-const _ordinary = {r'\neg': '¬', r'\forall': '∀', r'\exists': '∃', r'\Delta': 'Δ', r'\Gamma': 'Γ', r'\emptyset': '∅', r'\ldots': '…', r'\Box': '□', r'\diamond': '◇'};
+const _ordinary = {r'\neg': '¬', r'\forall': '∀', r'\exists': '∃', r'\Delta': 'Δ', r'\Gamma': 'Γ', r'\emptyset': '∅', r'\ldots': '…'};
+// Only the font of the blackboard letters has the two modal operators.
+const _modal = {r'\Box': ('□', r'\Box '), r'\diamond': ('◊', r'\Diamond ')};
 const _greek = {
   r'\alpha': 'α', r'\beta': 'β', r'\gamma': 'γ', r'\epsilon': 'ϵ', r'\lambda': 'λ', r'\mu': 'μ', r'\theta': 'θ', r'\pi': 'π', r'\varphi': 'φ', r'\psi': 'ψ',
 };
@@ -119,6 +121,8 @@ List<_Atom> _atoms(String tex) {
         atoms.add(_Atom(_Kind.binary, '$name ', _binary[name]));
       } else if (_ordinary.containsKey(name)) {
         atoms.add(_Atom(_Kind.ordinary, '$name ', _ordinary[name]));
+      } else if (_modal[name] case (final text, final tex)?) {
+        atoms.add(_Atom(_Kind.ordinary, tex, text, MathFont.blackboard));
       } else if (_greek.containsKey(name)) {
         atoms.add(_Atom(_Kind.ordinary, '$name ', _greek[name], MathFont.italic));
       } else if (name == r'\colon') {

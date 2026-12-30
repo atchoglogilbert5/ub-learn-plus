@@ -33,7 +33,8 @@ void main() {
             lesson.general, lesson.examples,
             for (final example in [for (final (_, example) in lesson.examples) example, ?lesson.worked]) ...[example.problem, example.solution],
             if (!isTheoryOnly(script.course)) ...[lesson.targeted, lesson.worked!.solution],
-            if (key == 'mathematik_1' || key == 'functional_programming') ...[lesson.worksheet, lesson.worksheetEnglish, lesson.approach],
+            if (!isTheoryOnly(script.course)) lesson.approach,
+            if (key == 'mathematik_1' || key == 'functional_programming') ...[lesson.worksheet, lesson.worksheetEnglish],
           ];
           for (final part in parts) { expect(part, isNotEmpty, reason: '$key ${lesson.number}'); }
           for (final block in lesson.blocks) { expect(ids.add(block.id), isTrue, reason: '$key ${block.id}'); }
@@ -43,8 +44,22 @@ void main() {
     expect([for (final sheet in functionalProgrammingScript.sheets) sheet.lessons.length], [6, 4, 4, 4, 6]);
     expect(mathematik1Script.sheets.expand((s) => s.lessons), hasLength(63));
   });
+  test('Formal Logic leads to the exercises 1 to 44 and answers every part of its examples', () {
+    final lessons = scripts['formal_logic']!.sheets.expand((sheet) => sheet.lessons).toList();
+    expect([for (final lesson in lessons) lesson.worksheetLabel], [for (var i = 1; i <= 44; i++) 'Exercise $i']);
+    expect(lessons.first.worksheetUrl, endsWith('/logic26-01.pdf'));
+    expect(lessons.last.worksheetUrl, endsWith('/logic26-11.pdf'));
+    expect(formalLogicExamples.keys, [for (final lesson in lessons) lesson.number]);
+    expect(formalLogicApproaches.keys, formalLogicExamples.keys);
+    List<String> labels(List<Block> blocks) => [
+      for (final block in blocks.whereType<TextBlock>())
+        ?RegExp(r'^(\([a-e]\)|[1-6]\.) ').firstMatch(block.text)?[1],
+    ];
+    for (final lesson in lessons) { expect(labels(lesson.worked!.solution), labels(lesson.worked!.problem), reason: lesson.number); }
+  });
   test('every original task is named after its Aufgabe', () {
     for (final lesson in scripts.values.expand((script) => script.sheets).expand((sheet) => sheet.lessons)) {
+      if (lesson.worksheetUrl != null) continue;
       expect(lesson.worksheetLabel, lesson.worksheet.isEmpty ? isEmpty : matches(r'^Aufgabe \d+( [a-f]\))?( – Zusatzaufgabe)?$'), reason: lesson.number);
     }
   });

@@ -24,6 +24,12 @@ Iterable<String> allTexts() sync* {
       if (block is TableBlock) { for (final row in block.rows) { yield* row; } }
     }
   }
+  for (final lesson in scripts['formal_logic']!.sheets.expand((sheet) => sheet.lessons)) {
+    for (final block in [...lesson.approach, ...lesson.worked!.problem, ...lesson.worked!.solution]) {
+      if (block is TextBlock) yield block.text;
+      if (block is TableBlock) { for (final row in block.rows) { yield* row; } }
+    }
+  }
   for (final table in tables.values) { for (final row in table) { yield* row; } }
 }
 
@@ -53,7 +59,7 @@ void main() {
     }
   });
   test('every Formal Logic formula parses, including modal notation', () {
-    expect(show(r'$\Box P\Rightarrow\diamond P$'), '□P~⇒~◇P');
+    expect(show(r'$\Box P\Rightarrow\diamond P$'), '□P~⇒~◊P');
     for (final sheet in formalLogicSheets) {
       for (final topic in sheet.topics.cast<StudyTopic>()) {
         for (final text in [topic.title, topic.body, topic.generalProblem, topic.generalAnswer,

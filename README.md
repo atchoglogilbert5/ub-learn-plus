@@ -28,7 +28,7 @@ Progress is persisted only in GitHub; the app holds an in-memory session view. T
 
 Lesson prose always uses its normal text colour. Only clickable glossary definitions use the original blue, without underlines or italics. Chapter, lesson, general and targeted theory titles are underlined in the default text colour. No red sentence highlighting is applied. Inline test panels are unchanged. Glossaries contain only technical words, no everyday words such as "conclusion". Program code has its own colours (`packages/ub_ui/lib/src/tones.dart`).
 
-The general theory has numbered titles (3.1.1, 3.1.2) where a lesson has several topics. The original worksheet follows, first in English, then in German, and then the targeted theory, the approach, and an example. The example has the same parts and data types as the original task and only other values, so that the original can be solved alone on paper.
+The general theory has numbered titles (3.1.1, 3.1.2) where a lesson has several topics. The original worksheet follows, first in English, then in German, and then the targeted theory, the approach, and an example. The example has the same parts and data types as the original task and only other values, so that the original can be solved alone on paper. Formal Logic does not contain the text of its sheets: a button opens the official PDF, and the example below it is like the exercise with the same number.
 
 Every course with theory has a `Script` in `packages/ub_content`. New lessons are written as plain text, see `functional_programming/blatt_1.dart` and `parseBlocks`. `python3 packages/ub_content/tool/check_haskell.py` compiles and runs all Haskell examples (needs GHC).
 

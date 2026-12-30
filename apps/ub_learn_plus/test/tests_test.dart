@@ -98,7 +98,7 @@ void main() {
   });
 
   test('a test covers the general theory and the tasks of every Aufgabe', () {
-    for (final script in [maths, scripts['functional_programming']!]) {
+    for (final script in [maths, scripts['functional_programming']!, scripts['formal_logic']!]) {
       for (final (i, sheet) in script.sheets.indexed) {
         for (var seed = 0; seed < 20; seed++) {
           final items = drawTest(script, script.numberOf(i), math.Random(seed)).map((item) => item.question);
