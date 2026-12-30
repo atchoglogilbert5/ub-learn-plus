@@ -2,7 +2,10 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 
-const buildGithubClientId = String.fromEnvironment('UB_GITHUB_CLIENT_ID');
+// The GitHub App client ID is public, not a credential. CI may override it.
+const _configuredClientId = String.fromEnvironment('UB_GITHUB_CLIENT_ID');
+const buildGithubClientId = _configuredClientId == ''
+    ? 'Iv23lixAaatDqGAH8MYj' : _configuredClientId;
 const githubVerificationUrl = 'https://github.com/login/device';
 typedef OAuthJson = Map<String, dynamic>;
 
