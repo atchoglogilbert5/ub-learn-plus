@@ -1,15 +1,14 @@
-# UB Read and UB Quiz
+# UB Learn Plus (UB Read)
 
-Two Flutter apps that share the same courses.
+One Flutter learning app. Quiz and Online Test features will be integrated into this app in the future.
 
 | Folder | What it is |
 | --- | --- |
 | `apps/ub_learn_plus` | **UB Read**, the theory reader (published) |
-| `apps/ub_learn_plus_quiz` | **UB Quiz** (skeleton, not published yet) |
-| `packages/ub_ui` | Shared widgets, such as text with maths, and the fonts STIX Two Text (UB Quiz) and JetBrains Mono (code) |
-| `packages/ub_content` | Courses, theory, exercises, glossary, solutions and pictures used by both |
+| `packages/ub_ui` | Shared widgets, such as text with maths, and the fonts STIX Two Text (maths and text) and JetBrains Mono (code) |
+| `packages/ub_content` | Courses, theory, exercises, glossary, solutions and pictures used by the app |
 
-Both apps load content with `import 'package:ub_content/ub_content.dart';`. Each course has its own folder in `packages/ub_content/lib/src/` and a picture in `packages/ub_content/assets/courses/`; add new courses to `courses.dart`. Write maths in any text between dollar signs in a raw string, such as `r'The map $f_{A}(x)=Ax$'`. Changing one app builds only that app. Changing the shared content builds both.
+The app loads content with `import 'package:ub_content/ub_content.dart';`. Each course has its own folder in `packages/ub_content/lib/src/` and a picture in `packages/ub_content/assets/courses/`; add new courses to `courses.dart`. Write maths in any text between dollar signs in a raw string, such as `r'The map $f_{A}(x)=Ax$'`. Changes to the reader or shared packages build the reader.
 
 ## UB Read
 A standalone, blue-themed Flutter theory reader. Includes 63 theory sections covering Mathematik I Übungsblätter 1–10, 24 on functional programming in Haskell covering Übungsblätter 1–5, 44 on Formal Logic exercise sheets 1–11, and general theory for BWL and VWL. The circular reading progress stays visible as content scrolls. No quizzes or practice tasks.
@@ -27,4 +26,4 @@ Every push that changes the reader or the shared content triggers the APK build,
 Set repository Actions secrets AG5_DRIVE_CLIENT_ID, AG5_DRIVE_CLIENT_SECRET, and AG5_DRIVE_REFRESH_TOKEN. The refresh token must belong to AG5 and authorize Drive file creation. Optionally set Actions variable AG5_DRIVE_FOLDER_ID to a writable folder ID. Without these secrets, releases still work but the Drive upload is skipped.
 
 ## Run locally
-In `apps/ub_learn_plus` or `apps/ub_learn_plus_quiz`, create the missing Android files with `flutter create --platforms=android --org com.ub --project-name <folder name> .` and delete the generated `test/widget_test.dart`. Then run `flutter pub get`, `flutter test` and `flutter run`.
+In `apps/ub_learn_plus`, create the missing Android files with `flutter create --platforms=android --org com.ub --project-name ub_learn_plus .` and delete the generated `test/widget_test.dart`. Then run `flutter pub get`, `flutter test` and `flutter run`.

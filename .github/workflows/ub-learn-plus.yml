@@ -1,3 +1,4 @@
+# UB Learn Plus has one Android app; all learning features belong in the reader.
 name: Build and publish UB Read
 on:
   push:
