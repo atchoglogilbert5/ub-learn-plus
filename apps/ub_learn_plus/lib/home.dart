@@ -39,6 +39,9 @@ class MadeWith extends StatelessWidget {
   }
 }
 
+const _parts = ['Reading', 'Section tests', 'Final test'];
+typedef _CardSizes = ({double title, List<double> parts, double card});
+
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
   @override
@@ -108,9 +111,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     text: course.title,
     style: TextStyle(color: ink, fontSize: 15, height: 1.3, fontWeight: FontWeight.w600),
   );
-  double _titleHeight(BuildContext context, Course course, double width) {
+  TextSpan _part(String name, Color ink) => TextSpan(text: name, style: TextStyle(color: ink, fontSize: 13));
+  double _textHeight(BuildContext context, TextSpan text, double width) {
     final painter = TextPainter(
-      text: TextSpan(style: DefaultTextStyle.of(context).style, children: [_title(course, Colors.black)]),
+      text: TextSpan(style: DefaultTextStyle.of(context).style, children: [text]),
       textDirection: TextDirection.ltr,
       textScaler: MediaQuery.textScalerOf(context),
       strutStyle: StrutStyle.disabled,
@@ -148,46 +152,50 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       padding: const EdgeInsets.only(top: 28, bottom: 12),
       child: Text(text, style: TextStyle(color: ink, fontSize: 16, fontWeight: FontWeight.w600)),
     );
-    Widget grid(List<Widget Function(double)> cards) => LayoutBuilder(builder: (context, box) {
+    Widget grid(List<Widget Function(_CardSizes)> cards) => LayoutBuilder(builder: (context, box) {
       final columns = (box.maxWidth / 220).floor().clamp(2, 5);
       final width = (box.maxWidth - 14 * (columns - 1)) / columns;
-      // All cards get the height that the longest title needs.
-      final height = courses.map((course) => _titleHeight(context, course, width - 24)).reduce(math.max);
+      // All cards get the height of a started course with the longest title.
+      final title = courses.map((course) => _textHeight(context, _title(course, ink), width - 24)).reduce(math.max);
+      final parts = [for (final name in _parts) math.max(18.0, _textHeight(context, _part(name, ink), width - 24 - 26))];
+      final sizes = (title: title, parts: parts,
+        card: width * 9 / 16 + 10 + title + 12 + statusHeight + 10 + 7 + parts.fold(0.0, (sum, part) => sum + 8 + part) + 12);
       return Wrap(spacing: 14, runSpacing: 14, children: [
-        for (final card in cards) SizedBox(width: width, child: card(height)),
+        for (final card in cards) SizedBox(width: width, height: sizes.card, child: card(sizes)),
       ]);
     });
     Widget status(Course course) {
+      Widget note(IconData icon, String text, Color color, FontWeight weight) => SizedBox(height: statusHeight, child: Row(children: [
+        Icon(icon, color: color, size: 16),
+        const SizedBox(width: 6),
+        Flexible(child: Text(text, style: TextStyle(color: color, fontSize: 13, fontWeight: weight))),
+      ]));
+      if (completed(course)) return note(Icons.check_circle, 'Completed', done, FontWeight.w600);
+      if (statusFor(course) != CourseStatus.active) return note(Icons.menu_book_outlined, 'Not started', muted, FontWeight.w400);
       final value = read(course) ? 1.0 : progressOf(course);
       return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        // The icon must not make completed cards taller.
-        SizedBox(height: statusHeight, child: completed(course)
-          ? Row(children: [
-            Icon(Icons.check_circle, color: done, size: 16),
-            const SizedBox(width: 6),
-            Flexible(child: Text('Completed', style: TextStyle(color: done, fontSize: 13, fontWeight: FontWeight.w600))),
-          ])
-          : Text(value > 0 ? '${((value * 10000).floor() / 100).toStringAsFixed(2)}%' : 'Not started',
-            style: TextStyle(color: muted, fontSize: 13))),
+        SizedBox(height: statusHeight, child: Text('${((value * 10000).floor() / 100).toStringAsFixed(2)}%',
+          style: TextStyle(color: muted, fontSize: 13))),
         const SizedBox(height: 6),
         LinearProgressIndicator(
           value: value, minHeight: 4,
           backgroundColor: accent.withValues(alpha: .18),
-          valueColor: AlwaysStoppedAnimation(completed(course) ? done : accent),
+          valueColor: AlwaysStoppedAnimation(value >= 1 ? done : accent),
         ),
       ]);
     }
     // Only unfinished list elements are faded, never the card or cover.
-    Widget part(String name, bool isDone) => Padding(
-      padding: const EdgeInsets.only(top: 8),
+    Widget part(String name, bool isDone, double height) => Container(
+      margin: const EdgeInsets.only(top: 8),
+      height: height,
       child: Opacity(opacity: isDone ? 1 : .50, child: Row(children: [
         Icon(isDone ? Icons.check_circle : Icons.radio_button_unchecked, size: 18,
           color: isDone ? done : ink, semanticLabel: isDone ? 'Done' : 'Not completed'),
         const SizedBox(width: 8),
-        Expanded(child: Text(name, style: TextStyle(color: ink, fontSize: 13))),
+        Expanded(child: Text.rich(_part(name, ink), strutStyle: StrutStyle.disabled)),
       ])),
     );
-    Widget Function(double) card(Course course) => (titleHeight) => Material(
+    Widget Function(_CardSizes) card(Course course) => (sizes) => Material(
       key: ValueKey('course-${course.id}'),
       color: panel,
       elevation: dark ? 0 : 1,
@@ -205,15 +213,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               SizedBox(
-                height: titleHeight,
+                height: sizes.title,
                 child: Text.rich(_title(course, ink), strutStyle: StrutStyle.disabled),
               ),
-              const SizedBox(height: 12),
-              status(course),
-              const SizedBox(height: 7),
-              part('Reading', read(course)),
-              part('Tests', steps(course)?.tests ?? false),
-              part('Final test', steps(course)?.finalTest ?? false),
+              if (course.hasContent) ...[const SizedBox(height: 12), status(course)],
+              // Only a started course lists its parts.
+              if (statusFor(course) == CourseStatus.active) ...[
+                const SizedBox(height: 7),
+                for (final (i, isDone) in [read(course), steps(course)?.tests ?? false, steps(course)?.finalTest ?? false].indexed)
+                  part(_parts[i], isDone, sizes.parts[i]),
+              ],
             ]),
           ),
         ]),

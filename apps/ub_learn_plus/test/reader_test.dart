@@ -154,18 +154,26 @@ void main() {
     // Mathematics I has been read, but its tests are still open.
     expect(find.text('Completed'), findsNothing);
     expect(find.text('100.00%'), findsOneWidget);
-    // Every card retains all three list rows; only unfinished rows are muted.
-    for (final part in ['Reading', 'Tests', 'Final test']) {
-      expect(find.text(part), findsNWidgets(courses.length));
+    // Only the started course lists its parts; only unfinished rows are muted.
+    for (final part in ['Reading', 'Section tests', 'Final test']) {
+      expect(find.text(part), findsOneWidget);
     }
-    expect(find.byWidgetPredicate((w) => w is Opacity && w.opacity == .50), findsNWidgets(3 * courses.length - 1));
+    expect(find.byWidgetPredicate((w) => w is Opacity && w.opacity == .50), findsNWidgets(2));
+    // Only the started course has a bar, green at 100 percent. Upcoming courses show only picture and title.
+    final bar = tester.widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator));
+    expect(bar.valueColor!.value, const Color(0xff15803d));
+    expect(find.byIcon(Icons.menu_book_outlined), findsNWidgets(courses.where((c) => c.hasContent).length - 1));
+    expect(find.text('Not started'), findsNWidgets(courses.where((c) => c.hasContent).length - 1));
     for (final course in courses) {
       final card = find.byKey(ValueKey('course-${course.id}'));
       expect(find.ancestor(of: card, matching: find.byWidgetPredicate(
         (w) => w is Opacity && w.opacity < 1.0)), findsNothing);
     }
-    final heights = {for (final card in find.ancestor(of: find.byType(LinearProgressIndicator), matching: find.byType(InkWell)).evaluate()) card.size!.height.round()};
+    final heights = {for (final course in courses) tester.getSize(find.byKey(ValueKey('course-${course.id}'))).height.round()};
     expect(heights, hasLength(1), reason: 'all cards have the same height');
+    final covers = {for (final course in courses) tester.getSize(find.descendant(
+      of: find.byKey(ValueKey('course-${course.id}')), matching: find.byType(Image))).height.round()};
+    expect(covers, hasLength(1), reason: 'all pictures have the same height');
     // A future course opens its blank script.
     await tester.ensureVisible(find.textContaining('Object-Oriented Programming'));
     await tester.pumpAndSettle();
@@ -243,6 +251,17 @@ void main() {
     // The reading position itself is kept, not forced to the end.
     expect(store.position(mathematik1), lessThan(1));
   });
+  testWidgets('cards keep one height on a small phone with large text', (tester) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpWidget(const MathsReader());
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect({for (final course in courses) tester.getSize(find.byKey(ValueKey('course-${course.id}')))}, hasLength(1));
+  });
   testWidgets('a course at 100 percent whose tests are passed is completed', (tester) async {
     SharedPreferences.setMockInitialValues({startedKeyFor(bwl): true, progressKeyFor(bwl): 1.0,
       for (var i = 1; i <= 9; i++) bestKeyFor(bwl, i): 6, bestKeyFor(bwl, null): 14});
@@ -254,6 +273,11 @@ void main() {
     expect(tester.getTopLeft(find.text('Completed').first).dy, lessThan(tester.getTopLeft(find.text('Upcoming')).dy));
     final card = find.byKey(const ValueKey('course-bwl'));
     expect(find.descendant(of: card, matching: find.byIcon(Icons.radio_button_unchecked)), findsNothing);
+    expect(find.descendant(of: card, matching: find.byIcon(Icons.check_circle)), findsOneWidget);
+    expect(find.descendant(of: card, matching: find.byType(LinearProgressIndicator)), findsNothing);
+    expect(find.text('Reading'), findsNothing);
+    expect(tester.getSize(card), tester.getSize(find.byKey(const ValueKey('course-vwl'))));
+    expect(tester.getSize(card), tester.getSize(find.byKey(const ValueKey('course-robotics'))));
     expect(find.ancestor(of: card, matching: find.byWidgetPredicate(
       (w) => w is Opacity && w.opacity < 1.0)), findsNothing);
   });
@@ -362,7 +386,7 @@ void main() {
     await tester.pumpWidget(const MathsReader());
     await tester.pumpAndSettle();
     expect(find.text('Active'), findsNothing);
-    expect(find.text('Not started'), findsNWidgets(courses.length));
+    expect(find.text('Not started'), findsNWidgets(courses.where((c) => c.hasContent).length));
     expect(find.byIcon(Icons.check_circle), findsNothing);
     await tester.tap(find.byKey(const ValueKey('course-mathematik_1')));
     await tester.pumpAndSettle();

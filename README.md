@@ -18,11 +18,11 @@ The home page groups the courses by status (`apps/ub_learn_plus/lib/status.dart`
 | Status | Meaning |
 | --- | --- |
 | Active | **Start reading** was pressed on the reading page. Nothing else makes a course active |
-| Can do | Has content, but was not started. The card shows "Not started" and nothing as done |
+| Can do | Has content, but was not started. The card shows an icon with "Not started" |
 | Completed | Started, read to the end, all sheet tests and the final test passed |
 | Upcoming | Has no content yet |
 
-Each card lists Reading, Tests and Final test, with a green check for every part that is done; the others are faded. Tapping a course opens its script. A tap on the progress circle there opens a menu with one list: every sheet followed by its test, and the final test at the end. Going to a test does not move the reading position.
+Only active cards list Reading, Section tests and Final test, with a green check for every part that is done; the others are faded. Completed cards show one green check, upcoming cards only picture and title. The progress bar turns green at 100%. All cards and all pictures have the same height. Tapping a course opens its script. A tap on the progress circle there opens a menu with one list: every sheet followed by its test, and the final test at the end. Going to a test does not move the reading position.
 
 Progress is persisted only in GitHub; the app holds an in-memory session view. The former SQLite database and progress preferences are imported and removed only after successful cloud synchronization. Highlights stay in preferences.
 
