@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ub_content/ub_content.dart';
 import 'package:ub_ui/ub_ui.dart';
 import 'progress.dart';
+import 'progress_circle.dart';
 import 'progress_store.dart';
 import 'github_progress.dart';
 import 'github_refresh.dart';
@@ -41,7 +42,7 @@ class _Index {
       for (final block in entry.lesson.blocks) {
         length += switch (block) {
           TextBlock(:final text) => text.length,
-          MathBlock() || FigureBlock() => 60,
+          MathBlock() || FigureBlock() || HeadingBlock() => 60,
           CodeBlock(:final code) => 40 * '\n'.allMatches(code).length + 60,
           TableBlock(:final rows) => 50 * rows.length,
         };
@@ -151,6 +152,7 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
     await GithubProgressSync.instance.initialize(store);
     if (!mounted) return;
     _prefs = prefs;
+    loadProgressLook(prefs);
     _store = store;
     _status = statusOf(_course, store);
     if (_tracking) unawaited(prefs.setString(lastCourseKey, _course.id));
@@ -378,20 +380,7 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
   }
 
   Widget _item(int index, Color ink, Color accent) {
-    if (index == _entries.length) {
-      return Column(children: [
-        Padding(
-          key: _endKey,
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
-          child: Column(children: [
-            Icon(Icons.flag_rounded, color: accent, size: 32),
-            const SizedBox(height: 12),
-            Text('Reading complete', textAlign: TextAlign.center, style: TextStyle(color: ink, fontWeight: FontWeight.w700)),
-          ]),
-        ),
-        _test(null),
-      ]);
-    }
+    if (index == _entries.length) return _test(null);
     final entry = _entries[index];
     final lesson = Padding(
       key: _itemKeys[index],
@@ -418,7 +407,21 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
         ),
       ),
     );
-    return entry.last ? Column(children: [lesson, _test(widget.script.numberOf(entry.sheet))]) : lesson;
+    if (!entry.last) return lesson;
+    return Column(children: [
+      lesson,
+      // The text ends here; only tests follow.
+      if (index == _entries.length - 1) Padding(
+        key: _endKey,
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
+        child: Column(children: [
+          Icon(Icons.flag_rounded, color: accent, size: 32),
+          const SizedBox(height: 12),
+          Text('Reading complete', textAlign: TextAlign.center, style: TextStyle(color: ink, fontWeight: FontWeight.w700)),
+        ]),
+      ),
+      _test(widget.script.numberOf(entry.sheet)),
+    ]);
   }
 
   @override
@@ -458,11 +461,14 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
           ValueListenableBuilder<double>(
             valueListenable: _progress,
             builder: (context, progress, _) {
+              // Looking around in a course that was not started is no progress.
+              final shown = widget.review == null && !_tracking ? 0.0 : progress;
               return Padding(
                 padding: const EdgeInsets.symmetric(vertical: 6),
                 child: Center(
                   heightFactor: 1,
-                  child: PopupMenuButton<_Target>(
+                  // Holding the circle changes its look, so the menu's hint must not open then.
+                  child: TooltipVisibility(visible: false, child: PopupMenuButton<_Target>(
                     tooltip: 'Jump to a section or test',
                     onSelected: _select,
                     itemBuilder: (_) => _menu(ink, accent),
@@ -473,9 +479,14 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
                     color: dark ? const Color(0xff15191e) : Colors.white,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     borderRadius: BorderRadius.circular(32),
-                    // Looking around in a course that was not started is no progress.
-                    child: ProgressCircle(widget.review == null && !_tracking ? 0 : progress),
-                  ),
+                    child: GestureDetector(
+                      onLongPress: () {
+                        unawaited(Feedback.forLongPress(context));
+                        unawaited(chooseProgressLook(context, shown));
+                      },
+                      child: ProgressCircle(shown),
+                    ),
+                  )),
                 ),
               );
             },
@@ -507,43 +518,6 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
           ),
         ]),
       ),
-      ),
-    );
-  }
-}
-
-class ProgressCircle extends StatelessWidget {
-  final double progress;
-  const ProgressCircle(this.progress, {super.key});
-  @override
-  Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final ink = dark ? const Color(0xffeeeeee) : const Color(0xff152332);
-    final accent = dark ? const Color(0xff38bdf8) : const Color(0xff0369a1);
-    // Rounded down, so 100.00% appears only at the real end.
-    final percent = progress >= 0.999999 ? '100.00' : ((progress * 10000).floor() / 100).toStringAsFixed(2);
-    return Semantics(
-      label: 'Reading position, $percent percent',
-      excludeSemantics: true,
-      child: SizedBox.square(
-        dimension: 64,
-        child: Stack(fit: StackFit.expand, children: [
-          CircularProgressIndicator(
-            value: progress,
-            strokeWidth: 4,
-            strokeAlign: BorderSide.strokeAlignInside,
-            backgroundColor: accent.withValues(alpha: .18),
-            valueColor: AlwaysStoppedAnimation(accent),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(8),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text('$percent%', style: TextStyle(color: ink, fontSize: 12,
-                fontWeight: FontWeight.w700, fontFeatures: const [FontFeature.tabularFigures()])),
-            ),
-          ),
-        ]),
       ),
     );
   }
@@ -659,8 +633,11 @@ class _LessonView extends StatelessWidget {
     final id = block.id;
     final terms = index.termsOf(lesson);
     return Padding(
-      padding: EdgeInsets.only(bottom: block is TableBlock ? 14 : block is FigureBlock ? 0 : 11),
+      padding: EdgeInsets.only(top: block is HeadingBlock && block.position > 1 ? 9 : 0,
+        bottom: switch (block) {TableBlock() => 14, FigureBlock() => 0, HeadingBlock() => 7, _ => 11}),
       child: switch (block) {
+        HeadingBlock(:final position, :final title) => Semantics(header: true, child: MathText('${lesson.number}.$position  $title',
+          key: ValueKey(id), style: TextStyle(color: ink, fontSize: _textSize, height: 1.35, fontWeight: FontWeight.w700))),
         TextBlock(:final text) => _LinkedTheory(
           key: ValueKey(id), index: index, text: text, ink: ink, dark: dark, marks: marks[id] ?? [],
           onTerm: links ? (term) => _showDefinitions(context, terms, single: term) : null,
@@ -701,12 +678,15 @@ class _LessonView extends StatelessWidget {
             _block(context, block, ink, dark),
           for (final (label, example) in lesson.examples) ..._example(context, label, example, ink, dark),
         ]),
+        if (lesson.worksheet.isNotEmpty) _section('Original worksheet · ${lesson.worksheetLabel}', target, [
+          _lead('English', ink),
+          for (final block in lesson.worksheetEnglish) _block(context, block, ink, dark, links: false),
+          _lead('German', ink),
+          for (final block in lesson.worksheet) _block(context, block, ink, dark, links: false),
+        ]),
         if (lesson.targeted.isNotEmpty) _section('Targeted theory', target, [
           for (final block in lesson.targeted) _block(context, block, ink, dark),
           if (lesson.worked case final worked?) ..._example(context, 'Worked example', worked, ink, dark),
-        ]),
-        if (lesson.worksheet.isNotEmpty) _section('Original worksheet · ${lesson.worksheetLabel}', target, [
-          for (final block in lesson.worksheet) _block(context, block, ink, dark, links: false),
         ]),
         Divider(color: ink.withValues(alpha: .14), height: 20),
       ]),

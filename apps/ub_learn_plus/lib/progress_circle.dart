@@ -1,0 +1,199 @@
+import 'dart:async';
+import 'dart:math' as math;
+import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// How the reading progress is drawn. Water and blocks show every 10 percent.
+enum ProgressLook {
+  classic('Classic'), water('Water'), blocks('Blocks');
+  final String label;
+  const ProgressLook(this.label);
+}
+
+const progressLookKey = 'reader.progressLook';
+const _defaultLook = ProgressLook.blocks;
+final progressLook = ValueNotifier(_defaultLook);
+
+/// The look is a setting of this phone and is not part of the synchronized progress.
+void loadProgressLook(SharedPreferences prefs) =>
+  progressLook.value = ProgressLook.values.asNameMap()[prefs.getString(progressLookKey)] ?? _defaultLook;
+
+/// Opens the popup in which the look is chosen.
+Future<void> chooseProgressLook(BuildContext context, double progress) async {
+  final look = await showDialog<ProgressLook>(context: context, builder: (context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final accent = _accent(dark);
+    return Dialog(
+      backgroundColor: dark ? const Color(0xff15191e) : Colors.white,
+      insetPadding: const EdgeInsets.all(20),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(10, 18, 10, 16),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Text('Progress look', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 12),
+          Wrap(alignment: WrapAlignment.center, spacing: 4, runSpacing: 6, children: [
+            for (final look in ProgressLook.values) Semantics(
+              button: true, selected: look == progressLook.value, label: look.label, excludeSemantics: true,
+              onTap: () => Navigator.pop(context, look),
+              child: InkWell(
+                key: ValueKey('look-${look.name}'),
+                borderRadius: BorderRadius.circular(12),
+                onTap: () => Navigator.pop(context, look),
+                child: Container(
+                  width: 84,
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(12),
+                    color: look == progressLook.value ? accent.withValues(alpha: .12) : null,
+                    border: Border.all(width: 2, color: look == progressLook.value ? accent : Colors.transparent),
+                  ),
+                  child: Column(children: [
+                    ProgressCircle(progress, look: look, size: 72),
+                    const SizedBox(height: 9),
+                    Text(look.label, maxLines: 1, style: const TextStyle(fontSize: 14)),
+                  ]),
+                ),
+              ),
+            ),
+          ]),
+        ]),
+      ),
+    );
+  });
+  if (look == null) return;
+  progressLook.value = look;
+  unawaited((await SharedPreferences.getInstance()).setString(progressLookKey, look.name));
+}
+
+Color _accent(bool dark) => dark ? const Color(0xff38bdf8) : const Color(0xff0369a1);
+
+class ProgressCircle extends StatelessWidget {
+  final double progress;
+  /// Null for the look that was chosen.
+  final ProgressLook? look;
+  final double size;
+  const ProgressCircle(this.progress, {super.key, this.look, this.size = 64});
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final ink = dark ? const Color(0xffeeeeee) : const Color(0xff152332);
+    // Rounded down, so 100.00% appears only at the real end.
+    final percent = progress >= 0.999999 ? '100.00' : ((progress * 10000).floor() / 100).toStringAsFixed(2);
+    return Semantics(
+      label: 'Reading position, $percent percent',
+      excludeSemantics: true,
+      child: SizedBox.square(
+        dimension: size,
+        child: ValueListenableBuilder(
+          valueListenable: progressLook,
+          builder: (context, chosen, _) {
+            final shown = look ?? chosen;
+            return CustomPaint(
+              painter: _LookPainter(shown, progress.clamp(0.0, 1.0), _accent(dark), ink, dark),
+              child: Padding(
+                padding: EdgeInsets.all(size * .16),
+                child: Center(child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text('$percent%', style: TextStyle(color: ink, fontSize: size * .1875,
+                    fontWeight: FontWeight.w700, fontFeatures: const [FontFeature.tabularFigures()],
+                    // Keeps the number readable on the water.
+                    shadows: shown != ProgressLook.water ? null : [
+                      for (var i = 0; i < 3; i++) Shadow(color: dark ? Colors.black : Colors.white, blurRadius: 3),
+                    ])),
+                )),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+// Drawn on a field of 160 by 160.
+class _LookPainter extends CustomPainter {
+  final ProgressLook look;
+  final double progress;
+  final Color accent, ink;
+  final bool dark;
+  const _LookPainter(this.look, this.progress, this.accent, this.ink, this.dark);
+
+  static const _middle = Offset(80, 80);
+  // A tiny tolerance, so that exactly 30 percent counts as passed.
+  int get _passed => (progress * 10 + 1e-9).floor();
+  Color get _track => accent.withValues(alpha: .18);
+  Color get _open => accent.withValues(alpha: .4);
+  static Offset _at(double part, [double radius = 68]) => _middle + Offset.fromDirection(2 * math.pi * part - math.pi / 2, radius);
+  static Paint _line(Color color, double width, [StrokeCap cap = StrokeCap.butt]) => Paint()
+    ..color = color..style = PaintingStyle.stroke..strokeWidth = width..strokeCap = cap..strokeJoin = StrokeJoin.round;
+
+  void _arc(Canvas canvas, double from, double to, Paint paint) {
+    if (to > from) canvas.drawArc(Rect.fromCircle(center: _middle, radius: 68), 2 * math.pi * from - math.pi / 2, 2 * math.pi * (to - from), false, paint);
+  }
+  void _ring(Canvas canvas) {
+    _arc(canvas, 0, 1, _line(_track, 10));
+    _arc(canvas, 0, progress, _line(accent, 10));
+  }
+  // Ten pieces; the one being read is filled in part.
+  void _pieces(Canvas canvas, double width, double gap) {
+    for (var i = 0; i < 10; i++) {
+      final from = i / 10 + gap, length = .1 - 2 * gap, part = (progress * 10 - i).clamp(0.0, 1.0);
+      _arc(canvas, from, from + length, _line(_track, width));
+      if (part > .004) _arc(canvas, from, from + length * part, _line(accent, width));
+    }
+  }
+  void _hole(Canvas canvas, Offset center, double radius) => canvas.drawCircle(center, radius, Paint()..blendMode = BlendMode.clear);
+  // The water rises past a mark on both sides at every ten percent.
+  void _water(Canvas canvas) {
+    canvas.save();
+    canvas.clipPath(Path()..addOval(Rect.fromCircle(center: _middle, radius: 74)));
+    canvas.drawPaint(Paint()..color = accent.withValues(alpha: .08));
+    if (progress > 0) {
+      final surface = Path()..moveTo(0, 152 - 144 * progress);
+      for (var x = 0; x < 4; x++) { surface.relativeQuadraticBezierTo(20, x.isEven ? -5 : 5, 40, 0); }
+      canvas.drawPath(surface..lineTo(160, 160)..lineTo(0, 160)..close(), Paint()..color = accent.withValues(alpha: .5));
+    }
+    for (var i = 1; i < 10; i++) {
+      final y = 152 - 14.4 * i, edge = math.sqrt(72 * 72 - (y - 80) * (y - 80)), length = i == 5 ? 16.0 : 11.0;
+      final paint = _line(i <= _passed ? ink : _open, 3);
+      canvas.drawLine(Offset(80 - edge, y), Offset(80 - edge + length, y), paint);
+      canvas.drawLine(Offset(80 + edge, y), Offset(80 + edge - length, y), paint);
+    }
+    canvas.restore();
+    canvas.drawCircle(_middle, 75, _line(accent, 5));
+  }
+
+  // A flag stands at the next ten percent, a double circle at the reading position.
+  void _blocks(Canvas canvas) {
+    _pieces(canvas, 11, .012);
+    if (progress >= .999999) return;
+    final next = (_passed + 1) / 10, flag = _at(next);
+    _hole(canvas, flag, 12);
+    canvas.drawLine(flag + const Offset(-4, 8), flag + const Offset(-4, -8), _line(accent, 3, StrokeCap.round));
+    canvas.drawPath(Path()..addPolygon([
+      for (final (x, y) in const [(-4.0, -8.0), (7.0, -8.0), (4.0, -4.0), (7.0, 0.0), (-4.0, 0.0)]) flag + Offset(x, y),
+    ], true), Paint()..color = accent);
+    // It stops just before the flag, so that the two never cover each other.
+    final here = _at(math.min(progress, next - .047));
+    _hole(canvas, here, 10.5);
+    canvas.drawCircle(here, 9, _line(accent, 3.2));
+    canvas.drawCircle(here, 4, Paint()..color = accent);
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.scale(size.width / 160);
+    canvas.saveLayer(const Rect.fromLTWH(-4, -4, 168, 168), Paint());
+    switch (look) {
+      case ProgressLook.classic: _ring(canvas);
+      case ProgressLook.water: _water(canvas);
+      case ProgressLook.blocks: _blocks(canvas);
+    }
+    canvas.restore();
+    canvas.restore();
+  }
+  @override
+  bool shouldRepaint(_LookPainter old) => old.look != look || old.progress != progress || old.dark != dark;
+}

@@ -2,7 +2,11 @@ import '../script.dart';
 
 final blatt2 = ScriptSheet('Recursion and folds', [
   lesson('2.1', 'Recursive functions', general: r'''
+## What recursion is
+
 A recursive function uses itself in its own definition. Haskell has no loops; repetition is written with recursion or with functions that hide it.
+
+## Base case and recursive case
 
 Every useful recursion has two parts. The base case gives a result directly. The recursive case reduces the problem to a smaller one and combines its result.
 
@@ -13,6 +17,8 @@ power2 :: Integer -> Integer
 power2 0 = 1
 power2 n = 2 * power2 (n - 1)
 ```
+
+## Evaluating step by step
 
 An evaluation first unfolds the calls down to the base case, then it calculates back up:
 
@@ -25,17 +31,13 @@ An evaluation first unfolds the calls down to the base case, then it calculates 
 = 8
 ```
 
+## Recursion and induction
+
 Recursion and mathematical induction belong together: the base case corresponds to the induction start, the recursive case to the induction step.
 ''', example: (r'''
 How many times is `power2` called for the input 3, and which call ends the recursion?
 ''', r'''
 Four times, with the inputs 3, 2, 1 and 0. The call with 0 fits the first equation and returns 1 without another call.
-'''), exception: (r'''
-What happens with `power2 (-1)`? And what if the two equations are exchanged?
-''', r'''
-The input $-1$ becomes $-2$, $-3$ and so on. It never reaches 0, so the evaluation does not end. The function is only defined for $n\ge 0$.
-
-If the equation with `n` stands first, it also fits 0. The base case is never used and the recursion does not end either.
 '''), targeted: r'''
 A recursive case can be written as a lambda expression, for example $\lambda n\to 2\cdot p(n-1)$. A call $p(k)$ with $k>0$ may then be replaced by this lambda applied to $k$.
 
@@ -79,7 +81,21 @@ ghci> s 4
 ```
 
 Conclusion: after three applications the expression is $4+(3+(2+s(1)))$. Each application removes one $\lambda n$ and leaves one smaller call.
-'''), worksheet: ('Aufgabe 1', r'''
+'''), english: r'''
+Given is the recursive factorial function:
+
+$f(0)=1$
+
+$f(n)=n\cdot f(n-1)$ for $n>0$
+
+The recursive case can be written as a lambda expression:
+
+$$ \lambda n\to n\cdot f(n-1) $$
+
+Carry out three function applications step by step for the following expression. Replace the recursive function calls by the lambda expression and mark each application.
+
+$$ (\lambda n\to n\cdot f(n-1))\;5 $$
+''', worksheet: ('Aufgabe 1', r'''
 Gegeben sei die rekursive Fakultätsfunktion:
 
 $f(0)=1$
@@ -96,12 +112,16 @@ $$ (\lambda n\to n\cdot f(n-1))\;5 $$
 ''')),
 
   lesson('2.2', 'Recursion on lists', general: r'''
+## Structure of a list
+
 A list is either empty, written `[]`, or it has a first element `x` in front of a remaining list `xs`, written `x:xs`. The operator `:` is called cons.
 
 ```ghci
 ghci> 1 : 2 : 3 : []
 [1,2,3]
 ```
+
+## One equation per case
 
 Functions on lists follow this structure: one equation for `[]` and one for `(x:xs)`. The recursive call works on `xs`, which is one element shorter.
 
@@ -119,6 +139,8 @@ total (x:xs) = x + total xs
 = 4 + (1 + (7 + 0))
 = 12
 ```
+
+## Lists as results
 
 The result can also be a list. Then the recursive case usually puts one element in front of the recursive result.
 
@@ -149,12 +171,6 @@ positives (x:xs)
 ghci> positives [3,-1,0,5]
 [3,5]
 ```
-'''), exception: (r'''
-What is the difference between the patterns `[x]`, `(x:xs)` and `x:xs` without brackets?
-''', r'''
-`[x]` fits only lists with exactly one element, `(x:xs)` fits every list with at least one element.
-
-Without brackets, `f x:xs` is read as `(f x) : xs` because application binds more strongly than `:`. In a definition the compiler reports an error, so the brackets are needed.
 '''), targeted: r'''
 If elements are compared with a given value, the type needs `Eq a =>`, because `==` is not available for every type.
 
@@ -211,7 +227,13 @@ ghci> pairMax [] [1,2]
 ```
 
 Conclusion: one list needs the cases `[]` and `(x:xs)`. For two lists it is easiest to describe the case with two elements first and to catch the rest with wildcards.
-'''), worksheet: ('Aufgabe 2', r'''
+'''), english: r'''
+Implement the following functions in Haskell with recursion and pattern matching. Give a suitable type signature for each.
+
+(1) `removeElem` – Takes an element and a list and removes all occurrences of the element from the list.
+
+(2) `countEqual` – Takes two lists and counts the positions at which their elements agree. Extra elements of the longer list are ignored.
+''', worksheet: ('Aufgabe 2', r'''
 Implementieren Sie die folgenden Funktionen in Haskell mithilfe von Rekursion und Pattern Matching. Geben Sie jeweils eine geeignete Typsignatur an.
 
 (1) `removeElem` – Bekommt ein Element und eine Liste und entfernt alle Vorkommen des Elements aus der Liste.
@@ -220,7 +242,11 @@ Implementieren Sie die folgenden Funktionen in Haskell mithilfe von Rekursion un
 ''')),
 
   lesson('2.3', 'Partial functions', general: r'''
+## Total and partial functions
+
 A total function returns a result for every input of its type. A partial function has inputs without a result: the program stops with an error or runs forever.
+
+## Missing cases
 
 The usual reason is a missing case in pattern matching. Haskell checks the equations from top to bottom; if none fits, it reports non-exhaustive patterns.
 
@@ -237,9 +263,15 @@ ghci> lastOne []
 *** Exception: Non-exhaustive patterns
 ```
 
+## Partial library functions
+
 Some functions of the standard library are partial too: `head`, `tail`, `maximum` and `div` with 0.
 
+## Finding missing cases
+
 GHC finds missing cases when it is started with the option `-Wall`, or with `:set -Wall` in GHCi. It then shows the patterns that are not covered.
+
+## Safe results with `Maybe`
 
 A function can also return `Maybe a`: either `Just x` with a value or `Nothing`. This makes the missing result visible in the type.
 
@@ -253,22 +285,6 @@ safeLast (_:xs) = safeLast xs
 Is the factorial function with the equations for 0 and for `n` total on `Int`?
 ''', r'''
 No. All patterns are covered, but a negative input never reaches 0. Missing patterns are one reason for a partial function, endless recursion is the other.
-'''), exception: (r'''
-Does a missing case always lead to an error as soon as the function is called?
-''', r'''
-No. The error appears only when evaluation reaches the missing case. Because of lazy evaluation a part of the result may be used before that.
-
-```hs
-double :: [Int] -> [Int]
-double (x:xs) = 2 * x : double xs
-```
-
-```ghci
-ghci> take 2 (double [1,2])
-[2,4]
-ghci> length (double [1,2])
-*** Exception: Non-exhaustive patterns
-```
 '''), targeted: r'''
 A recursion on a list shortens the list until it is empty. So the call with `[]` is reached for every finite list, even if the original input was not empty. If the equation for `[]` is missing, every complete evaluation fails.
 
@@ -323,7 +339,22 @@ ghci> prefix (< 5) [1,9,3]
 ```
 
 Conclusion: the missing base case made the function partial. With the equation for `[]` it is total on finite lists.
-'''), worksheet: ('Aufgabe 3', r'''
+'''), english: r'''
+Given is the following function `filter`:
+
+```given
+filter :: (a -> Bool) -> [a] -> [a]
+filter p (x:xs)
+  | p x       = x : filter p xs
+  | otherwise = filter p xs
+```
+
+Evaluate the following function call step by step. Explain at which point an error occurs. Fix the error in the function `filter` and give the corrected function definition.
+
+```given
+filter even [1, 2, 3, 4, 5, 6]
+```
+''', worksheet: ('Aufgabe 3', r'''
 Gegeben sei die folgende Funktion `filter`:
 
 ```given
@@ -341,6 +372,8 @@ filter even [1, 2, 3, 4, 5, 6]
 ''')),
 
   lesson('2.4', 'Folds and higher-order functions', general: r'''
+## Higher-order functions
+
 A higher-order function takes a function as an argument or returns one. The most common examples on lists are `map`, `filter` and the folds.
 
 ```ghci
@@ -350,12 +383,16 @@ ghci> filter odd [1,2,3]
 [1,3]
 ```
 
+## The common pattern
+
 Many list functions have the same structure: a base value $v$ for the empty list and an operation that combines the first element with the recursive result.
 
 ```text
 f []     = v
 f (x:xs) = op x (f xs)
 ```
+
+## `foldr`
 
 The function `foldr` contains this recursion once and for all. Only `op` and `v` have to be supplied:
 
@@ -368,6 +405,8 @@ foldr op v (x:xs) = op x (foldr op v xs)
 You can picture `foldr op v` as a replacement: every `:` becomes `op` and `[]` becomes `v`. The brackets close on the right.
 
 $$ \text{foldr}\;(\oplus)\;v\;[a,b,c] = a\oplus(b\oplus(c\oplus v)) $$
+
+## `foldl`
 
 `foldl` goes through the list from the left and carries an intermediate result with it. Its brackets close on the left.
 
@@ -386,24 +425,6 @@ len = foldr (\_ n -> n + 1) 0
 ghci> len "abcd"
 4
 ```
-'''), exception: (r'''
-Do `foldr` and `foldl` always give the same result? Compare them with subtraction.
-''', r'''
-No. Subtraction is not associative, so the position of the brackets matters.
-
-```eval
-  foldr (-) 0 [1,2,3]
-= 1 - (2 - (3 - 0))
-= 2
-```
-
-```eval
-  foldl (-) 0 [1,2,3]
-= ((0 - 1) - 2) - 3
-= -6
-```
-
-They agree on all finite lists if the operation is associative and $v$ is its neutral element.
 '''), targeted: r'''
 To find $v$, ask what the function must return for the empty list. For a statement about all elements it is `True`: there is no element that violates it. For a statement about at least one element it is `False`.
 
@@ -478,7 +499,37 @@ ghci> fmap2 (* 10) [1,2,3]
 ```
 
 Conclusion: finding the base value and the operation is the whole work. After that, the recursion and the fold are two ways of writing the same function.
-'''), worksheet: ('Aufgabe 4', r'''
+'''), english: r'''
+From the lecture you know the following structural pattern for recursion on lists:
+
+```given
+f []     = v
+f (x:xs) = op x (f xs)
+```
+
+Here `v` is the base value and `op` a suitable function that combines the values.
+
+1. Implement the following functions with the recursion pattern. For each, find the base value `v` and the operation `op`. Give suitable type signatures.
+
+(a) `summe`: Calculates the sum of a list of integers.
+
+(b) `allPositive`: Checks whether all numbers of a list are greater than 0.
+
+2. Now implement both functions with `foldr`.
+
+3. Evaluate the following expressions step by step and explain why they give the same result. Then name an operation for which `foldr` and `foldl` give different results.
+
+```given
+foldr (+) 0 [1,2,3]
+foldl (+) 0 [1,2,3]
+```
+
+4. Use `foldr` to implement a function `ffilter` that returns all elements of a list that satisfy a given predicate. Use the following type signature:
+
+```given
+ffilter :: (a -> Bool) -> [a] -> [a]
+```
+''', worksheet: ('Aufgabe 4', r'''
 Aus der Vorlesung kennen Sie das folgende strukturelle Muster für Rekursion auf Listen:
 
 ```given

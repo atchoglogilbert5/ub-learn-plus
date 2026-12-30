@@ -7,6 +7,7 @@ export 'src/scripts.dart';
 export 'src/functional_programming/script.dart';
 export 'src/mathematik_1/detailed_solutions.dart';
 export 'src/mathematik_1/exercises.dart';
+export 'src/mathematik_1/exercises_english.dart';
 export 'src/mathematik_1/extra_theory.dart';
 export 'src/mathematik_1/fallback_theory.dart';
 export 'src/mathematik_1/formulae.dart';

@@ -2,7 +2,11 @@ import '../script.dart';
 
 final blatt5 = ScriptSheet('Interactive programs: Hangman', [
   lesson('5.1', 'Showing a text partly', general: r'''
+## Pure and interactive functions
+
 A larger program becomes simple if it is divided into two kinds of functions. Pure functions only calculate: the same input always gives the same output. Interactive functions read input and print text. This sheet builds the pure parts of a game first and connects them later.
+
+## Strings are lists
 
 A `String` is a list of characters, `[Char]`. Everything that works on lists works on texts too: `length`, `map`, `filter` and list comprehensions.
 
@@ -13,12 +17,16 @@ ghci> [c | c <- "a1b2", c > '9']
 "ab"
 ```
 
+## `if` inside a comprehension
+
 Since `if` is an expression, it may stand in front of the bar of a comprehension. Then every element is replaced by one of two values, and the length of the list stays the same.
 
 ```ghci
 ghci> [if x < 0 then 0 else x | x <- [3,-1,4]]
 [3,0,4]
 ```
+
+## Testing with `elem`
 
 The function `elem` tests whether a value is contained in a list. In backquotes it reads like a sentence.
 
@@ -38,17 +46,6 @@ underline text =
 ```ghci
 ghci> underline "a b c"
 "a_b_c"
-```
-'''), exception: (r'''
-What is the difference between a condition in front of the bar and one behind it?
-''', r'''
-Behind the bar the condition is a guard and removes elements. In front of the bar it chooses a value, and nothing is removed.
-
-```ghci
-ghci> [c | c <- "a b", c /= ' ']
-"ab"
-ghci> [if c /= ' ' then c else '_' | c <- "a b"]
-"a_b"
 ```
 '''), targeted: r'''
 A partly hidden word must keep its length, so that the player sees how many letters are missing. This is why a replacement is needed here and not a selection.
@@ -86,7 +83,48 @@ ghci> mask "" ['1']
 ```
 
 Conclusion: running over the text guarantees the correct length and order. The second argument is only used for the test with `elem`.
-'''), worksheet: ('Aufgabe 1 a)', r'''
+'''), english: r'''
+Implement the word-guessing game Hangman in Haskell. At the beginning a secret word and the maximum number of attempts are set. In every attempt one letter is guessed. Letters guessed correctly are uncovered, all others stay hidden. The game ends as soon as the whole word has been guessed or the maximum number of attempts has been reached.
+
+Note: Use the attached file `uebung_05.hs` as your starting point. The helper functions `getCh` and `getNat` are already implemented. Add the missing functions and test your implementation in GHCi.
+
+The following sample run shows one possible game.
+
+```text
+ghci> :load uebung_05.hs
+[1 of 2] Compiling Main ( uebung_05.hs, interpreted )
+Ok, one module loaded.
+ghci> hangman
+Gib ein geheimes Wort ein:
+-------
+Maximale Anzahl an Versuchen: 7
+
+Spiel startet!
+-------
+Rate einen Buchstaben (7 Versuche uebrig): u
+-------
+Rate einen Buchstaben (6 Versuche uebrig): k
+---k---
+Rate einen Buchstaben (5 Versuche uebrig): l
+---k-ll
+Rate einen Buchstaben (4 Versuche uebrig): h
+h--k-ll
+Rate einen Buchstaben (3 Versuche uebrig): a
+ha-k-ll
+Rate einen Buchstaben (2 Versuche uebrig): s
+hask-ll
+Rate einen Buchstaben (1 Versuche uebrig): e
+haskell
+Gewonnen nach 7 Versuchen!
+```
+
+a) Implement the function `anzeige` that partly uncovers a secret word. Letters that have already been guessed are shown, all others are replaced by `-`. Use a list comprehension.
+
+```given
+anzeige :: String -> [Char] -> String
+anzeige "haskell" ['s', 'l']  -- "--s--ll"
+```
+''', worksheet: ('Aufgabe 1 a)', r'''
 Implementieren Sie das Wortratespiel Hangman in Haskell. Zu Beginn werden ein geheimes Wort und die maximale Anzahl an Versuchen festgelegt. In jedem Versuch wird ein Buchstabe geraten. Korrekt geratene Buchstaben werden aufgedeckt, alle anderen bleiben verdeckt. Das Spiel endet, sobald das Wort vollständig erraten oder die maximale Anzahl an Versuchen erreicht wurde.
 
 Bearbeitungshinweis: Verwenden Sie die beigefügte Datei `uebung_05.hs` als Ausgangspunkt. Die Hilfsfunktionen `getCh` und `getNat` sind bereits implementiert. Ergänzen Sie die fehlenden Funktionen und testen Sie Ihre Implementierung in GHCi.
@@ -130,6 +168,8 @@ anzeige "haskell" ['s', 'l']  -- "--s--ll"
 ''')),
 
   lesson('5.2', 'Testing all elements', general: r'''
+## `all` and `any`
+
 A predicate is a function with the result `Bool`. Two functions of the standard library apply a predicate to a whole list:
 
 ```hs
@@ -148,6 +188,8 @@ True
 ghci> any even [1,3,5]
 False
 ```
+
+## Sections
 
 The predicate is often created on the spot. A section is an operator with one missing argument: `(> 3)` is the function $\lambda x\to x>3$. Backquotes work too: ``(`elem` xs)`` is the function that tests whether its argument is contained in `xs`.
 
@@ -173,17 +215,6 @@ onlyDigits = all isDigit
 ghci> onlyDigits "2026"
 True
 ghci> onlyDigits "20a"
-False
-```
-'''), exception: (r'''
-What do `all` and `any` return for the empty list?
-''', r'''
-`all p []` is `True`, because no element violates the condition. `any p []` is `False`, because no element satisfies it.
-
-```ghci
-ghci> all even []
-True
-ghci> any even []
 False
 ```
 '''), targeted: r'''
@@ -223,7 +254,14 @@ True
 ```
 
 Conclusion: the list that must be complete stands behind `all`, the list in which you search stands behind `elem`. Duplicates and order play no role.
-'''), worksheet: ('Aufgabe 1 b)', r'''
+'''), english: r'''
+b) Implement the function `fertig` that checks whether all letters of the secret word have already been guessed. Use a predefined list function for this.
+
+```given
+fertig :: String -> [Char] -> Bool
+fertig "test" ['t','e','s']  -- True
+```
+''', worksheet: ('Aufgabe 1 b)', r'''
 b) Implementieren Sie die Funktion `fertig`, die überprüft, ob alle Buchstaben des geheimen Wortes bereits erraten wurden. Verwenden Sie dafür eine vordefinierte Listenfunktion.
 
 ```given
@@ -233,6 +271,8 @@ fertig "test" ['t','e','s']  -- True
 ''')),
 
   lesson('5.3', 'IO actions and the game loop', general: r'''
+## Actions and their types
+
 A pure function cannot read from the keyboard, because its result would then change from call to call. Haskell separates such actions by their type: a value of type `IO a` is an action that does something and then returns a value of type `a`.
 
 | Action | Type |
@@ -241,7 +281,11 @@ A pure function cannot read from the keyboard, because its result would then cha
 | `putStr text` | `IO ()` |
 | `return x` | `IO a` if `x` has type `a` |
 
+## The type `()`
+
 The type `()` has only one value, also written `()`. `IO ()` therefore means: only the effect is important, there is no interesting result.
+
+## `do` blocks
 
 A `do` block carries out several actions one after the other. With `x <- action` the result of an action gets a name. With `let` you name an ordinary value.
 
@@ -276,12 +320,6 @@ countLines n = do
     then putStrLn (show n ++ " lines")
     else countLines (n + 1)
 ```
-'''), exception: (r'''
-Why is `length getLine` a type error? And what does `return` do: does it end the block?
-''', r'''
-`getLine` is not a text but an action that produces a text. `length` needs a list. First name the result with `line <- getLine`, then use `length line`.
-
-`return x` does not jump out of the block. It is an action without any effect whose result is `x`. Lines after it are still carried out.
 '''), targeted: r'''
 A game loop is a recursive action. Its parameters are the state of the game: everything that must be known at the beginning of a round. What changes, such as the list of guesses, is passed on in a new form with the recursive call.
 
@@ -349,7 +387,23 @@ Won after 3 attempts!
 ```
 
 Conclusion: the loop is recursion with the state as parameters. Displaying first and testing afterwards means that the final state is always shown before the message.
-'''), worksheet: ('Aufgabe 1 c)', r'''
+'''), english: r'''
+c) Implement the recursive game loop `spiel`. The function receives the secret word, the letters guessed so far and the maximum number of attempts. In every call:
+
+(1) the current state of the game is printed with `anzeige`,
+
+(2) if the whole word has been guessed, a winning message with the number of attempts appears,
+
+(3) if the limit of attempts has been reached, a losing message with the secret word appears,
+
+(4) otherwise the number of remaining attempts is shown, a letter is read and the game continues recursively.
+
+Every guessed letter counts as one attempt.
+
+```given
+spiel :: String -> [Char] -> Int -> IO ()
+```
+''', worksheet: ('Aufgabe 1 c)', r'''
 c) Implementieren Sie die rekursive Spielschleife `spiel`. Die Funktion erhält das geheime Wort, die bisher geratenen Buchstaben und die maximale Anzahl an Versuchen. Bei jedem Aufruf soll:
 
 (1) der aktuelle Spielstand mit `anzeige` ausgegeben werden,
@@ -368,6 +422,8 @@ spiel :: String -> [Char] -> Int -> IO ()
 ''')),
 
   lesson('5.4', 'Reading characters one by one', general: r'''
+## Switching off the echo
+
 When you type, the terminal shows each character. This is called echo. For a password or a secret word the echo has to be switched off. The module `System.IO` offers `hSetEcho` for the standard input `stdin`.
 
 ```hs
@@ -383,6 +439,8 @@ getCh = do
 
 `getCh` reads one character without showing it. The last line makes the character the result of the whole action, which is why the type is `IO Char`.
 
+## Reading a line with recursion
+
 A whole line can be read with recursion. It follows the structure of a list: Enter is the empty list, every other character comes in front of the rest of the line.
 
 ```hs
@@ -396,6 +454,8 @@ myGetLine = do
       return (c : cs)
 ```
 
+## The Enter key
+
 The character `'\n'` stands for the Enter key. It is one character, although two signs are written.
 ''', example: (r'''
 How is the input "ab" followed by Enter processed by `myGetLine`?
@@ -403,12 +463,6 @@ How is the input "ab" followed by Enter processed by `myGetLine`?
 The first call reads `'a'` and calls itself. The second one reads `'b'` and calls itself. The third one reads Enter and returns `[]`.
 
 On the way back the results are put together: `'b' : []` is "b", then `'a' : "b"` is "ab".
-'''), exception: (r'''
-May the branch for Enter simply be `[]`? And why not `return (c : myGetLine)`?
-''', r'''
-Both have the wrong type. In a `do` block for `IO String` every branch must be an action, so the empty text needs `return []`.
-
-`myGetLine` is an action, not a list. It cannot be put behind `:`. First its result must be named with `cs <- myGetLine`.
 '''), targeted: r'''
 The recursive structure of `myGetLine` can be used for many variants. Three places can be changed: how a character is read, what happens with it on the screen, and what is returned.
 
@@ -453,7 +507,13 @@ HASKELL
 ```
 
 Conclusion: the screen shows capital letters, the result keeps the small ones. Printing happens before the recursive call, so each character appears immediately after it has been typed.
-'''), worksheet: ('Aufgabe 1 d)', r'''
+'''), english: r'''
+d) Implement the function `sgetLine` that reads a string without showing the characters that are typed. Instead, a `-` should be printed for every character. Use the helper function `getCh` provided, which reads a character without printing it directly. The input ends with the Enter key.
+
+```given
+sgetLine :: IO String
+```
+''', worksheet: ('Aufgabe 1 d)', r'''
 d) Implementieren Sie die Funktion `sgetLine`, die eine Zeichenkette einliest, ohne die eingegebenen Zeichen anzuzeigen. Stattdessen soll für jedes Zeichen ein `-` ausgegeben werden. Verwenden Sie die bereitgestellte Hilfsfunktion `getCh`, die ein Zeichen ohne direkte Ausgabe einliest. Die Eingabe endet mit der Eingabetaste.
 
 ```given
@@ -462,7 +522,11 @@ sgetLine :: IO String
 ''')),
 
   lesson('5.5', 'Connecting the parts of a program', general: r'''
+## The main function
+
 The last function of an interactive program is usually short. It asks for the settings, prepares the first state and starts the loop.
+
+## Checking the input
 
 Input from a user can be wrong. `read "abc"` stops the program with an error, therefore a careful program checks the text first and asks again if necessary. A helper of this kind is `getNat`, which reads a natural number:
 
@@ -482,6 +546,8 @@ getNat prompt = do
 
 This version takes the question as an argument. The version in your exercise file may have a different type, so look at its signature first.
 
+## Buffering
+
 In a compiled program, text printed with `putStr` can stay in a buffer until a line is complete. `hSetBuffering stdout NoBuffering` from `System.IO` switches this off. In GHCi it is usually not necessary.
 ''', example: (r'''
 What does `getNat` do if the user enters `x7`, then an empty line and then `12`?
@@ -496,17 +562,6 @@ Number:
 Please enter a number.
 Number: 12
 12
-```
-'''), exception: (r'''
-Why is the test `text /= ""` needed, although `all isDigit` already checks the characters?
-''', r'''
-`all` returns `True` for the empty text, since no character violates the condition. Then `read ""` would be called and end the program with an error.
-
-```ghci
-ghci> all (`elem` ['0'..'9']) ""
-True
-ghci> read "" :: Int
-*** Exception: Prelude.read: no parse
 ```
 '''), targeted: r'''
 Look at the types of the parts and decide how the result of each one is used:
@@ -551,7 +606,19 @@ Your guess (3 left):
 ```
 
 Conclusion: the starting action contains no game rules. Those are in `play` and in the pure functions, which can be tested without any input.
-'''), worksheet: ('Aufgabe 1 e)', r'''
+'''), english: r'''
+e) Implement the function `hangman` that starts the game. It should:
+
+(1) read the secret word with `sgetLine`,
+
+(2) read the maximum number of attempts with `getNat`,
+
+(3) start the game with `spiel`.
+
+```given
+hangman :: IO ()
+```
+''', worksheet: ('Aufgabe 1 e)', r'''
 e) Implementieren Sie die Funktion `hangman`, die das Spiel startet. Sie soll:
 
 (1) das geheime Wort mithilfe von `sgetLine` einlesen,
@@ -566,7 +633,11 @@ hangman :: IO ()
 ''')),
 
   lesson('5.6', 'Changing the state of the loop', general: r'''
+## What the state must contain
+
 If a program is to be extended, first ask which information the state must contain. Often a different type for the state is enough, and the pure functions can stay as they are.
+
+## A list of inputs
 
 A list of texts, `[String]`, keeps the single inputs separate. If only the characters matter, `concat` joins them into one text:
 
@@ -579,6 +650,8 @@ ghci> length ["ab", "c", "de"]
 
 So one list answers two questions: its length is the number of inputs, its joined form contains all characters.
 
+## Filtering before joining
+
 A selection can take place before joining. `filter` keeps only those inputs that satisfy a condition:
 
 ```ghci
@@ -587,6 +660,8 @@ ghci> filter (all (> 'b')) ["cd", "ax", "e"]
 ghci> concat (filter (all (> 'b')) ["cd", "ax"])
 "cd"
 ```
+
+## Store little, calculate the rest
 
 Because the state is only stored and everything else is calculated from it, no information can contradict another one.
 ''', example: (r'''
@@ -606,10 +681,6 @@ summary ts =
 ghci> summary ["abc", "ca", "d"]
 (3,4)
 ```
-'''), exception: (r'''
-Is it enough to store only the successful inputs?
-''', r'''
-Not if failed inputs count as attempts. Then the length of the list would be too small, and the limit would never be reached with wrong guesses. Either store all inputs and select later, or keep a second parameter for the number of attempts.
 '''), targeted: r'''
 Separate the two questions of a round. The number of attempts comes from the complete list of inputs. What is uncovered comes only from the inputs that are accepted.
 
@@ -678,7 +749,25 @@ Won after 3 attempts!
 ```
 
 Conclusion: the second input contained a correct number, but because of the 1 nothing was uncovered and an attempt was lost. Only the calculation of `found` is new compared with the simple loop.
-'''), worksheet: ('Aufgabe 1 f) – Zusatzaufgabe', r'''
+'''), english: r'''
+f) Bonus task: Extend `spiel` so that several letters can be guessed at the same time in one attempt. The letters are only uncovered if all letters entered occur in the secret word. Otherwise the state of the game stays unchanged.
+
+Letters that are already uncovered stay visible. Every input counts as exactly one attempt, no matter how long it is. It should also be possible to guess the whole word in one attempt.
+
+Change only `spiel` for this. Store the inputs so far as a list of strings and use `getLine` to read them.
+
+```given
+spiel :: String -> [String] -> Int -> IO ()
+```
+
+Example for the secret word `haskell`:
+
+```text
+Eingabe: has    Anzeige: has----
+Eingabe: kil    Anzeige: has----
+Eingabe: kel    Anzeige: haskell
+```
+''', worksheet: ('Aufgabe 1 f) – Zusatzaufgabe', r'''
 f) Zusatzaufgabe: Erweitern Sie `spiel` so, dass in einem Versuch mehrere Buchstaben gleichzeitig geraten werden können. Die Buchstaben werden nur dann aufgedeckt, wenn alle eingegebenen Buchstaben im geheimen Wort vorkommen. Andernfalls bleibt der Spielstand unverändert.
 
 Bereits aufgedeckte Buchstaben bleiben sichtbar. Jede Eingabe zählt unabhängig von ihrer Länge als genau ein Versuch. Es soll auch möglich sein, das gesamte Wort in einem Versuch zu erraten.

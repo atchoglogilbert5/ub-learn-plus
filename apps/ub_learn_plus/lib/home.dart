@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ub_content/ub_content.dart';
 import 'progress.dart';
+import 'progress_circle.dart';
 import 'progress_store.dart';
 import 'reader.dart';
 import 'status.dart';
@@ -92,6 +93,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   Future<void> _refresh() async {
     final prefs = await SharedPreferences.getInstance();
+    loadProgressLook(prefs);
     final store = await ProgressStore.open();
     if (!mounted) return;
     await GithubProgressSync.instance.initialize(store);

@@ -222,6 +222,9 @@ class _TestPanelState extends State<TestPanel> {
     return [
       Row(children: [
         Expanded(child: Text('Question ${run.at + 1} of ${run.items.length}', style: TextStyle(color: look.muted, fontSize: 14))),
+        // Shows which task on the paper sheet can be solved in the same way.
+        if (!_isFinal && item.question.likeSheet)
+          Text('Like Aufgabe ${item.question.task}', style: TextStyle(color: look.accent, fontSize: 14, fontWeight: FontWeight.w600)),
         if (left != null) Text(
           left.isNegative ? '0:00' : '${left.inMinutes}:${(left.inSeconds % 60).toString().padLeft(2, '0')}',
           semanticsLabel: '${left.inMinutes} minutes left',

@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ub_content/ub_content.dart';
 import 'package:ub_learn_plus/main.dart';
+import 'package:ub_learn_plus/progress_circle.dart';
 import 'package:ub_learn_plus/progress_store.dart';
 import 'package:ub_learn_plus/reader.dart';
 import 'package:ub_learn_plus/status.dart';
@@ -55,7 +56,7 @@ void main() {
     tester.binding.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
     addTearDown(tester.binding.platformDispatcher.clearPlatformBrightnessTestValue);
     await openMaths(tester);
-    final bar = find.byType(CircularProgressIndicator);
+    final bar = find.byType(ProgressCircle);
     expect(find.text('ÜBUNGSBLATT 1'), findsOneWidget);
     expect(find.text('ÜBUNGSBLATT 10'), findsNothing); // Distant sheets are not built.
     final originalPosition = tester.getTopLeft(bar);
@@ -63,7 +64,7 @@ void main() {
     expect(find.byType(LinearProgressIndicator), findsNothing);
     expect(find.text('0.00%'), findsOneWidget);
     expect(find.text('UB LEARN PLUS'), findsNothing);
-    expect(tester.widget<CircularProgressIndicator>(bar).value, 0);
+    expect(tester.widget<ProgressCircle>(bar).progress, 0);
     final theory = find.byKey(const ValueKey('1.1:p0'));
     await tester.ensureVisible(theory);
     final paragraph = find.descendant(of: theory, matching: find.byType(RichText)).first;
@@ -88,7 +89,7 @@ void main() {
     expect(tester.getSize(bar), const Size(64, 64));
     expect(tester.getCenter(bar).dx, closeTo(viewportWidth / 2, 1));
     expect(tester.getTopLeft(bar).dy, lessThan(20));
-    double value() => tester.widget<CircularProgressIndicator>(bar).value!;
+    double value() => tester.widget<ProgressCircle>(bar).progress;
     ScrollController controller() => tester.widget<CustomScrollView>(find.byType(CustomScrollView)).controller!;
     controller().jumpTo(controller().position.maxScrollExtent / 2);
     await tester.pumpAndSettle();
@@ -146,7 +147,7 @@ void main() {
     final maths = tester.getTopLeft(find.textContaining('Mathematics I').first).dy;
     final more = tester.getTopLeft(find.text('Upcoming')).dy;
     final oop = tester.getTopLeft(find.textContaining('Object-Oriented Programming')).dy;
-    final ready = tester.getTopLeft(find.text('Can do')).dy;
+    final ready = tester.getTopLeft(find.text('Available')).dy;
     expect(active < maths && maths < ready && ready < fp && fp < more && more < oop, isTrue);
     for (final course in courses) {
       expect(find.textContaining(course.title), findsWidgets);
@@ -204,7 +205,7 @@ void main() {
     final scroll = tester.widget<CustomScrollView>(find.byType(CustomScrollView)).controller!;
     scroll.jumpTo(3000);
     await tester.pumpAndSettle();
-    final progress = tester.widget<CircularProgressIndicator>(find.byType(CircularProgressIndicator)).value!;
+    final progress = tester.widget<ProgressCircle>(find.byType(ProgressCircle)).progress;
     expect(progress, greaterThan(0));
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
@@ -225,8 +226,8 @@ void main() {
   testWidgets('a course that was read to the end stays read', (tester) async {
     SharedPreferences.setMockInitialValues({...mathsStarted, 'reader.progress.v2': 0.995});
     await openMaths(tester);
-    final circle = find.byType(CircularProgressIndicator);
-    double value() => tester.widget<CircularProgressIndicator>(circle).value!;
+    final circle = find.byType(ProgressCircle);
+    double value() => tester.widget<ProgressCircle>(circle).progress;
     ScrollController controller() => tester.widget<CustomScrollView>(find.byType(CustomScrollView)).controller!;
     for (var i = 0; i < 40 && value() < 1; i++) {
       controller().jumpTo(controller().position.maxScrollExtent);
@@ -300,7 +301,7 @@ void main() {
     await tester.pumpAndSettle();
     // The name of the group, and the note on the card.
     expect(find.text('Completed'), findsNWidgets(2));
-    expect(tester.getTopLeft(find.text('Can do')).dy, lessThan(tester.getTopLeft(find.text('Completed').first).dy));
+    expect(tester.getTopLeft(find.text('Available')).dy, lessThan(tester.getTopLeft(find.text('Completed').first).dy));
     expect(tester.getTopLeft(find.text('Completed').first).dy, lessThan(tester.getTopLeft(find.text('Upcoming')).dy));
     final card = find.byKey(const ValueKey('course-bwl'));
     expect(find.descendant(of: card, matching: find.byIcon(Icons.radio_button_unchecked)), findsNothing);
@@ -321,8 +322,8 @@ void main() {
     await tester.tap(find.text('Start'));
     await tester.pumpAndSettle();
     await startReading(tester);
-    final circle = find.byType(CircularProgressIndicator);
-    double value() => tester.widget<CircularProgressIndicator>(circle).value!;
+    final circle = find.byType(ProgressCircle);
+    double value() => tester.widget<ProgressCircle>(circle).progress;
     final controller = tester.widget<CustomScrollView>(find.byType(CustomScrollView)).controller!;
     // Tapping code marks it as unclear.
     final code = find.byKey(const ValueKey('1.2:g3'));
@@ -391,12 +392,68 @@ void main() {
     expect(find.text('9%'), findsOneWidget);
     expect(find.text('Continue'), findsOneWidget);
   });
+  testWidgets('holding the progress circle changes its look, and the look is kept', (tester) async {
+    addTearDown(tester.view.reset);
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 568);
+    await openMaths(tester);
+    final circle = find.byType(ProgressCircle);
+    expect(progressLook.value, ProgressLook.blocks);
+    for (final look in ProgressLook.values) {
+      await tester.longPress(circle);
+      await tester.pumpAndSettle();
+      // The popup opens, not the menu.
+      expect(find.text('Progress look'), findsOneWidget);
+      expect(find.byKey(const ValueKey('menu-0')), findsNothing);
+      final option = find.byKey(ValueKey('look-${look.name}'));
+      await tester.ensureVisible(option);
+      await tester.pumpAndSettle();
+      await tester.tap(option);
+      await tester.pumpAndSettle();
+      expect(find.text('Progress look'), findsNothing);
+      expect(progressLook.value, look);
+      expect(find.descendant(of: circle, matching: find.textContaining(RegExp(r'^\d+\.\d\d%$'))), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    }
+    // After a restart it is read from the phone.
+    await tester.pumpWidget(const SizedBox.shrink());
+    progressLook.value = ProgressLook.water;
+    await openMaths(tester);
+    expect(progressLook.value, ProgressLook.values.last);
+  });
+  testWidgets('every look can be drawn at any progress', (tester) async {
+    for (final brightness in Brightness.values) {
+      for (final progress in [0.0, .001, .0999, .1, .3, .5506, .95, .9999, 1.0]) {
+        await tester.pumpWidget(MaterialApp(theme: ThemeData(brightness: brightness), home: Wrap(children: [
+          for (final look in ProgressLook.values) ProgressCircle(progress, look: look),
+        ])));
+        expect(tester.takeException(), isNull);
+      }
+    }
+  });
+  testWidgets('a lesson shows titles, then the task in English and German, then the targeted theory', (tester) async {
+    await tester.pumpWidget(const MathsReader());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Start'));
+    await tester.pumpAndSettle();
+    final parts = [
+      find.text('General theory'), find.byKey(const ValueKey('1.1:gh1')), find.byKey(const ValueKey('1.1:g0')),
+      find.byKey(const ValueKey('1.1:gh2')), find.text('Original worksheet · Aufgabe 1'), find.text('English'),
+      find.byKey(const ValueKey('1.1:oe0')), find.text('German'), find.byKey(const ValueKey('1.1:o0')),
+      find.text('Targeted theory'), find.text('Worked example'),
+    ];
+    final tops = [for (final part in parts) tester.getTopLeft(part.first).dy];
+    expect(tops, [...tops]..sort());
+    expect(find.descendant(of: parts[1], matching: find.textContaining('1.1.1  Sets', findRichText: true)), findsWidgets);
+    expect(find.textContaining('counterexample', findRichText: true).evaluate().where((e) => e.widget is Text && (e.widget as Text).data != null), isEmpty);
+    expect(tester.takeException(), isNull);
+  });
   testWidgets('scrolling an unstarted course to its end does not complete it', (tester) async {
     await tester.pumpWidget(const MathsReader());
     await tester.pumpAndSettle();
     await tester.tap(find.text('Start'));
     await tester.pumpAndSettle();
-    double value() => tester.widget<CircularProgressIndicator>(find.byType(CircularProgressIndicator)).value!;
+    double value() => tester.widget<ProgressCircle>(find.byType(ProgressCircle)).progress;
     final controller = tester.widget<CustomScrollView>(find.byType(CustomScrollView)).controller!;
     for (var i = 0; i < 40; i++) {
       controller.jumpTo(controller.position.maxScrollExtent);
@@ -404,6 +461,9 @@ void main() {
       if (find.text('Reading complete').evaluate().isNotEmpty && controller.offset == controller.position.maxScrollExtent) break;
     }
     expect(find.text('Reading complete'), findsOneWidget);
+    // The text ends before the last sheet test.
+    final ends = [for (final text in ['Reading complete', 'Sheet 5 test', 'Final test']) tester.getTopLeft(find.text(text)).dy];
+    expect(ends, [...ends]..sort());
     expect(value(), 0);
     final store = await ProgressStore.open();
     expect(store.position(functionalProgramming), isNull);
@@ -488,7 +548,7 @@ void main() {
       expect(find.text('General theory'), findsWidgets);
       expect(find.text('Targeted theory'), findsNothing);
       expect(find.textContaining('Original worksheet'), findsNothing);
-      expect(tester.widget<CircularProgressIndicator>(find.byType(CircularProgressIndicator)).value, 0);
+      expect(tester.widget<ProgressCircle>(find.byType(ProgressCircle)).progress, 0);
       await openMenu(tester, '8');
       expect(find.text(course.id == 'bwl' ? 'EINHEIT 9' : 'TERMIN 10'), findsOneWidget);
       await tester.tap(find.byType(BackButton));
@@ -518,7 +578,7 @@ void main() {
     await openMenu(tester, '10');
     expect(find.text('ÜBUNGSBLATT 11'), findsOneWidget);
     expect(find.text('Modal rank and tableau calculus'), findsOneWidget);
-    final position = tester.widget<CircularProgressIndicator>(find.byType(CircularProgressIndicator)).value!;
+    final position = tester.widget<ProgressCircle>(find.byType(ProgressCircle)).progress;
     expect(position, greaterThan(.8));
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();

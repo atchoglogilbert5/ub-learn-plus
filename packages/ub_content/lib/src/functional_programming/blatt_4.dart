@@ -2,7 +2,11 @@ import '../script.dart';
 
 final blatt4 = ScriptSheet('Countdown and sorting', [
   lesson('4.1', 'The countdown problem', general: r'''
+## The game
+
 In the countdown game some numbers and a target are given. The numbers are to be combined with arithmetic operations so that the result is the target. Every intermediate result must be a positive whole number.
+
+## The data types
 
 The program from the lecture solves this by brute force: it generates every possible expression and keeps those with the correct value. Operations and expressions are own data types.
 
@@ -23,9 +27,15 @@ instance Show Expr where
     "(" ++ show l ++ show o ++ show r ++ ")"
 ```
 
+## Instances written by hand
+
 An instance such as `instance Show Op` says how a class works for a type. Here it is written by hand instead of using `deriving`, so that `Add` appears as a plus sign.
 
+## Expressions are trees
+
 An expression is a tree: `Val` is a leaf with a number, `App` is a node with an operation and two parts.
+
+## `valid` and `apply`
 
 `valid` decides whether an operation is allowed for two numbers, `apply` carries it out:
 
@@ -42,6 +52,8 @@ apply Sub x y = x - y
 apply Mul x y = x * y
 apply Div x y = x `div` y
 ```
+
+## `eval`
 
 `eval` returns a list: `[n]` for a valid expression with the value `n`, and `[]` if a step is not allowed. The empty list plays the role of a failure.
 
@@ -65,12 +77,6 @@ ghci> eval (App Sub (Val 2) (Val 3))
 ```
 
 The second one fails because $2>3$ is false: the result would not be positive.
-'''), exception: (r'''
-Must a solution contain all the numbers? Why can the same result appear several times?
-''', r'''
-`solutions` works with all choices of the numbers: every selection of any length in every order. So a solution may leave numbers out. With `[2,3]` and the target 2, the single number 2 is already a solution.
-
-Repetitions come from different expressions with the same value, such as $2+3$ and $3+2$. This program treats them as different.
 '''), targeted: r'''
 The search consists of small functions. `perms` returns all orders of a list, `choices` all orders of all selections. `split` cuts a list into two nonempty parts in every possible way.
 
@@ -195,7 +201,24 @@ ghci> solutions [17,5] 2
 ```
 
 Conclusion: the data type, its display, the rule, the calculation and the generation each need one more line. The search itself stays unchanged.
-'''), worksheet: ('Aufgabe 1', r'''
+'''), english: r'''
+From the lecture you know the countdown problem with the data types `Op` and `Expr` and the various helper functions. Now extend the code from the lecture as follows:
+
+a) The function `solutions` can also create expressions that use only some of the input numbers. Implement a function `solutionsAll` that uses every input number exactly once. Do not change the existing helper functions.
+
+```given
+solutionsAll :: [Int] -> Int -> [Expr]
+solutionsAll [2,3] 2  -- []
+solutionsAll [2,3] 5  -- [(2+3),(3+2)]
+```
+
+b) Extend the data type `Op` by the constructor `Pow`. Adapt the Show instance and the functions `valid`, `apply` and `combine`. The following conditions apply to powers: the base is greater than 1, the exponent lies in the interval $[2,4]$, and it is displayed with the character `^`.
+
+```given
+eval (App Pow (Val 2) (Val 3))  -- [8]
+solutions [2,3] 8  -- [(2^3)]
+```
+''', worksheet: ('Aufgabe 1', r'''
 Aus der Vorlesung kennen Sie das Countdown-Problem mit den Datentypen `Op` und `Expr` sowie den verschiedenen Hilfsfunktionen. Erweitern Sie den Code aus der Vorlesung nun wie folgt:
 
 a) Die Funktion `solutions` kann auch Ausdrücke erzeugen, die nur einen Teil der Eingabezahlen verwenden. Implementieren Sie eine Funktion `solutionsAll`, die jede Eingabezahl genau einmal verwendet. Verändern Sie die vorhandenen Hilfsfunktionen nicht.
@@ -215,11 +238,19 @@ solutions [2,3] 8  -- [(2^3)]
 ''')),
 
   lesson('4.2', 'Understanding sorting algorithms', general: r'''
+## Sorting
+
 Sorting means putting the elements of a list in order. The two algorithms here take the problem apart in different ways.
+
+## Insertion sort
 
 Insertion sort keeps a sorted list that is empty at the beginning. It takes one element after the other and inserts it at the correct position. To find this position, the new element is compared from the front until a larger or equal element appears.
 
+## Quicksort
+
 Quicksort chooses an element, the pivot. All smaller elements form the left part, all others the right part. Both parts are sorted in the same way, and then left part, pivot and right part are joined.
+
+## Comparing the effort
 
 The effort is measured by the number of comparisons for a list with $n$ elements:
 
@@ -238,12 +269,6 @@ The pivot is 4. Going through the rest from left to right, 1 is smaller, 7 and 9
 ```
 
 The left part has one element and is finished. The right part is sorted next, with pivot 7.
-'''), exception: (r'''
-Is quicksort always faster than insertion sort?
-''', r'''
-No. If the list is already sorted and the first element is the pivot, one part is always empty. The problem becomes only one element smaller at each step, so there are $n$ steps with up to $n$ comparisons.
-
-How good a list is for insertion sort depends on the direction. If the search starts at the front of the sorted list and the elements are taken from left to right, a falling list is ideal: each new element is the smallest one and is placed at the front after one comparison.
 '''), targeted: r'''
 For insertion sort by hand, write one line per inserted element. The rest of the input can stand next to it so that you do not forget an element.
 
@@ -294,7 +319,13 @@ Step 5 — For `[1,2,3,4]` the pivot 1 is compared with three elements, 2 with t
 $$ 3+2+1=6=\frac{4\cdot 3}{2} $$
 
 Conclusion: in the good case the parts are about equally large. For a sorted list and the first element as pivot, quicksort needs $n(n-1)/2$ comparisons, just as many as insertion sort in its worst case.
-'''), worksheet: ('Aufgabe 2', r'''
+'''), english: r'''
+a) Sort the list `[5,2,4,1,3]` with insertion sort by inserting step by step. Insert the elements from left to right into a sorted list that is empty at first. Write down the list after every insertion step.
+
+b) Sort the list `[4,1,6,2,5,3]` with quicksort. Always use the first element of the current sublist as the pivot. For every step, give the pivot and the two resulting sublists. Smaller values stand on the left, larger or equal values on the right.
+
+c) Look at the lists `[1,2,3,4,5]`, `[5,4,3,2,1]` and `[3,1,5,2,4]`. Which of these lists is particularly good or bad for insertion sort? Give reasons for your answer. Why are lists that are already sorted bad for quicksort with the first element as the pivot?
+''', worksheet: ('Aufgabe 2', r'''
 a) Sortieren Sie die Liste `[5,2,4,1,3]` mit Insertion-Sort durch schrittweises Einfügen. Fügen Sie die Elemente von links nach rechts in eine anfangs leere, sortierte Liste ein. Geben Sie nach jedem Einfügeschritt die Liste an.
 
 b) Sortieren Sie die Liste `[4,1,6,2,5,3]` mit Quicksort. Verwenden Sie stets das erste Element der aktuellen Teilliste als Pivot. Geben Sie bei jedem Schritt das Pivot und die beiden entstehenden Teillisten an. Kleinere Werte stehen links, größere oder gleiche rechts.
@@ -303,6 +334,8 @@ c) Betrachten Sie die Listen `[1,2,3,4,5]`, `[5,4,3,2,1]` und `[3,1,5,2,4]`. Wel
 ''')),
 
   lesson('4.3', 'Implementing sorting algorithms', general: r'''
+## Insertion sort
+
 Insertion sort needs two functions. `insert` puts one element into a list that is already sorted, `insertionSort` applies it to all elements.
 
 ```hs
@@ -319,6 +352,8 @@ insertionSort (x:xs) =
 ```
 
 The class `Ord a` is needed because the elements are compared. `insert` relies on a condition: the given list must already be sorted.
+
+## Quicksort
 
 Quicksort can be written with two list comprehensions, almost exactly as it is described in words:
 
@@ -339,6 +374,8 @@ ghci> quickSort "haskell"
 "aehklls"
 ```
 
+## Local names with `where`
+
 With `where` you give names to intermediate results. They may use the parameters of the equation, here `p` and `xs`.
 ''', example: (r'''
 Follow `insert 3 [1,2,4]` step by step.
@@ -352,25 +389,6 @@ Follow `insert 3 [1,2,4]` step by step.
 ```
 
 The element moves to the right until it meets a larger or equal one.
-'''), exception: (r'''
-What goes wrong if quicksort uses `x > p` instead of `x >= p` for the larger part?
-''', r'''
-Elements that are equal to the pivot are in neither part and disappear.
-
-```hs
-lossy :: Ord a => [a] -> [a]
-lossy []     = []
-lossy (p:xs) =
-  lossy [x | x <- xs, x < p] ++ [p]
-  ++ lossy [x | x <- xs, x > p]
-```
-
-```ghci
-ghci> lossy [2,1,2,3,2]
-[1,2,3]
-```
-
-The two conditions must cover every case exactly once.
 '''), targeted: r'''
 To change the order from ascending to descending, ask where the new element has to stop. In a descending list it stops in front of the first element that is smaller or equal. The rest of the insertion stays the same.
 
@@ -445,7 +463,24 @@ ghci> quickSortMid ([] :: [Int])
 ```
 
 Conclusion: the order is decided by one comparison in insertion sort and by the arrangement of the parts in quicksort. The pivot may be any element, as long as it is removed from the rest.
-'''), worksheet: ('Aufgabe 3', r'''
+'''), english: r'''
+a) Implement `insertDesc` and `insertionSortDesc`, which return their results in descending order.
+
+```given
+insertDesc :: Ord a => a -> [a] -> [a]
+insertionSortDesc :: Ord a => [a] -> [a]
+insertionSortDesc [3,1,5,2,4]
+  -- [5,4,3,2,1]
+```
+
+b) Implement `quickSortLastPivot` so that the last element of a nonempty input list is always the pivot.
+
+```given
+quickSortLastPivot :: Ord a => [a] -> [a]
+quickSortLastPivot [4,2,5,1,3]
+  -- [1,2,3,4,5]
+```
+''', worksheet: ('Aufgabe 3', r'''
 a) Implementieren Sie `insertDesc` und `insertionSortDesc`, die ihre Ergebnisse in absteigender Reihenfolge liefern.
 
 ```given
@@ -465,7 +500,11 @@ quickSortLastPivot [4,2,5,1,3]
 ''')),
 
   lesson('4.4', 'Tree sort', general: r'''
+## The idea
+
 A binary search tree can be used for sorting. First all elements are inserted into the tree. Then an in-order traversal returns them in ascending order, because it visits smaller values before the node and larger values after it.
+
+## A tree with leaves
 
 A tree type can have a separate constructor for leaves:
 
@@ -478,7 +517,11 @@ data Baum a
 
 This type has no empty tree, and every `Knoten` needs two subtrees. A node with only one child cannot be written. For inserting step by step this is a problem, because the sorting starts with an empty tree.
 
+## Inserting a value
+
 Inserting follows one path from the root downwards. At each node the comparison decides whether the new value goes to the left or to the right. The rest of the tree stays unchanged.
+
+## Effort
 
 If the tree is balanced, a path has about $\log_2 n$ steps, and tree sort needs about $n\cdot\log n$ comparisons. If the values arrive in sorted order, every node has only one child, the tree looks like a list, and the effort grows with $n^2$.
 ''', example: (r'''
@@ -495,12 +538,6 @@ Insert 5, 2, 8 and 6 in this order into an empty search tree.
 ```
 
 The in-order traversal is 2, 5, 6, 8.
-'''), exception: (r'''
-Do equal values cause problems? And does the shape of the tree depend on the order of insertion?
-''', r'''
-Equal values need a fixed rule, for example "smaller or equal goes left". Then nothing is lost and repeated values appear next to each other in the result. With separate cases only for smaller and larger, an equal value would have no place.
-
-The shape does depend on the order: inserting 1, 2, 3 gives a chain to the right, inserting 2, 1, 3 gives a balanced tree. The in-order list is the same.
 '''), targeted: r'''
 If a type has one constructor for the empty tree, one for leaves and one for nodes, every function on it needs three equations.
 
@@ -572,7 +609,37 @@ ghci> toList (foldr insertT Nil [4,2,5,1])
 ```
 
 Conclusion: the comparison in `insertT` determines the order of the result. `foldr` connects insertion and empty tree, and the traversal does the rest.
-'''), worksheet: ('Aufgabe 4', r'''
+'''), english: r'''
+The values of a list can be sorted with a binary search tree: first all elements are inserted into a search tree; then an in-order traversal returns a list sorted in ascending order. From the lecture you know the data type `Baum`:
+
+```given
+data Baum a = Blatt a
+            | Knoten (Baum a) a (Baum a)
+            deriving (Show)
+```
+
+a) Define a new data type `BaumExt a` that also allows empty trees. Use the constructors `Leer`, `BlattExt` and `KnotenExt` for this.
+
+b) Implement `insertBST` so that smaller or equal values are inserted on the left and larger values on the right. If the tree is empty, a new leaf is created. Also consider the case in which an existing leaf is extended by a new value.
+
+```given
+insertBST :: Ord a => a -> BaumExt a
+          -> BaumExt a
+```
+
+c) Implement `inOrder`, which returns a list. Process the left subtree, then the value at the node and finally the right subtree.
+
+```given
+inOrder :: BaumExt a -> [a]
+```
+
+d) Now implement the function `treeSort`: build a search tree from the input list with `foldr` and `insertBST`, and then traverse it with `inOrder`.
+
+```given
+treeSort :: Ord a => [a] -> [a]
+treeSort [4,2,5,1,3,2]  -- [1,2,2,3,4,5]
+```
+''', worksheet: ('Aufgabe 4', r'''
 Die Werte einer Liste können mit einem binären Suchbaum sortiert werden: Zunächst werden alle Elemente in einen Suchbaum eingefügt; anschließend liefert eine In-Order-Traversierung eine aufsteigend sortierte Liste. Aus der Vorlesung kennen Sie den Datentyp `Baum`:
 
 ```given

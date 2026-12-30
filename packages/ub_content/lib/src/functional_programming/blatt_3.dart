@@ -2,11 +2,15 @@ import '../script.dart';
 
 final blatt3 = ScriptSheet('Data types, trees and list comprehensions', [
   lesson('3.1', 'Own data types', general: r'''
+## Type aliases with `type`
+
 With `type` you give an existing type a second name. This is a type alias. It makes signatures easier to read, but the compiler treats both names as the same type.
 
 ```hs
 type Cents = Int
 ```
+
+## New types with `data`
 
 With `data` you define a new type. After the equals sign stand its constructors, separated by a vertical bar. Each constructor lists the types of the values it stores.
 
@@ -16,6 +20,8 @@ data Shape
   | Rectangle Double Double
   deriving (Show)
 ```
+
+## Using constructors
 
 A constructor is used like a function to build a value, and as a pattern to take the value apart again. Constructors and types begin with a capital letter.
 
@@ -32,7 +38,11 @@ ghci> Circle 1.5
 Circle 1.5
 ```
 
+## Showing values with `deriving`
+
 The line `deriving (Show)` lets Haskell generate a text form. Without it GHCi cannot display a value of the type. In the same way `Eq` adds `==` and `Ord` adds the comparisons.
+
+## Sum and product types
 
 A data type with several constructors is a sum type: a value has the form of exactly one of them. The stored parts of one constructor form a product: all of them are present.
 ''', example: (r'''
@@ -53,15 +63,6 @@ next Yellow = Red
 ```ghci
 ghci> next Yellow
 Red
-```
-'''), exception: (r'''
-Does a type alias protect you from mixing up values? Take `type Age = Int` and `type Price = Int`.
-''', r'''
-No. Both are only names for `Int`, so an age can be passed where a price is expected and the compiler does not complain. A new type with its own constructor would prevent this:
-
-```hs
-data Price = Price Int
-  deriving (Show)
 ```
 '''), targeted: r'''
 Count the variants in the description: every variant becomes one constructor. Then list its values in the given order, because constructors have no names for their parts, only positions.
@@ -127,7 +128,25 @@ False
 ```
 
 Conclusion: variants become constructors, and every function handles each constructor once. Exactly 1000 ml is not big, because the limit must be exceeded.
-'''), worksheet: ('Aufgabe 1', r'''
+'''), english: r'''
+In this task you model a simple library system with your own data types in Haskell.
+
+1. Define a type alias `BookId` for the type `Int`.
+
+2. Define a data type `Medium` with the following constructors:
+
+(a) `Buch` (book): book ID, title and author
+
+(b) `Film`: film ID, title and running time in minutes
+
+Use the type `BookId` for the book ID, `Int` for the film ID and the running time, and `String` for all texts. It should be possible to display the values in GHCi.
+
+3. Implement a function `titel` that returns the title of a medium.
+
+4. Implement a function `istLang` that checks whether a medium is long. A book counts as long if its title has more than 20 characters. A film counts as long if its running time is more than 120 minutes.
+
+5. Implement a function `filterLang` that returns only the long media from a list of media. Use recursion and not the predefined function `filter`.
+''', worksheet: ('Aufgabe 1', r'''
 In dieser Aufgabe modellieren Sie eine einfache Bibliotheksverwaltung mithilfe eigener Datentypen in Haskell.
 
 1. Definieren Sie ein Typalias `BookId` für den Typ `Int`.
@@ -148,6 +167,8 @@ Verwenden Sie für die Buch-ID den Typ `BookId`, für die Film-ID und die Laufze
 ''')),
 
   lesson('3.2', 'Binary search trees', general: r'''
+## Binary trees
+
 A binary tree is either empty, or it is a node with a value, a left subtree and a right subtree. The definition uses the type inside itself, so the type is recursive.
 
 ```hs
@@ -159,6 +180,8 @@ data Tree a
 
 The type variable `a` says which values are stored. `Tree Int` is a tree of whole numbers. The topmost node is the root; a node whose subtrees are both empty is a leaf.
 
+## Functions on trees
+
 Functions on trees follow the structure of the type: one equation for `Empty`, one for `Node` with a recursive call for each subtree.
 
 ```hs
@@ -167,12 +190,16 @@ size Empty        = 0
 size (Node l _ r) = size l + 1 + size r
 ```
 
+## Traversals
+
 A traversal visits every node once. The three common orders differ only in the moment at which the node itself is visited:
 
 | Order | Sequence |
 | Pre-order | node, left, right |
 | In-order | left, node, right |
 | Post-order | left, right, node |
+
+## Search trees
 
 In a binary search tree all values in the left subtree are smaller and all values in the right subtree are larger than the value of the node, for every node. A search therefore only has to follow one path from the root downwards.
 ''', example: (r'''
@@ -185,20 +212,6 @@ Give the three traversals of the tree with root 5, left child 3 and right child 
 ```
 
 Pre-order gives 5, 3, 8. In-order gives 3, 5, 8. Post-order gives 3, 8, 5.
-'''), exception: (r'''
-Is a tree a search tree if every child is on the correct side of its parent?
-''', r'''
-Not necessarily. Here 3 is smaller than 7, but it lies in the right subtree of 5 although it is smaller than 5:
-
-```text
-    5
-   / \
-  2   7
-     / \
-    3   9
-```
-
-The in-order list 2, 5, 3, 7, 9 is not sorted, and this reveals the mistake. The condition is about whole subtrees, not only about direct children.
 '''), targeted: r'''
 To write a tree in Haskell, begin with the root and put each subtree in brackets. A leaf with value 1 is `Node Empty 1 Empty`. If one child is missing, `Empty` stands in its place.
 
@@ -274,7 +287,52 @@ True
 ```
 
 Conclusion: the traversals only differ in the position of `[x]`. A property of a whole tree becomes a simple property of a list.
-'''), worksheet: ('Aufgabe 2', r'''
+'''), english: r'''
+Given is the following data type for binary trees:
+
+```given
+data Baum a
+  = Leer
+  | Knoten (Baum a) a (Baum a)
+  deriving (Show)
+```
+
+A binary search tree is a binary tree in which all values in the left subtree are smaller and all values in the right subtree are larger than the value of the respective node. Look at the following tree:
+
+```text
+      4
+     / \
+    2   7
+   / \
+  1   3
+```
+
+1. Write the tree shown above in Haskell with the data constructors `Leer` and `Knoten`. Use the following type signature:
+
+```given
+baum :: Baum Int
+```
+
+2. Give the pre-order, in-order and post-order traversal of the tree as lists. Give reasons whether it is a binary search tree.
+
+3. Implement the function `listeInOrder` that turns a tree into a list by in-order traversal.
+
+```given
+listeInOrder :: Baum a -> [a]
+```
+
+4. Implement a function `istSortiert` that checks whether a list is sorted in strictly ascending order.
+
+```given
+istSortiert :: Ord a => [a] -> Bool
+```
+
+5. Use the two previous functions to implement a function `istBST` that checks whether a tree is a binary search tree. Use the composition operator `(.)` for this.
+
+```given
+istBST :: Ord a => Baum a -> Bool
+```
+''', worksheet: ('Aufgabe 2', r'''
 Gegeben sei der folgende Datentyp für binäre Bäume:
 
 ```given
@@ -322,7 +380,11 @@ istBST :: Ord a => Baum a -> Bool
 ''')),
 
   lesson('3.3', 'List comprehensions', general: r'''
+## From sets to lists
+
 A list comprehension describes a list in the same way as a set is described in mathematics. The set $\{2x : x\in\{1,2,3\}\}$ becomes `[2*x | x <- [1..3]]`.
+
+## Generators and guards
 
 It has three kinds of parts. In front of the bar stands the expression for each element. Behind the bar, `x <- list` is a generator that takes one value after the other. A condition behind a comma is a guard that lets only certain values pass.
 
@@ -333,7 +395,11 @@ ghci> [x | x <- [1..10], x > 7]
 [8,9,10]
 ```
 
+## Ranges
+
 A range such as `[1..5]` contains all numbers from 1 to 5. With two starting values the step size is set: `[1,3..9]` is `[1,3,5,7,9]`.
+
+## Several generators
 
 With several generators, the rightmost one changes fastest. It runs completely for each value of the generator on its left, like nested loops.
 
@@ -341,6 +407,8 @@ With several generators, the rightmost one changes fastest. It runs completely f
 ghci> [(x,y) | x <- [1,2], y <- [5,6]]
 [(1,5),(1,6),(2,5),(2,6)]
 ```
+
+## Lists are not sets
 
 Unlike a set, a list has an order and may contain an element more than once.
 ''', example: (r'''
@@ -352,17 +420,6 @@ The numbers 2, 4 and 6 pass the guard. Then they are squared.
 ghci> [x*x | x <- [1..6], even x]
 [4,16,36]
 ```
-'''), exception: (r'''
-Can a later generator use the variable of an earlier one, and can an earlier one use a later variable?
-''', r'''
-Only the first is possible. In `[(x,y) | x <- [1..2], y <- [x..2]]` the variable `x` is already known when `y` is chosen.
-
-```ghci
-ghci> [(x,y) | x <- [1..2], y <- [x..2]]
-[(1,1),(1,2),(2,2)]
-```
-
-In the other order, `y <- [x..2], x <- [1..2]`, the name `x` does not exist yet and the compiler reports that it is not in scope.
 '''), targeted: r'''
 To find a result by hand, write a small table: one row per combination of the generator values, the leftmost generator changing slowest. Delete the rows that a guard rejects and calculate the expression for the others.
 
@@ -407,7 +464,26 @@ ghci> [(x,y) | x <- [2..4], y <- [1..x-1]]
 ```
 
 Conclusion: the right generator is the inner loop. Dependent ranges describe triangular lists of pairs without any guard.
-'''), worksheet: ('Aufgabe 3', r'''
+'''), english: r'''
+In Haskell, lists can be created with list comprehensions.
+
+1. Find the results of the following expressions:
+
+```given
+[x^2 | x <- [1..5]]
+[x*y | x <- [1..3], y <- [1..2]]
+```
+
+2. How does the result of the second expression change if the order of the two generators is swapped? Explain the difference.
+
+3. Give a list comprehension that creates all numbers from 1 to 30 that are divisible by 3 without remainder.
+
+4. Give a list comprehension that creates the following list of tuples:
+
+```given
+[(1,1),(1,2),(1,3),(2,2),(2,3),(3,3)]
+```
+''', worksheet: ('Aufgabe 3', r'''
 In Haskell können Listen mithilfe von Listenbeschreibungen (List Comprehensions) erzeugt werden.
 
 1. Bestimmen Sie die Ergebnisse der folgenden Ausdrücke:
@@ -429,6 +505,8 @@ In Haskell können Listen mithilfe von Listenbeschreibungen (List Comprehensions
 ''')),
 
   lesson('3.4', 'Functions with list comprehensions', general: r'''
+## Change, select, combine
+
 Many recursive list functions become one line with a list comprehension. Changing every element, selecting elements and combining several lists all have the same form.
 
 | Aim | Form |
@@ -438,12 +516,16 @@ Many recursive list functions become one line with a list comprehension. Changin
 
 The first form is the same as `map f xs`, the second is `filter p xs`.
 
+## Numbering with `zip`
+
 The function `zip` joins two lists element by element and stops at the end of the shorter one. Together with an endless range it numbers the elements of a list:
 
 ```ghci
 ghci> zip [0..] "abc"
 [(0,'a'),(1,'b'),(2,'c')]
 ```
+
+## Patterns in generators
 
 The left side of a generator may be a pattern. Then the parts of each pair have their own names:
 
@@ -456,6 +538,8 @@ sums ps = [a + b | (a, b) <- ps]
 ghci> sums [(1,2),(10,5)]
 [3,15]
 ```
+
+## Flattening lists
 
 The library function `concat` can also be written like this: the first generator takes each inner list, the second one its elements.
 
@@ -476,17 +560,6 @@ factors n = [d | d <- [1..n], n `mod` d == 0]
 ```ghci
 ghci> factors 12
 [1,2,3,4,6,12]
-```
-'''), exception: (r'''
-A guard ends the search too, does it not? What happens with `[x | x <- [1..], x < 4]`?
-''', r'''
-A guard only rejects values, it does not stop the generator. After 3 the search goes on through all numbers and never finishes: GHCi shows `[1,2,3` and hangs.
-
-Give the range an end, or use `takeWhile`, which stops at the first value that fails.
-
-```ghci
-ghci> takeWhile (< 4) [1..]
-[1,2,3]
 ```
 '''), targeted: r'''
 Build a comprehension in three questions. What does one element of the result look like? Where do the values come from? Which of them are allowed?
@@ -553,7 +626,45 @@ ghci> spaces "a bc d"
 ```
 
 Conclusion: decide on the element, the source and the conditions, in this order. Good ranges make many guards unnecessary.
-'''), worksheet: ('Aufgabe 4', r'''
+'''), english: r'''
+Implement the following functions in Haskell using only list comprehensions. Use the given type signatures.
+
+1. `doubleAll` – Takes a list of integers and doubles every element.
+
+```given
+doubleAll :: [Int] -> [Int]
+```
+
+2. `oddSquares` – Creates a list of all odd square numbers with at most three digits.
+
+```given
+oddSquares :: [Int]
+```
+
+3. `multiplesOfThree` – Takes a positive integer and returns all its positive divisors that are divisible by 3.
+
+```given
+multiplesOfThree :: Int -> [Int]
+```
+
+Example: `multiplesOfThree 12` gives `[3,6,12]`.
+
+4. `pairsIncreasing` – Takes an integer `n` and creates all pairs of numbers $(x,y)$ with $1\le x<y\le n$.
+
+```given
+pairsIncreasing :: Int -> [(Int, Int)]
+```
+
+Example: `pairsIncreasing 3` gives `[(1,2),(1,3),(2,3)]`.
+
+5. `position` – Takes an element and a list and returns all indices at which the element occurs.
+
+```given
+position :: Eq a => a -> [a] -> [Int]
+```
+
+Example: `position 0 [1,0,0,1,0]` gives `[1,2,4]`.
+''', worksheet: ('Aufgabe 4', r'''
 Implementieren Sie die folgenden Funktionen in Haskell ausschließlich mithilfe von Listenbeschreibungen. Verwenden Sie die angegebenen Typsignaturen.
 
 1. `doubleAll` – Nimmt eine Liste ganzer Zahlen entgegen und verdoppelt jedes Element.

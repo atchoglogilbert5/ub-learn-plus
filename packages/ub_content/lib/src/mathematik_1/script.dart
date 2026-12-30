@@ -3,6 +3,7 @@ import '../models.dart';
 import '../script.dart';
 import 'detailed_solutions.dart';
 import 'exercises.dart';
+import 'exercises_english.dart';
 import 'extra_theory.dart';
 import 'fallback_theory.dart';
 import 'formulae.dart';
@@ -10,6 +11,7 @@ import 'general_problems.dart';
 import 'glossary.dart';
 import 'sheets.dart';
 import 'tables.dart';
+import 'titles.dart';
 import 'worked_examples.dart';
 import 'worked_truth_tables.dart';
 
@@ -35,8 +37,6 @@ final Script mathematik1Script = Script(mathematik1, [
 
 Lesson _lesson(String number, int task, Topic topic) {
   final paragraphs = topic.body.split('\n\n');
-  final examples = workedExamples[number]!;
-  final prompts = generalProblems[number]!;
   final solution = detailedSolutions[number]!;
   final extra = extraTheory[number];
   final maths = formulae[number] ?? const <String>[];
@@ -54,18 +54,23 @@ Lesson _lesson(String number, int task, Topic topic) {
     for (var f = 0; f < maths.length; f++)
       if (_targetFormulae.contains('$number:$f') == target) MathBlock('$number:f$f', maths[f]),
   ];
-  Example example(int index) => Example(
-    [TextBlock('$number:example$index:problem', prompts[index])],
-    [TextBlock('$number:example$index', examples[index])],
-  );
+  List<Block> task(String id, String text) => [TextBlock('$number:$id',
+    text.replaceAllMapped(RegExp(r'\s+\((\d+)\)'), (match) => '\n\n(${match[1]!})'))];
+  final general = [
+    ...theory(false),
+    if (tables[number] != null) TableBlock('$number:table', tables[number]!),
+    if (number == '7.1') const FigureBlock('7.1:plane', 'complex plane'),
+  ];
   return Lesson(
     number: number, title: topic.title,
-    general: [
-      ...theory(false),
-      if (tables[number] != null) TableBlock('$number:table', tables[number]!),
-      if (number == '7.1') const FigureBlock('7.1:plane', 'complex plane'),
-    ],
-    examples: [('Example', example(0)), ('Exception / counterexample', example(1))],
+    general: theoryTitles[number] == null ? general : titled(number, [
+      for (final (title, names) in theoryTitles[number]!)
+        (title, [for (final name in names) general.singleWhere((block) => block.id.endsWith(':$name'))]),
+    ]),
+    examples: [('Example', Example(
+      [TextBlock('$number:example0:problem', generalProblems[number]!)],
+      [TextBlock('$number:example0', workedExamples[number]!.first)],
+    ))],
     targeted: theory(true),
     worked: Example([TextBlock('$number:workedProblem', solution.problem)], [
       for (var k = 0; k < solution.steps.length; k++) ...[
@@ -76,7 +81,7 @@ Lesson _lesson(String number, int task, Topic topic) {
       ],
     ]),
     worksheetLabel: 'Aufgabe $task',
-    worksheet: [TextBlock('$number:exercise', actualExercises[number]!
-        .replaceAllMapped(RegExp(r'\s+\((\d+)\)'), (match) => '\n\n(${match[1]!})'))],
+    worksheet: task('exercise', actualExercises[number]!),
+    worksheetEnglish: task('exerciseEnglish', englishExercises[number]!),
   );
 }

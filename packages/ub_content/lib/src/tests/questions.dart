@@ -2,6 +2,7 @@ import 'bwl.dart';
 import 'formal_logic.dart';
 import 'functional_programming.dart';
 import 'mathematik_1.dart';
+import 'mathematik_1_sheets.dart';
 import 'vwl.dart';
 
 /// One question of an online test: four options, or an answer to type.
@@ -16,13 +17,17 @@ class Question {
   /// Every accepted answer to type. The first one is shown as the solution.
   final List<String> typed;
   final String explanation;
+  /// Whether it is a task like the one with the same number on the exercise sheet.
+  final bool likeSheet;
   const Question({required this.lesson, required this.text, this.code, this.options = const [],
-    this.typed = const [], required this.explanation});
+    this.typed = const [], required this.explanation, this.likeSheet = false});
 
   bool get isTyped => typed.isNotEmpty;
   String get solution => isTyped ? typed.first : options.first;
   /// The number of the sheet, unit or lecture.
   int get section => int.parse(lesson.split('.').first);
+  /// The number of the lesson in its section, which is also the number of the Aufgabe.
+  int get task => int.parse(lesson.split('.').last);
   bool accepts(String? answer) => answer != null && (isTyped
       ? typed.any((one) => _plain(one) == _plain(answer)) : answer == options.first);
 }
@@ -45,11 +50,11 @@ String _plain(String answer) {
 ///     - wrong option     three times
 ///     = 8 | eight        instead of the options: the answers to type
 ///     ! explanation      must not name an option by its place, as they are shuffled
-List<Question> parseQuestions(String source) => [
-  for (final block in source.trim().split(RegExp(r'\n\s*\n'))) _parse(block),
+List<Question> parseQuestions(String source, {bool likeSheet = false}) => [
+  for (final block in source.trim().split(RegExp(r'\n\s*\n'))) _parse(block, likeSheet),
 ];
 
-Question _parse(String block) {
+Question _parse(String block, bool likeSheet) {
   String? lesson, text, explanation;
   final correct = <String>[], wrong = <String>[], typed = <String>[], code = <String>[];
   var inCode = false;
@@ -72,12 +77,12 @@ Question _parse(String block) {
     (typed.isEmpty ? correct.length == 1 && wrong.length == 3 : correct.isEmpty && wrong.isEmpty);
   if (!complete) throw FormatException('Incomplete question', block);
   return Question(lesson: lesson, text: text, code: code.isEmpty ? null : code.join('\n'),
-    options: [...correct, ...wrong], typed: typed, explanation: explanation);
+    options: [...correct, ...wrong], typed: typed, explanation: explanation, likeSheet: likeSheet);
 }
 
 /// The test questions of every course with content, by course id.
 final Map<String, List<Question>> questions = {
-  'mathematik_1': parseQuestions(mathematik1Questions),
+  'mathematik_1': [...parseQuestions(mathematik1Questions), ...parseQuestions(mathematik1SheetQuestions, likeSheet: true)],
   'functional_programming': parseQuestions(functionalProgrammingQuestions),
   'formal_logic': parseQuestions(formalLogicQuestions),
   'bwl': parseQuestions(bwlQuestions),

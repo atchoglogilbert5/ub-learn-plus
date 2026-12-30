@@ -27,6 +27,14 @@ void main() {
       }
     }
   });
+  test('Mathematics I has tasks like every Aufgabe of its sheets', () {
+    final tasks = questions['mathematik_1']!.where((q) => q.likeSheet).toList();
+    for (final lesson in actualExercises.keys) {
+      expect(tasks.where((q) => q.lesson == lesson).length, greaterThanOrEqualTo(2), reason: lesson);
+    }
+    expect({for (final q in tasks) q.lesson}, actualExercises.keys.toSet());
+    expect(questions['mathematik_1']!.where((q) => !q.likeSheet).length, 100);
+  });
   test('typed answers do not depend on how a number is written', () {
     Question typed(String answer) => parseQuestions('# 1.1\n? x\n= $answer\n! y').single;
     for (final answer in ['3000', ' 3,000', '3.000 €', '€3000']) { expect(typed('3000').accepts(answer), isTrue, reason: answer); }

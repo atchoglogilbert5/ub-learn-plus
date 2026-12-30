@@ -1,6 +1,7 @@
 import 'courses.dart';
 import 'economics/bwl.dart';
 import 'economics/glossary.dart';
+import 'economics/titles.dart';
 import 'economics/vwl.dart';
 import 'formal_logic/sheets.dart';
 import 'functional_programming/script.dart';
@@ -15,20 +16,21 @@ final Map<String, Script> scripts = {
     mathematik1Script,
     functionalProgrammingScript,
     _fromTopics(formalLogic, formalLogicSheets, glossary),
-    _fromTopics(bwl, bwlSheets, economicsGlossary),
-    _fromTopics(vwl, vwlSheets, economicsGlossary),
+    _fromTopics(bwl, bwlSheets, economicsGlossary, bwlTitles),
+    _fromTopics(vwl, vwlSheets, economicsGlossary, vwlTitles),
   ]) script.course.id: script,
 };
 
 // Courses whose texts are stored as Topic or StudyTopic.
-Script _fromTopics(Course course, List<Sheet> sheets, Map<String, String> glossary) => Script(course, [
+Script _fromTopics(Course course, List<Sheet> sheets, Map<String, String> glossary,
+    [Map<String, List<String>> titles = const {}]) => Script(course, [
   for (final (i, sheet) in sheets.indexed)
     ScriptSheet(sheet.title, number: sheet.number, [
-      for (final (j, topic) in sheet.topics.indexed) _lesson('${sectionNumber(sheet, i)}.${j + 1}', topic),
+      for (final (j, topic) in sheet.topics.indexed) _lesson('${sectionNumber(sheet, i)}.${j + 1}', topic, titles),
     ]),
 ], glossary, label: sectionLabel(course), heading: isTheoryOnly(course) ? sectionLabel(course) : 'Übungsblatt');
 
-Lesson _lesson(String number, Topic topic) {
+Lesson _lesson(String number, Topic topic, Map<String, List<String>> titles) {
   Example example(String id, String problem, String solution) =>
     Example([TextBlock('$number:$id:problem', problem)], [TextBlock('$number:$id', solution)]);
   if (topic is StudyTopic) {
@@ -40,9 +42,11 @@ Lesson _lesson(String number, Topic topic) {
       worked: example('workedExample', topic.workedProblem, topic.workedAnswer),
     );
   }
+  final general = [for (final (p, text) in topic.body.split('\n\n').indexed) TextBlock('$number:p$p', text)];
   return Lesson(
     number: number, title: topic.title,
-    general: [for (final (p, text) in topic.body.split('\n\n').indexed) TextBlock('$number:p$p', text)],
+    general: titles[number] == null ? general
+        : titled(number, [for (final (p, title) in titles[number]!.indexed) (title, [general[p]])]),
     examples: [
       for (final (i, item) in topic.examples.indexed) ('Example', example('example$i', item.problem, item.solution)),
     ],

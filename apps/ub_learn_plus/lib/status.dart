@@ -7,7 +7,7 @@ enum CourseStatus {
   /// "Start reading" was pressed on the reading page.
   active('Active'),
   /// Has content, but "Start reading" was never pressed.
-  ready('Can do'),
+  ready('Available'),
   /// Started, read to the end, and all tests passed.
   completed('Completed'),
   /// Listed, but without content yet.

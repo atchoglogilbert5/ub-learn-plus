@@ -64,14 +64,19 @@ class TestItem {
   bool get correct => question.accepts(answer);
 }
 
-/// Draws the questions of a test. A final test covers all sections as evenly as possible.
+/// Draws the questions of a test. A sheet test has a task like each Aufgabe of the
+/// sheet, if there are such questions, and always at least one general question.
+/// A final test covers all sections as evenly as possible.
 List<TestItem> drawTest(Script script, int? section, [math.Random? source]) {
   final random = source ?? math.Random();
   final all = questions[script.course.id]!;
   final count = TestRules.of(section).count;
   if (section != null) {
     final pool = all.where((q) => q.section == section).toList()..shuffle(random);
-    return [for (final q in pool.take(count)) TestItem.shuffled(q, random)];
+    final tasks = {for (final q in pool) if (q.likeSheet) q.lesson: q}.values.toList()..shuffle(random);
+    final drawn = tasks.take(count - 1).toList();
+    drawn.addAll(pool.where((q) => !q.likeSheet).take(count - drawn.length));
+    return [for (final q in drawn..shuffle(random)) TestItem.shuffled(q, random)];
   }
   final pools = [
     for (var i = 0; i < script.sheets.length; i++)

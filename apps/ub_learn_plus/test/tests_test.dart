@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -5,6 +6,7 @@ import 'package:ub_content/ub_content.dart';
 import 'package:ub_learn_plus/main.dart';
 import 'package:ub_learn_plus/progress.dart';
 import 'package:ub_learn_plus/progress_store.dart';
+import 'package:ub_learn_plus/progress_circle.dart';
 import 'package:ub_learn_plus/reader.dart';
 import 'package:ub_learn_plus/status.dart';
 import 'package:ub_learn_plus/tests.dart';
@@ -93,6 +95,22 @@ void main() {
     }
   });
 
+  test('a Mathematics I sheet test asks for the tasks of its sheet and something general', () {
+    for (var i = 0; i < maths.sheets.length; i++) {
+      final count = maths.sheets[i].lessons.length;
+      final drawn = <String>{};
+      for (var seed = 0; seed < 40; seed++) {
+        final items = drawTest(maths, maths.numberOf(i), math.Random(seed)).map((item) => item.question);
+        final tasks = items.where((q) => q.likeSheet).map((q) => q.lesson).toList();
+        // One for each Aufgabe, but at least one general question.
+        expect(tasks, hasLength(math.min(count, 7)));
+        expect(tasks.toSet(), hasLength(tasks.length));
+        drawn.addAll(tasks);
+      }
+      expect(drawn, hasLength(count));
+    }
+  });
+
   test('a course is completed only with reading, all sheet tests and the final test', () async {
     final store = await ProgressStore.open();
     expect(statusOf(mathematik1, store), CourseStatus.active);
@@ -123,6 +141,8 @@ void main() {
     await tapTest(tester, 'Sheet 1 test');
     expect(find.text('6 of 8 (75%)'), findsOneWidget);
     await press(tester, find.text('Start test'));
+    final first = shown(tester).question;
+    expect(find.text('Like Aufgabe ${first.task}'), first.likeSheet ? findsOneWidget : findsNothing);
     await takeSheetTest(tester, right: 5);
     expect(find.text('Not passed yet'), findsOneWidget);
     expect(find.textContaining('Answer: '), findsNWidgets(3));
