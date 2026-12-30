@@ -8,7 +8,6 @@ import 'package:flutter_math_fork/flutter_math.dart' as tex;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ub_content/ub_content.dart';
 import 'package:ub_ui/ub_ui.dart';
-import 'contents.dart';
 import 'progress.dart';
 import 'progress_store.dart';
 import 'status.dart';
@@ -95,6 +94,9 @@ int sheetAtProgress(Script script, double progress) {
   return index.entries[index.entryAt(progress)].sheet;
 }
 
+// Where the menu leads: to a sheet, to the test of a sheet, or without a sheet to the final test.
+typedef _Target = ({int? sheet, bool test});
+
 class ReadingScreen extends StatefulWidget {
   final Script script;
   // The number of a lesson to look up. The reading position then stays as it was.
@@ -123,7 +125,7 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
   SharedPreferences? _prefs;
   ProgressStore? _store;
   final Map<int?, GlobalKey> _testKeys = {};
-  // The test that was opened from the contents. Going there skips the text before
+  // The test that was opened from the menu. Going there skips the text before
   // it, so it does not move the reading position.
   ({int? section})? _skippedTo;
   Timer? _saveTimer;
@@ -280,12 +282,7 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
       _scheduleUpdate();
     });
   }
-  Future<void> _openContents() async {
-    final store = _store;
-    if (store == null) return;
-    final target = await showContents(context, widget.script, store,
-      current: _entries[_index.entryAt(_progress.value)].sheet, tests: widget.review == null);
-    if (!mounted || target == null) return;
+  void _select(_Target target) {
     final sheet = target.sheet;
     if (target.test) {
       _goToTest(sheet == null ? null : widget.script.numberOf(sheet));
@@ -293,6 +290,22 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
       _skippedTo = null;
       _jump(sheet);
     }
+  }
+  // One list: every sheet, followed by its test, and the final test at the end.
+  List<PopupMenuEntry<_Target>> _menu(Color ink, Color accent) {
+    final script = widget.script;
+    PopupMenuItem<_Target> item(String key, String text, _Target target, {double indent = 0}) => PopupMenuItem(
+      key: ValueKey('menu-$key'), value: target, height: 44,
+      padding: EdgeInsets.fromLTRB(16 + indent, 6, 16, 6),
+      child: Text(text, style: TextStyle(color: target.test ? accent : ink, fontSize: 15, height: 1.3, fontWeight: FontWeight.w500)),
+    );
+    return [
+      for (final (i, sheet) in script.sheets.indexed) ...[
+        item('$i', '${script.label} ${script.numberOf(i)} · ${sheet.title}', (sheet: i, test: false)),
+        if (widget.review == null) item('test-$i', 'Test ${script.numberOf(i)}', (sheet: i, test: true), indent: 16),
+      ],
+      if (widget.review == null) item('final', 'Final test', (sheet: null, test: true)),
+    ];
   }
   void _jump(int sheet) => _goTo(_starts[_entries.indexWhere((e) => e.sheet == sheet)]);
   void _editMark(String id, int start, int end, bool add) {
@@ -405,6 +418,9 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
     final background = dark ? Colors.black : Colors.white;
     final ink = dark ? const Color(0xffeeeeee) : const Color(0xff152332);
     final accent = dark ? blue : const Color(0xff0369a1);
+    final screen = MediaQuery.sizeOf(context), edges = MediaQuery.paddingOf(context);
+    final menuWidth = math.min(screen.width - 32, 400.0);
+    final menuHeight = math.max(200.0, screen.height - edges.vertical - 92);
     return PopScope(
       // The home page shows this progress, so store it before leaving.
       onPopInvokedWithResult: (_, _) => _saveProgress(),
@@ -437,13 +453,18 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
                 padding: const EdgeInsets.symmetric(vertical: 6),
                 child: Center(
                   heightFactor: 1,
-                  child: Tooltip(
-                    message: 'Contents',
-                    child: InkWell(
-                      onTap: _openContents,
-                      customBorder: const CircleBorder(),
-                      child: ProgressCircle(progress),
-                    ),
+                  child: PopupMenuButton<_Target>(
+                    tooltip: 'Jump to a section or test',
+                    onSelected: _select,
+                    itemBuilder: (_) => _menu(ink, accent),
+                    // Opens right below the circle, in the middle of the screen.
+                    position: PopupMenuPosition.under,
+                    offset: Offset((64 - menuWidth) / 2, 4),
+                    constraints: BoxConstraints(minWidth: menuWidth, maxWidth: menuWidth, maxHeight: menuHeight),
+                    color: dark ? const Color(0xff15191e) : Colors.white,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    borderRadius: BorderRadius.circular(32),
+                    child: ProgressCircle(progress),
                   ),
                 ),
               );
@@ -774,7 +795,7 @@ class _LinkedTheoryState extends State<_LinkedTheory> {
             final link = links.where((link) => link.start <= start && end <= link.end).firstOrNull;
             final marked = widget.marks.any((range) => range[0] <= offset + start && offset + end <= range[1]);
             final tone = tones.where((range) => range.start <= start && end <= range.end).firstOrNull?.tone;
-            final color = link != null ? importantColor(widget.dark) : tone?.color(widget.dark) ?? textColor;
+            final color = tone?.color(widget.dark) ?? textColor;
             TapGestureRecognizer? recognizer;
             if (link != null) {
               recognizer = _recognizers.putIfAbsent('${offset + link.start}:${link.term}', TapGestureRecognizer.new)
@@ -786,7 +807,8 @@ class _LinkedTheoryState extends State<_LinkedTheory> {
               style: (mathStyle(font, size) ?? const TextStyle()).copyWith(
                 color: color,
                 decoration: link == null ? null : TextDecoration.underline,
-                decorationColor: color,
+                // Only the line is blue; the word keeps the colour of its sentence.
+                decorationColor: widget.dark ? const Color(0xff38bdf8) : const Color(0xff0369a1),
                 decorationThickness: 1.1,
                 backgroundColor: marked ? markColor : null,
               ),

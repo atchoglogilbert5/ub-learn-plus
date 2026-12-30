@@ -110,6 +110,8 @@ void main() {
     expect(statusOf(mathematik1, store), CourseStatus.completed);
     expect(statusOf(vwl, store), CourseStatus.ready, reason: 'not read yet');
     await store.markRead(vwl);
+    expect(statusOf(vwl, store), CourseStatus.ready, reason: 'the button was not pressed');
+    await store.markStarted(vwl);
     expect(statusOf(vwl, store), CourseStatus.completed);
   });
 

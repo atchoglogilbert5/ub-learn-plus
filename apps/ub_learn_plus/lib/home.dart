@@ -72,12 +72,16 @@ class _HomeScreenState extends State<HomeScreen> {
     final statusHeight = math.max(18.0, MediaQuery.textScalerOf(context).scale(13) * 1.45);
     CourseStatus statusFor(Course course) => _status[course.id] ?? (course.hasContent ? CourseStatus.ready : CourseStatus.notReady);
     bool completed(Course course) => statusFor(course) == CourseStatus.completed;
-    bool read(Course course) => _steps[course.id]?.reading ?? false;
+    // Until "Start reading" was pressed, a card shows nothing as done.
+    CourseSteps? steps(Course course) =>
+      statusFor(course) == CourseStatus.active || completed(course) ? _steps[course.id] : null;
+    bool read(Course course) => steps(course)?.reading ?? false;
+    double progressOf(Course course) => steps(course) == null ? 0 : _progress[course.id] ?? 0;
     // The button continues the last opened course, or else suggests an active one.
     final readable = courses.where((c) => c.hasContent);
     final current = readable.where((c) => c.id == _last).firstOrNull ??
         readable.where((c) => !read(c)).firstOrNull ?? readable.first;
-    final position = _progress[current.id] ?? 0;
+    final position = progressOf(current);
     final script = scripts[current.id]!;
     final sheet = sheetAtProgress(script, position);
 
@@ -95,7 +99,7 @@ class _HomeScreenState extends State<HomeScreen> {
       ]);
     });
     Widget status(Course course) {
-      final value = read(course) ? 1.0 : _progress[course.id] ?? 0;
+      final value = read(course) ? 1.0 : progressOf(course);
       return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         // The icon must not make completed cards taller.
         SizedBox(height: statusHeight, child: completed(course)
@@ -152,8 +156,8 @@ class _HomeScreenState extends State<HomeScreen> {
               status(course),
               const SizedBox(height: 7),
               part('Reading', read(course)),
-              part('Tests', _steps[course.id]?.tests ?? false),
-              part('Final test', _steps[course.id]?.finalTest ?? false),
+              part('Tests', steps(course)?.tests ?? false),
+              part('Final test', steps(course)?.finalTest ?? false),
             ]),
           ),
         ]),

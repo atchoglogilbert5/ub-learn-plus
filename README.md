@@ -18,15 +18,15 @@ The home page groups the courses by status (`apps/ub_learn_plus/lib/status.dart`
 | Status | Meaning |
 | --- | --- |
 | Active | **Start reading** was pressed on the reading page. Nothing else makes a course active |
-| Can do | Has content, but was not started. Looking inside stores no reading progress |
-| Coming soon | Has no content yet |
-| Completed | Read to the end, all sheet tests and the final test passed |
+| Can do | Has content, but was not started. The card shows "Not started" and nothing as done |
+| Completed | Started, read to the end, all sheet tests and the final test passed |
+| Upcoming | Has no content yet |
 
-Each card lists Reading, Tests and Final test, with a green check for every part that is done; the others are faded. Tapping a course opens its script. A tap on the progress circle there opens the contents, which lead to every sheet, its test and the final test; going to a test does not move the reading position.
+Each card lists Reading, Tests and Final test, with a green check for every part that is done; the others are faded. Tapping a course opens its script. A tap on the progress circle there opens a menu with one list: every sheet followed by its test, and the final test at the end. Going to a test does not move the reading position.
 
 Progress is stored in an SQLite database on the phone (`apps/ub_learn_plus/lib/progress_store.dart`): the table `reading` has one row per course, `tests` one per sheet test and final test. Highlights stay in the preferences.
 
-In the text of a lesson, red is the only colour. It marks technical words with a definition, and the sentence to remember. Those sentences are listed in `packages/ub_content/lib/src/key_points.dart`, one per lesson. Glossaries contain only technical words, no everyday words such as "conclusion". Program code has its own colours (`packages/ub_ui/lib/src/tones.dart`).
+In the text of a lesson, red is the only colour. It marks the sentence to remember. Technical words with a definition have a blue underline and keep the colour of the text. Those sentences are listed in `packages/ub_content/lib/src/key_points.dart`, one per lesson. Glossaries contain only technical words, no everyday words such as "conclusion". Program code has its own colours (`packages/ub_ui/lib/src/tones.dart`).
 
 Every course with theory has a `Script` in `packages/ub_content`. New lessons are written as plain text, see `functional_programming/blatt_1.dart` and `parseBlocks`. `python3 packages/ub_content/tool/check_haskell.py` compiles and runs all Haskell examples (needs GHC).
 

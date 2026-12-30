@@ -8,10 +8,10 @@ enum CourseStatus {
   active('Active'),
   /// Has content, but "Start reading" was never pressed.
   ready('Can do'),
+  /// Started, read to the end, and all tests passed.
+  completed('Completed'),
   /// Listed, but without content yet.
-  notReady('Coming soon'),
-  /// Read, and all tests passed.
-  completed('Completed');
+  notReady('Upcoming');
 
   final String label;
   const CourseStatus(this.label);
@@ -19,8 +19,7 @@ enum CourseStatus {
 
 CourseStatus statusOf(Course course, ProgressStore store) {
   if (!course.hasContent) return CourseStatus.notReady;
-  final steps = CourseSteps(store, scripts[course.id]!);
-  if (steps.completed) return CourseStatus.completed;
-  // Nothing but the button makes a course active, not even a finished reading.
-  return store.started(course) ? CourseStatus.active : CourseStatus.ready;
+  // Only the button starts a course, not a finished reading or a passed test.
+  if (!store.started(course)) return CourseStatus.ready;
+  return CourseSteps(store, scripts[course.id]!).completed ? CourseStatus.completed : CourseStatus.active;
 }
