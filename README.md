@@ -24,7 +24,7 @@ The reading page shows the status of its course (`apps/ub_learn_plus/lib/status.
 | Accomplished | Completed: read to the end, all sheet tests and the final test passed |
 | Forthcoming | Not yet ready: has no content |
 
-In the text of a lesson only two things have a colour: technical words with a definition are blue, and the sentence to remember is yellow. Those sentences are listed in `packages/ub_content/lib/src/key_points.dart`, one per lesson. Program code has its own colours (`packages/ub_ui/lib/src/tones.dart`).
+In the text of a lesson only two things have a colour: technical words with a definition are red, and the sentence to remember is yellow. Those sentences are listed in `packages/ub_content/lib/src/key_points.dart`, one per lesson. Program code has its own colours (`packages/ub_ui/lib/src/tones.dart`).
 
 Every course with theory has a `Script` in `packages/ub_content`. New lessons are written as plain text, see `functional_programming/blatt_1.dart` and `parseBlocks`. `python3 packages/ub_content/tool/check_haskell.py` compiles and runs all Haskell examples (needs GHC).
 

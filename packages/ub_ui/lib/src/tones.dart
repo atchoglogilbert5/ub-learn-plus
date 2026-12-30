@@ -14,7 +14,7 @@ enum Tone {
 
 /// In ordinary text only two things have a colour: technical words that have a
 /// definition, and the sentence of a lesson that is worth remembering.
-Color termColor(bool dark) => dark ? const Color(0xff7dd3fc) : const Color(0xff0369a1);
+Color termColor(bool dark) => dark ? const Color(0xffff6b6b) : const Color(0xffc81e1e);
 Color keyPointColor(bool dark) => dark ? const Color(0xfffcd34d) : const Color(0xff9a5b00);
 
 typedef ToneRange = ({int start, int end, Tone tone});
