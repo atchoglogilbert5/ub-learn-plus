@@ -143,6 +143,7 @@ void main() {
 
   testWidgets('a sheet test survives scrolling and leaving, and links to the right lesson', (tester) async {
     phone(tester);
+    SharedPreferences.setMockInitialValues({startedKeyFor(functionalProgramming): true});
     await openCourse(tester, 'functional_programming');
     await tapTest(tester, 'Sheet 1 test');
     await press(tester, find.text('Start test'));
@@ -150,11 +151,16 @@ void main() {
     await answer(tester, right: false);
     await press(tester, find.text('Check answer'));
     final question = shown(tester).question;
+    await tester.ensureVisible(find.text('Reread ${question.lesson}'));
+    await tester.pumpAndSettle();
+    final before = position(tester);
     await press(tester, find.text('Reread ${question.lesson}'));
     expect(find.text(question.lesson), findsOneWidget);
     expect(find.text('Start reading'), findsNothing);
     expect(find.byType(TestPanel), findsNothing);
     await press(tester, find.byType(BackButton));
+    // The lesson does not count as reading.
+    expect(position(tester), before);
     final controller = tester.widget<CustomScrollView>(find.byType(CustomScrollView)).controller!;
     final offset = controller.offset;
     controller.jumpTo(controller.position.minScrollExtent);
@@ -165,14 +171,46 @@ void main() {
     expect(shown(tester).question, question);
     await press(tester, find.byType(BackButton));
     await press(tester, find.byKey(const ValueKey('course-functional_programming')));
-    await tapTest(tester, 'Sheet 1 test');
+    // A started course opens where reading stopped, so the menu leads back to the test.
+    await press(tester, find.byType(ProgressCircle));
+    await press(tester, find.byKey(const ValueKey('menu-test-0')));
     expect(shown(tester).question, question);
     expect(find.text('Next question'), findsOneWidget);
-    // Neither the test nor the lesson counts as reading.
     final store = await ProgressStore.open();
     expect(store.running(functionalProgramming, 1), isNotNull);
-    expect(store.position(functionalProgramming), isNull);
+  });
+
+  testWidgets('a course that was not started can be read, but stores nothing and has no open test', (tester) async {
+    phone(tester);
+    final store = await ProgressStore.open();
+    await openCourse(tester, 'functional_programming');
+    await tapTest(tester, 'Sheet 1 test');
+    final button = find.widgetWithText(FilledButton, 'Start test');
+    expect(find.text('Press “Start reading” to take this test'), findsWidgets);
+    expect(tester.widget<FilledButton>(button).onPressed, isNull);
+    expect(position(tester), 0);
     expect(store.started(functionalProgramming), isFalse);
+    expect(store.position(functionalProgramming), isNull);
+    expect(store.running(functionalProgramming, 1), isNull);
+    await tester.tap(find.text('Start reading'));
+    await tester.pumpAndSettle();
+    expect(find.text('Press “Start reading” to take this test'), findsNothing);
+    await press(tester, button);
+    expect(find.text('Question 1 of 8'), findsOneWidget);
+    expect(store.running(functionalProgramming, 1), isNotNull);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('an old attempt in a course that was not started is not handed in', (tester) async {
+    phone(tester);
+    SharedPreferences.setMockInitialValues({readerProgressKey: 1.0});
+    final store = await ProgressStore.open();
+    await RunningTest(null, DateTime.now().subtract(const Duration(minutes: 1)), drawTest(maths, null)).save(store, mathematik1);
+    await openCourse(tester, 'mathematik_1');
+    await tapTest(tester, 'Final test');
+    await tester.pump(const Duration(seconds: 3));
+    expect(store.running(mathematik1, null), isNotNull);
+    expect(bestScore(store, mathematik1, null), isNull);
   });
 
   testWidgets('the final test keeps its answers and completes the course', (tester) async {

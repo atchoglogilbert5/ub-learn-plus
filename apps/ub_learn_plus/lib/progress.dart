@@ -35,13 +35,15 @@ Future<void> storeScore(ProgressStore store, Course course, int? section, int sc
 /// The three things that complete a course: reading, the tests of all sheets, the final test.
 class CourseSteps {
   final bool reading, finalTest;
-  final int passed, sections;
+  /// Whether the test of each section is passed, by the number of the section.
+  final Map<int, bool> sectionTests;
   CourseSteps(ProgressStore store, Script script) :
     reading = readingDone(store, script.course),
     finalTest = testPassed(store, script.course, null),
-    passed = [for (var i = 0; i < script.sheets.length; i++) script.numberOf(i)]
-      .where((n) => testPassed(store, script.course, n)).length,
-    sections = script.sheets.length;
+    sectionTests = {for (var i = 0; i < script.sheets.length; i++)
+      script.numberOf(i): testPassed(store, script.course, script.numberOf(i))};
+  int get passed => sectionTests.values.where((passed) => passed).length;
+  int get sections => sectionTests.length;
   bool get tests => passed == sections;
   int get done => [reading, tests, finalTest].where((step) => step).length;
   bool get completed => done == 3;

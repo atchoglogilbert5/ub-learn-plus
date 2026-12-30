@@ -371,7 +371,8 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 34),
       child: Center(heightFactor: 1, child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 760),
-        child: TestPanel(widget.script, section, store, _tests.putIfAbsent(section, TestState.new), onScore: _refreshStatus),
+        child: TestPanel(widget.script, section, store, _tests.putIfAbsent(section, TestState.new),
+          started: _tracking, onScore: _refreshStatus),
       )),
     );
   }
@@ -472,7 +473,8 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
                     color: dark ? const Color(0xff15191e) : Colors.white,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     borderRadius: BorderRadius.circular(32),
-                    child: ProgressCircle(progress),
+                    // Looking around in a course that was not started is no progress.
+                    child: ProgressCircle(widget.review == null && !_tracking ? 0 : progress),
                   ),
                 ),
               );

@@ -18,11 +18,11 @@ The home page groups the courses by status (`apps/ub_learn_plus/lib/status.dart`
 | Status | Meaning |
 | --- | --- |
 | Active | **Start reading** was pressed on the reading page. Nothing else makes a course active |
-| Can do | Has content, but was not started. The card shows an icon with "Not started" |
+| Can do | Has content, but was not started. The card shows an icon with "Not started". The script can be read, but no progress is stored and tests stay closed until **Start reading** is pressed |
 | Completed | Started, read to the end, all sheet tests and the final test passed |
 | Upcoming | Has no content yet |
 
-Only active cards list Reading, Section tests and Final test, with a green check for every part that is done; the others are faded. Completed cards show one green check, upcoming cards only picture and title. The progress bar turns green at 100%. All cards and all pictures have the same height. Tapping a course opens its script. A tap on the progress circle there opens a menu with one list: every sheet followed by its test, and the final test at the end. Going to a test does not move the reading position.
+Only active cards list Reading, Section tests and Final test, with a green check for every part that is done. Reading has its progress bar and percentage below it, Section tests how many are passed (3/5) and one box per test: its number, or a check once it is passed. Bar and boxes are blue on the way and green when that part is done; the final test is faded until it is passed. Completed cards show one green check, upcoming cards only picture and title.  All cards and all pictures have the same height. Tapping a course opens its script. A tap on the progress circle there opens a menu with one list: every sheet followed by its test, and the final test at the end. Going to a test does not move the reading position.
 
 Progress is persisted only in GitHub; the app holds an in-memory session view. The former SQLite database and progress preferences are imported and removed only after successful cloud synchronization. Highlights stay in preferences.
 
@@ -39,7 +39,7 @@ The tests are part of the script: one at the end of each sheet (unit, lecture), 
 | To pass | 6 | 14 |
 | Time | No limit | 30 minutes, the clock keeps running outside the app |
 | Explanations | After each question | Only at the end |
-| Opens | Always | After all sheet tests are passed |
+| Opens | After **Start reading** | After all sheet tests are passed |
 
 Attempts are not limited and the best score counts. A running test is kept when the reader scrolls on or leaves the app. The rules are in `apps/ub_learn_plus/lib/progress.dart`. The questions are in `packages/ub_content/lib/src/tests/`, one file per course; `questions.dart` there explains the format.
 

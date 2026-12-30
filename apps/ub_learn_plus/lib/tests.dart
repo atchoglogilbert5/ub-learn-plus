@@ -24,8 +24,10 @@ class TestPanel extends StatefulWidget {
   final int? section;
   final ProgressStore store;
   final TestState state;
+  // Without "Start reading" a test can only be looked at, and nothing is stored.
+  final bool started;
   final VoidCallback onScore;
-  const TestPanel(this.script, this.section, this.store, this.state, {super.key, required this.onScore});
+  const TestPanel(this.script, this.section, this.store, this.state, {super.key, required this.started, required this.onScore});
   @override
   State<TestPanel> createState() => _TestPanelState();
 }
@@ -47,6 +49,11 @@ class _TestPanelState extends State<TestPanel> {
     _watch();
   }
   @override
+  void didUpdateWidget(TestPanel old) {
+    super.didUpdateWidget(old);
+    if (old.started != widget.started) _watch();
+  }
+  @override
   void dispose() {
     _clock?.cancel();
     super.dispose();
@@ -54,13 +61,13 @@ class _TestPanelState extends State<TestPanel> {
 
   void _watch() {
     _clock?.cancel();
-    if (_state.run?.end == null) return;
+    if (!widget.started || _state.run?.end == null) return;
     _clock = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
     WidgetsBinding.instance.addPostFrameCallback((_) => _tick());
   }
   void _tick() {
     final run = _state.run;
-    if (!mounted || run == null) return;
+    if (!mounted || !widget.started || run == null) return;
     if (run.late) { _finish(late: true); } else { setState(() {}); }
   }
 
@@ -132,13 +139,15 @@ class _TestPanelState extends State<TestPanel> {
   Widget build(BuildContext context) {
     final look = Look(context);
     final TestPanel(:script, :section, :store) = widget;
-    final passed = testPassed(store, _course, section);
-    final run = _state.run, result = _state.result;
-    final locked = _isFinal && !passed && run == null && result == null && !CourseSteps(store, script).tests;
+    final started = widget.started;
+    final passed = started && testPassed(store, _course, section);
+    final run = started ? _state.run : null, result = started ? _state.result : null;
+    final locked = !started || _isFinal && !passed && run == null && result == null && !CourseSteps(store, script).tests;
     final best = bestScore(store, _course, section);
     final count = TestRules.of(section).count;
     final noun = sectionNoun(_course);
     final line = run != null ? 'Running, question ${run.at + 1} of ${run.items.length}'
+      : !started ? 'Press “Start reading” to take this test'
       : locked ? 'Opens after all ${script.sheets.length} $noun tests'
       : best == null ? 'Not taken yet'
       : passed ? 'Passed, $best of $count' : 'Not passed yet, best $best of $count';
