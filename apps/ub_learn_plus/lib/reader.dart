@@ -10,6 +10,8 @@ import 'package:ub_content/ub_content.dart';
 import 'package:ub_ui/ub_ui.dart';
 import 'progress.dart';
 import 'progress_store.dart';
+import 'github_progress.dart';
+import 'github_refresh.dart';
 import 'status.dart';
 import 'tests.dart';
 
@@ -139,12 +141,14 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _scroll.addListener(_scheduleUpdate);
+    GithubProgressSync.instance.revision.addListener(_refreshStatus);
     _load();
   }
 
   Future<void> _load() async {
     final prefs = await SharedPreferences.getInstance();
     final store = await ProgressStore.open();
+    await GithubProgressSync.instance.initialize(store);
     if (!mounted) return;
     _prefs = prefs;
     _store = store;
@@ -193,7 +197,10 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
   }
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state != AppLifecycleState.resumed) _saveProgress();
+    if (state != AppLifecycleState.resumed) {
+      _saveProgress();
+      unawaited(GithubProgressSync.instance.syncNow());
+    }
   }
 
   RenderBox? _box(GlobalKey key) {
@@ -346,6 +353,7 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    GithubProgressSync.instance.revision.removeListener(_refreshStatus);
     _saveTimer?.cancel();
     _saveProgress();
     _scroll.removeListener(_scheduleUpdate);
@@ -476,7 +484,8 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
           Expanded(
             child: NotificationListener<ScrollMetricsNotification>(
               onNotification: (_) { _scheduleUpdate(); return false; },
-              child: CustomScrollView(
+              child: GithubRefresh(afterRefresh: () async => _refreshStatus(), child: CustomScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
                 key: _viewportKey,
                 controller: _scroll,
                 center: _anchorKey,
@@ -491,7 +500,7 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
                     itemBuilder: (_, i) => _item(_anchor + i, ink, accent),
                   ),
                 ],
-              ),
+              )),
             ),
           ),
         ]),
@@ -554,10 +563,11 @@ class BlankScriptScreen extends StatelessWidget {
             const Padding(padding: EdgeInsets.symmetric(vertical: 6), child: ProgressCircle(0)),
             Positioned(left: 4, child: BackButton(color: ink)),
           ]),
-          Padding(
+          Expanded(child: GithubRefresh(child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(16, 24, 16, 0),
-            child: Text(course.title, style: TextStyle(color: ink, fontSize: 25, fontWeight: FontWeight.w800)),
-          ),
+            children: [Text(course.title, style: TextStyle(color: ink, fontSize: 25, fontWeight: FontWeight.w800))],
+          ))),
         ]),
       ),
     );

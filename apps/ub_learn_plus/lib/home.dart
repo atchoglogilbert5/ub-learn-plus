@@ -8,6 +8,7 @@ import 'progress_store.dart';
 import 'reader.dart';
 import 'status.dart';
 import 'github_progress.dart';
+import 'github_refresh.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -39,7 +40,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) unawaited(GithubProgressSync.instance.syncNow());
+    if (state == AppLifecycleState.resumed || state == AppLifecycleState.paused) unawaited(GithubProgressSync.instance.syncNow());
   }
 
   Future<void> _github() async {
@@ -50,7 +51,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
         ValueListenableBuilder<String>(valueListenable: sync.status, builder: (_, status, _) => Text(status)),
         const SizedBox(height: 12),
-        const Text('Private repository: ub-sololearn-progress. Reading, scores and course statuses sync on startup, after changes and every two minutes.'),
+        const Text('Private repository: ub-sololearn-progress. GitHub is the only persistent progress storage. Connect before studying; unsynced progress is lost if the app closes. Sync runs on startup, after changes and every two minutes.'),
         const SizedBox(height: 12),
         const Text('Use a fine-grained GitHub token restricted to that repository, with Contents read/write permission.'),
         const SizedBox(height: 8),
@@ -72,7 +73,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final prefs = await SharedPreferences.getInstance();
     final store = await ProgressStore.open();
     if (!mounted) return;
-    unawaited(GithubProgressSync.instance.initialize(store));
+    await GithubProgressSync.instance.initialize(store);
+    if (!mounted) return;
     setState(() {
       _progress = {for (final script in scripts.values) script.course.id: savedProgress(store, script.course)};
       _steps = {for (final script in scripts.values) script.course.id: CourseSteps(store, script)};
@@ -194,7 +196,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       backgroundColor: dark ? Colors.black : const Color(0xfff2f4f6),
       body: SafeArea(
         bottom: false,
-        child: SingleChildScrollView(
+        child: GithubRefresh(afterRefresh: _refresh, child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(16, 24, 16, 28),
           child: Center(
             child: ConstrainedBox(
@@ -218,7 +221,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               ]),
             ),
           ),
-        ),
+        )),
       ),
       bottomNavigationBar: Material(
         color: panel,

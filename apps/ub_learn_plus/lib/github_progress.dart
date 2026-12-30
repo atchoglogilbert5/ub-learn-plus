@@ -42,6 +42,16 @@ Json progressSnapshot(ProgressStore store, {Json? previous}) {
             '${script.numberOf(i)}': store.best(course, script.numberOf(i)),
       },
       'finalTest': store.best(course, null),
+      'attempts': {
+        ...(old?['attempts'] as Json? ?? {}),
+        if (script != null)
+          for (var i = 0; i < script.sheets.length; i++)
+            '${script.numberOf(i)}': {
+              'data': store.running(course, script.numberOf(i)),
+              'updatedAt': store.runningUpdated(course, script.numberOf(i)),
+            },
+        'final': {'data': store.running(course, null), 'updatedAt': store.runningUpdated(course, null)},
+      },
     };
   }
   return {'version': 1, 'courses': entries};
@@ -69,6 +79,15 @@ Future<void> mergeProgress(ProgressStore store, Json cloud) async {
         throw const FormatException('Invalid sheet score');
       }
     }
+    final attempts = row['attempts'];
+    if (attempts != null) {
+      if (attempts is! Json) throw const FormatException('Invalid attempts');
+      for (final attempt in attempts.values) {
+        if (attempt is! Json || (attempt['data'] != null && attempt['data'] is! String) || attempt['updatedAt'] is! int) {
+          throw const FormatException('Invalid running test');
+        }
+      }
+    }
     final score = row['finalTest'];
     if (score != null && (score is! int || score < 0 || score > TestRules.last.count)) {
       throw const FormatException('Invalid final score');
@@ -90,6 +109,16 @@ Future<void> mergeProgress(ProgressStore store, Json cloud) async {
       }
     }
     if (row['finalTest'] case final int score) await store.mergeBest(course, null, score);
+    final attempts = row['attempts'] as Json?;
+    if (attempts != null) {
+      for (final entry in attempts.entries) {
+        final section = entry.key == 'final' ? null : int.tryParse(entry.key);
+        if (entry.key != 'final' && (section == null || script == null ||
+            !List.generate(script.sheets.length, script.numberOf).contains(section))) continue;
+        final attempt = entry.value as Json;
+        await store.mergeRunning(course, section, attempt['data'] as String?, attempt['updatedAt'] as int);
+      }
+    }
   }
 }
 
@@ -147,7 +176,7 @@ class GithubProgressApi {
   }
 }
 
-/// Offline-first: the SQLite database remains usable without the internet.
+/// Remote-only persistence; the session remains readable while offline.
 class GithubProgressSync {
   GithubProgressSync._();
   static final instance = GithubProgressSync._();
@@ -158,12 +187,14 @@ class GithubProgressSync {
   ProgressStore? _store;
   String? _token;
   Timer? _timer;
-  bool _busy = false, _pending = false, _initialized = false;
+  bool _busy = false, _pending = false;
+  Future<void>? _initialization;
+  Future<bool>? _running;
   bool get connected => _token != null;
 
-  Future<void> initialize(ProgressStore store) async {
-    if (!store.persistent || _initialized) return;
-    _initialized = true;
+  Future<void> initialize(ProgressStore store) => !store.live ? Future<void>.value() : (_initialization ??= _initialize(store));
+
+  Future<void> _initialize(ProgressStore store) async {
     _store = store;
     store.onChanged = schedule;
     try {
@@ -203,25 +234,31 @@ class GithubProgressSync {
     return success;
   }
 
-  Future<bool> syncNow() async {
+  Future<bool> syncNow() {
+    if (_running case final running?) return running;
     final token = _token, store = _store;
-    if (token == null || store == null) return false;
-    if (_busy) { _pending = true; return false; }
+    if (token == null || store == null) return Future.value(false);
+    return _running = _performSync(token, store);
+  }
+
+  Future<bool> _performSync(String token, ProgressStore store) async {
     _busy = true;
     _pending = false;
     status.value = 'Syncing…';
     final client = http.Client();
     try {
       await GithubProgressApi(token, client).sync(store);
+      await store.finishLegacyMigration();
       status.value = 'Synced with GitHub';
       revision.value++;
       return true;
     } catch (_) {
-      status.value = 'Sync pending — check internet or GitHub token';
+      status.value = 'Sync pending — unsaved progress is only held in this session';
       return false;
     } finally {
       client.close();
       _busy = false;
+      _running = null;
       if (_pending) schedule();
     }
   }
