@@ -47,15 +47,7 @@ underline text =
 ghci> underline "a b c"
 "a_b_c"
 ```
-'''), targeted: r'''
-A partly hidden word must keep its length, so that the player sees how many letters are missing. This is why a replacement is needed here and not a selection.
-
-Go through the hidden word, not through the guessed letters. For each letter of the word, ask whether it is contained in the known letters. A letter that occurs twice is then uncovered at both places automatically.
-
-Pay attention to the quotation marks: `'-'` is one character, `"-"` is a text with one character. All elements of a `String` must have the type `Char`, and so must both branches of the `if`.
-''', approach: r'''
-The result has as many characters as the word, so go through the word and replace, do not select. The decision for each character is an `if` in front of the bar, and `elem` tests whether it is in the list.
-''', worked: (r'''
+'''), worked: (r'''
 A phone number is to be shown partly. `mask :: String -> [Char] -> String` takes a text and a list of characters that must stay secret. It replaces the secret characters by `*` and leaves all others unchanged.
 ''', r'''
 Step 1 — The result has the same length as the text, so the function replaces and does not select.
@@ -219,15 +211,7 @@ True
 ghci> onlyDigits "20a"
 False
 ```
-'''), targeted: r'''
-"Everything has been found" is a statement about every element of the list that has to be found. So `all` runs over this list, and the predicate asks whether the element is contained in the other list.
-
-Do not exchange the two lists. "All letters of the word have been guessed" is different from "all guessed letters occur in the word". Wrong guesses make the second statement false, even if the word is complete.
-
-A comparison such as `word == guessed` does not work either: the guessed letters have a different order and contain no repetitions.
-''', approach: r'''
-Say the condition as a sentence that begins with "every" or "at least one". "Every" becomes `all`, "at least one" becomes `any`. Behind it stands the list that the sentence is about, and the test for one element is a function with `elem`.
-''', worked: (r'''
+'''), worked: (r'''
 For a recipe there is a list of required ingredients. `canCook :: [String] -> [String] -> Bool` checks whether all of them are in the kitchen. Additional things in the kitchen do not matter.
 ''', r'''
 Step 1 — Write the statement precisely: for every required ingredient, it is contained in the kitchen list.
@@ -324,29 +308,7 @@ countLines n = do
     then putStrLn (show n ++ " lines")
     else countLines (n + 1)
 ```
-'''), targeted: r'''
-A game loop is a recursive action. Its parameters are the state of the game: everything that must be known at the beginning of a round. What changes, such as the list of guesses, is passed on in a new form with the recursive call.
-
-Things that can be calculated do not need their own parameter. If all previous guesses are stored in a list, the number of attempts is its `length`.
-
-Plan one round before writing it: print the state, test for the end, otherwise ask, read and continue. The order of the tests is important. If the last allowed attempt completes the game, the player has won. So test for victory first and only then for the limit.
-
-Every branch of an `if` in a `do` block must be an action of the same type. If a branch consists of several actions, it needs its own `do`.
-
-```text
-if won
-  then putStrLn "..."
-  else if limitReached
-    then putStrLn "..."
-    else do
-      ...
-      loop newState
-```
-
-One letter can be read as a text with `getLine`; its first character is then taken with a pattern or with `head`. `getChar` reads one character immediately, but the Enter key that follows remains in the input as an additional character.
-''', approach: r'''
-List what must be remembered between two rounds: these are the parameters. In each round first show the state, then test for victory, then for defeat, and otherwise read an input and call the function again with the changed state.
-''', worked: (r'''
+'''), worked: (r'''
 Write a guessing game for numbers: `play :: Int -> [Int] -> Int -> IO ()` takes the secret number, the guesses so far and the maximum number of attempts. In each round it shows the previous guesses, checks for victory, checks the limit, and otherwise reads the next guess.
 ''', r'''
 Step 1 — Determine the state. The secret number and the limit stay the same, the list of guesses grows. The number of attempts is `length guesses`.
@@ -469,17 +431,7 @@ How is the input "ab" followed by Enter processed by `myGetLine`?
 The first call reads `'a'` and calls itself. The second one reads `'b'` and calls itself. The third one reads Enter and returns `[]`.
 
 On the way back the results are put together: `'b' : []` is "b", then `'a' : "b"` is "ab".
-'''), targeted: r'''
-The recursive structure of `myGetLine` can be used for many variants. Three places can be changed: how a character is read, what happens with it on the screen, and what is returned.
-
-If a character is read without echo, the program itself decides what appears. `putChar` prints a single character, `putStrLn ""` or `putChar '\n'` starts a new line.
-
-The replacement on the screen and the returned text are independent of each other. A printed sign does not have to be the character that is stored.
-
-Do not forget the case of Enter: since the echo is off, not even the line break is shown. It has to be printed by the program, otherwise the next output appears in the same line.
-''', approach: r'''
-Read one character and distinguish two cases. Enter: print the line break and return the empty text. Every other character: print the replacement, read the rest with the same function, and return the character in front of the rest.
-''', worked: (r'''
+'''), worked: (r'''
 Write `loudLine :: IO String`. It reads a line without echo and shows every character as a capital letter, but returns the text as it was typed.
 ''', r'''
 Step 1 — Read one character with `getCh`, so that the terminal itself shows nothing.
@@ -571,20 +523,7 @@ Please enter a number.
 Number: 12
 12
 ```
-'''), targeted: r'''
-Look at the types of the parts and decide how the result of each one is used:
-
-| Part | Type | Use |
-| read a text | `IO String` | name it with `<-` |
-| read a number | `IO Int` | name it with `<-` |
-| start the loop | `IO ()` | last line of the block |
-
-The values that were read are passed to the loop as ordinary arguments. The state that grows during the game begins empty: at the start nothing has been guessed yet, so this argument is `[]`.
-
-The last line of a `do` block determines its type. If the loop has the type `IO ()`, the whole action has it too, and no `return` is needed.
-''', approach: r'''
-Write the steps in the order in which the user sees them. Steps with a result that you need later get a name with `<-`. At the end call the loop with the state at the beginning: nothing has been guessed yet.
-''', worked: (r'''
+'''), worked: (r'''
 Complete the guessing game for numbers from section 5.3. `startGame :: IO ()` asks for the secret number and for the maximum number of attempts, prints a line and starts `play`.
 ''', r'''
 Step 1 — List the steps: read the secret number, read the limit, print a message, start the loop.
@@ -691,19 +630,7 @@ summary ts =
 ghci> summary ["abc", "ca", "d"]
 (3,4)
 ```
-'''), targeted: r'''
-Separate the two questions of a round. The number of attempts comes from the complete list of inputs. What is uncovered comes only from the inputs that are accepted.
-
-An input is accepted if all of its characters occur in the hidden word. This is again a statement with `all` and `elem`, this time about the input and not about the word.
-
-From the accepted inputs you get a list of characters with `concat`. This is exactly the form that the existing functions for display and for the final test expect. That is why they do not have to be changed.
-
-The whole word in one attempt is not a special case: it is an input whose characters all occur in the word, and together they uncover everything.
-
-An empty input is accepted by `all`, uncovers nothing and still counts as an attempt. If this is not wanted, test for it separately.
-''', approach: r'''
-Change the state first: one input is now a text, so the inputs are a list of texts. Then calculate from it which letters are visible: keep only the inputs that are completely correct and join them. The number of attempts stays the length of the list.
-''', worked: (r'''
+'''), worked: (r'''
 In a number game several numbers may be named in one attempt. They only count if all of them belong to the secret set. Write `hits :: [Int] -> [[Int]] -> [Int]` for the numbers found so far, and `playSet :: [Int] -> [[Int]] -> Int -> IO ()` for the loop.
 ''', r'''
 Step 1 — The state is a list of inputs, and each input is a list of numbers. The type is `[[Int]]`.

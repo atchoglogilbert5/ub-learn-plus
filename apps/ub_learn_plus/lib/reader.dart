@@ -408,7 +408,7 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
                   Text('${widget.script.heading.toUpperCase()} ${widget.script.numberOf(entry.sheet)}', style: TextStyle(color: ink,
                     fontWeight: FontWeight.w800, letterSpacing: 1.0, fontSize: 12)),
                   const SizedBox(height: 8),
-                  Text(widget.script.sheets[entry.sheet].title, style: TextStyle(color: ink, fontSize: 25, fontWeight: FontWeight.w800, decoration: TextDecoration.underline, decorationColor: ink)),
+                  Text(widget.script.sheets[entry.sheet].title, style: TextStyle(color: ink, fontSize: 25, fontWeight: FontWeight.w800)),
                 ]),
               ),
             _LessonView(index: _index, lesson: entry.lesson,
@@ -553,7 +553,7 @@ class BlankScriptScreen extends StatelessWidget {
           Expanded(child: GithubRefresh(child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(16, 24, 16, 0),
-            children: [Text(course.title, style: TextStyle(color: ink, fontSize: 25, fontWeight: FontWeight.w800, decoration: TextDecoration.underline, decorationColor: ink))],
+            children: [Text(course.title, style: TextStyle(color: ink, fontSize: 25, fontWeight: FontWeight.w800))],
           ))),
         ]),
       ),
@@ -561,7 +561,6 @@ class BlankScriptScreen extends StatelessWidget {
   }
 }
 
-Color theoryColor(bool target, bool dark) => dark ? const Color(0xffeeeeee) : const Color(0xff152332);
 
 typedef MarkCallback = void Function(String, int, int, bool);
 class _LessonView extends StatelessWidget {
@@ -631,7 +630,7 @@ class _LessonView extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(title, style: TextStyle(color: color, fontSize: 17, fontWeight: FontWeight.w800, decoration: TextDecoration.underline, decorationColor: color)),
+        Text(title, style: TextStyle(color: color, fontSize: 17, fontWeight: FontWeight.w800)),
         const SizedBox(height: 10),
         ...children,
       ]),
@@ -670,6 +669,10 @@ class _LessonView extends StatelessWidget {
   List<Widget> _example(BuildContext context, String label, Example example, Color ink, bool dark) => [
     Divider(color: ink.withValues(alpha: .18), height: 20),
     _lead(label, ink),
+    ..._task(context, example, ink, dark),
+  ];
+
+  List<Widget> _task(BuildContext context, Example example, Color ink, bool dark) => [
     _lead('Problem', ink),
     for (final block in example.problem) _block(context, block, ink, dark),
     _lead('Solution', ink),
@@ -680,36 +683,28 @@ class _LessonView extends StatelessWidget {
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final ink = dark ? const Color(0xffeeeeee) : const Color(0xff152332);
-    final target = theoryColor(true, dark);
     return Padding(
       padding: const EdgeInsets.only(top: 23, bottom: 4),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(lesson.number, style: TextStyle(color: ink, fontWeight: FontWeight.w700, letterSpacing: 1.0)),
         const SizedBox(height: 5),
-        Text(lesson.title, style: TextStyle(fontSize: 21, fontWeight: FontWeight.w700, color: ink, decoration: TextDecoration.underline, decorationColor: ink)),
+        Text(lesson.title, style: TextStyle(fontSize: 21, fontWeight: FontWeight.w700, color: ink)),
         const SizedBox(height: 10),
-        _section('General theory', theoryColor(false, dark), [
+        _section('General theory', ink, [
           for (final block in lesson.general)
             _block(context, block, ink, dark),
           for (final (label, example) in lesson.examples) ..._example(context, label, example, ink, dark),
         ]),
-        if (lesson.worksheet.isNotEmpty) _section('Original worksheet · ${lesson.worksheetLabel}', target, [
+        if (lesson.worksheet.isNotEmpty) _section('Original worksheet · ${lesson.worksheetLabel}', ink, [
           _lead('English', ink),
           for (final block in lesson.worksheetEnglish) _block(context, block, ink, dark, links: false),
           _lead('German', ink),
           for (final block in lesson.worksheet) _block(context, block, ink, dark, links: false),
         ]),
-        if (lesson.worksheetUrl case final url?) _section('Original worksheet · ${lesson.worksheetLabel}', target, [
+        if (lesson.worksheetUrl case final url?) _section('Original worksheet · ${lesson.worksheetLabel}', ink, [
           _SheetLink(url),
         ]),
-        if (lesson.targeted.isNotEmpty) _section('Targeted theory', target, [
-          for (final block in lesson.targeted) _block(context, block, ink, dark),
-          if (lesson.worked case final worked? when lesson.approach.isEmpty) ..._example(context, 'Worked example', worked, ink, dark),
-        ]),
-        if (lesson.approach.isNotEmpty) _section('Approach', target, [
-          for (final block in lesson.approach) _block(context, block, ink, dark),
-          if (lesson.worked case final worked?) ..._example(context, 'Example like ${lesson.worksheetLabel}', worked, ink, dark),
-        ]),
+        if (lesson.worked case final worked?) _section('Practice', ink, _task(context, worked, ink, dark)),
         Divider(color: ink.withValues(alpha: .14), height: 20),
       ]),
     );

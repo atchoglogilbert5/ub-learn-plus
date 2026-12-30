@@ -14,7 +14,7 @@ import 'tables.dart';
 import 'titles.dart';
 import 'worked_examples.dart';
 
-// Which theory paragraphs and formulas aim at the worksheet task.
+// Which paragraphs and formulas aim at the worksheet task. The reader does not show them.
 const _targetFirst = {'1.4','2.2','3.3','3.6','4.6','5.2','5.6','5.7','6.3','7.3','9.1','9.5','10.3'};
 const _generalSecond = {'2.4','2.6','3.4','3.5','5.1','5.4','5.5','8.3','8.5','8.7','8.8','9.5'};
 bool _isTarget(String number, int index) => index == 0
@@ -41,22 +41,16 @@ Lesson _lesson(String number, int task, Topic topic) {
   final maths = formulae[number] ?? const <String>[];
   // The first paragraph of 8.2 was reworded, so old highlights must not apply.
   final bodyId = number == '8.2' ? '8.2:aligned' : number;
-  List<Block> theory(bool target) => [
-    for (var p = 0; p < paragraphs.length; p++)
-      if (_isTarget(number, p) == target) TextBlock('$bodyId:p$p', paragraphs[p]),
-    if (extra != null) TextBlock(target ? '$number:extra1' : '$number:extra0', extra[target ? 1 : 0]),
-    if (extra == null && !paragraphs.asMap().keys.any((p) => _isTarget(number, p) == target))
-      target
-          ? TextBlock('$number:methodFallback', targetedFallback[number] ??
-              'Apply the relevant definition to arbitrary objects before substituting particular values. Check counterexamples separately.')
-          : TextBlock('$number:generalFallback', generalFallback[number] ?? r'A sentence with exactly one truth value, true or false. Example: $2+2=4$.'),
-    for (var f = 0; f < maths.length; f++)
-      if (_targetFormulae.contains('$number:$f') == target) MathBlock('$number:f$f', maths[f]),
-  ];
   List<Block> taskText(String id, String text) => [TextBlock('$number:$id',
     text.replaceAllMapped(RegExp(r'\s+\((\d+)\)'), (match) => '\n\n(${match[1]!})'))];
   final general = [
-    ...theory(false),
+    for (var p = 0; p < paragraphs.length; p++)
+      if (!_isTarget(number, p)) TextBlock('$bodyId:p$p', paragraphs[p]),
+    if (extra != null) TextBlock('$number:extra0', extra.first)
+    else if (paragraphs.indexed.every((one) => _isTarget(number, one.$1)))
+      TextBlock('$number:generalFallback', generalFallback[number] ?? r'A sentence with exactly one truth value, true or false. Example: $2+2=4$.'),
+    for (var f = 0; f < maths.length; f++)
+      if (!_targetFormulae.contains('$number:$f')) MathBlock('$number:f$f', maths[f]),
     if (tables[number] != null) TableBlock('$number:table', tables[number]!),
     if (number == '7.1') const FigureBlock('7.1:plane', 'complex plane'),
   ];
@@ -70,8 +64,6 @@ Lesson _lesson(String number, int task, Topic topic) {
       [TextBlock('$number:example0:problem', generalProblems[number]!)],
       [TextBlock('$number:example0', workedExamples[number]!.first)],
     ))],
-    targeted: theory(true),
-    approach: parseBlocks('$number:a', matching.approach),
     worked: Example(parseBlocks('$number:mp', matching.problem), parseBlocks('$number:ms', matching.solution)),
     worksheetLabel: 'Aufgabe $task',
     worksheet: taskText('exercise', actualExercises[number]!),

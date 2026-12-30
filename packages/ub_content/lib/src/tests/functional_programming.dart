@@ -339,7 +339,7 @@ ghci> eval (App Sub (Val 2) (Val 3))
 - `-1`
 ! Every intermediate result must be positive, so subtraction needs $x > y$.
 
-# 4.1.t
+# 4.1.p
 ? You add an operation to the countdown program but leave `combine` unchanged. What happens?
 + `solutions` never tries the new operation
 - The program does not compile
@@ -382,7 +382,7 @@ ghci> insert 3 [1,2,4]
 - `[4,3,2,1]`
 ! The element moves right until it meets a larger or equal one.
 
-# 4.3.t
+# 4.3.p
 ? What goes wrong if quicksort uses `x < p` and `x > p` for its two parts?
 + Elements equal to the pivot get lost
 - The result is in descending order
@@ -390,16 +390,16 @@ ghci> insert 3 [1,2,4]
 - Nothing
 ! The two conditions must cover every case exactly once, so one of them needs `<=` or `>=`.
 
-# 4.3.t
+# 4.3.p
 ? What does this print?
 ```
-ghci> init [4,2,5]
+ghci> splitAt 2 [4,2,5,1]
 ```
-+ `[4,2]`
-- `4`
-- `[2,5]`
-- `5`
-! `init` returns everything except the last element. `last` returns 5.
++ `([4,2],[5,1])`
+- `([4],[2,5,1])`
+- `([4,2,5],[1])`
+- `[[4,2],[5,1]]`
+! `splitAt 2` returns a pair: the first two elements and the rest.
 
 # 4.4.3
 ? Which value is the root after inserting 5, 2, 8 and 6 one after the other into an empty search tree?
@@ -414,7 +414,7 @@ ghci> init [4,2,5]
 - The order never matters
 ! Every node then has only one child, and the tree looks like a list.
 
-# 4.4.t
+# 4.4.p
 ? `foldr insertT Nil [4,2,5]` builds a tree. Which value is inserted first?
 = 5
 ! `foldr` starts at the right end of the list, so the last element is inserted first.

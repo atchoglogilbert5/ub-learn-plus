@@ -78,8 +78,8 @@ class ProgressCircle extends StatelessWidget {
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final ink = dark ? const Color(0xffeeeeee) : const Color(0xff152332);
-    // Rounded down, so 100.00% appears only at the real end.
-    final percent = progress >= 0.999999 ? '100.00' : ((progress * 10000).floor() / 100).toStringAsFixed(2);
+    // Rounded down, so 100.0% appears only at the real end.
+    final percent = progress >= 0.999999 ? '100.0' : ((progress * 1000 + 1e-9).floor() / 10).toStringAsFixed(1);
     return Semantics(
       label: 'Reading position, $percent percent',
       excludeSemantics: true,

@@ -57,31 +57,29 @@ class Example {
 
 class Lesson {
   final String number, title, worksheetLabel;
-  final List<Block> general, targeted;
-  // How to solve the original task. It stands before the worked example.
-  final List<Block> approach;
+  final List<Block> general;
   // The original task, and the same task in English, which is shown first.
   final List<Block> worksheet, worksheetEnglish;
   // Examples below the general theory, each with its heading.
   final List<(String, Example)> examples;
   // The official sheet with the original task, where the app does not contain its text.
   final String? worksheetUrl;
-  // The original task with other values, part by part.
+  // The practice task: the original one with other values, part by part.
   final Example? worked;
-  // Targeted theory, approach, worked example and worksheet are left out where a course has none.
+  // Practice and worksheet are left out where a course has none.
   const Lesson({
     required this.number, required this.title, required this.general, required this.examples,
-    this.targeted = const [], this.approach = const [], this.worked, this.worksheetLabel = '', this.worksheet = const [], this.worksheetEnglish = const [],
+    this.worked, this.worksheetLabel = '', this.worksheet = const [], this.worksheetEnglish = const [],
     this.worksheetUrl,
   });
   Iterable<Block> get _general => [
     ...general,
     for (final (_, example) in examples) ...[...example.problem, ...example.solution],
   ];
-  Iterable<Block> get _targeted => [...targeted, ...approach, ...?worked?.problem, ...?worked?.solution];
-  Iterable<Block> get theory => [..._general, ..._targeted];
+  Iterable<Block> get _practice => [...?worked?.problem, ...?worked?.solution];
+  Iterable<Block> get theory => [..._general, ..._practice];
   // In the order of the page.
-  Iterable<Block> get blocks => [..._general, ...worksheetEnglish, ...worksheet, ..._targeted];
+  Iterable<Block> get blocks => [..._general, ...worksheetEnglish, ...worksheet, ..._practice];
 }
 
 class ScriptSheet {
@@ -156,7 +154,7 @@ List<Block> parseBlocks(String id, String source) {
 /// Builds a lesson from texts in that format.
 Lesson lesson(String number, String title, {
   required String general, required (String, String) example,
-  required String targeted, required String approach, required (String, String) worked, required String english, required (String, String) worksheet,
+  required (String, String) worked, required String english, required (String, String) worksheet,
   // Set when a worked example is replaced, so that highlights in the old one do not appear in the new one.
   String workedVersion = '',
 }) => Lesson(
@@ -165,8 +163,6 @@ Lesson lesson(String number, String title, {
   examples: [
     ('Example', Example(parseBlocks('$number:ep', example.$1), parseBlocks('$number:es', example.$2))),
   ],
-  targeted: parseBlocks('$number:t', targeted),
-  approach: parseBlocks('$number:a', approach),
   worked: Example(parseBlocks('$number:wp$workedVersion', worked.$1), parseBlocks('$number:ws$workedVersion', worked.$2)),
   worksheetLabel: worksheet.$1, worksheet: parseBlocks('$number:o', worksheet.$2),
   worksheetEnglish: parseBlocks('$number:oe', english),

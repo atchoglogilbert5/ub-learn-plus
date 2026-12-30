@@ -64,19 +64,7 @@ next Yellow = Red
 ghci> next Yellow
 Red
 ```
-'''), targeted: r'''
-Count the variants in the description: every variant becomes one constructor. Then list its values in the given order, because constructors have no names for their parts, only positions.
-
-A function on the type needs one equation per constructor. Put brackets around the pattern, for example `f (Circle r)`. Use `_` for the parts that the function does not need.
-
-If a condition such as "is large" means something different for each variant, simply write a different right side in each equation. A comparison already has the type `Bool`, so no `if` is needed.
-
-Watch the wording of limits: "more than 20" is `> 20`, "at least 20" is `>= 20`. The length of a text is found with `length`, because a `String` is a list.
-
-A recursive filter for one fixed condition has the usual shape: `[]` for the empty list, and guards that decide whether `x` is kept.
-''', approach: r'''
-A second name for an existing type is `type`; a new type with variants is `data`. Each variant is one constructor with its values in the given order. Each function then gets one equation for every constructor. For the list, use the recursion pattern with `[]` and `(x:xs)`.
-''', worked: (r'''
+'''), worked: (r'''
 A shop sells drinks and snacks. Define an alias `ItemId` for `Int` and a type `Item` with `Drink` (id, name, volume in ml) and `Snack` (id, name, brand). Write `name`, `isBig` (a drink is big above 1000 ml, a snack if its name has more than 10 characters) and `onlyBig` with recursion.
 ''', r'''
 Step 1 — The alias uses `type`, because it is only another name.
@@ -214,19 +202,7 @@ Give the three traversals of the tree with root 5, left child 3 and right child 
 ```
 
 Pre-order gives 5, 3, 8. In-order gives 3, 5, 8. Post-order gives 3, 8, 5.
-'''), targeted: r'''
-To write a tree in Haskell, begin with the root and put each subtree in brackets. A leaf with value 1 is `Node Empty 1 Empty`. If one child is missing, `Empty` stands in its place.
-
-For a traversal by hand, treat each subtree completely before moving on. Write the result for the left subtree as one block, then the block for the right one, and put the root into the correct position.
-
-In Haskell the blocks are lists that are joined with `++`. The value of the node must first become a list: `[x]`.
-
-To check whether a list is sorted, compare each element with its direct neighbour. This needs the pattern `(x:y:rest)`, and the recursion continues with `(y:rest)` so that `y` is compared with the next one. Lists with no or one element are always sorted.
-
-A tree is a search tree exactly when its in-order list is strictly increasing. So the test consists of two functions, one after the other. The operator `.` joins them: `(f . g) x` is `f (g x)`, the right function works first.
-''', approach: r'''
-Write the tree from the root: left subtree, value, right subtree, with the empty tree where a child is missing. The traversals differ only in the place of the node: first, in the middle or last. For the test, turn the tree into a list and check the list.
-''', worked: (r'''
+'''), worked: (r'''
 Take the tree below. (1) Write it in Haskell. (2) Give all traversals and decide whether it is a search tree. (3) Implement `listPostOrder`. (4) Implement `isFalling`, which tests whether a list is strictly decreasing. (5) Combine an in-order function with `isFalling` to test for a "mirrored" search tree, with larger values on the left.
 
 ```text
@@ -424,17 +400,7 @@ The numbers 2, 4 and 6 pass the guard. Then they are squared.
 ghci> [x*x | x <- [1..6], even x]
 [4,16,36]
 ```
-'''), targeted: r'''
-To find a result by hand, write a small table: one row per combination of the generator values, the leftmost generator changing slowest. Delete the rows that a guard rejects and calculate the expression for the others.
-
-Exchanging two generators never changes which combinations occur, only their order. The resulting lists contain the same elements equally often.
-
-A number is divisible by $k$ if the remainder is 0. In Haskell: ``x `mod` k == 0``.
-
-To find a comprehension for a given list of pairs, look at how the second value depends on the first one. If it starts at the first value, use a dependent range such as `[x..n]`. Whether the first or the second part changes faster tells you which generator stands on the right.
-''', approach: r'''
-Take the left generator as the outer loop and the right one as the inner loop: the right value changes fastest. For a given list, find out which value changes slowly, and whether the range of the other one depends on it. A condition goes behind the generators as a guard.
-''', worked: (r'''
+'''), worked: (r'''
 (1) Determine `[x+10 | x <- [1..4]]` and `[10*x+y | x <- [1..2], y <- [1..3]]`. (2) What changes if the generators of the second expression are exchanged? (3) Write all numbers from 1 to 50 that are divisible by 7. (4) Write a comprehension for `[(2,1),(3,1),(3,2),(4,1),(4,2),(4,3)]`.
 ''', r'''
 Step 1 — The first expression adds 10 to each number. In the second one `y` runs completely from 1 to 3 for each `x`.
@@ -567,19 +533,7 @@ factors n = [d | d <- [1..n], n `mod` d == 0]
 ghci> factors 12
 [1,2,3,4,6,12]
 ```
-'''), targeted: r'''
-Build a comprehension in three questions. What does one element of the result look like? Where do the values come from? Which of them are allowed?
-
-For squares up to a limit, let the generator run over the numbers that are squared instead of over all numbers. The largest number with three digits is 999, and $31^2=961$ is the last square below it.
-
-"Divisors of $n$ that also have another property" needs two conditions. They can be separate guards, separated by a comma. Pay attention to the direction: ``n `mod` d == 0`` tests whether $d$ divides $n$.
-
-Pairs with $x<y$ need no guard if the second range starts one after `x`.
-
-If a position is asked for, number the elements with `zip [0..] xs` and take the number from the pairs with the right element. Haskell counts positions from 0. The type needs `Eq a =>` because of the comparison.
-''', approach: r'''
-Decide in this order: what does one element of the result look like, which list does it come from, and which conditions must hold? If you need positions, number the list with `zip [0..]`.
-''', worked: (r'''
+'''), worked: (r'''
 Use only list comprehensions: `halves` halves all even numbers of a list and drops the odd ones. `evenCubes` contains all even cubes with at most four digits. `bigFactors n` returns the divisors of `n` above 10. `pairsWithSum n` returns all pairs $(x,y)$ with $1\le x\le y$ and $x+y=n$. `spaces` returns the positions of all spaces in a text.
 ''', r'''
 Step 1 — `halves` selects and changes at the same time.

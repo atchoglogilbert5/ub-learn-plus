@@ -64,20 +64,9 @@ eval (App o l r) =
   [apply o x y | x <- eval l, y <- eval r,
                  valid o x y]
 ```
-''', example: (r'''
-Evaluate the expressions for $2+3$ and $2-3$.
-''', r'''
-```ghci
-ghci> App Add (Val 2) (Val 3)
-(2+3)
-ghci> eval (App Add (Val 2) (Val 3))
-[5]
-ghci> eval (App Sub (Val 2) (Val 3))
-[]
-```
 
-The second one fails because $2>3$ is false: the result would not be positive.
-'''), targeted: r'''
+## The search
+
 The search consists of small functions. `perms` returns all orders of a list, `choices` all orders of all selections. `split` cuts a list into two nonempty parts in every possible way.
 
 ```hs
@@ -125,15 +114,20 @@ solutions ns n =
   [e | ns' <- choices ns, e <- exprs ns',
        eval e == [n]]
 ```
+''', example: (r'''
+Evaluate the expressions for $2+3$ and $2-3$.
+''', r'''
+```ghci
+ghci> App Add (Val 2) (Val 3)
+(2+3)
+ghci> eval (App Add (Val 2) (Val 3))
+[5]
+ghci> eval (App Sub (Val 2) (Val 3))
+[]
+```
 
-Read `solutions` as a chain: choose numbers, build an expression, check its value. If a variant only restricts which numbers are used, only the first generator has to change. Compare what `perms` and `choices` return for the same list.
-
-A new operation touches four places: the constructor in `Op`, its symbol in `Show`, a rule in `valid` and a calculation in `apply`. In addition, `combine` must offer it, otherwise it is never tried.
-
-All conditions of the new operation belong in `valid`. An interval such as $2\le y\le 4$ is written with `&&` as two comparisons.
-''', approach: r'''
-Find the one place that must change. If only the choice of numbers is different, write a new `solutions` and leave everything else. For a new operation go through the program in order: `data`, `show`, `valid`, `apply` and `combine` each need one more line.
-''', worked: (r'''
+The second one fails because $2>3$ is false: the result would not be positive.
+'''), worked: (r'''
 (1) Write `solutionsShort`, which only returns solutions with at most two numbers. (2) Add an operation `Mod` with the symbol `%` for the remainder. It is allowed if the divisor is larger than 1 and the remainder is not 0.
 ''', r'''
 Step 1 — For `solutionsShort` the expressions and the check stay the same. Only the choices are restricted by a guard on their length.
@@ -271,19 +265,7 @@ The pivot is 4. Going through the rest from left to right, 1 is smaller, 7 and 9
 ```
 
 The left part has one element and is finished. The right part is sorted next, with pivot 7.
-'''), targeted: r'''
-For insertion sort by hand, write one line per inserted element. The rest of the input can stand next to it so that you do not forget an element.
-
-For quicksort by hand, note three things in every step: the pivot, the smaller elements, and the larger or equal elements. Keep the elements of each part in their original order, because the first one becomes the next pivot. Parts with no or one element are finished.
-
-To judge a list for insertion sort, find out how many comparisons each insertion needs. This depends on where the search begins. The usual implementation on arrays starts at the right end of the sorted part: then a rising list is the best case and a falling list the worst case. The Haskell function `insert` from the lecture starts at the front. There it matters whether the elements are taken from the left or, as with `foldr`, from the right.
-
-With `foldr` the last element is inserted first. For a rising input each new element is then smaller than all the others and goes to the front immediately: the best case. A falling input is the worst case, because every new element has to move to the end.
-
-State the assumption in your answer, then count.
-''', approach: r'''
-Insertion sort: take one element after the other and write down the sorted part each time. Quicksort: write down the pivot, the smaller elements on the left and the others on the right, and do the same with both parts. To judge the effort, count the comparisons for a short list.
-''', workedVersion: 'b', worked: (r'''
+'''), workedVersion: 'b', worked: (r'''
 a) Sort the list `[3,6,1,5,2]` with insertion sort by inserting step by step. Insert the elements from left to right into a sorted list that is empty at first. Write down the list after every insertion step.
 
 b) Sort the list `[3,5,1,4,2,6]` with quicksort. Always use the first element of the current sublist as the pivot. For every step, give the pivot and the two resulting sublists. Smaller values stand on the left, larger or equal values on the right.
@@ -404,24 +386,7 @@ Follow `insert 3 [1,2,4]` step by step.
 ```
 
 The element moves to the right until it meets a larger or equal one.
-'''), targeted: r'''
-To change the order from ascending to descending, ask where the new element has to stop. In a descending list it stops in front of the first element that is smaller or equal. The rest of the insertion stays the same.
-
-The sorting function itself does not know the order. It only calls the insertion function, so just the name of the call changes. It can also be written as `foldr insert []`.
-
-A pattern can only take the first element of a list. To reach the last element, use the functions `last` and `init`:
-
-```ghci
-ghci> last [4,2,5]
-5
-ghci> init [4,2,5]
-[4,2]
-```
-
-Both are undefined for the empty list, so the case `[]` must be handled first. If the pivot is taken from the end, the two comprehensions must run over the list without the pivot. Otherwise the pivot would be contained twice, and the recursion would not become smaller.
-''', approach: r'''
-Start from the known version and ask which single thing changes. In insertion sort it is the comparison. In quicksort it is the choice of the pivot or the order of the parts. Make sure that the pivot is removed from the rest and that equal elements are in exactly one part.
-''', worked: (r'''
+'''), worked: (r'''
 (1) Write `insertByLen` and `sortByLen`, which sort texts by length, the shortest first. (2) Write `quickSortDesc`, which sorts in descending order with the first element as pivot. (3) Write `quickSortMid`, which uses the element in the middle as pivot.
 ''', r'''
 Step 1 — The insertion stops in front of the first text that is at least as long. Only the comparison is new.
@@ -555,19 +520,7 @@ Insert 5, 2, 8 and 6 in this order into an empty search tree.
 ```
 
 The in-order traversal is 2, 5, 6, 8.
-'''), targeted: r'''
-If a type has one constructor for the empty tree, one for leaves and one for nodes, every function on it needs three equations.
-
-Think through the three cases of inserting. The empty tree becomes a leaf. In a node, the recursion replaces one subtree, and the other parts are copied: the result is a complete new node, because values in Haskell never change.
-
-The case of a leaf is the most interesting one. A leaf has no space for a child, so it must become a node with the old value in it. The new value becomes a leaf on the left or on the right, and the other side is empty.
-
-For the traversal, the empty tree gives `[]` and a leaf gives a list with one element.
-
-To insert a whole list, use `foldr`. Its operation takes an element and the tree built so far, and this is exactly the type of an insertion function: `a -> Tree a -> Tree a`. The start value is the empty tree. Note that `foldr` inserts the last element of the list first, so this one becomes the root.
-''', approach: r'''
-Write one equation of the insertion for each constructor: empty tree, leaf, node. A leaf becomes a node when a second value arrives. At a node, compare and go to one side. The traversal then only has to join the lists, and `foldr` inserts all elements.
-''', workedVersion: 'b', worked: (r'''
+'''), workedVersion: 'b', worked: (r'''
 The values of a list are to be sorted in descending order with a tree. The type `Tree` only knows trees with at least one value:
 
 ```given

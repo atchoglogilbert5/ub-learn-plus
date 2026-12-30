@@ -16,7 +16,7 @@ Iterable<String> allTexts() sync* {
   yield* generalProblems.values;
   for (final list in extraTheory.values) { yield* list; }
   for (final list in workedExamples.values) { yield* list.take(2); }
-  yield* [...actualExercises.values, ...glossary.values, ...generalFallback.values, ...targetedFallback.values];
+  yield* [...actualExercises.values, ...glossary.values, ...generalFallback.values];
   for (final script in [mathematik1Script, functionalProgrammingScript]) {
     yield* script.glossary.values;
     for (final block in _blocks(script)) {
@@ -25,7 +25,7 @@ Iterable<String> allTexts() sync* {
     }
   }
   for (final lesson in scripts['formal_logic']!.sheets.expand((sheet) => sheet.lessons)) {
-    for (final block in [...lesson.approach, ...lesson.worked!.problem, ...lesson.worked!.solution]) {
+    for (final block in [...lesson.worked!.problem, ...lesson.worked!.solution]) {
       if (block is TextBlock) yield block.text;
       if (block is TableBlock) { for (final row in block.rows) { yield* row; } }
     }
@@ -63,7 +63,7 @@ void main() {
     for (final sheet in formalLogicSheets) {
       for (final topic in sheet.topics.cast<StudyTopic>()) {
         for (final text in [topic.title, topic.body, topic.generalProblem, topic.generalAnswer,
-          topic.method, topic.workedProblem, topic.workedAnswer]) {
+          topic.workedProblem, topic.workedAnswer]) {
           for (final piece in parseInline(text)) {
             if (piece is TexPiece) {
               TexParser(piece.tex, const TexParserSettings()).parse();

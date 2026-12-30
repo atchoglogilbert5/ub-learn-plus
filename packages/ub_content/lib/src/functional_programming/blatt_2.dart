@@ -38,19 +38,7 @@ Recursion and mathematical induction belong together: the base case corresponds 
 How many times is `power2` called for the input 3, and which call ends the recursion?
 ''', r'''
 Four times, with the inputs 3, 2, 1 and 0. The call with 0 fits the first equation and returns 1 without another call.
-'''), targeted: r'''
-A recursive case can be written as a lambda expression, for example $\lambda n\to 2\cdot p(n-1)$. A call $p(k)$ with $k>0$ may then be replaced by this lambda applied to $k$.
-
-One functional application is one replacement of $n$ by the argument. Between two applications, replace the function name by its lambda again. This is not an application yet, only the insertion of the definition.
-
-$$ p(3)=(\lambda n\to 2\cdot p(n-1))\;3 \;=\; 2\cdot p(2) $$
-
-Keep the products that are already there. After several steps the expression has the form "numbers so far, times the remaining call". Do not calculate too early, otherwise the structure is no longer visible.
-
-If a task asks for three applications, the last line still contains a recursive call. That is correct, you do not have to reach the base case.
-''', approach: r'''
-One application means: remove $\lambda n$ and put the argument in place of $n$. Then replace the name of the function by its lambda expression and do the same with the smaller argument. Keep all brackets and count the applications.
-''', worked: (r'''
+'''), worked: (r'''
 Let $s(0)=0$ and $s(n)=n+s(n-1)$ for $n>0$. The recursive case is $\lambda n\to n+s(n-1)$. Carry out three functional applications for $(\lambda n\to n+s(n-1))\,4$.
 ''', r'''
 Step 1 — First application: replace $n$ by 4.
@@ -173,19 +161,7 @@ positives (x:xs)
 ghci> positives [3,-1,0,5]
 [3,5]
 ```
-'''), targeted: r'''
-If elements are compared with a given value, the type needs `Eq a =>`, because `==` is not available for every type.
-
-"Remove all" means: do not stop at the first hit. When the element is found, continue with the rest and simply leave the element out.
-
-A function on two lists needs both patterns in one equation, for example `f (x:xs) (y:ys)`. The recursion then shortens both lists at the same time, so positions stay together.
-
-Think about the cases in which at least one list is empty. If the additional elements of the longer list are to be ignored, one last equation `f _ _` with the base value covers all these cases.
-
-When counting, the recursive case adds 1 for a hit and passes the recursive result on otherwise.
-''', approach: r'''
-Write the type first. If elements are compared, `Eq a` is needed. Then one equation for `[]` and one for `(x:xs)`: decide what happens with `x`, and call the function again for `xs`. With two lists, describe the case in which both have an element, and catch the rest with `_`.
-''', worked: (r'''
+'''), worked: (r'''
 Implement with recursion and pattern matching: `countElem` counts how often a value occurs in a list. `pairMax` takes two lists of numbers and returns the larger number at each position, ignoring additional elements of the longer list.
 ''', r'''
 Step 1 — `countElem` takes a value and a list of the same type and returns a number. It compares values, so `Eq a` is needed.
@@ -289,15 +265,7 @@ safeLast (_:xs) = safeLast xs
 Is the factorial function with the equations for 0 and for `n` total on `Int`?
 ''', r'''
 No. All patterns are covered, but a negative input never reaches 0. Missing patterns are one reason for a partial function, endless recursion is the other.
-'''), targeted: r'''
-A recursion on a list shortens the list until it is empty. So the call with `[]` is reached for every finite list, even if the original input was not empty. If the equation for `[]` is missing, every complete evaluation fails.
-
-When you evaluate step by step, write the part of the result that is already known on the left and the open call on the right. After the last element the call with `[]` remains. Name this line as the position of the error.
-
-The repaired equation must return a value that does not disturb the result. For a function that builds a list with `:` this is `[]`; for a sum it is 0 and for a product it is 1.
-''', approach: r'''
-Evaluate one call after the other and check each time which equation fits. The error occurs at the first call that fits no equation; usually this is the empty list. Add the missing equation and choose a result that is correct for this case.
-''', worked: (r'''
+'''), worked: (r'''
 The function `prefix` returns the elements at the beginning of a list as long as a condition holds. Evaluate `prefix (< 5) [1,3]`, explain the error and repair the function.
 ''', r'''
 Step 1 — Look at the given definition. There is only an equation for lists with at least one element.
@@ -431,19 +399,7 @@ len = foldr (\_ n -> n + 1) 0
 ghci> len "abcd"
 4
 ```
-'''), targeted: r'''
-To find $v$, ask what the function must return for the empty list. For a statement about all elements it is `True`: there is no element that violates it. For a statement about at least one element it is `False`.
-
-To find `op`, assume that the result `r` for the rest is already correct. Then write down how the first element `x` changes it: `op x r`. The first parameter is an element, the second one is a result; they can have different types.
-
-Turning the pattern into a fold is then only a matter of writing: `f = foldr op v`. The list does not have to be mentioned on both sides.
-
-A fold can also build a list. Then $v$ is `[]`, and `op` decides whether `x` is put in front of the result. If an additional condition is needed, `op` may use it as in `\x r -> if ... then ... else r`.
-
-To compare `foldr` and `foldl`, write down the brackets first and calculate afterwards. For addition, associativity and the neutral element 0 explain why both agree.
-''', approach: r'''
-Ask two questions: what is the result for the empty list? This is `v`. How do you get the result from the first element and the result of the rest? This is `op`. With both, the recursion and `foldr op v` are written at once. For the comparison, write down the brackets: `foldr` puts them on the right, `foldl` on the left.
-''', workedVersion: 'b', worked: (r'''
+'''), workedVersion: 'b', worked: (r'''
 The structural pattern for recursion on lists is given again:
 
 ```given

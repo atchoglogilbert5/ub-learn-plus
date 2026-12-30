@@ -14,11 +14,11 @@ class Topic {
 
 // Reusable course topic with original general and targeted worked examples.
 class StudyTopic extends Topic {
-  final String generalProblem, generalAnswer, method, workedProblem, workedAnswer;
+  final String generalProblem, generalAnswer, workedProblem, workedAnswer;
   const StudyTopic(super.title, super.body, this.generalProblem, this.generalAnswer,
-    this.method, this.workedProblem, this.workedAnswer);
+    this.workedProblem, this.workedAnswer);
   int get readingWeight => body.length + generalProblem.length + generalAnswer.length +
-    method.length + workedProblem.length + workedAnswer.length + 400;
+    workedProblem.length + workedAnswer.length + 400;
 }
 
 class TheoryExample {

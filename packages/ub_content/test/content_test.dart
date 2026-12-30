@@ -32,8 +32,7 @@ void main() {
           final parts = <List<Object>>[
             lesson.general, lesson.examples,
             for (final example in [for (final (_, example) in lesson.examples) example, ?lesson.worked]) ...[example.problem, example.solution],
-            if (!isTheoryOnly(script.course)) ...[lesson.targeted, lesson.worked!.solution],
-            if (!isTheoryOnly(script.course)) lesson.approach,
+            if (!isTheoryOnly(script.course)) lesson.worked!.solution,
             if (key == 'mathematik_1' || key == 'functional_programming') ...[lesson.worksheet, lesson.worksheetEnglish],
           ];
           for (final part in parts) { expect(part, isNotEmpty, reason: '$key ${lesson.number}'); }
@@ -50,7 +49,6 @@ void main() {
     expect(lessons.first.worksheetUrl, endsWith('/logic26-01.pdf'));
     expect(lessons.last.worksheetUrl, endsWith('/logic26-11.pdf'));
     expect(formalLogicExamples.keys, [for (final lesson in lessons) lesson.number]);
-    expect(formalLogicApproaches.keys, formalLogicExamples.keys);
     List<String> labels(List<Block> blocks) => [
       for (final block in blocks.whereType<TextBlock>())
         ?RegExp(r'^(\([a-e]\)|[1-6]\.) ').firstMatch(block.text)?[1],
@@ -160,7 +158,7 @@ void main() {
       expect(sheet.topics, hasLength(4));
       for (final topic in sheet.topics.cast<StudyTopic>()) {
         for (final value in [topic.title, topic.body, topic.generalProblem, topic.generalAnswer,
-          topic.method, topic.workedProblem, topic.workedAnswer]) {
+          topic.workedProblem, topic.workedAnswer]) {
           expect(value.trim(), isNotEmpty);
           expect(RegExp(r'\$').allMatches(value).length.isEven, isTrue, reason: topic.title);
         }

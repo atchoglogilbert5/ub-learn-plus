@@ -48,10 +48,6 @@ void main() {
     SharedPreferences.setMockInitialValues(mathsStarted);
     ProgressStore.useMemory();
   });
-  test('theory colours', () {
-    expect(theoryColor(false, true), const Color(0xffeeeeee));
-    expect(theoryColor(true, true), const Color(0xffeeeeee));
-  });
   testWidgets('top progress circle stays fixed, inline definition opens and reading position saves', (tester) async {
     tester.binding.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
     addTearDown(tester.binding.platformDispatcher.clearPlatformBrightnessTestValue);
@@ -62,7 +58,7 @@ void main() {
     final originalPosition = tester.getTopLeft(bar);
     expect(tester.widget<Scaffold>(find.byType(Scaffold)).backgroundColor, Colors.black);
     expect(find.byType(LinearProgressIndicator), findsNothing);
-    expect(find.text('0.00%'), findsOneWidget);
+    expect(find.text('0.0%'), findsOneWidget);
     expect(find.text('UB LEARN PLUS'), findsNothing);
     expect(tester.widget<ProgressCircle>(bar).progress, 0);
     final theory = find.byKey(const ValueKey('1.1:p0'));
@@ -97,7 +93,7 @@ void main() {
     final middle = value();
     expect(middle, inInclusiveRange(0.2, 0.8));
     expect(tester.getTopLeft(bar), originalPosition);
-    expect(find.text('${((middle * 10000).floor() / 100).toStringAsFixed(2)}%'), findsOneWidget);
+    expect(find.text('${((middle * 1000).floor() / 10).toStringAsFixed(1)}%'), findsOneWidget);
     final store = await ProgressStore.open();
     expect(store.position(mathematik1), closeTo(middle, 0.000001));
     // Reopening returns to exactly the same place.
@@ -120,17 +116,18 @@ void main() {
       await tester.pumpAndSettle();
     }
     expect(value(), 1);
-    expect(find.text('100.00%'), findsOneWidget);
+    expect(find.text('100.0%'), findsOneWidget);
     expect(find.text('Reading complete'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
     await openMaths(tester);
     expect(value(), 1);
     // The beginning reads zero again.
-    for (var i = 0; i < 80 && value() > 0; i++) {
+    for (var i = 0; i < 80 && value() > 1e-9; i++) {
       controller().jumpTo(controller().position.minScrollExtent);
       await tester.pumpAndSettle();
     }
-    expect(value(), 0);
+    expect(value(), closeTo(0, 1e-9));
+    expect(find.text('0.0%'), findsOneWidget);
     expect(find.text('00:00'), findsNothing);
     expect(find.text('est. left'), findsNothing);
     expect(find.text('Amazing!'), findsNothing);
@@ -183,7 +180,7 @@ void main() {
     expect(find.byType(ReadingScreen), findsNothing);
     expect(find.byType(BlankScriptScreen), findsOneWidget);
     expect(find.textContaining('Object-Oriented Programming'), findsOneWidget);
-    expect(find.text('0.00%'), findsOneWidget);
+    expect(find.text('0.0%'), findsOneWidget);
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
     // Looking into a course does not start it and stores no position.
@@ -368,9 +365,9 @@ void main() {
       expect(renderer.text.toPlainText(includePlaceholders: false).substring(range[0] as int, range[1] as int), word);
     }
     await mark('1.1:p0', 'quantified');
-    await mark('1.1:p1', 'variables');
+    await mark('1.1:p2', 'laws');
     await openMenu(tester, '1');
-    await mark('2.1:p1', 'distribute');
+    await mark('2.1:ms0', 'exactly');
     await mark('2.1:p0', 'inclusions');
   });
   testWidgets('a course opened before the Start reading button existed is not active but keeps its place', (tester) async {
@@ -383,9 +380,9 @@ void main() {
     expect(find.text('9%'), findsNothing);
     await tester.tap(find.text('Start'));
     await tester.pumpAndSettle();
-    expect(find.text('9.50%'), findsNothing);
+    expect(find.text('9.5%'), findsNothing);
     await startReading(tester);
-    expect(find.text('9.50%'), findsOneWidget);
+    expect(find.text('9.5%'), findsOneWidget);
     expect(statusOf(functionalProgramming, store), CourseStatus.active);
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
@@ -412,7 +409,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Progress look'), findsNothing);
       expect(progressLook.value, look);
-      expect(find.descendant(of: circle, matching: find.textContaining(RegExp(r'^\d+\.\d\d%$'))), findsOneWidget);
+      expect(find.descendant(of: circle, matching: find.textContaining(RegExp(r'^\d+\.\d%$'))), findsOneWidget);
       expect(tester.takeException(), isNull);
     }
     // After a restart it is read from the phone.
@@ -431,7 +428,7 @@ void main() {
       }
     }
   });
-  testWidgets('a lesson shows titles, then the task in English and German, targeted theory, approach and example', (tester) async {
+  testWidgets('a lesson shows titles, then the task in English and German, then the practice', (tester) async {
     await tester.pumpWidget(const MathsReader());
     await tester.pumpAndSettle();
     await tester.tap(find.text('Start'));
@@ -440,8 +437,10 @@ void main() {
       find.text('General theory'), find.byKey(const ValueKey('1.1:gh1')), find.byKey(const ValueKey('1.1:g0')),
       find.byKey(const ValueKey('1.1:gh2')), find.text('Original worksheet · Aufgabe 1'), find.text('English'),
       find.byKey(const ValueKey('1.1:oe0')), find.text('German'), find.byKey(const ValueKey('1.1:o0')),
-      find.text('Targeted theory'), find.text('Approach'), find.text('Example like Aufgabe 1'),
+      find.text('Practice'), find.byKey(const ValueKey('1.1:wpb0')),
     ];
+    for (final text in ['Targeted theory', 'Approach']) { expect(find.text(text), findsNothing); }
+    for (final title in tester.widgetList<Text>(find.byType(Text))) { expect(title.style?.decoration, isNot(TextDecoration.underline)); }
     final tops = [for (final part in parts) tester.getTopLeft(part.first).dy];
     expect(tops, [...tops]..sort());
     expect(find.descendant(of: parts[1], matching: find.textContaining('1.1.1  Sets', findRichText: true)), findsWidgets);
@@ -546,7 +545,7 @@ void main() {
       await startReading(tester);
       expect(find.text(heading), findsOneWidget);
       expect(find.text('General theory'), findsWidgets);
-      expect(find.text('Targeted theory'), findsNothing);
+      expect(find.text('Practice'), findsNothing);
       expect(find.textContaining('Original worksheet'), findsNothing);
       expect(tester.widget<ProgressCircle>(find.byType(ProgressCircle)).progress, 0);
       await openMenu(tester, '8');
@@ -620,9 +619,9 @@ void main() {
     expect(links['predicate'], const Color(0xff38bdf8));
     final general = tester.widget<Text>(find.text('General theory').first);
     expect(general.style!.color, const Color(0xffeeeeee));
-    expect(general.style!.decoration, TextDecoration.underline);
+    expect(general.style!.decoration, isNull);
     final sheet = tester.widget<Text>(find.text(scripts[mathematik1.id]!.sheets.first.title).first);
-    expect(sheet.style!.decoration, TextDecoration.underline);
+    expect(sheet.style!.decoration, isNull);
     final id = scripts[mathematik1.id]!.sheets.first.lessons.first.general
       .firstWhere((block) => block is TextBlock && block.text.contains(keyPoints[mathematik1.id]!['1.1']!)).id;
     final sentence = colours(id);

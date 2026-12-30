@@ -1,9 +1,7 @@
-// For every Aufgabe: the approach, and a worked example. The example is the same task
+// The practice task for every Aufgabe, with its solution. It is the same task
 // with the same parts in the same order, but with other values. The format is that of parseBlocks.
-const Map<String, ({String approach, String problem, String solution})> matchingExamples = {
-  '1.1': (approach: r'''
-Write one row for every combination of truth values: 2 rows for one statement, 4 for two, 8 for three. Fill in the small parts first, then the whole formula. Two formulas are equivalent when their final columns agree in every row.
-''', problem: r'''
+const Map<String, ({String problem, String solution})> matchingExamples = {
+  '1.1': (problem: r'''
 Let $A$, $B$ and $C$ be statements. Use truth tables to show that these are equivalent:
 
 (1) $\neg A \Rightarrow A$ and $A$
@@ -40,9 +38,7 @@ Let $A$, $B$ and $C$ be statements. Use truth tables to show that these are equi
 
 "Left" and "Right" agree in all eight rows, so the formulas are equivalent.
 '''),
-  '1.2': (approach: r'''
-Find the condition (after "if") and the conclusion. The condition stands in front of the arrow. Compare an implication and its converse in a table with four rows. If the conclusion is false, use the contrapositive.
-''', problem: r'''
+  '1.2': (problem: r'''
 Let $D$ be: the button is pressed, and $L$: the lamp is on.
 
 (1) Write "If the button is pressed, the lamp is on" as a formula.
@@ -67,9 +63,7 @@ Let $D$ be: the button is pressed, and $L$: the lamp is on.
 
 (4) The button is not pressed. $D \Rightarrow L$ is equivalent to $\neg L \Rightarrow \neg D$, and $\neg L$ is given, so $\neg D$ follows. This is a proof by contraposition.
 '''),
-  '1.3': (approach: r'''
-Calculate the first few values to see whether the claim can be true. Prove a true claim for an arbitrary $n$, for example by factoring and looking at even and odd factors. One counterexample is enough against a false claim.
-''', problem: r'''
+  '1.3': (problem: r'''
 Prove or disprove:
 
 (1) For every $n \in \mathbb{N}$, $n^{2}+7n+3$ is odd.
@@ -86,9 +80,7 @@ If $n$ is even, the product $n(n+7)$ has an even factor. If $n$ is odd, $n+7$ is
 
 $$ 4\cdot 3+3=15=3\cdot 5 $$
 '''),
-  '1.4': (approach: r'''
-Write the rule as $A \Rightarrow B$. Only $A$ true with $B$ false breaks it. So turn over every card that shows $A$ true, and every card that shows $B$ false.
-''', problem: r'''
+  '1.4': (problem: r'''
 Four cards show $U$, $T$, 9, 2. Every card has a letter on one side and a number on the other. Rule: if there is a vowel on a card, there is an even number on the other side. Which cards must be turned over to check the rule? Give reasons.
 ''', solution: r'''
 Let $A$ be "vowel" and $B$ be "even number". The rule $A \Rightarrow B$ is broken only by a vowel with an odd number.
@@ -103,9 +95,7 @@ $T$: leave it. It is not a vowel, so the rule holds with any number.
 
 Result: turn over exactly $U$ and 9.
 '''),
-  '1.5': (approach: r'''
-Translate word by word from left to right: "for every" is $\forall$, "there is" is $\exists$. The order of the quantifiers matters. To negate, exchange $\forall$ and $\exists$ and negate the statement at the end.
-''', problem: r'''
+  '1.5': (problem: r'''
 $p(a,b)$ means "driver $a$ can drive car $b$". Write as a formula and negate:
 
 (1) For every car there is a driver who can drive it.
@@ -134,9 +124,7 @@ $$ \exists a\,\forall b\; p(a,b)\qquad\text{negated: }\forall a\,\exists b\;\neg
 
 (4) is the negation of (2).
 '''),
-  '1.6': (approach: r'''
-Try to make the whole formula false: every premise must be true and the last conclusion false. If this leads to a contradiction, the formula is a tautology. If it works, you have found a counterexample.
-''', problem: r'''
+  '1.6': (problem: r'''
 Which statements are tautologies? Prove it or give counterexamples:
 
 (1) $(A \Rightarrow B) \Rightarrow ((B \Rightarrow C) \Rightarrow (A \Rightarrow C))$
@@ -155,9 +143,7 @@ Which statements are tautologies? Prove it or give counterexamples:
 
 (4) Not a tautology. Take $A=0$, $B=1$, $C=0$. Then $A \Rightarrow C$ is true, but $(A \lor B) \Rightarrow C$ is $1 \Rightarrow 0$, so false.
 '''),
-  '2.1': (approach: r'''
-Take an arbitrary $x$ and write what it means that $x$ lies in the left set. Change this with the rules of logic until it says that $x$ lies in the right set. If every step is "exactly when", the sets are equal.
-''', problem: r'''
+  '2.1': (problem: r'''
 For $A$, $B$, $C \subseteq M$ show:
 
 (1) $(A \setminus B)^{c} = A^{c} \cup B$
@@ -176,9 +162,7 @@ For $A$, $B$, $C \subseteq M$ show:
 
 (4) Let $x\in B$. If $x\in A$, then $x\in A\cap B=A\cap C$, so $x\in C$. If $x\notin A$, then $x\in A^{c}\cap B=A^{c}\cap C$, so again $x\in C$. This shows $B\subseteq C$. In the same way with $B$ and $C$ exchanged, $C\subseteq B$. Together $B=C$.
 '''),
-  '2.2': (approach: r'''
-Go from left to right. Turn $\forall$ into $\exists$ and $\exists$ into $\forall$; the sets behind them stay. The negation of $P \Rightarrow Q$ is "$P$ and not $Q$". Write "not equal" as "smaller or larger".
-''', problem: r'''
+  '2.2': (problem: r'''
 Negate without using $\neg$, $\ne$ or $\notin$:
 
 (1) $\forall x \in \mathbb{R}$: $x^{2}+1 > 0$.
@@ -205,9 +189,7 @@ $$ \forall x\in\mathbb R\;\exists y\in\mathbb R:\; x<0\;\land\; y<2 $$
 
 $$ \exists x\in\mathbb R\;\forall y\in\mathbb Z:\; x-y<0\;\lor\; x-y>0 $$
 '''),
-  '2.3': (approach: r'''
-Translate the connectives first: "and" is $\cap$, "or" is $\cup$, "and not" is $\setminus$. "There is an $x$ in the set" means that the set is not empty. "For all $x$ in one set: $x$ is in the other" means $\subseteq$.
-''', problem: r'''
+  '2.3': (problem: r'''
 Write using only set operations and set relations, without quantifiers or logical connectives, and give reasons. All sets are subsets of $M$.
 
 (1) $\exists x$: $x\in A \lor x\in B$.
@@ -226,9 +208,7 @@ Write using only set operations and set relations, without quantifiers or logica
 
 (4) $A\subseteq B\cup C$. "In $B$ or in $C$" is the union, and every element of $A$ lies in it.
 '''),
-  '2.4': (approach: r'''
-Replace $X\in P(A)$ by $X\subseteq A$. Prove a true statement with an arbitrary subset $X$. Look for a counterexample with very small sets such as $\{1\}$ and $\{2\}$, and also think of the empty set.
-''', problem: r'''
+  '2.4': (problem: r'''
 $P(A)=\{X : X\subseteq A\}$ for $A,B\subseteq M$. Prove the true statements and give counterexamples for the false ones:
 
 (1) $P(A)\cap P(B)\subseteq P(A\cup B)$
@@ -247,9 +227,7 @@ $P(A)=\{X : X\subseteq A\}$ for $A,B\subseteq M$. Prove the true statements and 
 
 (4) False for all sets. The empty set is a subset of every set. It lies in $P(A^{c})$, but also in $P(A)$, so it is missing on the right. Example: $M=\{1\}$, $A=\{1\}$ gives $\{\emptyset\}$ on the left and $\{\{1\},\emptyset\}\setminus\{\{1\},\emptyset\}=\emptyset$ on the right.
 '''),
-  '2.5': (approach: r'''
-Injective: start with $f(a)=f(b)$ and try to reach $a=b$. Surjective: solve $f(x)=y$ for $x$ and check that $x$ lies in the domain. Always look at domain and codomain: the same formula can behave differently on $\mathbb{Z}$ and $\mathbb{R}$.
-''', problem: r'''
+  '2.5': (problem: r'''
 (1) Define injective, surjective and bijective with quantifiers.
 
 (2) Examine $f\colon \mathbb{R}\to \mathbb{R}$, $f(x)=3x-2$; $g\colon \mathbb{R}\to \mathbb{R}$, $g(x)=x^{2}+1$; $h\colon \mathbb{Z}\to \mathbb{Z}$, $h(n)=3n$; $k\colon \mathbb{R}\to \mathbb{R}$, $k(x)=x^{3}+1$.
@@ -274,9 +252,7 @@ $k$ is bijective: $a^{3}+1=b^{3}+1$ gives $a=b$, and the cube root of $y-1$ exis
 
 (4) $g$ does not reach 0, because $x^{2}+1\ge 1$. $h$ does not reach 1, because $3n=1$ has no solution in $\mathbb{Z}$.
 '''),
-  '2.6': (approach: r'''
-Write down the definition of what you want to show. For "injective" start with two equal images and undo the maps from outside to inside. For "surjective" start with a target and go back step by step. For a counterexample use sets with one or two elements.
-''', problem: r'''
+  '2.6': (problem: r'''
 For $f\colon A\to B$, $g\colon B\to C$ and $h\colon C\to D$:
 
 (1) Prove that $h\circ g\circ f$ is injective if $f$, $g$ and $h$ are injective.
@@ -295,9 +271,7 @@ For $f\colon A\to B$, $g\colon B\to C$ and $h\colon C\to D$:
 
 (4) False. Take $A=\{1\}$, $B=\{1,2\}$, $C=D=\{1\}$, $f(1)=1$, and let $g$ and $h$ map everything to 1. The composition reaches the only element of $D$, but $f$ does not reach 2.
 '''),
-  '3.1': (approach: r'''
-Reflexive: look for all pairs $(a,a)$ of $M$. Symmetric: look for the reversed pair of each pair. Transitive: for every $(a,b)$ and $(b,c)$ look for $(a,c)$. One missing pair is enough for "no".
-''', problem: r'''
+  '3.1': (problem: r'''
 $M=\{1,2,3\}$. $R_{1}=\{(1,1),(2,2),(3,3),(2,3),(3,2)\}$; $R_{2}=\{(1,3),(3,2),(1,2)\}$; $R_{3}=\{(1,3),(3,1),(2,3)\}$; $R_{4}=\{(1,1)\}$. Examine whether each relation is reflexive, symmetric and transitive. Give reasons.
 ''', solution: r'''
 $R_{1}$: reflexive, because $(1,1),(2,2),(3,3)$ are there. Symmetric, because $(2,3)$ and $(3,2)$ are both there. Transitive: $(2,3),(3,2)$ needs $(2,2)$, and $(3,2),(2,3)$ needs $(3,3)$; both are there.
@@ -314,9 +288,7 @@ $R_{4}$: not reflexive, $(2,2)$ is missing. Symmetric and transitive, because th
 | $R_{3}$ | no | no | no |
 | $R_{4}$ | no | yes | yes |
 '''),
-  '3.2': (approach: r'''
-Write "divides the difference" as an equation: $a-b=mk$ with an integer $k$. Prove the three properties with it: the difference with itself, the reversed difference, and the sum of two differences. The classes are the possible remainders.
-''', problem: r'''
+  '3.2': (problem: r'''
 On $\mathbb{Z}$, $aRb$ holds exactly when 5 divides the difference $a-b$.
 
 (1) Prove that $R$ is an equivalence relation.
@@ -335,9 +307,7 @@ $$ [0]=\{\ldots,-10,-5,0,5,10,\ldots\} $$
 
 (3) There are five classes, one for each remainder on division by 5: $[0]$, $[1]$, $[2]$, $[3]$, $[4]$. For example $[2]=\{\ldots,-3,2,7,12,\ldots\}$. Every integer has exactly one of these remainders.
 '''),
-  '3.3': (approach: r'''
-Base case: insert $n=1$ on both sides. Hypothesis: the formula holds for one $n$. Step: the sum up to $n+1$ is the sum up to $n$ plus the next term. Insert the hypothesis and transform until the formula for $n+1$ appears.
-''', problem: r'''
+  '3.3': (problem: r'''
 Prove by induction for all $n\in \mathbb{N}$:
 
 (1) $2+4+\ldots +2n=n(n+1)$.
@@ -356,9 +326,7 @@ $$ n(2n+1)+4n+3=2n^2+5n+3=(n+1)(2n+3) $$
 
 Because $2(n+1)+1=2n+3$, this is the formula for $n+1$.
 '''),
-  '3.4': (approach: r'''
-Write the relation as an equation with a natural number $k$. Reflexive and transitive are then short calculations. For "not symmetric" one pair is enough. Compare the result: equivalence needs symmetric, order needs antisymmetric.
-''', problem: r'''
+  '3.4': (problem: r'''
 On $\mathbb{N}=\{1,2,3,\ldots \}$ let $aRb$ hold exactly when $a$ is a multiple of the number $b$.
 
 (1) Show that it is reflexive and transitive.
@@ -379,9 +347,7 @@ $$ a=kb=k(mc)=(km)c $$
 
 (4) It is an order relation, because it is reflexive, antisymmetric and transitive. It is not an equivalence relation, because it is not symmetric.
 '''),
-  '3.5': (approach: r'''
-Check three properties: reflexive, antisymmetric, transitive. For pairs, check each coordinate on its own. Two pairs are not comparable when one coordinate speaks for one direction and the other coordinate for the other direction.
-''', problem: r'''
+  '3.5': (problem: r'''
 (1) Show that $xRy$ exactly when $x\ge y$ defines an order relation on $\mathbb{R}$.
 
 (2) Show the same for the relation $(x_{1},y_{1})S(x_{2},y_{2})$ exactly when $x_{1}\ge x_{2}$ and $y_{1}\le y_{2}$.
@@ -394,9 +360,7 @@ Check three properties: reflexive, antisymmetric, transitive. For pairs, check e
 
 (3) No. Take $(1,1)$ and $(2,2)$. $(1,1)S(2,2)$ fails because $1\ge 2$ is false. $(2,2)S(1,1)$ fails because $2\le 1$ is false.
 '''),
-  '3.6': (approach: r'''
-Multiply the hypothesis by the base of the power, because $a^{n+1}=a\cdot a^{n}$. Then show that the result is at least as large as the right side for $n+1$. Use $n\ge 1$ for this last estimate.
-''', problem: r'''
+  '3.6': (problem: r'''
 Prove by induction for $n\in \mathbb{N}$: $3^{n} \ge 2n+1$. Then try the stronger statement $3^{n} \ge 3n$. For both, write down the base case, the induction hypothesis and the induction step.
 ''', solution: r'''
 First statement. Base case $n=1$: $3\ge 3$. Hypothesis: $3^{n}\ge 2n+1$ for one $n$. Step: multiply by 3.
@@ -409,9 +373,7 @@ $$ 3^{n+1}=3\cdot 3^n\ge 9n=3n+6n\ge 3n+3=3(n+1) $$
 
 Both statements hold for all $n\in\mathbb{N}$.
 '''),
-  '4.1': (approach: r'''
-Calculate the first terms and look for a power. Prove the guess by induction: insert it into the recursion. With an extra summand, find the fixed value first (the number that stays the same) and look at the distance to it.
-''', problem: r'''
+  '4.1': (problem: r'''
 $a_{0}=1$, $a_{n+1}=4a_{n}$.
 
 (1) Guess an explicit formula and prove it by induction.
@@ -434,9 +396,7 @@ $$ b_n=(b_0+1)\cdot 4^n-1 $$
 
 For $b_{0}=0$ this gives $4^{n}-1$, so $0,3,15$. For $b_{0}=-1$ the sequence always stays at $-1$.
 '''),
-  '4.2': (approach: r'''
-A set is countable if you can list its elements so that each one appears at some position. Give the list as a map from $\mathbb{N}$, or give injective maps in both directions and use Cantor–Bernstein–Schröder. For "not countable" use the diagonal argument.
-''', problem: r'''
+  '4.2': (problem: r'''
 Use a bijection or the Cantor–Bernstein–Schröder theorem to show that $5\mathbb{N}=\{5,10,15,\ldots \}$, the set $U$ of all odd integers and $Q=\{x\in\mathbb{Q} : 0<x\le 1\}$ are countable. For countably infinite sets $X,Y,Z$ decide whether $X\times \{1,2\}$, $X\cup Y\cup Z$ and the set of all maps $X\to\{0,1\}$ are countably infinite. Give reasons.
 ''', solution: r'''
 $5\mathbb{N}$: the map $\mathbb{N}\to 5\mathbb{N}$, $n\mapsto 5n$ is a bijection. Its inverse is $m\mapsto m/5$.
@@ -451,9 +411,7 @@ $X\cup Y\cup Z$: countably infinite. List $x_{1},y_{1},z_{1},x_{2},y_{2},z_{2},\
 
 All maps $X\to\{0,1\}$: not countable. For any list $f_{1},f_{2},\ldots$ the map $d(x_{n})=1-f_{n}(x_{n})$ differs from every $f_{n}$, so it is missing in the list.
 '''),
-  '4.3': (approach: r'''
-Calculate the terms directly from the recursion. The proof needs two base cases, because the recursion looks back two steps. The important point is the equation that both numbers satisfy: it turns the sum of two powers into the next power.
-''', problem: r'''
+  '4.3': (problem: r'''
 $P_{0}=0$, $P_{1}=1$, $P_{n+2}=2P_{n+1}+P_{n}$.
 
 (1) Calculate the first six terms of the sequence.
@@ -472,9 +430,7 @@ The last step uses $2\alpha+1=\alpha^{2}$ and $2\beta+1=\beta^{2}$.
 
 (3) Both satisfy $x^{2}=2x+1$. Check: $(1+\sqrt{2})^{2}=3+2\sqrt{2}=2(1+\sqrt{2})+1$. So $\alpha^{n}$ and $\beta^{n}$ both follow the recursion of the sequence, and only the two starting values have to be adjusted.
 '''),
-  '4.4': (approach: r'''
-"At most as large" means: there is an injective map. Build the new map from the given one. For "strictly smaller" show two things: there is an injective map, and no map is surjective. The diagonal argument builds an object that differs from every one in the list.
-''', problem: r'''
+  '4.4': (problem: r'''
 For sets $A,B$:
 
 (1) Show that equal cardinalities of $A$ and $B$ carry over to their power sets: $\operatorname{card}(A)=\operatorname{card}(B) \Rightarrow \operatorname{card}(P(A))=\operatorname{card}(P(B))$.
@@ -499,9 +455,7 @@ $$ \operatorname{card}(\mathbb N)<\operatorname{card}(F(\mathbb N))<\operatornam
 
 Every step gives a new, larger infinite cardinality.
 '''),
-  '4.5': (approach: r'''
-Describe each map by the finite set of its exceptions. Finite subsets of $\mathbb{N}$ can be numbered like binary numbers. For the set of all maps try the diagonal argument.
-''', problem: r'''
+  '4.5': (problem: r'''
 Let $M$ be the set of all $f\colon \mathbb{N}\to \{0,1\}$ with $f(n)=1$ for almost all $n$ (only finitely many exceptions).
 
 (1) Describe $M$ with the help of finite subsets of $\mathbb{N}$.
@@ -520,9 +474,7 @@ For example $\{1,3\}\mapsto 1+4=5$, and $\emptyset\mapsto 0$. Every number in $\
 
 (3) No. Let $f_{1},f_{2},\ldots$ be any list of such maps. Define $d(n)=0$ if $f_{n}(n)\ne 0$, and $d(n)=1$ if $f_{n}(n)=0$. Then $d$ differs from $f_{n}$ at the position $n$, so it is not in the list.
 '''),
-  '4.6': (approach: r'''
-Test the induction step with the smallest number it is used for. Write down the two smaller sets for this case and check whether they really have an element in common.
-''', problem: r'''
+  '4.6': (problem: r'''
 Bonus: "In every group of people, all are the same age." Base case $n=1$. For $n+1$ people you first leave out one person, so that the remaining $n$ have the age $a_{1}$ by the hypothesis; then you leave out a different one, so that the remaining $n$ have the age $a_{2}$. The common set of $n-1$ people is supposed to imply $a_{1}=a_{2}$. Where exactly is the mistake?
 ''', solution: r'''
 The base case is correct: one person is the same age as themselves.
@@ -533,9 +485,7 @@ The common set has $n-1=0$ people. It is empty, so nobody connects the two group
 
 For $n\ge 2$ the step would be correct. But the step from 1 to 2 fails, so the statement for 2 people is never reached, and everything after it is missing too.
 '''),
-  '5.1': (approach: r'''
-Check in this order: closed, associative, neutral element, inverses. Stop at the first axiom that fails. Without a neutral element there can be no inverses. State the neutral element even if the inverses are missing.
-''', problem: r'''
+  '5.1': (problem: r'''
 Examine whether these are groups:
 
 (1) $(\mathbb{Z},+)$
@@ -564,9 +514,7 @@ Give reasons using the group axioms, and state the neutral element wherever ther
 
 (6) The neutral element is $\emptyset$. If $A$ is not empty, $A$ itself has no inverse, because $A\cup X=A\ne\emptyset$. So it is no group. Only for $A=\emptyset$ is it a group, with one element.
 '''),
-  '5.2': (approach: r'''
-Pigeonhole principle: name the objects and the boxes. If there are more than $k$ times as many objects as boxes, one box has at least $k+1$. For ice cream without order use $\binom{n+k-1}{k}$ with repetition and $\binom{n}{k}$ without. "At most" is often easier as "all minus the forbidden ones".
-''', problem: r'''
+  '5.2': (problem: r'''
 30 guests:
 
 (1) Show that at least two have their birthday in the same month.
@@ -599,9 +547,7 @@ $$ \binom{8}{3}=56 $$
 
 (6) Only "three times the same flavour" is forbidden. There are 8 such choices, so $120-8=112$.
 '''),
-  '5.3': (approach: r'''
-Subgroup test: the set is not empty, and with $a$ and $b$ it also contains $a$ combined with the inverse of $b$. If the set fails, it is usually because of a missing neutral element or a missing inverse.
-''', problem: r'''
+  '5.3': (problem: r'''
 Check whether these are subgroups:
 
 (1) $6\mathbb{Z}\subseteq \mathbb{Z}$ with addition
@@ -622,9 +568,7 @@ $$ 6r-6s=6(r-s) $$
 
 (4) Yes. The four numbers are the powers $i^{0},i^{2},i^{1},i^{3}$. Products of powers of $i$ are powers of $i$, 1 lies in it, and the inverses are $1^{-1}=1$, $(-1)^{-1}=-1$, $i^{-1}=-i$ and $(-i)^{-1}=i$.
 '''),
-  '5.4': (approach: r'''
-Ring: the first operation gives a commutative group, the second is associative, and the distributive laws hold. Field: additionally there is a 1, multiplication is commutative, and every element except 0 has an inverse. Always check first whether the first operation has inverses.
-''', problem: r'''
+  '5.4': (problem: r'''
 Which structures are rings or fields:
 
 (1) $(\mathbb{Z}/6\mathbb{Z},+,\cdot )$
@@ -649,9 +593,7 @@ Give reasons. For every ring, find the additive neutral element, the multiplicat
 
 (5) No ring if $A$ is not empty. The first operation $\cap$ has the neutral element $A$, but $\emptyset$ has no inverse, because $\emptyset\cap X=\emptyset\ne A$.
 '''),
-  '5.5': (approach: r'''
-Use only the rules of an ordered field: you may add the same number on both sides, and products of numbers $\ge 0$ are $\ge 0$. Distinguish the cases positive and negative. If $a<0$, then $-a>0$.
-''', problem: r'''
+  '5.5': (problem: r'''
 Let $K$ be an ordered field. Show:
 
 (1) $-1<0$
@@ -670,9 +612,7 @@ $$ (-a)(-b)=ab $$
 
 In a field a product is 0 only if a factor is 0. Here neither is 0, so $ab>0$.
 '''),
-  '5.6': (approach: r'''
-Go through the positions one after the other and multiply the number of choices. With different digits there is one choice less each time. For "exactly two digits" first choose the two digits, then count the patterns and remove those that use only one digit.
-''', problem: r'''
+  '5.6': (problem: r'''
 A five-digit PIN consists of 0,1,…,9.
 
 (1) How many PINs are there?
@@ -693,9 +633,7 @@ $$ 10\cdot 9\cdot 8\cdot 7\cdot 6=30\,240 $$
 
 $$ \binom{10}{2}\cdot(2^5-2)=45\cdot 30=1350 $$
 '''),
-  '5.7': (approach: r'''
-A team has no order, so use binomial coefficients. Choose one team after the other and multiply. If teams of the same size have no numbers, divide by the number of orders of these teams.
-''', problem: r'''
+  '5.7': (problem: r'''
 12 people:
 
 (1) How many ways are there to choose a team of three?
@@ -716,9 +654,7 @@ $$ \binom{12}{3}\binom{9}{2}=220\cdot 36=7920 $$
 
 $$ \frac{34\,650}{3!}=5775 $$
 '''),
-  '6.1': (approach: r'''
-Different balls in identical boxes without empty boxes: this is $S(n,k)$. Insert $n$ and $k$ and calculate each term with its sign. If boxes may stay empty, add the cases with $1,2,\ldots ,k$ used boxes.
-''', problem: r'''
+  '6.1': (problem: r'''
 $S(n,k)$ counts the partitions into exactly $k$ nonempty, pairwise disjoint subsets. Given is $S(n,k)=\frac{1}{k!}\sum_{j=0}^{k}(-1)^{k-j}C(k,j)j^{n}$. For four different balls and three identical boxes:
 
 (1) How many distributions without empty boxes are there?
@@ -735,9 +671,7 @@ $$ S(4,2)=\frac{1}{2}\left(-2\cdot 1^4+2^4\right)=7,\qquad S(4,1)=1 $$
 
 $$ S(4,1)+S(4,2)+S(4,3)=1+7+6=14 $$
 '''),
-  '6.2': (approach: r'''
-Split the expression into parts. Parts with $a$ or $c$ are multiples of $p$ and can be ignored. Only the part with $b$ is left. By Euclid's lemma $p$ divides $mb$ only if $p$ divides $m$, because $p$ does not divide $b$.
-''', problem: r'''
+  '6.2': (problem: r'''
 $p,a,b,c,k,l\in \mathbb{Z}$, $p$ is prime, $p$ divides $a$ and $c$, but not $b$. Decide whether it is true, false or true under conditions (state the conditions): $p$ divides
 
 (1) $a+b$
@@ -766,9 +700,7 @@ Write $a=pr$ and $c=ps$ with integers $r,s$.
 
 (6) True exactly when $p$ divides $k-l$, because $kb-lb=(k-l)b$ and $p$ does not divide $b$.
 '''),
-  '6.3': (approach: r'''
-Do not calculate: count the same objects in two ways. Mark one special element $n$. Divide all objects into two groups by what happens to $n$, and count each group with the smaller numbers.
-''', problem: r'''
+  '6.3': (problem: r'''
 Prove the recursion formula for binomial coefficients by counting: $\binom{n}{k}=\binom{n-1}{k-1}+\binom{n-1}{k}$.
 ''', solution: r'''
 $\binom{n}{k}$ counts the subsets of $\{1,\ldots ,n\}$ with $k$ elements. Look at the element $n$.
@@ -785,9 +717,7 @@ Check with $n=5$, $k=2$: $\binom{4}{1}+\binom{4}{2}=4+6=10=\binom{5}{2}$.
 
 In the sheet task the element $n$ is alone in its subset (case 1), or it joins one of $k$ existing subsets (case 2). That is where the factor $k$ comes from.
 '''),
-  '6.4': (approach: r'''
-Write the formula for three sets. Because everyone takes at least one subject, the union is the whole group. Insert all known numbers and solve for the missing intersection. Check that it is not smaller than the number for all three.
-''', problem: r'''
+  '6.4': (problem: r'''
 120 students all take at least one of the three languages: 90 English, 25 French, 40 Spanish; 12 English and French, 18 English and Spanish, 5 all three. How many take French and Spanish? Use inclusion–exclusion.
 ''', solution: r'''
 Let $E$, $F$ and $S$ be the three groups, and $x=|F\cap S|$. Everyone takes at least one language, so the union has 120 elements.
@@ -798,9 +728,7 @@ The right side is $130-x$, so $x=10$.
 
 10 students take French and Spanish. Check: $10\ge 5$, so the 5 students with all three fit in. Exactly these two languages are taken by $10-5=5$ students.
 '''),
-  '6.5': (approach: r'''
-Count all arrangements, then remove those where someone keeps their seat. If $j$ fixed people keep their seats, the other $m-j$ people sit on the remaining $n-j$ seats. Add and subtract over $j$ with alternating signs.
-''', problem: r'''
+  '6.5': (problem: r'''
 3 students sit on 5 different seats. After the break everyone sits down again, nobody on the same seat as before. How many different seating arrangements are possible? Give the calculation using inclusion–exclusion, and then the formula for $m$ students and $n$ seats.
 ''', solution: r'''
 Without a condition there are $5\cdot 4\cdot 3=60$ arrangements.
@@ -817,9 +745,7 @@ In general, for $j$ fixed students the other $m-j$ sit on $n-j$ seats in $\frac{
 
 $$ \sum_{j=0}^{m}(-1)^j\binom{m}{j}\frac{(n-j)!}{(n-m)!} $$
 '''),
-  '6.6': (approach: r'''
-Divide by the base again and again and write down the remainders until the result is 0. Read the remainders from bottom to top. Check by multiplying the digits with the powers of the base.
-''', problem: r'''
+  '6.6': (problem: r'''
 Write 58 in the
 
 (1) binary system (base 2),
@@ -842,9 +768,7 @@ $$ 58=2011_3=2\cdot 27+0\cdot 9+1\cdot 3+1 $$
 
 $$ 58=213_5=2\cdot 25+1\cdot 5+3 $$
 '''),
-  '7.1': (approach: r'''
-Conjugate: change the sign of the imaginary part. Modulus: $\sqrt{a^{2}+b^{2}}$. Inverse: conjugate divided by the squared modulus. Fourth power: square twice. Use completing the square or the solution formula for the equation.
-''', problem: r'''
+  '7.1': (problem: r'''
 $z=2+2i$.
 
 (1) Calculate the conjugate of $z$, the modulus, $z^{-1}$ and $z^{4}$; where possible in the form $a+ib$.
@@ -869,9 +793,7 @@ Multiplying by $z$ turns a number by 45 degrees counterclockwise and stretches i
 
 $$ w^2-4w+8=(w-2-2i)(w-2+2i) $$
 '''),
-  '7.2': (approach: r'''
-First insert the zero vector. If it is missing, the set is no subspace. Homogeneous linear equations ($=0$) always give a subspace. For a basis solve for one variable and write the vector with the free variables as factors.
-''', problem: r'''
+  '7.2': (problem: r'''
 $U=\{(x,y,z)\in \mathbb{R}^{3} : x+3y-z=0\}$; $V=\{(x,y,z)\in \mathbb{R}^{3} : x-y=0, z=0\}$; $W=\{(x,y,z)\in \mathbb{R}^{3} : x-y+z=2\}$.
 
 (1) Which of them are subspaces? Give reasons.
@@ -892,9 +814,7 @@ Basis $(1,0,1),(0,1,3)$, dimension 2.
 
 $V$: $x=y$ and $z=0$, so all vectors are $y(1,1,0)$. Basis $(1,1,0)$, dimension 1.
 '''),
-  '7.3': (approach: r'''
-Quadratic equations: complete the square and take the root of a negative number with $i$. For $z^{3}=w$ write $w$ in polar form, take the third root of the modulus, divide the angle by 3 and add $2\pi/3$ twice. Then insert sine and cosine.
-''', problem: r'''
+  '7.3': (problem: r'''
 (1) Solve $z^{2}+9=0$ in $\mathbb{C}$.
 
 (2) Solve $z^{2}-4z+13=0$ and split it into linear factors.
@@ -917,9 +837,7 @@ $$ z_k=3\left(\cos\varphi_k+i\sin\varphi_k\right),\quad\varphi_k=\frac{\pi}{6}+\
 
 $$ z_0=\frac{3\sqrt3}{2}+\frac32 i,\quad z_1=-\frac{3\sqrt3}{2}+\frac32 i,\quad z_2=-3i $$
 '''),
-  '7.4': (approach: r'''
-Look for a simple relation between the vectors, or solve $av_{1}+bv_{2}+cv_{3}=0$. Leave out dependent vectors to get a basis. For "lies in the span" compare the coordinates. To extend the basis, add a standard basis vector outside the span.
-''', problem: r'''
+  '7.4': (problem: r'''
 $v_{1}=(1,0,1)$, $v_{2}=(0,1,1)$, $v_{3}=(1,1,2)$.
 
 (1) Are they linearly independent?
@@ -940,9 +858,7 @@ $$ (2,5,7)=2v_1+5v_2 $$
 
 (4) In the span the third coordinate is always the sum of the first two. For $(0,0,1)$ this is not true, so it lies outside. The basis is $(v_{1},v_{2},(0,0,1))$.
 '''),
-  '7.5': (approach: r'''
-Set a linear combination equal to the zero vector and write one equation for each coordinate. If only 0 solves it, the vectors are independent. If there is another solution, write it down: it shows the dependence.
-''', problem: r'''
+  '7.5': (problem: r'''
 Use the definition to examine whether these are linearly independent:
 
 (1) $(1,1),(1,3)$
@@ -961,9 +877,7 @@ Use the definition to examine whether these are linearly independent:
 
 (4) The equations are $a+b+c=0$, $b+c=0$ and $c=0$. From bottom to top: $c=0$, $b=0$, $a=0$. Independent.
 '''),
-  '7.6': (approach: r'''
-Ask for each statement: which definition is behind it? Prove a true one with an arbitrary linear combination. For a false one, use simple vectors such as $(1,0)$ and $(0,1)$ as a counterexample.
-''', problem: r'''
+  '7.6': (problem: r'''
 Decide whether it is true or false (proof or counterexample):
 
 (1) $v_{1},v_{2},v_{3},v_{4}$ independent $\Rightarrow v_{1},v_{3}$ independent.
@@ -992,9 +906,7 @@ Decide whether it is true or false (proof or counterexample):
 
 $$ v_1=-\frac{b}{a}v_2-\frac{c}{a}v_3 $$
 '''),
-  '8.1': (approach: r'''
-Compare coefficients: the constant terms, the terms with $x$ and the terms with $x^{2}$ each give one equation. For the basis the right side is 0, for the coordinates it is $p$. Three independent vectors in a three-dimensional space are a basis.
-''', problem: r'''
+  '8.1': (problem: r'''
 $P_{2}$: polynomials of degree at most two, including the zero polynomial. $p_{1}=1-x$, $p_{2}=x+x^{2}$, $p_{3}=1+2x^{2}$.
 
 (1) Show that they form a basis.
@@ -1013,9 +925,7 @@ The coordinates are $(2,3,1)$.
 
 (3) The simplest basis is $(1,x,x^{2})$. The coordinates are the coefficients: $p_{1}=(1,-1,0)$, $p_{2}=(0,1,1)$, $p_{3}=(1,0,2)$ and $p=(3,1,5)$.
 '''),
-  '8.2': (approach: r'''
-Linear: calculate $f(\lambda u+\mu v)$ and compare. Kernel: solve $f(x,y,z)=0$. Injective means that the kernel contains only 0. Image: the images of the standard basis span it. Surjective means that the image is the whole codomain.
-''', problem: r'''
+  '8.2': (problem: r'''
 $f\colon \mathbb{R}^{3}\to \mathbb{R}^{2}$, $f(x,y,z)=(x-y,y+2z)$.
 
 (1) Show that it is linear.
@@ -1036,9 +946,7 @@ Image: $f(1,0,0)=(1,0)$ and $f(0,0,1)=(0,2)$ are independent, so they are a basi
 
 $$ 1+2=3=\dim\mathbb R^3 $$
 '''),
-  '8.3': (approach: r'''
-Extend with standard basis vectors and check independence. Intersection: the conditions of both spaces must hold. Sum: put both bases together and leave out what is superfluous. The sum is direct exactly when the intersection contains only 0.
-''', problem: r'''
+  '8.3': (problem: r'''
 $u_{1}=(1,1,0,0)$, $u_{2}=(0,1,1,0)$; $W_{1}=\{(x,0,z,0): x,z\in \mathbb{R}\}$, $W_{2}=\{(0,0,z,w): z,w\in \mathbb{R}\}$.
 
 (1) Extend $\{u_{1},u_{2}\}$ to a basis of $\mathbb{R}^{4}$.
@@ -1061,9 +969,7 @@ $$ \dim(W_1+W_2)=2+2-1=3 $$
 
 (4) No. The intersection contains $e_{3}\ne 0$. So a vector has several splittings, for example $e_{3}=e_{3}+0=0+e_{3}$.
 '''),
-  '8.4': (approach: r'''
-Insert the vector for the values. Show linearity with an arbitrary combination of two vectors. A linear map always sends the zero vector to the zero vector. If it does not, it is not linear.
-''', problem: r'''
+  '8.4': (problem: r'''
 $f,g\colon \mathbb{R}^{2}\to \mathbb{R}^{2}$ with $f(x,y)=(5x,5y)$, $g(x,y)=(x,y-3)$.
 
 (1) Calculate $f(2,1)$, $g(2,1)$.
@@ -1080,9 +986,7 @@ $$ f(\lambda u+\mu v)=5(\lambda u+\mu v)=\lambda\cdot 5u+\mu\cdot 5v=\lambda f(u
 
 (3) No. $g(0,0)=(0,-3)$, but a linear map must send $(0,0)$ to $(0,0)$.
 '''),
-  '8.5': (approach: r'''
-Solve $(x,y)=au_{1}+bu_{2}$ for $a$ and $b$. Because $h$ is linear, $h(x,y)=ah(u_{1})+bh(u_{2})$. The inverse sends the images back to $u_{1}$ and $u_{2}$. An isomorphism turns a basis into a basis.
-''', problem: r'''
+  '8.5': (problem: r'''
 $u_{1}=(1,2)$, $u_{2}=(1,-1)$ form a basis. $h$ is linear with $h(u_{1})=(1,0)$, $h(u_{2})=(0,1)$.
 
 (1) Write $(x,y)$ as a linear combination.
@@ -1107,9 +1011,7 @@ $$ h^{-1}(a,b)=(a+b,\;2a-b) $$
 
 (4) $h(1,0)=(\frac{1}{3},\frac{2}{3})$ and $h(0,1)=(\frac{1}{3},-\frac{1}{3})$. An isomorphism keeps independence and span, so the image of a basis is a basis.
 '''),
-  '8.6': (approach: r'''
-The columns of the standard matrix are the images of the standard basis vectors. $g\circ f$ means: first $f$, then $g$, so the matrix is $GF$. Each entry of the product is a row of the left matrix times a column of the right one.
-''', problem: r'''
+  '8.6': (problem: r'''
 $f\colon \mathbb{R}^{2}\to \mathbb{R}^{3}$, $f(x,y)=(x-y,y,2x)$; $g\colon \mathbb{R}^{3}\to \mathbb{R}^{2}$, $g(a,b,c)=(a+c,b-c)$.
 
 (1) Find the standard matrices $F,G$.
@@ -1138,9 +1040,7 @@ The coefficients are exactly the rows of $GF$.
 
 $$ FG=\begin{pmatrix}1&-1&2\\0&1&-1\\2&0&2\end{pmatrix} $$
 '''),
-  '8.7': (approach: r'''
-Multiply each row of $A$ with the vector: entry times entry, then add. $Ae_{j}$ picks out one column of the matrix.
-''', problem: r'''
+  '8.7': (problem: r'''
 $A$ has the rows $(2,0,1)$ and $(1,-1,3)$; $v=(1,4,2)$ as a column vector.
 
 (1) Calculate $Av$.
@@ -1155,9 +1055,7 @@ $$ Av=\begin{pmatrix}4\\3\end{pmatrix} $$
 
 $$ Ae_1=\begin{pmatrix}2\\1\end{pmatrix},\qquad Ae_2=\begin{pmatrix}0\\-1\end{pmatrix} $$
 '''),
-  '8.8': (approach: r'''
-Sum and multiple are calculated entry by entry. The product is row times column. Calculate $AB$ and $BA$ completely: one different entry already shows that the products are different.
-''', problem: r'''
+  '8.8': (problem: r'''
 $A$ has the rows $(1,0),(3,1)$; $B$ has the rows $(1,2),(0,1)$.
 
 (1) Calculate $A+B$ and $2A$.
@@ -1176,9 +1074,7 @@ $$ AB=\begin{pmatrix}1&2\\3&7\end{pmatrix},\qquad BA=\begin{pmatrix}7&2\\3&1\end
 
 (3) $AB\ne BA$. So matrix multiplication is not commutative. One counterexample is enough.
 '''),
-  '9.1': (approach: r'''
-Calculate the images of the vectors in $B$. Write each image in coordinates of $C$: these are the columns of the matrix. For a vector $u$ first find its $B$-coordinates, then multiply. The result is in $C$-coordinates.
-''', problem: r'''
+  '9.1': (problem: r'''
 $f\colon \mathbb{R}^{2}\to \mathbb{R}^{3}$, $f(x,y)=(x-y,2x+y,3y)$; $B=((1,0),(1,1))$; $C=((1,0,0),(1,1,0),(1,1,1))$.
 
 (1) Calculate the images of the basis vectors in $B$.
@@ -1199,9 +1095,7 @@ $$ M\begin{pmatrix}3\\2\end{pmatrix}=\begin{pmatrix}-9\\6\\6\end{pmatrix} $$
 
 Check: $-9c_{1}+6c_{2}+6c_{3}=(3,12,6)=f(5,2)$.
 '''),
-  '9.2': (approach: r'''
-Calculate both products row times column. In $f_{A}\circ f_{B}$ the map $f_{B}$ is applied first, so it stands next to the vector: $A(Bx)=(AB)x$.
-''', problem: r'''
+  '9.2': (problem: r'''
 $A$ has the rows $(1,1),(0,2)$; $B$ has the rows $(1,0),(3,1)$.
 
 (1) Calculate $AB$ and $BA$.
@@ -1216,9 +1110,7 @@ $$ AB=\begin{pmatrix}4&1\\6&2\end{pmatrix},\qquad BA=\begin{pmatrix}1&1\\3&5\end
 
 $$ (f_A\circ f_B)(x)=A(Bx)=(AB)x $$
 '''),
-  '9.3': (approach: r'''
-Calculate the image of each basis vector. Write it again as a combination of the same basis vectors. The coefficients of the first image are the first column of $M$, those of the second image the second column.
-''', problem: r'''
+  '9.3': (problem: r'''
 $f\colon \mathbb{R}^{2}\to \mathbb{R}^{2}$, $f(x,y)=(3x+y,4x+3y)$, $B=((1,2),(1,-2))$.
 
 (1) Find the images of both basis vectors.
@@ -1233,9 +1125,7 @@ $$ M=\begin{pmatrix}5&0\\0&1\end{pmatrix} $$
 
 In this basis $f$ only stretches: by 5 in the direction $(1,2)$ and by 1 in the direction $(1,-2)$.
 '''),
-  '9.4': (approach: r'''
-The matrix from $B$-coordinates to $E$ has the basis vectors of $B$ as its columns. The other direction is its inverse. Multiply the inverse by the ordinary vector to get the $B$-coordinates.
-''', problem: r'''
+  '9.4': (problem: r'''
 $E$ is the standard basis and $B=((2,1),(1,1))$.
 
 (1) Find the change-of-basis matrix from $B$-coordinates to $E$.
@@ -1258,9 +1148,7 @@ $$ P^{-1}\begin{pmatrix}7\\3\end{pmatrix}=\begin{pmatrix}4\\-1\end{pmatrix} $$
 
 Check: $4(2,1)-(1,1)=(7,3)$.
 '''),
-  '9.5': (approach: r'''
-The map that is applied first is injective: start with two equal images and apply the other map. The map that is applied last is surjective: for a given target, name an input directly.
-''', problem: r'''
+  '9.5': (problem: r'''
 $U,V$ are vector spaces, $f\colon U\to V$ and $g\colon V\to U$ are linear, $f\circ g=\operatorname{id}_{V}$. Show that $g$ is injective and $f$ is surjective.
 ''', solution: r'''
 $g$ is injective. Let $g(v)=g(w)$ for $v,w\in V$. Apply $f$ to both sides and use $f\circ g=\operatorname{id}_{V}$.
@@ -1273,9 +1161,7 @@ $$ f(g(v))=v $$
 
 Which map is injective depends on the order: here $g$ is applied first. In the sheet task $f$ is applied first.
 '''),
-  '9.6': (approach: r'''
-Connect both matrices with invertible change-of-basis matrices. Assume the property for one matrix and calculate it for the other. For the other direction solve the equation for the first matrix and argue in the same way.
-''', problem: r'''
+  '9.6': (problem: r'''
 $f\colon V\to V$ is linear, $V$ is finite-dimensional. $B,B'$ are bases of $V$. Let $A$ and $A'$ be the corresponding representation matrices. Show that $A^{2}=A$ holds exactly when $A'^{2}=A'$ holds.
 ''', solution: r'''
 Let $P$ be the change-of-basis matrix from $B'$-coordinates to $B$-coordinates. It is invertible, and
@@ -1292,9 +1178,7 @@ $$ A^2=PA'^2P^{-1}=PA'P^{-1}=A $$
 
 In the sheet task $A'=QAP$ with invertible $Q$ and $P$. If $A$ is invertible, $A'$ has the inverse $P^{-1}A^{-1}Q^{-1}$; for the other direction solve for $A$.
 '''),
-  '10.1': (approach: r'''
-The coefficients of the coordinates are the rows of the matrix. Kernel: set both rows equal to 0 and solve. Image: choose independent columns. At the end the two dimensions must add up to the dimension of the domain.
-''', problem: r'''
+  '10.1': (problem: r'''
 $f\colon \mathbb{R}^{3}\to \mathbb{R}^{2}$, $f(x,y,z)=(x+2y-z,2x-y+z)$.
 
 (1) Representation matrix with respect to the standard bases.
@@ -1313,9 +1197,7 @@ $$ \begin{pmatrix}1&2&-1\\2&-1&1\end{pmatrix} $$
 
 $$ 1+2=3=\dim\mathbb R^3 $$
 '''),
-  '10.2': (approach: r'''
-Multiply $A$ by each basis vector and write the result in the basis $B$: these are the columns. For the check calculate $P^{-1}AP$, where the columns of $P$ are the basis vectors.
-''', problem: r'''
+  '10.2': (problem: r'''
 $f\colon \mathbb{R}^{2}\to \mathbb{R}^{2}$ with standard matrix $A$, rows $(3,1),(1,3)$; $B=((1,1),(1,-1))$.
 
 (1) Find the representation matrix with $B$ as the basis of both the domain and the codomain.
@@ -1332,9 +1214,7 @@ $$ P=\begin{pmatrix}1&1\\1&-1\end{pmatrix},\qquad P^{-1}=\frac12\begin{pmatrix}1
 
 $$ P^{-1}AP=\frac12\begin{pmatrix}1&1\\1&-1\end{pmatrix}\begin{pmatrix}4&2\\4&-2\end{pmatrix}=\begin{pmatrix}4&0\\0&2\end{pmatrix}=M $$
 '''),
-  '10.3': (approach: r'''
-Look whether the second coordinate is a multiple of the first. Then one equation is enough for the kernel, and the image is a line. Give one basis vector for each and add the dimensions.
-''', problem: r'''
+  '10.3': (problem: r'''
 $f\colon \mathbb{R}^{2}\to \mathbb{R}^{2}$, $f(x,y)=(3x-y,6x-2y)$.
 
 (1) Find the kernel and the image.
@@ -1351,9 +1231,7 @@ $$ \operatorname{im} f=\operatorname{span}((1,2)) $$
 
 (2) $1+1=2=\dim\mathbb{R}^{2}$.
 '''),
-  '10.4': (approach: r'''
-Calculate every product completely; do not use the binomial formula from ordinary numbers. Multiply out $(A+B)(A+B)$ without changing the order and compare: $AB$ and $BA$ are both in it.
-''', problem: r'''
+  '10.4': (problem: r'''
 $A$ has the rows $(1,2),(0,1)$; $B$ has the rows $(1,0),(1,1)$.
 
 (1) Calculate $(A+B)^{2}$ and $A^{2}+2AB+B^{2}$.
@@ -1374,9 +1252,7 @@ $$ A^2+2AB+B^2=\begin{pmatrix}8&8\\4&4\end{pmatrix} $$
 
 $$ BA=\begin{pmatrix}1&2\\1&3\end{pmatrix}\ne AB $$
 '''),
-  '10.5': (approach: r'''
-Write the coefficients of each coordinate as a row. $g\circ f$ means first $f$, then $g$, so multiply $G$ by $F$ in this order. Check by inserting $f(x,y)$ into $g$.
-''', problem: r'''
+  '10.5': (problem: r'''
 $f\colon \mathbb{R}^{2}\to \mathbb{R}^{3}$, $f(x,y)=(x-y,x+2y,y)$; $g\colon \mathbb{R}^{3}\to \mathbb{R}^{2}$, $g(x,y,z)=(x+y,y-z)$.
 
 (1) Find the standard representation matrices of $f,g$.
@@ -1393,9 +1269,7 @@ $$ GF=\begin{pmatrix}2&1\\1&1\end{pmatrix} $$
 
 Check: $g(x-y,\,x+2y,\,y)=(2x+y,\,x+y)$.
 '''),
-  '10.6': (approach: r'''
-Look first whether one equation is the sum or a multiple of the others; it can be left out. Solve the rest with one free variable. The number of free variables is the dimension of the solution space.
-''', problem: r'''
+  '10.6': (problem: r'''
 Homogeneous system of equations: $x+3y-z=0$; $2x-y+z=0$; $3x+2y=0$.
 
 (1) Find the solution set.

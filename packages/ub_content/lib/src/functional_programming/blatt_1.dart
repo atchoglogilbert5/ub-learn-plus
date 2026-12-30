@@ -30,17 +30,7 @@ Write the set of odd natural numbers below 10 by listing it and by a rule. Is $<
 Listing gives $\{1,3,5,7,9\}$, a rule gives $\{n\in\mathbb{N} : n<10 \land n \text{ odd}\}$.
 
 The relation $<$ is transitive: from $x<y$ and $y<z$ follows $x<z$.
-'''), targeted: r'''
-To write a set from a description, answer two questions: which basic set do the elements come from ($\mathbb{N}$, $\mathbb{Z}$ or pairs $\mathbb{Z}\times\mathbb{Z}$), and which condition selects them? If the description names a construction such as "all cubes", the form $\{\ldots : n\in\mathbb{N}\}$ is shorter.
-
-For a distance between two numbers use the absolute value. A difference of exactly $d$ in either direction is $|x-y|=d$; writing $x-y=d$ would forget the pairs in which $y$ is larger.
-
-To prove transitivity, take arbitrary $x,y,z$, assume $(x,y)\in R$ and $(y,z)\in R$, write both assumptions as equations or inequalities and combine them until $(x,z)\in R$ appears.
-
-To disprove it, one counterexample with concrete numbers is enough. A useful trick is to try $z=x$: if $x$ is related to $y$ and $y$ to $x$, transitivity would force $(x,x)\in R$.
-''', approach: r'''
-Sets: first decide what one element looks like (a number or a pair). Then either list the elements, give a condition after the colon, or describe how each element is built. Transitive: assume $(x,y)$ and $(y,z)$ and try to derive $(x,z)$. If this fails, look for three small numbers as a counterexample.
-''', workedVersion: 'b', worked: (r'''
+'''), workedVersion: 'b', worked: (r'''
 a) Write the following sets in mathematical set notation.
 
 (1) The set of the different hours on the face of a clock
@@ -150,17 +140,7 @@ ghci> (\x -> 3 * x) 5
 ghci> (\x y -> x - y) 9 4
 5
 ```
-'''), targeted: r'''
-Translate a definition $f(x)=\ldots$ in one move: the parameters in the brackets go behind $\lambda$, the right side becomes the body.
-
-Look closely at the brackets. Only the names listed there become parameters. In $f(y)=\ldots$ a variable $x$ on the right side stays free, even though we often use $x$ as an input.
-
-With several parameters, write one $\lambda$ per parameter from left to right. The order is important because arguments are supplied in this order.
-
-In Haskell every multiplication needs the sign `*`: write `3 * x`, not `3x`. Powers are written with `^`, for example `x ^ 2`.
-''', approach: r'''
-Look at the brackets of $f(\ldots)$: every name in them gets its own $\lambda$, in the same order from outside to inside. The right side stays unchanged. Names that are not in the brackets are free and get no $\lambda$.
-''', worked: (r'''
+'''), worked: (r'''
 Write as lambda expressions: $f(x)=5-x$, $f(z)=z\cdot a^2$, $f(x,y)=2x-y$ and $f(a,b,c)=(a-b)\cdot c$.
 ''', r'''
 Step 1 — One parameter $x$ and body $5-x$.
@@ -252,17 +232,7 @@ The first argument 3 belongs to the outer $\lambda x$, the second argument 5 to 
 = 3 * 5
 = 15
 ```
-'''), targeted: r'''
-Write every step on its own line and change only one application per line. Mark which $\lambda$ takes which argument.
-
-With nested lambdas such as $(\lambda y\to(\lambda x\to\ldots)\,a)\,b$, find out which argument stands directly behind which bracket. The inner bracket $(\lambda x\to\ldots)$ takes $a$, the whole outer bracket takes $b$. You may start inside or outside, the result is the same.
-
-Before replacing, check the argument: does it contain a variable that is also bound inside the body? If yes, rename the bound variable first.
-
-The result can be a function. $\lambda z\to z+x$ is a finished answer when no argument is left, even though $x$ is unknown.
-''', approach: r'''
-Find out which argument belongs to which $\lambda$: the outermost $\lambda$ takes the argument that stands directly behind its bracket. Replace one variable per step and calculate at the end. If a free variable of the argument has the same name as a bound one, rename the bound variable first.
-''', workedVersion: 'b', worked: (r'''
+'''), workedVersion: 'b', worked: (r'''
 Evaluate the following lambda expressions step by step. Write down all necessary intermediate steps.
 
 (1) $(\lambda x\to x-4)\,9$
@@ -375,19 +345,7 @@ isEven n = n `mod` 2 == 0
 size :: [a] -> Int
 size xs = length xs
 ```
-'''), targeted: r'''
-Read the description sentence by sentence. What goes in gives the types before the arrows, "returns" gives the last type.
-
-For each input, ask whether the function does anything that needs a special type. If the elements are only moved, copied or put into a pair, use a type variable. If they are added or multiplied, use `Int` as in the description or a class such as `Num a =>`.
-
-Use different type variables if the types may differ. `a -> a -> (a, a)` forces both inputs to have the same type, `a -> b -> (a, b)` does not.
-
-A list can be taken apart with the pattern `(x:xs)`: `x` is the first element and `xs` is the rest. If only one part is needed, `_` takes the place of the other.
-
-A function that takes the first element of a list has no result for the empty list. It is a partial function; this is allowed, but calling it with `[]` stops the program with an error.
-''', approach: r'''
-Ask for each input and for the result: number, text, list or pair? Use concrete types where the function calculates, and type variables where it only passes values on. Different variables mean that the types may differ. To implement, write one equation with a pattern that fits the input.
-''', workedVersion: 'b', worked: (r'''
+'''), workedVersion: 'b', worked: (r'''
 a) Give a suitable type signature (as precise as possible) for each of the following functions.
 
 (1) `subTwo` takes an integer and returns it decreased by two.
@@ -543,17 +501,7 @@ ghci> larger1 3 8
 ghci> larger2 3 8
 8
 ```
-'''), targeted: r'''
-A tuple can be taken apart directly in the parameter: `f (x, y) = ...` names both parts. Values and variables can be mixed, so `(0, y)` fits every pair whose first part is 0.
-
-Start with the most special case. "Both parts" must be tested before "only one part", otherwise the case for one part catches it first.
-
-With this order the word "only" in a description needs no extra test: if the case "both" has already been handled, reaching the next case means that not both conditions hold.
-
-Compare the three styles: patterns are shortest when you test for fixed values. Guards are best for comparisons such as `x > 0`. A chain of if and else can do both but is harder to read.
-''', approach: r'''
-Write down the type and the list of all cases. Put the most special case first, because Haskell takes the first case that fits. Then write the same cases three times: as conditions with `if`, as patterns in the tuple, and as guards.
-''', worked: (r'''
+'''), worked: (r'''
 Two dice are thrown. `describeRoll` takes the pair of numbers and returns "double six" if both are 6, "first six" if only the first is 6, "second six" if only the second is 6, and "no six" otherwise. Write it in three ways.
 ''', r'''
 Step 1 — The input is a pair of whole numbers and the output is text, so the type is `(Int, Int) -> String`. The case "both" comes first.
@@ -690,15 +638,7 @@ True
 ghci> False `myOr` False
 False
 ```
-'''), targeted: r'''
-"Only pattern matching" means: no `if`, no guards, no `==`, no `&&` or `||`. The right side of each equation is a fixed value or one of the parameters.
-
-The safe way is to copy the truth table, one equation per row. Then check that all four combinations are covered.
-
-To shorten it, fix the first input and read the other column. If the result is always equal to the second input, return it. If it is always the opposite, return `not` of it. If the result does not depend on it, use `_`.
-''', approach: r'''
-Each row of the truth table is one equation: the inputs on the left, the result on the right. This already is a correct solution. To shorten it, look at which rows only repeat the second input or have the same result.
-''', worked: (r'''
+'''), worked: (r'''
 Define the implication `implies` by pattern matching. It is `False` only if the first input is `True` and the second is `False`. First use all rows, then shorten the definition.
 ''', r'''
 Step 1 — Write down the truth table.

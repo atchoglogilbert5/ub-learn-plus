@@ -12,8 +12,8 @@ import 'vwl.dart';
 class Question {
   /// The lesson that explains it, for example '1.2'.
   final String lesson;
-  /// The part of the lesson that has the answer: 2 for the title 1.2.2, 't' for the
-  /// targeted theory, null for the beginning of the lesson.
+  /// The part of the lesson that has the answer: 2 for the title 1.2.2, 'p' for the
+  /// practice, null for the beginning of the lesson.
   final String? part;
   final String text;
   /// Program code below the question.
@@ -50,7 +50,7 @@ String _plain(String answer) {
 /// Reads questions separated by blank lines:
 ///
 ///     # 1.2.3            the lesson that explains it, and the title inside its general theory;
-///                        1.2.t is its targeted theory, and 1.2 alone the lesson as a whole
+///                        1.2.p is its practice, and 1.2 alone the lesson as a whole
 ///     ? question         maths between dollar signs, code between backticks;
 ///                        code of its own follows between ``` lines
 ///     + correct option
@@ -83,7 +83,7 @@ Question _parse(String block, bool likeSheet) {
   final complete = !inCode && lesson != null && text != null && explanation != null &&
     (typed.isEmpty ? correct.length == 1 && wrong.length == 3 : correct.isEmpty && wrong.isEmpty);
   if (!complete) throw FormatException('Incomplete question', block);
-  final place = RegExp(r'^(\d+\.\d+)(?:\.(\d+|t))?$').firstMatch(lesson);
+  final place = RegExp(r'^(\d+\.\d+)(?:\.(\d+|p))?$').firstMatch(lesson);
   if (place == null) throw FormatException('Unknown lesson in a question', lesson);
   return Question(lesson: place[1]!, part: place[2], text: text, code: code.isEmpty ? null : code.join('\n'),
     options: [...correct, ...wrong], typed: typed, explanation: explanation, likeSheet: likeSheet);
@@ -98,15 +98,14 @@ final Map<String, List<Question>> questions = {
   'vwl': parseQuestions(vwlQuestions),
 };
 
-/// Where the script answers a question: the title of the general theory, the targeted
-/// theory, or the approach with the example that is like the task on the sheet.
+/// Where the script answers a question: a title of the general theory, or the
+/// practice, which is like the task on the sheet.
 /// Without a block it is the beginning of the lesson.
 ({Lesson lesson, String title, String? block}) placeOf(Script script, Question question) {
   final lesson = script.sheets.expand((sheet) => sheet.lessons).firstWhere((one) => one.number == question.lesson);
   final number = lesson.number;
-  if (question.likeSheet) return (lesson: lesson, title: '$number Approach and example', block: lesson.approach.first.id);
   final part = question.part;
-  if (part == 't') return (lesson: lesson, title: '$number Targeted theory', block: lesson.targeted.first.id);
+  if (question.likeSheet || part == 'p') return (lesson: lesson, title: '$number Practice', block: lesson.worked!.problem.first.id);
   if (part == null) return (lesson: lesson, title: '$number ${lesson.title}', block: null);
   final heading = lesson.general.whereType<HeadingBlock>().firstWhere((one) => '${one.position}' == part);
   return (lesson: lesson, title: '$number.$part ${heading.title}', block: heading.id);

@@ -369,7 +369,7 @@ void main() {
     final all = questions['mathematik_1']!;
     for (final question in [
       all.firstWhere((q) => q.lesson == '8.2' && q.part == '2'),
-      all.firstWhere((q) => q.lesson == '7.1' && q.part == 't'),
+      all.firstWhere((q) => q.lesson == '7.1' && q.part == 'p'),
       all.lastWhere((q) => q.lesson == '10.6' && q.likeSheet),
       all.firstWhere((q) => q.lesson == '1.1' && q.likeSheet),
     ]) {
