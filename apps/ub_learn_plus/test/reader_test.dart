@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ub_content/ub_content.dart';
 import 'package:ub_learn_plus/main.dart';
 import 'package:ub_learn_plus/reader.dart';
+import 'package:ub_learn_plus/status.dart';
 
 Future<void> openMaths(WidgetTester tester) async {
   await tester.pumpWidget(const MathsReader());
@@ -16,6 +17,12 @@ Future<void> openMaths(WidgetTester tester) async {
   await tester.pumpAndSettle();
   await tester.tap(card);
   await tester.pumpAndSettle();
+}
+
+Future<void> startReading(WidgetTester tester) async {
+  await tester.tap(find.text('Start reading'));
+  await tester.pumpAndSettle();
+  expect(find.text('Start reading'), findsNothing);
 }
 
 void main() {
@@ -120,17 +127,22 @@ void main() {
     await tester.pumpWidget(const MathsReader());
     await tester.pumpAndSettle();
     expect(find.text('Hey Kossivi,'), findsOneWidget);
-    final active = tester.getTopLeft(find.text('Active courses')).dy;
+    // Nothing is active until "Start reading" is pressed.
+    expect(find.text('Immersed'), findsNothing);
+    final ready = tester.getTopLeft(find.text('Beckoning').first).dy;
     final fp = tester.getTopLeft(find.textContaining('Functional Programming').first).dy;
-    final done = tester.getTopLeft(find.text('Completed courses')).dy;
+    final done = tester.getTopLeft(find.text('Accomplished').first).dy;
     final maths = tester.getTopLeft(find.textContaining('Mathematics I').first).dy;
-    final more = tester.getTopLeft(find.text('Future courses')).dy;
+    final more = tester.getTopLeft(find.text('Forthcoming').first).dy;
     final oop = tester.getTopLeft(find.textContaining('Object-Oriented Programming')).dy;
-    expect(active < fp && fp < done && done < maths && maths < more && more < oop, isTrue);
+    expect(ready < fp && fp < done && done < maths && maths < more && more < oop, isTrue);
     for (final course in courses) {
       expect(find.textContaining(course.title), findsWidgets);
     }
-    expect(find.text('Completed'), findsOneWidget);
+    // The heading and one card per course.
+    expect(find.text('Accomplished'), findsNWidgets(2));
+    expect(find.text('Beckoning'), findsNWidgets(5));
+    expect(find.text('Forthcoming'), findsNWidgets(8));
     final heights = {for (final card in find.ancestor(of: find.byType(LinearProgressIndicator), matching: find.byType(InkWell)).evaluate()) card.size!.height.round()};
     expect(heights, hasLength(1), reason: 'all cards have the same height');
     // A future course opens its blank script.
@@ -144,9 +156,19 @@ void main() {
     expect(find.text('0.00%'), findsOneWidget);
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
-    // The button starts the active course; going back shows its own progress.
-    await tester.tap(find.text('Start'));
+    // Looking into a course does not start it and stores no position.
+    await tester.tap(find.text('Open'));
     await tester.pumpAndSettle();
+    tester.widget<CustomScrollView>(find.byType(CustomScrollView)).controller!.jumpTo(3000);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.text('Immersed'), findsNothing);
+    expect((await SharedPreferences.getInstance()).getKeys(), isEmpty);
+    // "Start reading" does; going back shows its own progress.
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+    await startReading(tester);
     expect(find.byType(ReadingScreen), findsOneWidget);
     expect(find.text('Sets, lambdas and first functions'), findsOneWidget);
     final scroll = tester.widget<CustomScrollView>(find.byType(CustomScrollView)).controller!;
@@ -160,6 +182,8 @@ void main() {
     expect(saved.getDouble('reader.progress.v2.functional_programming'), closeTo(progress, 0.000001));
     expect(saved.getDouble('reader.progress.v2'), isNull);
     expect(find.text('Continue'), findsOneWidget);
+    expect(find.text('Immersed'), findsOneWidget);
+    expect(find.text('Beckoning'), findsNWidgets(4));
     expect(find.text('${((progress * 10000).floor() / 100).toStringAsFixed(2)}%'), findsOneWidget);
     // Afterwards the button follows the course that was opened last.
     await tester.ensureVisible(find.textContaining('Mathematics I').first);
@@ -188,11 +212,11 @@ void main() {
     expect(value(), lessThan(1));
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
-    expect(find.text('Completed'), findsOneWidget);
+    expect(find.text('Accomplished'), findsNWidgets(2));
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpWidget(const MathsReader());
     await tester.pumpAndSettle();
-    expect(find.text('Completed'), findsOneWidget);
+    expect(find.text('Accomplished'), findsNWidgets(2));
     expect(tester.widgetList<LinearProgressIndicator>(find.byType(LinearProgressIndicator)).where((bar) => bar.value == 1), hasLength(1));
     expect((await SharedPreferences.getInstance()).getBool('course.completed.mathematik_1'), isTrue);
     // The reading position itself is kept, not forced to the end.
@@ -203,7 +227,7 @@ void main() {
     SharedPreferences.setMockInitialValues({'reader.progress.v2': 1.0});
     await tester.pumpWidget(const MathsReader());
     await tester.pumpAndSettle();
-    expect(find.text('Completed'), findsOneWidget);
+    expect(find.text('Accomplished'), findsNWidgets(2));
   });
   testWidgets('every Functional Programming lesson is drawn', (tester) async {
     tester.view.physicalSize = const Size(1080, 2340);
@@ -211,8 +235,9 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(const MathsReader());
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Start'));
+    await tester.tap(find.text('Open'));
     await tester.pumpAndSettle();
+    await startReading(tester);
     final circle = find.byType(CircularProgressIndicator);
     double value() => tester.widget<CircularProgressIndicator>(circle).value!;
     final controller = tester.widget<CustomScrollView>(find.byType(CustomScrollView)).controller!;
@@ -264,6 +289,46 @@ void main() {
     await mark('2.1:p1', 'distribute');
     await mark('2.1:p0', 'inclusions');
   });
+  testWidgets('a course opened before the Start reading button existed is not active but keeps its place', (tester) async {
+    final key = progressKeyFor(functionalProgramming);
+    SharedPreferences.setMockInitialValues({key: .095, 'reader.lastCourse': functionalProgramming.id});
+    final prefs = await SharedPreferences.getInstance();
+    expect(statusOf(functionalProgramming, prefs), CourseStatus.ready);
+    await tester.pumpWidget(const MathsReader());
+    await tester.pumpAndSettle();
+    expect(find.text('Immersed'), findsNothing);
+    expect(find.text('9.50%'), findsNothing);
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+    expect(find.text('9.50%'), findsOneWidget);
+    await startReading(tester);
+    expect(find.text('9.50%'), findsOneWidget);
+    expect(statusOf(functionalProgramming, prefs), CourseStatus.active);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.text('9.50%'), findsOneWidget);
+    expect(find.text('Continue'), findsOneWidget);
+  });
+  testWidgets('scrolling an unstarted course to its end does not complete it', (tester) async {
+    await tester.pumpWidget(const MathsReader());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+    double value() => tester.widget<CircularProgressIndicator>(find.byType(CircularProgressIndicator)).value!;
+    for (var i = 0; i < 40 && value() < 1; i++) {
+      final controller = tester.widget<CustomScrollView>(find.byType(CustomScrollView)).controller!;
+      controller.jumpTo(controller.position.maxScrollExtent);
+      await tester.pumpAndSettle();
+    }
+    expect(value(), 1);
+    final prefs = await SharedPreferences.getInstance();
+    expect(statusOf(functionalProgramming, prefs), CourseStatus.ready);
+    // Starting there begins at the first page.
+    await startReading(tester);
+    expect(value(), 0);
+    expect(statusOf(functionalProgramming, prefs), CourseStatus.active);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
   testWidgets('BWL and VWL open independent general-theory readers', (tester) async {
     await tester.pumpWidget(const MathsReader());
     await tester.pumpAndSettle();
@@ -274,6 +339,7 @@ void main() {
       await tester.tap(card);
       await tester.pumpAndSettle();
       expect(find.byType(ReadingScreen), findsOneWidget);
+      await startReading(tester);
       expect(find.text(heading), findsOneWidget);
       expect(find.text('General theory'), findsWidgets);
       expect(find.text('Targeted theory'), findsNothing);
@@ -308,6 +374,7 @@ void main() {
     await tester.tap(logicCard);
     await tester.pumpAndSettle();
     expect(tester.widget<ReadingScreen>(find.byType(ReadingScreen)).script.course.id, formalLogic.id);
+    await startReading(tester);
     expect(find.text('ÜBUNGSBLATT 1'), findsOneWidget);
     expect(find.text('Formula structure and truth values'), findsOneWidget);
     await tester.tap(find.byType(PopupMenuButton<int>));

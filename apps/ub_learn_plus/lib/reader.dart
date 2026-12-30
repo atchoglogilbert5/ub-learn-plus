@@ -8,6 +8,7 @@ import 'package:flutter_math_fork/flutter_math.dart' as tex;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ub_content/ub_content.dart';
 import 'package:ub_ui/ub_ui.dart';
+import 'status.dart';
 
 // One lazily built list item per lesson. Reading progress is measured by lesson
 // and weighted by text length, so it never depends on estimated list heights.
@@ -44,6 +45,12 @@ class _Index {
     }
     return [for (final sum in sums) sum / sums.last];
   }();
+  // Functions defined anywhere in the course, so that they look the same everywhere.
+  late final Set<String> functions = {
+    for (final entry in entries)
+      for (final block in entry.lesson.blocks)
+        if (block case CodeBlock(:final code, highlighted: true)) ...functionsDefinedIn(code),
+  };
   int entryAt(double progress) {
     var index = entries.length - 1;
     while (index > 0 && starts[index] > progress) { index--; }
@@ -117,6 +124,9 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
   SharedPreferences? _prefs;
   Timer? _saveTimer;
   bool _restoring = true, _scheduled = false;
+  // Null until loaded. Until "Start reading" is pressed, looking around stores no progress.
+  CourseStatus? _status;
+  bool get _tracking => _status == CourseStatus.active || _status == CourseStatus.completed;
 
   @override
   void initState() {
@@ -130,8 +140,9 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
     final prefs = await SharedPreferences.getInstance();
     if (!mounted) return;
     _prefs = prefs;
-    unawaited(prefs.setString(lastCourseKey, _course.id));
-    final saved = (prefs.getDouble(progressKeyFor(_course)) ?? 0).clamp(0.0, 1.0).toDouble();
+    _status = statusOf(_course, prefs);
+    if (_tracking) unawaited(prefs.setString(lastCourseKey, _course.id));
+    final saved = savedProgress(prefs, _course);
     try {
       final stored = jsonDecode(prefs.getString(marksKeyFor(_course)) ?? '{}') as Map<String, dynamic>;
       for (final entry in stored.entries) {
@@ -143,14 +154,24 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
     if (saved >= 0.999999) _markCompleted();
     _goTo(saved);
   }
+  void _start() {
+    final prefs = _prefs;
+    if (prefs == null || _tracking) return;
+    unawaited(prefs.setBool(startedKeyFor(_course), true));
+    unawaited(prefs.setString(lastCourseKey, _course.id));
+    setState(() => _status = CourseStatus.active);
+    // Someone who only looked at the end has not read the course.
+    if (_progress.value >= 0.999999) { _goTo(0); } else { _saveProgress(); }
+  }
   void _markCompleted() {
+    if (!_tracking) return;
     final prefs = _prefs;
     final key = completedKeyFor(_course);
     if (prefs != null && prefs.getBool(key) != true) unawaited(prefs.setBool(key, true));
   }
   void _saveProgress() {
     final prefs = _prefs;
-    if (prefs != null && !_restoring) unawaited(prefs.setDouble(progressKeyFor(_course), _progress.value));
+    if (prefs != null && !_restoring && _tracking) unawaited(prefs.setDouble(progressKeyFor(_course), _progress.value));
   }
   void _saveMarks() {
     final prefs = _prefs;
@@ -317,6 +338,23 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
       onPopInvokedWithResult: (_, _) => _saveProgress(),
       child: Scaffold(
       backgroundColor: background,
+      bottomNavigationBar: _status != CourseStatus.ready ? null : SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+          child: Center(heightFactor: 1, child: FilledButton.icon(
+            onPressed: _start,
+            icon: const Icon(Icons.auto_stories, size: 20),
+            label: const Text('Start reading'),
+            style: FilledButton.styleFrom(
+              backgroundColor: accent,
+              foregroundColor: dark ? Colors.black : Colors.white,
+              minimumSize: const Size(220, 48),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+            ),
+          )),
+        ),
+      ),
       body: SafeArea(
         child: Column(children: [
           Stack(alignment: Alignment.center, children: [
@@ -460,7 +498,7 @@ class _LessonView extends StatelessWidget {
           content: SizedBox(
             width: 360,
             child: single != null
-                ? SingleChildScrollView(child: SelectionArea(child: MathText(glossary[single]!, style: const TextStyle(fontSize: _textSize, height: 1.5))))
+                ? SingleChildScrollView(child: SelectionArea(child: MathText(glossary[single]!, functions: index.functions, style: const TextStyle(fontSize: _textSize, height: 1.5))))
                 : SizedBox(height: 400, child: Column(children: [
                     TextField(
                       onChanged: (value) => update(() {query = value;}),
@@ -479,7 +517,7 @@ class _LessonView extends StatelessWidget {
                             Text(entries[i], style: TextStyle(
                               fontWeight: FontWeight.bold)),
                             const SizedBox(height: 5),
-                            SelectionArea(child: MathText(glossary[entries[i]]!, style: const TextStyle(fontSize: _textSize, height: 1.5))),
+                            SelectionArea(child: MathText(glossary[entries[i]]!, functions: index.functions, style: const TextStyle(fontSize: _textSize, height: 1.5))),
                           ]),
                         ),
                       )),
@@ -508,45 +546,45 @@ class _LessonView extends StatelessWidget {
     );
   }
 
-  Widget _lead(String label, Color ink) => Padding(
+  Widget _lead(String label, Color color) => Padding(
     padding: const EdgeInsets.only(top: 5, bottom: 6),
-    child: Text(label, style: TextStyle(color: ink, fontWeight: FontWeight.w700, fontSize: 14)),
+    child: Text(label, style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 14)),
   );
 
-  Widget _block(BuildContext context, Block block, Color ink, bool dark, {bool links = true}) {
+  Widget _block(BuildContext context, Block block, Color ink, Color section, bool dark, {bool links = true}) {
     final id = block.id;
     final terms = index.termsOf(lesson);
     return Padding(
       padding: EdgeInsets.only(bottom: block is TableBlock ? 14 : block is FigureBlock ? 0 : 11),
       child: switch (block) {
         TextBlock(:final text) => _LinkedTheory(
-          key: ValueKey(id), index: index, text: text, ink: ink, dark: dark, marks: marks[id] ?? [],
+          key: ValueKey(id), index: index, text: text, ink: ink, section: section, dark: dark, marks: marks[id] ?? [],
           onTerm: links ? (term) => _showDefinitions(context, terms, single: term) : null,
           onMark: (start, end, add) => onMark(id, start, end, add),
         ),
         MathBlock(:final tex) => _Formula(expression: tex, marked: marks.containsKey(id), onTap: () => onFormula(id)),
         CodeBlock(:final code, :final highlighted) => _Code(key: ValueKey(id), code: code, highlighted: highlighted,
-          marked: marks.containsKey(id), onTap: () => onFormula(id)),
-        TableBlock(:final rows) => _TheoryTable(data: rows),
+          functions: index.functions, marked: marks.containsKey(id), onTap: () => onFormula(id)),
+        TableBlock(:final rows) => _TheoryTable(data: rows, functions: index.functions),
         FigureBlock() => const _ComplexPlane(),
       },
     );
   }
 
-  List<Widget> _example(BuildContext context, String label, Example example, Color ink, bool dark) => [
+  List<Widget> _example(BuildContext context, String label, Example example, Color ink, Color section, bool dark) => [
     Divider(color: ink.withValues(alpha: .18), height: 20),
-    _lead(label, ink),
-    _lead('Problem', ink),
-    for (final block in example.problem) _block(context, block, ink, dark),
-    _lead('Solution', ink),
-    for (final block in example.solution) _block(context, block, ink, dark),
+    _lead(label, section),
+    _lead('Problem', section),
+    for (final block in example.problem) _block(context, block, ink, section, dark),
+    _lead('Solution', section),
+    for (final block in example.solution) _block(context, block, ink, section, dark),
   ];
 
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final ink = dark ? const Color(0xffeeeeee) : const Color(0xff152332);
-    final target = theoryColor(true, dark);
+    final general = theoryColor(false, dark), target = theoryColor(true, dark);
     return Padding(
       padding: const EdgeInsets.only(top: 23, bottom: 4),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -554,16 +592,16 @@ class _LessonView extends StatelessWidget {
         const SizedBox(height: 5),
         Text(lesson.title, style: TextStyle(fontSize: 21, fontWeight: FontWeight.w700, color: ink)),
         const SizedBox(height: 10),
-        _section('General theory', theoryColor(false, dark), [
-          for (final block in lesson.general) _block(context, block, ink, dark),
-          for (final (label, example) in lesson.examples) ..._example(context, label, example, ink, dark),
+        _section('General theory', general, [
+          for (final block in lesson.general) _block(context, block, ink, general, dark),
+          for (final (label, example) in lesson.examples) ..._example(context, label, example, ink, general, dark),
         ]),
         if (lesson.targeted.isNotEmpty) _section('Targeted theory', target, [
-          for (final block in lesson.targeted) _block(context, block, ink, dark),
-          if (lesson.worked case final worked?) ..._example(context, 'Worked example', worked, ink, dark),
+          for (final block in lesson.targeted) _block(context, block, ink, target, dark),
+          if (lesson.worked case final worked?) ..._example(context, 'Worked example', worked, ink, target, dark),
         ]),
         if (lesson.worksheet.isNotEmpty) _section('Original worksheet · ${lesson.worksheetLabel}', target, [
-          for (final block in lesson.worksheet) _block(context, block, ink, dark, links: false),
+          for (final block in lesson.worksheet) _block(context, block, ink, target, dark, links: false),
         ]),
         Divider(color: ink.withValues(alpha: .14), height: 20),
       ]),
@@ -575,17 +613,20 @@ final _pieceCache = <String, List<InlinePiece>>{};
 List<InlinePiece> _piecesFor(String text) => _pieceCache.putIfAbsent(text, () => parseInline(text));
 
 const _textSize = 16.0;
+final _stepLabel = RegExp(r'(?:Step \d+|Conclusion)(?=\s?[—:])');
 
 class _LinkedTheory extends StatefulWidget {
   final _Index index;
   final String text;
   final Color ink;
+  // Colour of the section, for labels such as "Step 1".
+  final Color section;
   final bool dark;
   final List<List<int>> marks;
   // Null turns glossary links off.
   final void Function(String)? onTerm;
   final void Function(int, int, bool) onMark;
-  const _LinkedTheory({super.key, required this.index, required this.text, required this.ink, required this.dark,
+  const _LinkedTheory({super.key, required this.index, required this.text, required this.ink, required this.section, required this.dark,
     required this.marks, this.onTerm, required this.onMark});
   @override
   State<_LinkedTheory> createState() => _LinkedTheoryState();
@@ -632,10 +673,13 @@ class _LinkedTheoryState extends State<_LinkedTheory> {
       switch (piece) {
         case TexPiece(:final tex):
           final marked = widget.marks.any((range) => range[0] < offset && offset < range[1]);
-          spans.add(texSpan(tex, size: size, color: widget.ink, background: marked ? markColor : null));
+          spans.add(texSpan(tex, size: size, color: widget.ink, dark: widget.dark, background: marked ? markColor : null));
         case TextPiece(:final text, :final font):
           final links = widget.onTerm == null || font != MathFont.none ? const <_Link>[] : widget.index.linksIn(text);
-          final bounds = <int>{0, text.length};
+          final tones = tonesOf(piece, functions: widget.index.functions);
+          final step = offset == 0 && font == MathFont.none ? _stepLabel.matchAsPrefix(text)?.end ?? 0 : 0;
+          final bounds = <int>{0, step, text.length};
+          for (final range in tones) { bounds.add(range.start); bounds.add(range.end); }
           for (final link in links) { bounds.add(link.start); bounds.add(link.end); }
           for (final range in widget.marks) {
             bounds.add((range[0] - offset).clamp(0, text.length).toInt());
@@ -646,6 +690,8 @@ class _LinkedTheoryState extends State<_LinkedTheory> {
             final start = sorted[i], end = sorted[i + 1];
             final link = links.where((link) => link.start <= start && end <= link.end).firstOrNull;
             final marked = widget.marks.any((range) => range[0] <= offset + start && offset + end <= range[1]);
+            final tone = tones.where((range) => range.start <= start && end <= range.end).firstOrNull?.tone;
+            final color = end <= step ? widget.section : (link != null ? Tone.term : tone)?.color(widget.dark);
             TapGestureRecognizer? recognizer;
             if (link != null) {
               recognizer = _recognizers.putIfAbsent('${offset + link.start}:${link.term}', TapGestureRecognizer.new)
@@ -655,8 +701,10 @@ class _LinkedTheoryState extends State<_LinkedTheory> {
               text: text.substring(start, end),
               recognizer: recognizer,
               style: (mathStyle(font, size) ?? const TextStyle()).copyWith(
+                color: color,
+                fontWeight: end <= step ? FontWeight.w700 : null,
                 decoration: link == null ? null : TextDecoration.underline,
-                decorationColor: widget.ink,
+                decorationColor: color,
                 decorationThickness: 1.1,
                 backgroundColor: marked ? markColor : null,
               ),
@@ -716,7 +764,7 @@ class _Formula extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 10),
         // Only a formula marked as unclear gets a background.
         decoration: BoxDecoration(color: marked ? const Color(0x2938bdf8) : null, borderRadius: BorderRadius.circular(8)),
-        child: FittedBox(fit: BoxFit.scaleDown, child: tex.Math.tex(expression,
+        child: FittedBox(fit: BoxFit.scaleDown, child: tex.Math.tex(colouredTex(expression, dark),
           mathStyle: tex.MathStyle.display, textStyle: TextStyle(fontSize: 21, color: ink),
           onErrorFallback: (_) => Text(expression, style: TextStyle(color: ink)))),
       ),
@@ -728,35 +776,16 @@ class _Formula extends StatelessWidget {
 class _Code extends StatelessWidget {
   final String code;
   final bool highlighted, marked;
+  final Set<String> functions;
   final VoidCallback onTap;
-  const _Code({super.key, required this.code, required this.highlighted, required this.marked, required this.onTap});
-  static final _tokens = RegExp(
-    r'''(--.*)|("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)')|(^ghci>)|\b(case|class|data|deriving|do|else|if|import|in|instance|let|module|of|otherwise|then|type|where)\b|\b([A-Z]\w*)|\b(\d+)\b|([a-z_]\w*'*)''',
-    multiLine: true);
+  const _Code({super.key, required this.code, required this.highlighted, required this.functions, required this.marked, required this.onTap});
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final ink = dark ? const Color(0xffeeeeee) : const Color(0xff152332);
-    final muted = dark ? const Color(0xff8b98a5) : const Color(0xff64748b);
-    final text = dark ? const Color(0xfffcd34d) : const Color(0xff9a5b00);
-    final keyword = dark ? const Color(0xffc4a7ff) : const Color(0xff6d28d9);
-    final type = dark ? const Color(0xff7dd3fc) : const Color(0xff0369a1);
-    final spans = <TextSpan>[];
-    if (!highlighted) {
-      spans.add(TextSpan(text: code));
-    } else {
-      var end = 0;
-      for (final match in _tokens.allMatches(code)) {
-        final color = match[1] != null || match[3] != null ? muted
-            : match[2] != null || match[6] != null ? text
-            : match[4] != null ? keyword
-            : match[5] != null ? type : null;
-        spans.add(TextSpan(text: code.substring(end, match.start)));
-        spans.add(TextSpan(text: match[0], style: TextStyle(color: color)));
-        end = match.end;
-      }
-      spans.add(TextSpan(text: code.substring(end)));
-    }
+    final spans = highlighted
+        ? tonedSpans(TextPiece(code, MathFont.code), dark: dark, functions: functions)
+        : [TextSpan(text: code)];
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(8),
@@ -782,11 +811,12 @@ class _Code extends StatelessWidget {
 }
 class _TheoryTable extends StatelessWidget {
   final List<List<String>> data;
-  const _TheoryTable({required this.data});
+  final Set<String> functions;
+  const _TheoryTable({required this.data, required this.functions});
   // A cell that is one formula shrinks to its column instead of wrapping.
   Widget _cell(String text, TextStyle style) {
     final formula = text.startsWith(r'$') && text.indexOf(r'$', 1) == text.length - 1;
-    final child = MathText(text, style: style, textAlign: TextAlign.center, softWrap: !formula);
+    final child = MathText(text, style: style, textAlign: TextAlign.center, softWrap: !formula, functions: functions);
     return formula ? FittedBox(fit: BoxFit.scaleDown, child: child) : child;
   }
   @override
