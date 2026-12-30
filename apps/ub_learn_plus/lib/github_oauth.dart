@@ -26,7 +26,8 @@ class GithubDeviceGrant {
 
 class GithubOAuthSession {
   const GithubOAuthSession({required this.clientId, required this.accessToken,
-    this.refreshToken, this.expiresAt});
+    this.browser = false, this.refreshToken, this.expiresAt});
+  final bool browser;
   final String clientId, accessToken;
   final String? refreshToken;
   final DateTime? expiresAt;
@@ -34,11 +35,11 @@ class GithubOAuthSession {
   bool get needsRefresh => expiresAt != null &&
       !DateTime.now().add(const Duration(minutes: 1)).isBefore(expiresAt!);
   OAuthJson toJson() => {
-    'clientId': clientId, 'accessToken': accessToken,
+    'browser': browser, 'clientId': clientId, 'accessToken': accessToken,
     'refreshToken': refreshToken, 'expiresAt': expiresAt?.millisecondsSinceEpoch,
   };
   factory GithubOAuthSession.fromJson(OAuthJson data) => GithubOAuthSession(
-    clientId: data['clientId'] as String, accessToken: data['accessToken'] as String,
+    browser: data['browser'] == true, clientId: data['clientId'] as String, accessToken: data['accessToken'] as String,
     refreshToken: data['refreshToken'] as String?,
     expiresAt: data['expiresAt'] == null ? null : DateTime.fromMillisecondsSinceEpoch(data['expiresAt'] as int),
   );
@@ -97,12 +98,12 @@ class GithubDeviceAuth {
       expiresAt: DateTime.now().add(Duration(seconds: expires)));
   }
 
-  GithubOAuthSession _session(String clientId, OAuthJson result) {
+  GithubOAuthSession parseSession(String clientId, OAuthJson result, {bool browser = false}) {
     final token = result['access_token'], refresh = result['refresh_token'], expires = result['expires_in'];
     if (token is! String || !token.startsWith('ghu_') || token.isEmpty) {
       throw const GithubAuthException('Use a GitHub App client ID, not a legacy OAuth App or personal token.');
     }
-    return GithubOAuthSession(clientId: clientId, accessToken: token,
+    return GithubOAuthSession(browser: browser, clientId: clientId, accessToken: token,
       refreshToken: refresh is String ? refresh : null,
       expiresAt: expires is int && expires > 0
         ? DateTime.now().add(Duration(seconds: expires)) : null);
@@ -128,7 +129,7 @@ class GithubDeviceAuth {
         continue;
       }
       switch (result['error']) {
-        case null: return _session(clientId, result);
+        case null: return parseSession(clientId, result);
         case 'authorization_pending': continue;
         case 'slow_down': delay += const Duration(seconds: 5); continue;
         default: throw _error(result['error']);
@@ -145,6 +146,6 @@ class GithubDeviceAuth {
       'client_id': session.clientId, 'grant_type': 'refresh_token', 'refresh_token': refreshToken,
     });
     if (result.containsKey('error')) throw _error(result['error']);
-    return _session(session.clientId, result);
+    return parseSession(session.clientId, result);
   }
 }

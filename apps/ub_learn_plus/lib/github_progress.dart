@@ -1,3 +1,4 @@
+import 'github_browser.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
@@ -257,7 +258,7 @@ class GithubProgressSync {
     final client = http.Client();
     try {
       if (session.needsRefresh) {
-        session = await GithubDeviceAuth(client).refresh(session);
+        session = session.browser ? await BrowserAuth(client).refresh(session) : await GithubDeviceAuth(client).refresh(session);
         await _storage.write(key: _sessionKey, value: jsonEncode(session.toJson()));
         _session = session;
       }
