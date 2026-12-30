@@ -8,6 +8,8 @@ import 'package:flutter_math_fork/flutter_math.dart' as tex;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ub_content/ub_content.dart';
 import 'package:ub_ui/ub_ui.dart';
+import 'course_view.dart';
+import 'progress.dart';
 import 'status.dart';
 
 // One lazily built list item per lesson. Reading progress is measured by lesson
@@ -86,7 +88,7 @@ const readerProgressKey = 'reader.progress.v2';
 String progressKeyFor(Course course) => course.id == mathematik1.id ? readerProgressKey : '$readerProgressKey.${course.id}';
 String marksKeyFor(Course course) => course.id == mathematik1.id ? 'reader.unclear.v3' : 'reader.unclear.v3.${course.id}';
 // Set the first time the end is reached and never cleared, so scrolling back or
-// new content cannot undo a completed course.
+// new content cannot undo a finished reading. The tests are stored in progress.dart.
 String completedKeyFor(Course course) => 'course.completed.${course.id}';
 const lastCourseKey = 'reader.lastCourse';
 // Index of the sheet that a stored reading progress falls into.
@@ -97,12 +99,14 @@ int sheetAtProgress(Script script, double progress) {
 
 class ReadingScreen extends StatefulWidget {
   final Script script;
-  const ReadingScreen(this.script, {super.key});
+  // The number of a lesson to look up. The reading position then stays as it was.
+  final String? review;
+  const ReadingScreen(this.script, {super.key, this.review});
   @override
   State<ReadingScreen> createState() => _ReadingScreenState();
 }
 
-class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserver {
+class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserver, FreshResults {
   static const blue = Color(0xff38bdf8);
   late final _Index _index = _Index.of(widget.script);
   late final List<_Entry> _entries = _index.entries;
@@ -120,7 +124,7 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
   bool _restoring = true, _scheduled = false;
   // Null until loaded. Until "Start reading" is pressed, looking around stores no progress.
   CourseStatus? _status;
-  bool get _tracking => _status == CourseStatus.active || _status == CourseStatus.completed;
+  bool get _tracking => widget.review == null && (_status == CourseStatus.active || _status == CourseStatus.completed);
 
   @override
   void initState() {
@@ -146,7 +150,14 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
     } catch (_) { _marks.clear(); }
     // Also covers readers who had reached the end before completion was stored.
     if (saved >= 0.999999) _markCompleted();
-    _goTo(saved);
+    final review = _entries.indexWhere((entry) => entry.lesson.number == widget.review);
+    _goTo(review < 0 ? saved : _starts[review]);
+  }
+  // Coming back from a test can have completed the course.
+  @override
+  void didPopNext() {
+    super.didPopNext();
+    if (_prefs case final prefs?) setState(() => _status = statusOf(_course, prefs));
   }
   void _start() {
     final prefs = _prefs;
@@ -162,7 +173,9 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
     final prefs = _prefs;
     final key = completedKeyFor(_course);
     if (prefs != null && prefs.getBool(key) != true) unawaited(prefs.setBool(key, true));
-    if (_status != CourseStatus.completed) setState(() => _status = CourseStatus.completed);
+    if (prefs == null) return;
+    final status = statusOf(_course, prefs);
+    if (_status != status) setState(() => _status = status);
   }
   void _saveProgress() {
     final prefs = _prefs;
@@ -291,6 +304,10 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
           Icon(Icons.flag_rounded, color: accent, size: 32),
           const SizedBox(height: 12),
           Text('Reading complete', textAlign: TextAlign.center, style: TextStyle(color: ink, fontWeight: FontWeight.w700)),
+          if (widget.review == null) ...[
+            const SizedBox(height: 20),
+            ConstrainedBox(constraints: const BoxConstraints(maxWidth: 760), child: TestCard(widget.script, null)),
+          ],
         ]),
       );
     }
@@ -316,6 +333,10 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
               ),
             _LessonView(index: _index, lesson: entry.lesson,
               marks: _marks, onMark: _editMark, onFormula: _toggleFormula),
+            if (entry.last && widget.review == null) ...[
+              const SizedBox(height: 8),
+              TestCard(widget.script, widget.script.numberOf(entry.sheet)),
+            ],
           ]),
         ),
       ),
@@ -333,7 +354,7 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
       onPopInvokedWithResult: (_, _) => _saveProgress(),
       child: Scaffold(
       backgroundColor: background,
-      bottomNavigationBar: _status != CourseStatus.ready ? null : SafeArea(
+      bottomNavigationBar: _status != CourseStatus.ready || widget.review != null ? null : SafeArea(
         top: false,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),

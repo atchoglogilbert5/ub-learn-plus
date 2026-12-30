@@ -1,6 +1,6 @@
 # UB Learn Plus (UB Read)
 
-One Flutter learning app. Quiz and Online Test features will be integrated into this app in the future.
+One Flutter learning app: theory to read, and online tests on it.
 
 | Folder | What it is |
 | --- | --- |
@@ -11,9 +11,9 @@ One Flutter learning app. Quiz and Online Test features will be integrated into 
 The app loads content with `import 'package:ub_content/ub_content.dart';`. Each course has its own folder in `packages/ub_content/lib/src/` and a picture in `packages/ub_content/assets/courses/`; add new courses to `courses.dart`. Write maths in any text between dollar signs in a raw string, such as `r'The map $f_{A}(x)=Ax$'`. Changes to the reader or shared packages build the reader.
 
 ## UB Read
-A standalone, blue-themed Flutter theory reader. Includes 63 theory sections covering Mathematik I Übungsblätter 1–10, 24 on functional programming in Haskell covering Übungsblätter 1–5, 44 on Formal Logic exercise sheets 1–11, and general theory for BWL and VWL. The circular reading progress stays visible as content scrolls. No quizzes or practice tasks.
+A standalone, blue-themed Flutter theory reader. Includes 63 theory sections covering Mathematik I Übungsblätter 1–10, 24 on functional programming in Haskell covering Übungsblätter 1–5, 44 on Formal Logic exercise sheets 1–11, and general theory for BWL and VWL. The circular reading progress stays visible as content scrolls.
 
-The home page lists started courses first, then the others. A course that reached 100% stays completed. Each course has its own reading position and highlights. Card pictures are original drawings.
+The home page lists started courses first, then the others. A card opens the course view, the button at the bottom goes straight to the text. Each course has its own reading position and highlights. Card pictures are original drawings.
 
 The reading page shows the status of its course (`apps/ub_learn_plus/lib/status.dart`):
 
@@ -21,12 +21,25 @@ The reading page shows the status of its course (`apps/ub_learn_plus/lib/status.
 | --- | --- |
 | Immersed | Active: **Start reading** was pressed on the reading page |
 | Beckoning | Can start: has content, but was not started. Looking inside stores no progress |
-| Accomplished | Completed: reached 100% once, and stays completed |
+| Accomplished | Completed: read to the end, all sheet tests and the final test passed |
 | Forthcoming | Not yet ready: has no content |
 
 In the text of a lesson only two things have a colour: technical words with a definition are blue, and the sentence to remember is yellow. Those sentences are listed in `packages/ub_content/lib/src/key_points.dart`, one per lesson. Program code has its own colours (`packages/ub_ui/lib/src/tones.dart`).
 
 Every course with theory has a `Script` in `packages/ub_content`. New lessons are written as plain text, see `functional_programming/blatt_1.dart` and `parseBlocks`. `python3 packages/ub_content/tool/check_haskell.py` compiles and runs all Haskell examples (needs GHC).
+
+### Online tests
+A course is completed only when three things are done: reading, the test of every sheet (unit, lecture) and the final test. The course view shows all three. Mathematics I counts as read, its tests are open.
+
+| | Sheet test | Final test |
+| --- | --- | --- |
+| Questions | 8, drawn from the 10 or more of that sheet | 20, spread evenly over all sheets |
+| To pass | 6 | 14 |
+| Time | No limit | 30 minutes, the clock keeps running outside the app |
+| Explanations | After each question | Only at the end |
+| Opens | Always | After all sheet tests are passed |
+
+Attempts are not limited and the best score counts. The rules are in `apps/ub_learn_plus/lib/progress.dart`. The questions are in `packages/ub_content/lib/src/tests/`, one file per course; `questions.dart` there explains the format.
 
 ## Android download
 Open [Releases](../../releases) and select the newest UB-Read.apk.

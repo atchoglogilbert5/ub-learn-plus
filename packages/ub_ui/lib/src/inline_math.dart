@@ -25,14 +25,14 @@ const _relations = {
   '=': '=', '<': '<', '>': '>', ':': ':',
   r'\le': '≤', r'\ge': '≥', r'\in': '∈', r'\subseteq': '⊆', r'\equiv': '≡',
   r'\Rightarrow': '⇒', r'\Leftrightarrow': '⇔', r'\to': '→', r'\mapsto': '↦', r'\leftarrow': '←',
-  r'\ne': null, r'\notin': null,
+  r'\ne': null, r'\notin': null, r'\mid': '∣',
 };
 const _binary = {
   '+': '+', '-': '−', '*': '∗',
   r'\cdot': '⋅', r'\times': '×', r'\circ': '∘', r'\cap': '∩', r'\cup': '∪', r'\setminus': '∖',
   r'\land': '∧', r'\lor': '∨', r'\pm': '±', r'\oplus': '⊕',
 };
-const _ordinary = {r'\neg': '¬', r'\forall': '∀', r'\exists': '∃', r'\Delta': 'Δ', r'\emptyset': '∅', r'\ldots': '…', r'\Box': '□', r'\diamond': '◇'};
+const _ordinary = {r'\neg': '¬', r'\forall': '∀', r'\exists': '∃', r'\Delta': 'Δ', r'\Gamma': 'Γ', r'\emptyset': '∅', r'\ldots': '…', r'\Box': '□', r'\diamond': '◇'};
 const _greek = {
   r'\alpha': 'α', r'\beta': 'β', r'\gamma': 'γ', r'\epsilon': 'ϵ', r'\lambda': 'λ', r'\theta': 'θ', r'\pi': 'π', r'\varphi': 'φ', r'\psi': 'ψ',
 };

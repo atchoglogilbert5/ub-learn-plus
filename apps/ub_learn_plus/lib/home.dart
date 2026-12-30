@@ -2,10 +2,9 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ub_content/ub_content.dart';
+import 'course_view.dart';
+import 'progress.dart';
 import 'reader.dart';
-
-// Finished before the app stored completion, so a reinstall cannot lose it.
-const completedBefore = {'mathematik_1'};
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -13,42 +12,38 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
-  // Reading position and completed courses by course id.
+class _HomeScreenState extends State<HomeScreen> with FreshResults {
+  // Reading position, and the courses that were read or completed, by course id.
   Map<String, double> _progress = {};
-  Set<String> _completed = {};
+  Set<String> _read = {}, _completed = {};
   String? _last;
 
+  // Runs at the start and whenever the reader comes back to this page.
   @override
-  void initState() {
-    super.initState();
-    _refresh();
-  }
-
-  Future<void> _refresh() async {
-    final prefs = await SharedPreferences.getInstance();
+  Future<void> didPopNext() async {
+    final prefs = this.prefs = await SharedPreferences.getInstance();
     if (!mounted) return;
     final progress = <String, double>{};
-    final completed = <String>{};
+    final read = <String>{}, completed = <String>{};
     for (final course in courses.where((c) => c.hasContent)) {
-      final value = (prefs.getDouble(progressKeyFor(course)) ?? 0).clamp(0.0, 1.0).toDouble();
-      progress[course.id] = value;
-      if (completedBefore.contains(course.id) || value >= 0.999999 || prefs.getBool(completedKeyFor(course)) == true) {
-        completed.add(course.id);
-      }
+      final steps = CourseSteps(prefs, scripts[course.id]!);
+      progress[course.id] = savedProgress(prefs, course);
+      if (steps.reading) read.add(course.id);
+      if (steps.completed) completed.add(course.id);
     }
     setState(() {
       _progress = progress;
+      _read = read;
       _completed = completed;
       _last = prefs.getString(lastCourseKey);
     });
   }
 
-  Future<void> _open(Course course) async {
+  void _open(Widget page) => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => page));
+  // A card leads to the course view, the button at the bottom straight to the text.
+  void _openCourse(Course course) {
     final script = scripts[course.id];
-    await Navigator.push(context, MaterialPageRoute<void>(
-      builder: (_) => script == null ? BlankScriptScreen(course) : ReadingScreen(script)));
-    await _refresh();
+    _open(script == null ? BlankScriptScreen(course) : CourseScreen(script));
   }
 
   TextSpan _title(Course course, Color ink) => TextSpan(
@@ -80,7 +75,7 @@ class _HomeScreenState extends State<HomeScreen> {
     // The button continues the last opened course, or else suggests an active one.
     final readable = courses.where((c) => c.hasContent);
     final current = readable.where((c) => c.id == _last).firstOrNull ??
-        readable.where((c) => !completed(c)).firstOrNull ?? readable.first;
+        readable.where((c) => !_read.contains(c.id)).firstOrNull ?? readable.first;
     final position = _progress[current.id] ?? 0;
     final script = scripts[current.id]!;
     final sheet = sheetAtProgress(script, position);
@@ -99,7 +94,7 @@ class _HomeScreenState extends State<HomeScreen> {
       ]);
     });
     Widget status(Course course) {
-      final value = completed(course) ? 1.0 : _progress[course.id] ?? 0;
+      final value = _read.contains(course.id) ? 1.0 : _progress[course.id] ?? 0;
       return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         // The icon must not make completed cards taller.
         SizedBox(height: statusHeight, child: completed(course)
@@ -126,7 +121,7 @@ class _HomeScreenState extends State<HomeScreen> {
       borderRadius: BorderRadius.circular(8),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () => _open(course),
+        onTap: () => _openCourse(course),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           AspectRatio(
             aspectRatio: 16 / 9,
@@ -198,14 +193,14 @@ class _HomeScreenState extends State<HomeScreen> {
               )),
               const SizedBox(width: 12),
               FilledButton(
-                onPressed: () => _open(current),
+                onPressed: () => _open(ReadingScreen(script)),
                 style: FilledButton.styleFrom(
                   backgroundColor: accent,
                   foregroundColor: dark ? Colors.black : Colors.white,
                   minimumSize: const Size(112, 48),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                 ),
-                child: Text(position > 0 && position < 0.999999 ? 'Continue' : completed(current) ? 'Open' : 'Start'),
+                child: Text(position > 0 && position < 0.999999 ? 'Continue' : _read.contains(current.id) ? 'Open' : 'Start'),
               ),
             ]),
           ),

@@ -1,0 +1,85 @@
+import 'bwl.dart';
+import 'formal_logic.dart';
+import 'functional_programming.dart';
+import 'mathematik_1.dart';
+import 'vwl.dart';
+
+/// One question of an online test: four options, or an answer to type.
+class Question {
+  /// The lesson that explains it, for example '1.2'.
+  final String lesson;
+  final String text;
+  /// Program code below the question.
+  final String? code;
+  /// The correct option comes first; tests show them shuffled. Empty for typed answers.
+  final List<String> options;
+  /// Every accepted answer to type. The first one is shown as the solution.
+  final List<String> typed;
+  final String explanation;
+  const Question({required this.lesson, required this.text, this.code, this.options = const [],
+    this.typed = const [], required this.explanation});
+
+  bool get isTyped => typed.isNotEmpty;
+  String get solution => isTyped ? typed.first : options.first;
+  /// The number of the sheet, unit or lecture.
+  int get section => int.parse(lesson.split('.').first);
+  bool accepts(String? answer) => answer != null && (isTyped
+      ? typed.any((one) => _plain(one) == _plain(answer)) : answer == options.first);
+}
+
+// 3000, €3,000 and 3.000 € are the same answer, and so are 0.5 and 0,5.
+String _plain(String answer) {
+  final text = answer.toLowerCase().replaceAll(RegExp(r'[\s€%]|euros?|percent'), '').replaceAll('−', '-');
+  if (RegExp(r'^-?[1-9]\d{0,2}([.,]\d{3})+$').hasMatch(text)) return text.replaceAll(RegExp('[.,]'), '');
+  final number = num.tryParse(text.replaceAll(',', '.'));
+  if (number == null) return text;
+  return number == number.roundToDouble() ? '${number.round()}' : '$number';
+}
+
+/// Reads questions separated by blank lines:
+///
+///     # 1.2              the lesson that explains it
+///     ? question         maths between dollar signs, code between backticks;
+///                        code of its own follows between ``` lines
+///     + correct option
+///     - wrong option     three times
+///     = 8 | eight        instead of the options: the answers to type
+///     ! explanation      must not name an option by its place, as they are shuffled
+List<Question> parseQuestions(String source) => [
+  for (final block in source.trim().split(RegExp(r'\n\s*\n'))) _parse(block),
+];
+
+Question _parse(String block) {
+  String? lesson, text, explanation;
+  final correct = <String>[], wrong = <String>[], typed = <String>[], code = <String>[];
+  var inCode = false;
+  for (final line in block.split('\n')) {
+    if (line == '```') { inCode = !inCode; continue; }
+    if (inCode) { code.add(line); continue; }
+    if (line.length < 3 || line[1] != ' ') throw FormatException('Unknown line in a question', line);
+    final value = line.substring(2).trim();
+    switch (line[0]) {
+      case '#' when lesson == null: lesson = value;
+      case '?' when text == null: text = value;
+      case '+' when correct.isEmpty: correct.add(value);
+      case '-': wrong.add(value);
+      case '=' when typed.isEmpty: typed.addAll(value.split(' | ').map((one) => one.trim()));
+      case '!' when explanation == null: explanation = value;
+      default: throw FormatException('Unknown or repeated line in a question', line);
+    }
+  }
+  final complete = !inCode && lesson != null && text != null && explanation != null &&
+    (typed.isEmpty ? correct.length == 1 && wrong.length == 3 : correct.isEmpty && wrong.isEmpty);
+  if (!complete) throw FormatException('Incomplete question', block);
+  return Question(lesson: lesson, text: text, code: code.isEmpty ? null : code.join('\n'),
+    options: [...correct, ...wrong], typed: typed, explanation: explanation);
+}
+
+/// The test questions of every course with content, by course id.
+final Map<String, List<Question>> questions = {
+  'mathematik_1': parseQuestions(mathematik1Questions),
+  'functional_programming': parseQuestions(functionalProgrammingQuestions),
+  'formal_logic': parseQuestions(formalLogicQuestions),
+  'bwl': parseQuestions(bwlQuestions),
+  'vwl': parseQuestions(vwlQuestions),
+};
