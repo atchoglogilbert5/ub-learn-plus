@@ -1,9 +1,6 @@
 import 'package:flutter/material.dart';
 import 'home.dart';
 
-// Tells a page when the reader comes back to it.
-final routes = RouteObserver<PageRoute<dynamic>>();
-
 void main() => runApp(const MathsReader());
 
 class MathsReader extends StatelessWidget {
@@ -22,7 +19,6 @@ class MathsReader extends StatelessWidget {
     theme: _theme(Brightness.light),
     darkTheme: _theme(Brightness.dark),
     themeMode: ThemeMode.system,
-    navigatorObservers: [routes],
     home: const HomeScreen(),
   );
 }

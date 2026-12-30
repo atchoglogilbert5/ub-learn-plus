@@ -1,10 +1,7 @@
-import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ub_content/ub_content.dart';
-import 'package:ub_learn_plus/course_view.dart';
-import 'package:ub_learn_plus/look.dart';
 import 'package:ub_learn_plus/main.dart';
 import 'package:ub_learn_plus/progress.dart';
 import 'package:ub_learn_plus/reader.dart';
@@ -49,15 +46,27 @@ Future<void> answer(WidgetTester tester, {required bool right}) async {
 
 Future<void> takeSheetTest(WidgetTester tester, {required int right}) async {
   for (var i = 0; i < 8; i++) {
-    expect(find.text('${i + 1} / 8'), findsOneWidget);
+    expect(find.text('Question ${i + 1} of 8'), findsOneWidget);
     await answer(tester, right: i < right);
     await press(tester, find.text('Check answer'));
-    expect(find.text('Next question'), i < 7 ? findsOneWidget : findsNothing);
     expect(find.textContaining('Reread'), findsOneWidget);
     await press(tester, find.text(i < 7 ? 'Next question' : 'See result'));
     expect(tester.takeException(), isNull);
   }
 }
+
+// Scrolls the script to a test and opens or closes it.
+Future<void> tapTest(WidgetTester tester, String name) async {
+  final title = find.descendant(of: find.byType(TestPanel), matching: find.text(name));
+  for (var i = 0; i < 300 && title.evaluate().isEmpty; i++) {
+    final controller = tester.widget<CustomScrollView>(find.byType(CustomScrollView)).controller!;
+    controller.jumpTo(controller.offset + 400);
+    await tester.pumpAndSettle();
+  }
+  await press(tester, title);
+}
+
+double position(WidgetTester tester) => tester.widget<ProgressCircle>(find.byType(ProgressCircle)).progress;
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
@@ -99,68 +108,69 @@ void main() {
     expect(statusOf(vwl, prefs), CourseStatus.completed);
   });
 
-  testWidgets('the course view leads to a sheet test, which can be failed and then passed', (tester) async {
+  testWidgets('a course opens as its script, with a test in the text after each sheet', (tester) async {
     phone(tester);
     await openCourse(tester, 'mathematik_1');
-    expect(find.text('Not completed yet'), findsOneWidget);
-    expect(find.text('Done, 100%'), findsOneWidget);
-    expect(find.text('0 of 10 passed'), findsOneWidget);
-    expect(find.text('Opens after all 10 sheet tests'), findsOneWidget);
-    expect(find.text('Test not taken yet'), findsNWidgets(10));
-    await press(tester, find.text('Sheet tests'));
-    expect(find.text('SHEET 1 TEST'), findsOneWidget);
+    expect(find.byType(ReadingScreen), findsOneWidget);
+    expect(find.text('Tests 0 of 10'), findsOneWidget);
+    await tapTest(tester, 'Sheet 1 test');
     expect(find.text('6 of 8 (75%)'), findsOneWidget);
     await press(tester, find.text('Start test'));
     await takeSheetTest(tester, right: 5);
     expect(find.text('Not passed yet'), findsOneWidget);
     expect(find.textContaining('Answer: '), findsNWidgets(3));
+    expect(find.text('Tests 0 of 10'), findsOneWidget);
     await press(tester, find.text('Try again'));
     await takeSheetTest(tester, right: 6);
     expect(find.text('Passed'), findsOneWidget);
     expect(find.text('6 of 8 correct. You need 6 to pass.'), findsOneWidget);
-    await press(tester, find.text('See course progress'));
-    expect(find.text('1 of 10 passed'), findsOneWidget);
+    expect(find.text('Tests 1 of 10'), findsOneWidget);
+    await press(tester, find.text('Close test'));
     expect(find.text('Passed, 6 of 8'), findsOneWidget);
-    // The next open test comes first now, and back leads to the overview.
-    await press(tester, find.text('Sheet tests'));
-    expect(find.text('SHEET 2 TEST'), findsOneWidget);
-    await press(tester, find.byType(BackButton));
+    // All of it happened inside the script, right before the next sheet.
+    expect(find.byType(ReadingScreen), findsOneWidget);
+    expect(find.text('ÜBUNGSBLATT 2'), findsOneWidget);
     await press(tester, find.byType(BackButton));
     expect(find.text('Hey Kossivi,'), findsOneWidget);
   });
 
-  testWidgets('leaving a sheet test asks first, and the answer is explained with the right lesson', (tester) async {
+  testWidgets('a sheet test survives scrolling and leaving, and links to the right lesson', (tester) async {
     phone(tester);
     await openCourse(tester, 'functional_programming');
-    await press(tester, find.text('Sheet tests'));
+    await tapTest(tester, 'Sheet 1 test');
     await press(tester, find.text('Start test'));
-    expect(tester.widget<FilledButton>(find.byType(FilledButton)).onPressed, isNull);
+    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Check answer')).onPressed, isNull);
     await answer(tester, right: false);
     await press(tester, find.text('Check answer'));
-    final lesson = shown(tester).question.lesson;
-    await press(tester, find.text('Reread $lesson'));
-    expect(find.text(lesson), findsOneWidget);
+    final question = shown(tester).question;
+    await press(tester, find.text('Reread ${question.lesson}'));
+    expect(find.text(question.lesson), findsOneWidget);
     expect(find.text('Start reading'), findsNothing);
-    expect(find.byType(TestCard), findsNothing);
+    expect(find.byType(TestPanel), findsNothing);
     await press(tester, find.byType(BackButton));
-    // Looking a lesson up is not reading the course.
-    expect((await SharedPreferences.getInstance()).getKeys(), isEmpty);
+    final controller = tester.widget<CustomScrollView>(find.byType(CustomScrollView)).controller!;
+    final offset = controller.offset;
+    controller.jumpTo(controller.position.minScrollExtent);
+    await tester.pumpAndSettle();
+    expect(find.byType(TestPanel), findsNothing);
+    controller.jumpTo(offset);
+    await tester.pumpAndSettle();
+    expect(shown(tester).question, question);
     await press(tester, find.byType(BackButton));
-    expect(find.text('Leave the test?'), findsOneWidget);
-    await press(tester, find.text('Stay'));
-    expect(find.byType(SheetTestScreen), findsOneWidget);
-    await press(tester, find.byType(BackButton));
-    await press(tester, find.text('Leave'));
-    expect(find.text('SHEET 1 TEST'), findsOneWidget);
-    expect((await SharedPreferences.getInstance()).getKeys(), isEmpty);
+    await press(tester, find.byKey(const ValueKey('course-functional_programming')));
+    await tapTest(tester, 'Sheet 1 test');
+    expect(shown(tester).question, question);
+    expect(find.text('Next question'), findsOneWidget);
+    // Neither the test nor the lesson counts as reading.
+    expect((await SharedPreferences.getInstance()).getKeys(), {RunningTest.keyFor(functionalProgramming, 1)});
   });
 
   testWidgets('the final test keeps its answers and completes the course', (tester) async {
     phone(tester);
-    SharedPreferences.setMockInitialValues({for (var i = 1; i <= 10; i++) bestKeyFor(mathematik1, i): 8});
+    SharedPreferences.setMockInitialValues({readerProgressKey: 1.0, for (var i = 1; i <= 10; i++) bestKeyFor(mathematik1, i): 8});
     await openCourse(tester, 'mathematik_1');
-    expect(find.text('10 of 10 passed'), findsOneWidget);
-    await press(tester, find.text('Final test'));
+    expect(find.text('Tests 10 of 10'), findsOneWidget);
+    await tapTest(tester, 'Final test');
     expect(find.text('14 of 20 (70%)'), findsOneWidget);
     await press(tester, find.text('Start final test'));
     final first = shown(tester).question.text;
@@ -168,21 +178,21 @@ void main() {
       await answer(tester, right: i > 0);
       await press(tester, find.text('Next'));
     }
-    // No solution is shown before the end.
+    // No solution is shown before the end, and the test is no reading.
     expect(find.text('Correct'), findsNothing);
+    expect(position(tester), 1);
     // Leaving, even closing the app, keeps the attempt.
     await tester.pumpWidget(const SizedBox.shrink());
     await openCourse(tester, 'mathematik_1');
-    await press(tester, find.text('Final test'));
-    await press(tester, find.textContaining('min left'));
-    expect(find.text('6 / 20'), findsOneWidget);
+    expect(find.text('Running, question 6 of 20'), findsOneWidget);
+    await tapTest(tester, 'Final test');
     for (var i = 0; i < 5; i++) { await press(tester, find.text('Previous')); }
     expect(shown(tester).question.text, first);
     for (var i = 0; i < 19; i++) { await press(tester, find.text('Next')); }
     await press(tester, find.text('Hand in'));
     expect(find.textContaining('15 questions have no answer yet'), findsOneWidget);
     await press(tester, find.text('Go back'));
-    expect(find.text('6 / 20'), findsOneWidget);
+    expect(find.text('Question 6 of 20'), findsOneWidget);
     for (var i = 5; i < 20; i++) {
       await answer(tester, right: i < 18);
       if (i < 19) await press(tester, find.text('Next'));
@@ -190,12 +200,9 @@ void main() {
     await press(tester, find.text('Hand in'));
     await press(tester, find.widgetWithText(TextButton, 'Hand in'));
     expect(find.text('17 of 20 correct. You need 14 to pass.'), findsOneWidget);
-    await press(tester, find.text('See course progress'));
-    expect(find.text('Completed'), findsOneWidget);
-    expect(find.text('All 3 steps are done.'), findsOneWidget);
-    expect(find.text('Passed, 17 of 20'), findsOneWidget);
+    expect(find.text('Accomplished'), findsOneWidget);
     final prefs = await SharedPreferences.getInstance();
-    expect(prefs.getString(RunningFinal.keyFor(mathematik1)), isNull);
+    expect(prefs.getString(RunningTest.keyFor(mathematik1, null)), isNull);
     await press(tester, find.byType(BackButton));
     expect(find.text('Completed courses'), findsOneWidget);
     expect(find.text('Completed'), findsOneWidget);
@@ -204,49 +211,29 @@ void main() {
 
   testWidgets('a final test whose time is up is handed in', (tester) async {
     phone(tester);
-    SharedPreferences.setMockInitialValues({for (var i = 1; i <= 10; i++) bestKeyFor(mathematik1, i): 8});
+    SharedPreferences.setMockInitialValues({readerProgressKey: 1.0, for (var i = 1; i <= 10; i++) bestKeyFor(mathematik1, i): 8});
     final prefs = await SharedPreferences.getInstance();
-    final run = RunningFinal.start(prefs, maths);
+    final run = RunningTest(null, DateTime.now().subtract(const Duration(minutes: 1)), drawTest(maths, null));
     for (final item in run.items.take(4)) { item.answer = item.question.solution; }
     await run.store(prefs, mathematik1);
-    final stored = jsonDecode(prefs.getString(RunningFinal.keyFor(mathematik1))!) as Map<String, dynamic>;
-    stored['end'] = DateTime.now().subtract(const Duration(minutes: 1)).millisecondsSinceEpoch;
-    await prefs.setString(RunningFinal.keyFor(mathematik1), jsonEncode(stored));
     await openCourse(tester, 'mathematik_1');
-    await press(tester, find.text('Final test'));
-    await press(tester, find.text('Time is up. See result'));
+    await tester.scrollUntilVisible(find.textContaining('Time is up.'), 300, scrollable: find.byType(Scrollable).first);
     expect(find.text('Time is up. 4 of 20 correct. You need 14 to pass.'), findsOneWidget);
     expect(find.textContaining('You: no answer'), findsNWidgets(16));
     expect(bestScore(prefs, mathematik1, null), 4);
-    await press(tester, find.byType(BackButton));
-    expect(find.text('4 of 20, not passed'), findsOneWidget);
-    expect(find.text('Take it again'), findsOneWidget);
   });
 
   testWidgets('the final test stays closed until all sheet tests are passed', (tester) async {
     phone(tester);
-    SharedPreferences.setMockInitialValues({for (var i = 1; i <= 9; i++) bestKeyFor(mathematik1, i): 8, bestKeyFor(mathematik1, 10): 5});
-    await openCourse(tester, 'mathematik_1');
-    expect(find.text('Not passed yet, best 5 of 8'), findsOneWidget);
-    await press(tester, find.text('Final test'));
-    expect(tester.widget<FilledButton>(find.byType(FilledButton)).onPressed, isNull);
-    expect(find.text('Opens after all 10 sheet tests'), findsOneWidget);
-  });
-
-  testWidgets('the reading page has a test after each sheet', (tester) async {
-    phone(tester);
-    // Shortly before the end of the last lecture.
-    SharedPreferences.setMockInitialValues({progressKeyFor(vwl): .9999, startedKeyFor(vwl): true});
+    SharedPreferences.setMockInitialValues({readerProgressKey: 1.0,
+      for (var i = 1; i <= 8; i++) bestKeyFor(vwl, i): 8, bestKeyFor(vwl, 10): 5, progressKeyFor(vwl): 1.0});
     await openCourse(tester, 'vwl');
-    expect(find.text('Lecture tests'), findsOneWidget);
-    await press(tester, find.text('Reading'));
-    final card = find.text('Lecture 10 test');
-    await press(tester, card);
-    expect(find.text('LECTURE 10 TEST'), findsOneWidget);
-    await press(tester, find.byType(BackButton));
-    await press(tester, find.text('Final test'));
+    expect(find.text('Lecture 10 test'), findsOneWidget);
+    expect(find.text('Not passed yet, best 5 of 8'), findsOneWidget);
+    expect(find.text('Tests 8 of 9'), findsOneWidget);
+    await tapTest(tester, 'Final test');
     expect(find.text('Opens after all 9 lecture tests'), findsOneWidget);
-    expect(tester.takeException(), isNull);
+    expect(tester.widget<FilledButton>(find.byType(FilledButton)).onPressed, isNull);
   });
 
   testWidgets('every question fits on a small phone with large text', (tester) async {
@@ -259,7 +246,8 @@ void main() {
           await tester.pumpWidget(MaterialApp(
             theme: ThemeData(brightness: brightness),
             home: MediaQuery(data: const MediaQueryData(size: Size(320, 640), textScaler: TextScaler.linear(1.3)),
-              child: StudyPage(children: [QuestionView(TestItem(question, question.options, question.solution), checked: true, onAnswer: (_) {})])),
+              child: Scaffold(body: SingleChildScrollView(child: Padding(padding: const EdgeInsets.all(31),
+                child: QuestionView(TestItem(question, question.options, question.solution), checked: true, onAnswer: (_) {}))))),
           ));
           expect(tester.takeException(), isNull, reason: question.text);
         }

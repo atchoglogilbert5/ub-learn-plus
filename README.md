@@ -13,7 +13,7 @@ The app loads content with `import 'package:ub_content/ub_content.dart';`. Each 
 ## UB Read
 A standalone, blue-themed Flutter theory reader. Includes 63 theory sections covering Mathematik I Übungsblätter 1–10, 24 on functional programming in Haskell covering Übungsblätter 1–5, 44 on Formal Logic exercise sheets 1–11, and general theory for BWL and VWL. The circular reading progress stays visible as content scrolls.
 
-The home page lists started courses first, then the others. A card opens the course view, the button at the bottom goes straight to the text. Each course has its own reading position and highlights. Card pictures are original drawings.
+The home page lists started courses first, then the others. Tapping a course opens its script. Each course has its own reading position and highlights. Card pictures are original drawings.
 
 The reading page shows the status of its course (`apps/ub_learn_plus/lib/status.dart`):
 
@@ -29,7 +29,7 @@ In the text of a lesson only two things have a colour: technical words with a de
 Every course with theory has a `Script` in `packages/ub_content`. New lessons are written as plain text, see `functional_programming/blatt_1.dart` and `parseBlocks`. `python3 packages/ub_content/tool/check_haskell.py` compiles and runs all Haskell examples (needs GHC).
 
 ### Online tests
-A course is completed only when three things are done: reading, the test of every sheet (unit, lecture) and the final test. The course view shows all three. Mathematics I counts as read, its tests are open.
+The tests are part of the script: one at the end of each sheet (unit, lecture), and the final test at the very end. A course is completed only when three things are done: reading, all sheet tests and the final test. A line at the top of the script shows all three. Mathematics I counts as read, its tests are open.
 
 | | Sheet test | Final test |
 | --- | --- | --- |
@@ -39,7 +39,7 @@ A course is completed only when three things are done: reading, the test of ever
 | Explanations | After each question | Only at the end |
 | Opens | Always | After all sheet tests are passed |
 
-Attempts are not limited and the best score counts. The rules are in `apps/ub_learn_plus/lib/progress.dart`. The questions are in `packages/ub_content/lib/src/tests/`, one file per course; `questions.dart` there explains the format.
+Attempts are not limited and the best score counts. A running test is kept when the reader scrolls on or leaves the app. The rules are in `apps/ub_learn_plus/lib/progress.dart`. The questions are in `packages/ub_content/lib/src/tests/`, one file per course; `questions.dart` there explains the format.
 
 ## Android download
 Open [Releases](../../releases) and select the newest UB-Read.apk.

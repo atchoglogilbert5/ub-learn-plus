@@ -8,9 +8,9 @@ import 'package:flutter_math_fork/flutter_math.dart' as tex;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ub_content/ub_content.dart';
 import 'package:ub_ui/ub_ui.dart';
-import 'course_view.dart';
 import 'progress.dart';
 import 'status.dart';
+import 'tests.dart';
 
 // One lazily built list item per lesson. Reading progress is measured by lesson
 // and weighted by text length, so it never depends on estimated list heights.
@@ -106,7 +106,7 @@ class ReadingScreen extends StatefulWidget {
   State<ReadingScreen> createState() => _ReadingScreenState();
 }
 
-class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserver, FreshResults {
+class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserver {
   static const blue = Color(0xff38bdf8);
   late final _Index _index = _Index.of(widget.script);
   late final List<_Entry> _entries = _index.entries;
@@ -117,6 +117,9 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
   static const _anchorKey = ValueKey('reading-anchor');
   final GlobalKey _viewportKey = GlobalKey();
   late final List<GlobalKey> _itemKeys = List.generate(_entries.length, (_) => GlobalKey());
+  final GlobalKey _endKey = GlobalKey();
+  // The tests by sheet number, and the final test under null.
+  final Map<int?, TestState> _tests = {};
   int _anchor = 0; // The topic placed at scroll offset zero.
   final Map<String, List<List<int>>> _marks = {};
   SharedPreferences? _prefs;
@@ -153,11 +156,9 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
     final review = _entries.indexWhere((entry) => entry.lesson.number == widget.review);
     _goTo(review < 0 ? saved : _starts[review]);
   }
-  // Coming back from a test can have completed the course.
-  @override
-  void didPopNext() {
-    super.didPopNext();
-    if (_prefs case final prefs?) setState(() => _status = statusOf(_course, prefs));
+  // The final test can complete the course.
+  void _refreshStatus() {
+    if (_prefs case final prefs? when mounted) setState(() => _status = statusOf(_course, prefs));
   }
   void _start() {
     final prefs = _prefs;
@@ -172,10 +173,9 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
     if (!_tracking) return;
     final prefs = _prefs;
     final key = completedKeyFor(_course);
-    if (prefs != null && prefs.getBool(key) != true) unawaited(prefs.setBool(key, true));
-    if (prefs == null) return;
-    final status = statusOf(_course, prefs);
-    if (_status != status) setState(() => _status = status);
+    if (prefs == null || prefs.getBool(key) == true) return;
+    unawaited(prefs.setBool(key, true));
+    _refreshStatus();
   }
   void _saveProgress() {
     final prefs = _prefs;
@@ -199,7 +199,9 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
     final viewport = _box(_viewportKey);
     if (viewport == null || !_scroll.position.hasContentDimensions) return;
     double? next;
-    if (_scroll.position.extentAfter < 0.5 && _box(_itemKeys.last) != null) {
+    // The tests are no reading, so the end is where the script ends, not the final test.
+    final end = _box(_endKey);
+    if (end != null && end.localToGlobal(Offset.zero, ancestor: viewport).dy + end.size.height <= viewport.size.height + 0.5) {
       next = 1;
     } else {
       for (var i = 0; i < _itemKeys.length; i++) {
@@ -296,23 +298,36 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
     super.dispose();
   }
 
+  // Reading about a mistake leaves the tests out.
+  Widget _test(int? section) {
+    final prefs = _prefs;
+    if (prefs == null || widget.review != null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 34),
+      child: Center(heightFactor: 1, child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 760),
+        child: TestPanel(widget.script, section, prefs, _tests.putIfAbsent(section, TestState.new), onScore: _refreshStatus),
+      )),
+    );
+  }
+
   Widget _item(int index, Color ink, Color accent) {
     if (index == _entries.length) {
-      return Padding(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
-        child: Column(children: [
-          Icon(Icons.flag_rounded, color: accent, size: 32),
-          const SizedBox(height: 12),
-          Text('Reading complete', textAlign: TextAlign.center, style: TextStyle(color: ink, fontWeight: FontWeight.w700)),
-          if (widget.review == null) ...[
-            const SizedBox(height: 20),
-            ConstrainedBox(constraints: const BoxConstraints(maxWidth: 760), child: TestCard(widget.script, null)),
-          ],
-        ]),
-      );
+      return Column(children: [
+        Padding(
+          key: _endKey,
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
+          child: Column(children: [
+            Icon(Icons.flag_rounded, color: accent, size: 32),
+            const SizedBox(height: 12),
+            Text('Reading complete', textAlign: TextAlign.center, style: TextStyle(color: ink, fontWeight: FontWeight.w700)),
+          ]),
+        ),
+        _test(null),
+      ]);
     }
     final entry = _entries[index];
-    return Padding(
+    final lesson = Padding(
       key: _itemKeys[index],
       padding: EdgeInsets.fromLTRB(16, index == 0 ? 24 : 0, 16,
         entry.last ? 30 : 0),
@@ -333,14 +348,11 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
               ),
             _LessonView(index: _index, lesson: entry.lesson,
               marks: _marks, onMark: _editMark, onFormula: _toggleFormula),
-            if (entry.last && widget.review == null) ...[
-              const SizedBox(height: 8),
-              TestCard(widget.script, widget.script.numberOf(entry.sheet)),
-            ],
           ]),
         ),
       ),
     );
+    return entry.last ? Column(children: [lesson, _test(widget.script.numberOf(entry.sheet))]) : lesson;
   }
 
   @override
@@ -396,6 +408,7 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
             Positioned(left: 4, child: BackButton(color: ink)),
           if (_status case final status?) StatusLabel(status),
           ]),
+          if (_prefs case final prefs? when widget.review == null) StepsLine(CourseSteps(prefs, widget.script)),
           Expanded(
             child: NotificationListener<ScrollMetricsNotification>(
               onNotification: (_) { _scheduleUpdate(); return false; },

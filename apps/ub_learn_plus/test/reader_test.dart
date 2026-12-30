@@ -5,7 +5,6 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ub_content/ub_content.dart';
-import 'package:ub_learn_plus/course_view.dart';
 import 'package:ub_learn_plus/main.dart';
 import 'package:ub_learn_plus/progress.dart';
 import 'package:ub_learn_plus/reader.dart';
@@ -19,14 +18,6 @@ Future<void> openMaths(WidgetTester tester) async {
   await tester.ensureVisible(card);
   await tester.pumpAndSettle();
   await tester.tap(card);
-  await tester.pumpAndSettle();
-  await openReading(tester);
-}
-
-// From the course view to the text.
-Future<void> openReading(WidgetTester tester) async {
-  expect(find.byType(CourseScreen), findsOneWidget);
-  await tester.tap(find.text('Reading'));
   await tester.pumpAndSettle();
 }
 
@@ -198,11 +189,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.textContaining('Mathematics I').first);
     await tester.pumpAndSettle();
-    await openReading(tester);
-    for (var i = 0; i < 2; i++) {
-      await tester.tap(find.byType(BackButton));
-      await tester.pumpAndSettle();
-    }
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
     expect(find.text('Open'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -223,7 +211,7 @@ void main() {
     expect(value(), lessThan(1));
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
-    expect(find.text('Done, 100%'), findsOneWidget);
+    expect(find.text('100.00%'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpWidget(const MathsReader());
     await tester.pumpAndSettle();
@@ -352,7 +340,6 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(card);
       await tester.pumpAndSettle();
-      await openReading(tester);
       expect(find.byType(ReadingScreen), findsOneWidget);
       await startReading(tester);
       expect(find.text(heading), findsOneWidget);
@@ -368,10 +355,8 @@ void main() {
       await tester.tap(last);
       await tester.pumpAndSettle();
       expect(find.text(course.id == 'bwl' ? 'EINHEIT 9' : 'TERMIN 10'), findsOneWidget);
-      for (var i = 0; i < 2; i++) {
-        await tester.tap(find.byType(BackButton));
-        await tester.pumpAndSettle();
-      }
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getDouble(progressKeyFor(course)), greaterThan(0));
       expect(prefs.getDouble(readerProgressKey), isNull);
@@ -390,7 +375,6 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(logicCard);
     await tester.pumpAndSettle();
-    await openReading(tester);
     expect(tester.widget<ReadingScreen>(find.byType(ReadingScreen)).script.course.id, formalLogic.id);
     await startReading(tester);
     expect(find.text('ÜBUNGSBLATT 1'), findsOneWidget);

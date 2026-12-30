@@ -34,7 +34,7 @@ Future<void> storeScore(SharedPreferences prefs, Course course, int? section, in
   if (score > (bestScore(prefs, course, section) ?? -1)) await prefs.setInt(bestKeyFor(course, section), score);
 }
 
-/// The three steps of a course: reading, the tests of all sheets, the final test.
+/// The three things that complete a course: reading, the tests of all sheets, the final test.
 class CourseSteps {
   final bool reading, finalTest;
   final int passed, sections;
@@ -83,39 +83,51 @@ List<TestItem> drawTest(Script script, int? section, [math.Random? source]) {
   return [for (final (i, pool) in pools.indexed) for (final q in pool.take(drawn[i])) TestItem.shuffled(q, random)];
 }
 
-/// A running final test. It is stored after every answer, so it survives when
-/// Android closes the app in the background; the clock keeps running.
-class RunningFinal {
-  final DateTime end;
+/// A running test. It is stored after every step, so it survives leaving the
+/// page and the app; the clock of the final test keeps running.
+class RunningTest {
+  final int? section;
+  // Null without a time limit.
+  final DateTime? end;
   final List<TestItem> items;
-  const RunningFinal(this.end, this.items);
-  static String keyFor(Course course) => 'test.running.${course.id}';
+  int at;
+  // Whether the solution of the current question is shown, in a sheet test.
+  bool checked;
+  RunningTest(this.section, this.end, this.items, {this.at = 0, this.checked = false});
+  static String keyFor(Course course, int? section) => 'test.running.${course.id}.${section ?? 'final'}';
+  static String _id(Question q) => '${q.text}\n${q.code ?? ''}';
 
-  static RunningFinal start(SharedPreferences prefs, Script script) {
-    final run = RunningFinal(DateTime.now().add(TestRules.last.time!), drawTest(script, null));
+  static RunningTest start(SharedPreferences prefs, Script script, int? section) {
+    final time = TestRules.of(section).time;
+    final run = RunningTest(section, time == null ? null : DateTime.now().add(time), drawTest(script, section));
     run.store(prefs, script.course);
     return run;
   }
-  static RunningFinal? load(SharedPreferences prefs, Course course) {
-    final stored = prefs.getString(keyFor(course));
+  static RunningTest? load(SharedPreferences prefs, Course course, int? section) {
+    final stored = prefs.getString(keyFor(course, section));
     if (stored == null) return null;
     try {
       final data = jsonDecode(stored) as Map<String, dynamic>;
       // Questions are found again by their text, so an app update can change others.
-      final byText = {for (final q in questions[course.id]!) '${q.text}\n${q.code ?? ''}': q};
-      return RunningFinal(DateTime.fromMillisecondsSinceEpoch(data['end'] as int), [
+      final byText = {for (final q in questions[course.id]!) _id(q): q};
+      final end = data['end'] as int?;
+      final items = [
         for (final item in (data['items'] as List).cast<Map<String, dynamic>>())
           TestItem(byText[item['q']]!, (item['o'] as List).cast<String>(), item['a'] as String?),
-      ]);
+      ];
+      return RunningTest(section, end == null ? null : DateTime.fromMillisecondsSinceEpoch(end), items,
+        at: (data['at'] as int).clamp(0, items.length - 1), checked: data['checked'] as bool);
     } catch (_) { return null; }
   }
-  Future<void> store(SharedPreferences prefs, Course course) => prefs.setString(keyFor(course), jsonEncode({
-    'end': end.millisecondsSinceEpoch,
-    'items': [
-      for (final item in items)
-        {'q': '${item.question.text}\n${item.question.code ?? ''}', 'o': item.options, 'a': ?item.answer},
-    ],
+  Future<void> store(SharedPreferences prefs, Course course) => prefs.setString(keyFor(course, section), jsonEncode({
+    'end': end?.millisecondsSinceEpoch, 'at': at, 'checked': checked,
+    'items': [for (final item in items) {'q': _id(item.question), 'o': item.options, 'a': ?item.answer}],
   }));
-  static Future<void> clear(SharedPreferences prefs, Course course) => prefs.remove(keyFor(course));
-  Duration get left => end.difference(DateTime.now());
+  /// Ends the test and keeps the best score.
+  Future<void> finish(SharedPreferences prefs, Course course) async {
+    await storeScore(prefs, course, section, items.where((item) => item.correct).length);
+    await prefs.remove(keyFor(course, section));
+  }
+  Duration? get left => end?.difference(DateTime.now());
+  bool get late => left != null && left! <= Duration.zero;
 }

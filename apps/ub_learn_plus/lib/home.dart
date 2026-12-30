@@ -2,7 +2,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ub_content/ub_content.dart';
-import 'course_view.dart';
 import 'progress.dart';
 import 'reader.dart';
 
@@ -12,16 +11,20 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> with FreshResults {
+class _HomeScreenState extends State<HomeScreen> {
   // Reading position, and the courses that were read or completed, by course id.
   Map<String, double> _progress = {};
   Set<String> _read = {}, _completed = {};
   String? _last;
 
-  // Runs at the start and whenever the reader comes back to this page.
   @override
-  Future<void> didPopNext() async {
-    final prefs = this.prefs = await SharedPreferences.getInstance();
+  void initState() {
+    super.initState();
+    _refresh();
+  }
+
+  Future<void> _refresh() async {
+    final prefs = await SharedPreferences.getInstance();
     if (!mounted) return;
     final progress = <String, double>{};
     final read = <String>{}, completed = <String>{};
@@ -39,11 +42,11 @@ class _HomeScreenState extends State<HomeScreen> with FreshResults {
     });
   }
 
-  void _open(Widget page) => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => page));
-  // A card leads to the course view, the button at the bottom straight to the text.
-  void _openCourse(Course course) {
+  Future<void> _open(Course course) async {
     final script = scripts[course.id];
-    _open(script == null ? BlankScriptScreen(course) : CourseScreen(script));
+    await Navigator.push(context, MaterialPageRoute<void>(
+      builder: (_) => script == null ? BlankScriptScreen(course) : ReadingScreen(script)));
+    await _refresh();
   }
 
   TextSpan _title(Course course, Color ink) => TextSpan(
@@ -121,7 +124,7 @@ class _HomeScreenState extends State<HomeScreen> with FreshResults {
       borderRadius: BorderRadius.circular(8),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () => _openCourse(course),
+        onTap: () => _open(course),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           AspectRatio(
             aspectRatio: 16 / 9,
@@ -193,7 +196,7 @@ class _HomeScreenState extends State<HomeScreen> with FreshResults {
               )),
               const SizedBox(width: 12),
               FilledButton(
-                onPressed: () => _open(ReadingScreen(script)),
+                onPressed: () => _open(current),
                 style: FilledButton.styleFrom(
                   backgroundColor: accent,
                   foregroundColor: dark ? Colors.black : Colors.white,
