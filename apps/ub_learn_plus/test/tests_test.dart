@@ -230,7 +230,7 @@ void main() {
 
   testWidgets('the final test stays closed until all sheet tests are passed', (tester) async {
     phone(tester);
-    SharedPreferences.setMockInitialValues({startedKeyFor(mathematik1): true, readerProgressKey: 1.0,
+    SharedPreferences.setMockInitialValues({startedKeyFor(vwl): true,
       for (var i = 1; i <= 8; i++) bestKeyFor(vwl, i): 8, bestKeyFor(vwl, 10): 5, progressKeyFor(vwl): 1.0});
     await openCourse(tester, 'vwl');
     expect(find.text('Lecture 10 test'), findsOneWidget);
