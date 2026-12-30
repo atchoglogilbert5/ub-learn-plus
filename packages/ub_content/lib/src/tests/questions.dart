@@ -1,5 +1,8 @@
+import '../diagram.dart';
+import '../relational.dart';
 import '../script.dart';
 import 'bwl.dart';
+import 'databases_sheets.dart';
 import 'formal_logic_practice.dart';
 import 'functional_programming_sheets.dart';
 import 'mathematik_1_sheets.dart';
@@ -18,6 +21,8 @@ class Question {
   final String text;
   /// Program code below the question.
   final String? code;
+  /// An E-R diagram below the question.
+  final Diagram? diagram;
   /// The correct option comes first; tests show them shuffled. Empty for typed answers.
   final List<String> options;
   /// Every accepted answer to type. The first one is shown as the solution.
@@ -25,7 +30,7 @@ class Question {
   final String explanation;
   /// Whether it is a task like the one with the same number on the exercise sheet.
   final bool likeSheet;
-  const Question({required this.lesson, this.part, this.sheetParts = const [], required this.text, this.code, this.options = const [],
+  const Question({required this.lesson, this.part, this.sheetParts = const [], required this.text, this.code, this.diagram, this.options = const [],
     this.typed = const [], required this.explanation, this.likeSheet = false});
 
   bool get isTyped => typed.isNotEmpty;
@@ -54,21 +59,25 @@ String _plain(String answer) {
 ///     # 1.2 (3)          a task like part (3) of the Aufgabe on the sheet; several parts
 ///                        are separated by a semicolon, and 1.2 alone is the whole Aufgabe
 ///     ? question         maths between dollar signs, code between backticks;
-///                        code of its own follows between ``` lines
+///                        code of its own follows between ``` lines, an E-R diagram between ```er and ```
 ///     + correct option
 ///     - wrong option     three times
 ///     = 8 | eight        instead of the options: the answers to type
 ///     ! explanation      must not name an option by its place, as they are shuffled
 List<Question> parseQuestions(String source, {bool likeSheet = false}) => [
-  for (final block in source.trim().split(RegExp(r'\n\s*\n'))) _parse(block, likeSheet),
+  for (final block in relational(source).trim().split(RegExp(r'\n\s*\n'))) _parse(block, likeSheet),
 ];
 
 Question _parse(String block, bool likeSheet) {
   String? lesson, text, explanation;
   final correct = <String>[], wrong = <String>[], typed = <String>[], code = <String>[];
-  var inCode = false;
+  var inCode = false, isDiagram = false;
   for (final line in block.split('\n')) {
-    if (line == '```') { inCode = !inCode; continue; }
+    if (line == '```' || line == '```er' && !inCode) {
+      inCode = !inCode;
+      isDiagram |= line == '```er';
+      continue;
+    }
     if (inCode) { code.add(line); continue; }
     if (line.length < 3 || line[1] != ' ') throw FormatException('Unknown line in a question', line);
     final value = line.substring(2).trim();
@@ -88,7 +97,8 @@ Question _parse(String block, bool likeSheet) {
   final place = RegExp(likeSheet ? r'^(\d+\.\d+)(?: (.+))?$' : r'^(\d+\.\d+)(?:\.(\d+))?$').firstMatch(lesson);
   if (place == null) throw FormatException('Unknown lesson in a question', lesson);
   return Question(lesson: place[1]!, part: likeSheet ? null : place[2],
-    sheetParts: likeSheet ? place[2]?.split('; ') ?? const [] : const [], text: text, code: code.isEmpty ? null : code.join('\n'),
+    sheetParts: likeSheet ? place[2]?.split('; ') ?? const [] : const [], text: text,
+    code: code.isEmpty || isDiagram ? null : code.join('\n'), diagram: isDiagram ? Diagram.parse(code.join('\n')) : null,
     options: [...correct, ...wrong], typed: typed, explanation: explanation, likeSheet: likeSheet);
 }
 
@@ -100,6 +110,7 @@ final Map<String, List<Question>> questions = {
   'formal_logic': parseQuestions(formalLogicPracticeQuestions, likeSheet: true),
   'bwl': parseQuestions(bwlQuestions),
   'vwl': parseQuestions(vwlQuestions),
+  'databases': parseQuestions(databasesSheetQuestions, likeSheet: true),
 };
 
 /// Where the script answers a question: a title of the general theory, or the

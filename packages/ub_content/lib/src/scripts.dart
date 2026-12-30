@@ -1,4 +1,5 @@
 import 'courses.dart';
+import 'databases/script.dart';
 import 'economics/bwl.dart';
 import 'economics/glossary.dart';
 import 'economics/titles.dart';
@@ -19,6 +20,7 @@ final Map<String, Script> scripts = {
     _fromTopics(formalLogic, formalLogicSheets, glossary),
     _fromTopics(bwl, bwlSheets, economicsGlossary, bwlTitles),
     _fromTopics(vwl, vwlSheets, economicsGlossary, vwlTitles),
+    databasesScript,
   ]) script.course.id: script,
 };
 

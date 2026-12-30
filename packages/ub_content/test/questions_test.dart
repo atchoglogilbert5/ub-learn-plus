@@ -27,6 +27,12 @@ const _parts = {
     '10.2': '(a) ; (b) ; (c) ; (d)', '10.3': '(a) ; (b) ; (c) ; (d)', '10.4': '(a) ; (b) ; (c) ; (d)',
     '11.1': '(a) ; (b) ; (c) ; (d)', '11.2': '(a) ; (b)', '11.3': '(a) ; (b)', '11.4': '(a) ; (b)',
   },
+  'databases': {
+    '1.1': 'a) ; b) ; c) ; d) ; e) ; f) ; g) ; h) ; i) ; j)', '1.2': 'a) ; b) ; c) ; d)', '1.3': 'a) ; b) ; c)', '1.4': 'a) ; b) ; c)',
+    '2.1': 'a) ; b) ; c) ; d) ; e) ; f) ; g) ; h)', '2.2': 'a) ; b) ; c) ; d)', '2.3': 'a) ; b)',
+    '3.1': 'a) ; b) ; c) ; d) ; e) ; f)', '3.2': 'a) ; b) ; c) ; d) ; e) ; f)', '3.4': 'a) ; b)',
+    '4.1': 'a) ; b) ; c) ; d)', '4.2': 'a) ; b) ; c) ; d) ; e)', '4.3': 'a) ; b) ; c) ; d) ; e) ; f)',
+  },
 };
 
 void main() {
@@ -84,6 +90,11 @@ void main() {
         if (!q.likeSheet && q.part == null) expect(place.lesson.general.whereType<HeadingBlock>(), isEmpty, reason: reason);
       }
     }
+  });
+  test('a question can show an E-R diagram', () {
+    final question = parseQuestions('# 1.1 a)\n? x\n```er\nentity A 0 0\nrelation r 1 0\nA [1..*] -- r\n```\n= 1\n! y', likeSheet: true).single;
+    expect(question.code, isNull);
+    expect(question.diagram!.lines.single.range, '[1..*]');
   });
   test('typed answers do not depend on how a number is written', () {
     Question typed(String answer) => parseQuestions('# 1.1\n? x\n= $answer\n! y').single;

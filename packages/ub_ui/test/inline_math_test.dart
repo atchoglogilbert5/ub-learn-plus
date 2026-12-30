@@ -17,7 +17,7 @@ Iterable<String> allTexts() sync* {
   for (final list in extraTheory.values) { yield* list; }
   for (final list in workedExamples.values) { yield* list.take(2); }
   yield* [...actualExercises.values, ...glossary.values, ...generalFallback.values];
-  for (final script in [mathematik1Script, functionalProgrammingScript]) {
+  for (final script in [mathematik1Script, functionalProgrammingScript, databasesScript]) {
     yield* script.glossary.values;
     for (final block in _blocks(script)) {
       if (block is TextBlock) yield block.text;
@@ -45,6 +45,13 @@ void main() {
     expect(show(r'$P_{B}$-basis'), r'<P_{B}\text{-}>basis');
     expect(show(r'$M_{D\leftarrow C}(g) = M_{C\leftarrow B}(f)\circ g$'), contains('=> <'));
     expect(show('plain 12 text'), 'plain 12 text');
+  });
+  test('long relational algebra may break after its operators', () {
+    const short = r'\pi_{\text{a}}(\text{R} \bowtie \text{S})';
+    const long = r'\pi_{\text{name}}(\sigma_{\text{age}=\text{total}}(\text{Person} \bowtie \rho_{\text{T}(\text{personID},\,\text{total})}({}_{\text{director}}\mathcal{G}_{\text{sum}(\text{minutes})}(\text{Film}))))';
+    expect(parseInline('\$$short\$').whereType<TexPiece>(), hasLength(1));
+    expect(parseInline('\$$long\$').whereType<TexPiece>(), hasLength(2));
+    expect([isLongAlgebra(short), isLongAlgebra(long), isLongAlgebra(r'\sum_{k=0}^{n}' * 9)], [false, true, false]);
   });
   test('code between backticks is not read as maths', () {
     final pieces = parseInline(r'Use `f $ x` for $x$ or ``n `mod` 2``.');

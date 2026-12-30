@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:ub_content/ub_content.dart';
 import 'package:ub_ui/ub_ui.dart';
+import 'diagram_view.dart';
 import 'progress.dart';
 import 'progress_circle.dart';
 import 'progress_store.dart';
@@ -46,6 +47,7 @@ class _Index {
           MathBlock() || FigureBlock() || HeadingBlock() => 60,
           CodeBlock(:final code) => 40 * '\n'.allMatches(code).length + 60,
           TableBlock(:final rows) => 50 * rows.length,
+          DiagramBlock() => 250,
         };
       }
       sums.add(sums.last + length);
@@ -649,7 +651,7 @@ class _LessonView extends StatelessWidget {
     return Padding(
       key: id == target ? targetKey : null,
       padding: EdgeInsets.only(top: block is HeadingBlock && block.position > 1 ? 9 : 0,
-        bottom: switch (block) {TableBlock() => 14, FigureBlock() => 0, HeadingBlock() => 7, _ => 11}),
+        bottom: switch (block) {TableBlock() || DiagramBlock() => 14, FigureBlock() => 0, HeadingBlock() => 7, _ => 11}),
       child: switch (block) {
         HeadingBlock(:final position, :final title) => Semantics(header: true, child: MathText('${lesson.number}.$position  $title',
           key: ValueKey(id), style: TextStyle(color: ink, fontSize: _textSize, height: 1.35, fontWeight: FontWeight.w700))),
@@ -663,6 +665,7 @@ class _LessonView extends StatelessWidget {
           marked: marks.containsKey(id), onTap: () => onFormula(id)),
         TableBlock(:final rows) => _TheoryTable(data: rows),
         FigureBlock() => const _ComplexPlane(),
+        DiagramBlock(:final diagram) => DiagramView(diagram),
       },
     );
   }
@@ -861,7 +864,10 @@ class _Formula extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 10),
         // Only a formula marked as unclear gets a background.
         decoration: BoxDecoration(color: marked ? const Color(0x2938bdf8) : null, borderRadius: BorderRadius.circular(8)),
-        child: FittedBox(fit: BoxFit.scaleDown, child: tex.Math.tex(expression,
+        // Its words must not count as selectable text, or highlights would shift.
+        child: isLongAlgebra(expression) ? SelectionContainer.disabled(child: MathText('\$$expression\$',
+          textAlign: TextAlign.center, style: TextStyle(fontSize: 18, height: 1.7, color: ink)))
+        : FittedBox(fit: BoxFit.scaleDown, child: tex.Math.tex(expression,
           mathStyle: tex.MathStyle.display, textStyle: TextStyle(fontSize: 21, color: ink),
           onErrorFallback: (_) => Text(expression, style: TextStyle(color: ink)))),
       ),

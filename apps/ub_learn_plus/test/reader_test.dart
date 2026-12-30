@@ -5,6 +5,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ub_content/ub_content.dart';
+import 'package:ub_learn_plus/diagram_view.dart';
 import 'package:ub_learn_plus/main.dart';
 import 'package:ub_learn_plus/progress_circle.dart';
 import 'package:ub_learn_plus/progress_store.dart';
@@ -350,6 +351,22 @@ void main() {
     expect(statusOf(functionalProgramming, store), CourseStatus.active);
     expect(store.read(functionalProgramming), isTrue);
     expect(store.read(mathematik1), isFalse);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+  testWidgets('every Databases lesson and its diagrams fit on a small phone with large text', (tester) async {
+    tester.view.physicalSize = const Size(320, 16000);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    var diagrams = 0;
+    for (final lesson in scripts['databases']!.sheets.expand((sheet) => sheet.lessons)) {
+      await tester.pumpWidget(MaterialApp(home: ReadingScreen(scripts['databases']!, key: UniqueKey(), review: lesson.number)));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: lesson.number);
+      diagrams += find.byType(DiagramView).evaluate().length;
+    }
+    expect(diagrams, greaterThan(10));
     await tester.pumpWidget(const SizedBox.shrink());
   });
   testWidgets('highlighting a word next to formulas marks exactly that word', (tester) async {

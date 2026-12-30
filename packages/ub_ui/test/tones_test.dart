@@ -15,6 +15,12 @@ void main() {
       'ghci>': Tone.comment, 'if': Tone.keyword, 'then': Tone.keyword, 'else': Tone.keyword,
     });
   });
+  test('SQL has its words in capitals', () {
+    expect(code("SELECT name FROM Harbour WHERE town = 'Alt Ona' AND n IS NOT NULL -- why"), {
+      for (final word in ['SELECT', 'FROM', 'WHERE', 'AND', 'IS', 'NOT', 'NULL']) word: Tone.keyword,
+      'Harbour': Tone.type, '-- why': Tone.comment,
+    });
+  });
   test('all colours are readable on black and on white', () {
     double contrast(Color a, Color b) {
       final x = a.computeLuminance(), y = b.computeLuminance();

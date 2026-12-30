@@ -30,13 +30,14 @@ const _relations = {
 const _binary = {
   '+': '+', '-': '−', '*': '∗',
   r'\cdot': '⋅', r'\times': '×', r'\circ': '∘', r'\cap': '∩', r'\cup': '∪', r'\setminus': '∖',
+  r'\bowtie': '⋈', r'\div': '÷',
   r'\land': '∧', r'\lor': '∨', r'\pm': '±', r'\oplus': '⊕', r'\downarrow': '↓',
 };
 const _ordinary = {r'\neg': '¬', r'\forall': '∀', r'\exists': '∃', r'\Delta': 'Δ', r'\Gamma': 'Γ', r'\emptyset': '∅', r'\ldots': '…'};
 // Only the font of the blackboard letters has the two modal operators.
 const _modal = {r'\Box': ('□', r'\Box '), r'\diamond': ('◊', r'\Diamond ')};
 const _greek = {
-  r'\alpha': 'α', r'\beta': 'β', r'\gamma': 'γ', r'\epsilon': 'ϵ', r'\lambda': 'λ', r'\mu': 'μ', r'\theta': 'θ', r'\pi': 'π', r'\varphi': 'φ', r'\psi': 'ψ',
+  r'\alpha': 'α', r'\beta': 'β', r'\gamma': 'γ', r'\epsilon': 'ϵ', r'\lambda': 'λ', r'\mu': 'μ', r'\theta': 'θ', r'\pi': 'π', r'\rho': 'ρ', r'\sigma': 'σ', r'\varphi': 'φ', r'\psi': 'ψ',
 };
 const _functions = {r'\dim', r'\ker', r'\det', r'\gcd', r'\max', r'\min', r'\cos', r'\sin', r'\log', r'\arg'};
 
@@ -109,7 +110,7 @@ List<_Atom> _atoms(String tex) {
       } else if (name == r'\operatorname') {
         final value = argument();
         atoms.add(_Atom(_Kind.function, '\\operatorname{$value}', value));
-      } else if (name == r'\sqrt' || name == r'\bar') {
+      } else if (const {r'\sqrt', r'\bar', r'\underline', r'\mathcal'}.contains(name)) {
         atoms.add(_Atom(_Kind.ordinary, '$name{${argument()}}', null));
       } else if (name == r'\frac' || name == r'\binom') {
         atoms.add(_Atom(_Kind.ordinary, '$name{${argument()}}{${argument()}}', null));
@@ -181,6 +182,12 @@ List<InlinePiece> parseInline(String source) {
   return pieces;
 }
 
+// Selection, projection, renaming or aggregation with a lower index in words.
+final _algebra = RegExp(r'\\(?:pi|sigma|rho|mathcal\{G\})_\{\\text');
+
+/// Whether a formula of relational algebra is too long for one line of a phone.
+bool isLongAlgebra(String tex) => _algebra.hasMatch(tex) && tex.replaceAll(RegExp(r'\\[A-Za-z]+|[ {}_\\]'), '').length > 50;
+
 void _parseMath(String source, List<InlinePiece> pieces) {
   final parts = source.split(r'$');
   if (parts.length.isEven) throw FormatException('Unbalanced dollar signs', source);
@@ -201,6 +208,8 @@ void _parseMath(String source, List<InlinePiece> pieces) {
     // operator only where the part between two relations is long itself.
     final widths = [for (final atom in atoms) atom.text?.length ?? atom.tex.length ~/ 3 + 1];
     final total = widths.fold(0, (sum, width) => sum + width);
+    // Relational algebra is nested, so its operators are nearly always in brackets.
+    final algebra = total > 24 && _algebra.hasMatch(parts[p]);
     int partWidth(int index) {
       var first = index, last = index;
       while (first > 0 && atoms[first - 1].kind != _Kind.relation) { first--; }
@@ -220,6 +229,7 @@ void _parseMath(String source, List<InlinePiece> pieces) {
       final outside = brackets.isEmpty;
       final inSet = brackets.length == 1 && brackets.single == r'\{';
       if (i < atoms.length - 1 && !sign && total > 14 && (
+          algebra && const {_Kind.relation, _Kind.binary}.contains(atom.kind) ||
           outside && const {_Kind.relation, _Kind.punctuation}.contains(atom.kind) ||
           outside && atom.kind == _Kind.binary && partWidth(i) > 22 ||
           inSet && atom.kind == _Kind.punctuation)) {

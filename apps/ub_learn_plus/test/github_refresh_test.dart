@@ -44,7 +44,7 @@ void main() {
     'home': (() => const MathsReader(), find.text('Hey Kossivi,')),
     'reader': (() => MaterialApp(home: ReadingScreen(scripts['mathematik_1']!)), find.byType(CustomScrollView)),
     'lesson': (() => MaterialApp(home: ReadingScreen(scripts['mathematik_1']!, review: '5.6')), find.byType(CustomScrollView)),
-    'empty course': (() => const MaterialApp(home: BlankScriptScreen(Course('databases', 'Database and Information Systems', 'assets/courses/databases.png', hasContent: false))), find.byType(ListView)),
+    'empty course': (() => const MaterialApp(home: BlankScriptScreen(Course('robotics', 'Robotics', 'assets/courses/robotics.png', hasContent: false))), find.byType(ListView)),
   };
   for (final MapEntry(key: name, value: (build, mark)) in pages.entries) {
     testWidgets('pulling moves the whole page and shows the cover: $name', (tester) async {

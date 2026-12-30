@@ -33,7 +33,7 @@ void main() {
             lesson.general, lesson.examples,
             for (final example in [for (final (_, example) in lesson.examples) example, ?lesson.worked]) ...[example.problem, example.solution],
             if (!isTheoryOnly(script.course)) lesson.worked!.solution,
-            if (key == 'mathematik_1' || key == 'functional_programming') ...[lesson.worksheet, lesson.worksheetEnglish],
+            if (key == 'mathematik_1' || key == 'functional_programming' || key == 'databases') ...[lesson.worksheet, lesson.worksheetEnglish],
           ];
           for (final part in parts) { expect(part, isNotEmpty, reason: '$key ${lesson.number}'); }
           for (final block in lesson.blocks) { expect(ids.add(block.id), isTrue, reason: '$key ${block.id}'); }
@@ -80,6 +80,17 @@ void main() {
       expect(labels(lesson.worked!.problem), labels(lesson.worksheetEnglish), reason: 'functional_programming $number');
     }
   });
+  test('Databases answers every part of its examples, which have the same parts as the original', () {
+    List<String> labels(List<Block> blocks) => [
+      for (final block in blocks.whereType<TextBlock>()) ?RegExp(r'^([a-j]\)) ').firstMatch(block.text)?[1],
+    ];
+    expect([for (final sheet in databasesScript.sheets) sheet.lessons.length], [4, 3, 4, 4]);
+    for (final lesson in databasesScript.sheets.expand((sheet) => sheet.lessons)) {
+      expect(labels(lesson.worked!.problem), labels(lesson.worksheet), reason: lesson.number);
+      expect(labels(lesson.worked!.solution), labels(lesson.worksheet), reason: lesson.number);
+      expect(labels(lesson.worksheetEnglish), labels(lesson.worksheet), reason: lesson.number);
+    }
+  });
   test('the English task has the same formulas, code and parts as the original', () {
     List<String> parts(List<Block> blocks) => [
       for (final block in blocks) ...switch (block) {
@@ -87,10 +98,11 @@ void main() {
         MathBlock(:final tex) => [tex],
         CodeBlock(:final code) => [code],
         TableBlock(:final rows) => rows.expand((row) => row),
+        DiagramBlock(:final diagram) => [diagram.description],
         _ => <String>[],
       },
     ]..sort();
-    for (final script in [mathematik1Script, functionalProgrammingScript]) {
+    for (final script in [mathematik1Script, functionalProgrammingScript, databasesScript]) {
       for (final lesson in script.sheets.expand((sheet) => sheet.lessons)) {
         final reason = '${script.course.id} ${lesson.number}';
         expect(parts(lesson.worksheetEnglish), parts(lesson.worksheet), reason: reason);
@@ -110,10 +122,22 @@ void main() {
         for (final (i, block) in general.indexed) {
           if (block is HeadingBlock) expect(general.elementAtOrNull(i + 1), allOf(isNotNull, isNot(isA<HeadingBlock>())), reason: reason);
         }
-        if ({'functional_programming', 'bwl', 'vwl'}.contains(script.course.id)) expect(titles, isNotEmpty, reason: reason);
+        if ({'functional_programming', 'bwl', 'vwl', 'databases'}.contains(script.course.id)) expect(titles, isNotEmpty, reason: reason);
         expect({for (final (label, _) in lesson.examples) label}, {'Example'}, reason: reason);
       }
     }
+  });
+  test('diagrams and relational algebra are read from plain text', () {
+    final diagram = Diagram.parse('entity Red_Car 0 0\nisa ISA#1 1 0\nRed_Car [1..*] == ISA#1');
+    expect([for (final node in diagram.nodes) node.label], ['Red Car', 'ISA']);
+    expect(diagram.lines.single, (from: diagram.nodes.first, to: diagram.nodes.last, range: '[1..*]', doubled: true));
+    for (final wrong in ['', 'circle A 0 0', 'entity A 0', 'entity A 0 0\nA -- B']) {
+      expect(() => Diagram.parse(wrong), throwsFormatException, reason: wrong);
+    }
+    String tex(String source) => (parseBlocks('x', source).single as MathBlock).tex;
+    expect(tex(r'$$ ⟦π[a, b](σ[a ≥ 2](R ⋈ S))⟧ $$'), r'\pi_{\text{a},\, \text{b}}(\sigma_{\text{a} \ge  2}(\text{R} \bowtie  \text{S}))');
+    expect(tex(r'$$ ⟦[a]𝒢[sum(b)](R)⟧ $$'), r'{}_{\text{a}}\mathcal{G}_{\text{sum}(\text{b})}(\text{R})');
+    expect(tex(r'$$ ⟦R(‹a›, b)⟧ $$'), r'\text{R}(\underline{\text{a}},\, \text{b})');
   });
   test('lesson texts become blocks', () {
     final blocks = parseBlocks('x', 'one\ntwo\n\n\$\$ a+b \$\$\n\n| a | b |\n| `x \\| y` | 2 |\n\n```hs\nf x =\n  x\n```');

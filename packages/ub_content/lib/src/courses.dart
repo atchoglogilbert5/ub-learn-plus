@@ -12,6 +12,7 @@ const functionalProgramming = Course('functional_programming', 'Functional Progr
 const formalLogic = Course('formal_logic', 'Formal Logic', 'assets/courses/formal_logic.png');
 const bwl = Course('bwl', 'Business Administration', 'assets/courses/bwl.png', german: 'Betriebswirtschaftslehre');
 const vwl = Course('vwl', 'Economics', 'assets/courses/vwl.png', german: 'Volkswirtschaftslehre');
+const databases = Course('databases', 'Database and Information Systems', 'assets/courses/databases.png');
 // English titles follow the module catalogue of Bielefeld University (ekvv.uni-bielefeld.de).
 const List<Course> courses = [
   mathematik1,
@@ -21,7 +22,7 @@ const List<Course> courses = [
   formalLogic,
   bwl,
   vwl,
-  Course('databases', 'Database and Information Systems', 'assets/courses/databases.png', hasContent: false),
+  databases,
   Course('computer_architecture', 'Computer Architecture', 'assets/courses/computer_architecture.png', hasContent: false),
   Course('computing_devices', 'Computing Devices', 'assets/courses/computing_devices.png', hasContent: false),
   Course('robotics', 'Robotics', 'assets/courses/robotics.png', hasContent: false),

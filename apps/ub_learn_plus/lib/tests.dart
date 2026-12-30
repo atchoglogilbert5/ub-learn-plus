@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:ub_content/ub_content.dart';
 import 'package:ub_ui/ub_ui.dart';
+import 'diagram_view.dart';
 import 'look.dart';
 import 'progress.dart';
 import 'progress_store.dart';
@@ -284,6 +285,7 @@ class _TestPanelState extends State<TestPanel> {
         Divider(height: 25, thickness: 1, color: look.line),
         MathText(item.question.text, style: small.copyWith(fontSize: 16, fontWeight: FontWeight.w600)),
         if (item.question.code case final code?) ...[const SizedBox(height: 8), CodeBox(code)],
+        if (item.question.diagram case final diagram?) ...[const SizedBox(height: 8), DiagramView(diagram)],
         const SizedBox(height: 6),
         MathText(item.answered ? 'You: ${item.answer}' : 'You: no answer', style: small.copyWith(color: look.wrong)),
         const SizedBox(height: 2),
@@ -332,6 +334,7 @@ class QuestionView extends StatelessWidget {
       Semantics(header: true, child: MathText(question.text,
         style: TextStyle(color: look.ink, fontSize: 20, height: 1.4, fontWeight: FontWeight.w600))),
       if (question.code case final code?) ...[const SizedBox(height: 14), CodeBox(code)],
+      if (question.diagram case final diagram?) ...[const SizedBox(height: 14), DiagramView(diagram)],
       const SizedBox(height: 20),
       if (question.isTyped) ...[
         Text('Your answer', style: TextStyle(color: look.muted)),

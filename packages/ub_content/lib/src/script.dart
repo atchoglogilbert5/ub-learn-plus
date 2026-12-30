@@ -1,4 +1,6 @@
+import 'diagram.dart';
 import 'models.dart';
+import 'relational.dart';
 
 // What a course looks like in the reader. All courses share this structure;
 // each course folder builds its own script.
@@ -48,6 +50,12 @@ List<Block> titled(String number, List<(String, List<Block>)> parts) => [
 class FigureBlock extends Block {
   final String name;
   const FigureBlock(super.id, this.name);
+}
+
+/// An E-R diagram.
+class DiagramBlock extends Block {
+  final Diagram diagram;
+  const DiagramBlock(super.id, this.diagram);
 }
 
 class Example {
@@ -107,13 +115,14 @@ class Script {
 
 /// Reads the plain format in which lessons are written: paragraphs separated by
 /// blank lines, `## Title` on its own line, `$$ formula $$` on its own line, tables with `|` (a bar inside
-/// a cell is written `\|`) and code between ``` lines. The word after ``` says how tool/check_haskell.py tests it.
+/// a cell is written `\|`) and code between ``` lines. The word after ``` says how the course's check in tool/ tests it;
+/// ```er starts an E-R diagram, see Diagram. Relational algebra is written between ⟦ and ⟧, see relational.
 List<Block> parseBlocks(String id, String source) {
   final blocks = <Block>[];
   var titles = 0;
   // Titles do not count, so that highlights keep their place when one is added.
   String next() => '$id${blocks.length - titles}';
-  final lines = source.trim().split('\n');
+  final lines = relational(source).trim().split('\n');
   for (var i = 0; i < lines.length; i++) {
     final line = lines[i].trim();
     if (line.isEmpty) continue;
@@ -123,7 +132,8 @@ List<Block> parseBlocks(String id, String source) {
     } else if (line.startsWith('```')) {
       final end = lines.indexWhere((l) => l.trim() == '```', i + 1);
       if (end < 0) throw FormatException('Unclosed code block in $id', source);
-      blocks.add(CodeBlock(next(), lines.sublist(i + 1, end).join('\n'), highlighted: line != '```text'));
+      final code = lines.sublist(i + 1, end).join('\n');
+      blocks.add(line == '```er' ? DiagramBlock(next(), Diagram.parse(code)) : CodeBlock(next(), code, highlighted: line != '```text'));
       i = end;
     } else if (line.startsWith(r'$$')) {
       if (line.length < 5 || !line.endsWith(r'$$')) throw FormatException('Formula must be one line in $id', line);

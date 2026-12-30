@@ -11,7 +11,7 @@ One Flutter learning app: theory to read, and online tests on it.
 The app loads content with `import 'package:ub_content/ub_content.dart';`. Each course has its own folder in `packages/ub_content/lib/src/` and a picture in `packages/ub_content/assets/courses/`; add new courses to `courses.dart`. Write maths in any text between dollar signs in a raw string, such as `r'The map $f_{A}(x)=Ax$'`. Changes to the reader or shared packages build the reader.
 
 ## UB Read
-A standalone, blue-themed Flutter theory reader. Includes 63 theory sections covering Mathematik I Übungsblätter 1–10, 24 on functional programming in Haskell covering Übungsblätter 1–5, 44 on Formal Logic exercise sheets 1–11, and general theory for Business Administration (Betriebswirtschaftslehre) and Economics (Volkswirtschaftslehre). The circular reading progress stays visible as content scrolls.
+A standalone, blue-themed Flutter theory reader. Includes 63 theory sections covering Mathematik I Übungsblätter 1–10, 24 on functional programming in Haskell covering Übungsblätter 1–5, 44 on Formal Logic exercise sheets 1–11, 15 on databases (E-R model, relational algebra, SQL) covering Heimübungen 1–4, and general theory for Business Administration (Betriebswirtschaftslehre) and Economics (Volkswirtschaftslehre). The circular reading progress stays visible as content scrolls.
 
 The home page groups the courses by status (`apps/ub_learn_plus/lib/status.dart`):
 
@@ -32,7 +32,9 @@ Lesson prose always uses its normal text colour. Only clickable glossary definit
 
 The general theory has numbered titles (3.1.1, 3.1.2) where a lesson has several topics. The original worksheet follows, first in English, then in German, and directly after it **Practice**. The practice task comes with its solution. It has the same parts and data types as the original task and only other values, so that the original can be solved alone on paper. Formal Logic does not contain the text of its sheets: a button opens the official PDF, and the practice below it is like the exercise with the same number.
 
-Every course with theory has a `Script` in `packages/ub_content`. New lessons are written as plain text, see `functional_programming/blatt_1.dart` and `parseBlocks`. `python3 packages/ub_content/tool/check_haskell.py` compiles and runs all Haskell examples (needs GHC).
+Every course with theory has a `Script` in `packages/ub_content`. New lessons are written as plain text, see `functional_programming/blatt_1.dart` and `parseBlocks`. `python3 packages/ub_content/tool/check_haskell.py` compiles and runs all Haskell examples (needs GHC). `python3 packages/ub_content/tool/check_databases.py` runs all SQL examples in SQLite, calculates every formula of relational algebra and compares the results with the tables in the text (needs only Python).
+
+The databases course uses two more notations: E-R diagrams are written as plain text in a block that starts with ` ```er ` (see `diagram.dart`) and are drawn by `diagram_view.dart`, and relational algebra stands between ⟦ and ⟧ (see `relational.dart`).
 
 ### Online tests
 The tests are part of the script: one at the end of each sheet (unit, lecture), and the final test at the very end. A course is completed only when three things are done: reading, all sheet tests and the final test. Mathematics I counts as read, its tests are open.
