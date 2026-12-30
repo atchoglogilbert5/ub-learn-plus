@@ -20,7 +20,17 @@ Every course with theory has a `Script` in `packages/ub_content`. New lessons ar
 ## Android download
 Open [Releases](../../releases) and select the newest UB-Read.apk.
 
-Every push that changes the reader or the shared content triggers the APK build, widget tests and a GitHub release. The reader installs separately from the older UB Learn App (com.ub.sololearn), using application ID com.ub.ub_learn_plus. Preview builds use a temporary debug signing identity.
+Every push that changes the reader or the shared content triggers the build and widget tests. Main-branch builds publish a GitHub release only after an APK is signed and verified with the permanent release keystore. The reader installs separately from the older UB Learn App (com.ub.sololearn), using application ID com.ub.ub_learn_plus.
+
+## Permanent Android signing
+Configure these repository Actions secrets before publishing:
+
+- `ANDROID_KEYSTORE_BASE64`: Base64-encoded Android release keystore (`.jks` or `.p12`).
+- `ANDROID_KEYSTORE_PASSWORD`: password for the keystore.
+- `ANDROID_KEY_ALIAS`: signing key alias.
+- `ANDROID_KEY_PASSWORD`: password for the signing key.
+
+Keep the same signing keystore and alias for future releases. The workflow decodes the keystore into a temporary runner file, signs the APK, verifies its certificate, and deletes the temporary file. The private key is never included in the repository or downloadable APK. Missing signing secrets stop the main build before publication. Previously installed previews signed with a different debug key cannot be updated in place; back up any data first, then uninstall the preview and install the new signed APK once.
 
 ## Automatic AG5 Drive upload
 Set repository Actions secrets AG5_DRIVE_CLIENT_ID, AG5_DRIVE_CLIENT_SECRET, and AG5_DRIVE_REFRESH_TOKEN. The refresh token must belong to AG5 and authorize Drive file creation. Optionally set Actions variable AG5_DRIVE_FOLDER_ID to a writable folder ID. Without these secrets, releases still work but the Drive upload is skipped.
