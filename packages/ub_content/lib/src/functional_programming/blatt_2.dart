@@ -48,6 +48,8 @@ $$ p(3)=(\lambda n\to 2\cdot p(n-1))\;3 \;=\; 2\cdot p(2) $$
 Keep the products that are already there. After several steps the expression has the form "numbers so far, times the remaining call". Do not calculate too early, otherwise the structure is no longer visible.
 
 If a task asks for three applications, the last line still contains a recursive call. That is correct, you do not have to reach the base case.
+''', approach: r'''
+One application means: remove $\lambda n$ and put the argument in place of $n$. Then replace the name of the function by its lambda expression and do the same with the smaller argument. Keep all brackets and count the applications.
 ''', worked: (r'''
 Let $s(0)=0$ and $s(n)=n+s(n-1)$ for $n>0$. The recursive case is $\lambda n\to n+s(n-1)$. Carry out three functional applications for $(\lambda n\to n+s(n-1))\,4$.
 ''', r'''
@@ -181,6 +183,8 @@ A function on two lists needs both patterns in one equation, for example `f (x:x
 Think about the cases in which at least one list is empty. If the additional elements of the longer list are to be ignored, one last equation `f _ _` with the base value covers all these cases.
 
 When counting, the recursive case adds 1 for a hit and passes the recursive result on otherwise.
+''', approach: r'''
+Write the type first. If elements are compared, `Eq a` is needed. Then one equation for `[]` and one for `(x:xs)`: decide what happens with `x`, and call the function again for `xs`. With two lists, describe the case in which both have an element, and catch the rest with `_`.
 ''', worked: (r'''
 Implement with recursion and pattern matching: `countElem` counts how often a value occurs in a list. `pairMax` takes two lists of numbers and returns the larger number at each position, ignoring additional elements of the longer list.
 ''', r'''
@@ -291,6 +295,8 @@ A recursion on a list shortens the list until it is empty. So the call with `[]`
 When you evaluate step by step, write the part of the result that is already known on the left and the open call on the right. After the last element the call with `[]` remains. Name this line as the position of the error.
 
 The repaired equation must return a value that does not disturb the result. For a function that builds a list with `:` this is `[]`; for a sum it is 0 and for a product it is 1.
+''', approach: r'''
+Evaluate one call after the other and check each time which equation fits. The error occurs at the first call that fits no equation; usually this is the empty list. Add the missing equation and choose a result that is correct for this case.
 ''', worked: (r'''
 The function `prefix` returns the elements at the beginning of a list as long as a condition holds. Evaluate `prefix (< 5) [1,3]`, explain the error and repair the function.
 ''', r'''
@@ -435,18 +441,37 @@ Turning the pattern into a fold is then only a matter of writing: `f = foldr op 
 A fold can also build a list. Then $v$ is `[]`, and `op` decides whether `x` is put in front of the result. If an additional condition is needed, `op` may use it as in `\x r -> if ... then ... else r`.
 
 To compare `foldr` and `foldl`, write down the brackets first and calculate afterwards. For addition, associativity and the neutral element 0 explain why both agree.
-''', worked: (r'''
-(1) Write `product1` (product of a list) and `anyEven` (is at least one number even?) with the pattern, then with `foldr`. (2) Compare `foldr (*) 1 [2,3,4]` and `foldl (*) 1 [2,3,4]`. (3) Write your own `map` with `foldr`.
-''', r'''
-Step 1 — For the product the base value is 1, because multiplying by 1 changes nothing. The operation is `*`.
+''', approach: r'''
+Ask two questions: what is the result for the empty list? This is `v`. How do you get the result from the first element and the result of the rest? This is `op`. With both, the recursion and `foldr op v` are written at once. For the comparison, write down the brackets: `foldr` puts them on the right, `foldl` on the left.
+''', workedVersion: 'b', worked: (r'''
+The structural pattern for recursion on lists is given again:
 
-```hs
-product1 :: [Int] -> Int
-product1 []     = 1
-product1 (x:xs) = x * product1 xs
+```given
+f []     = v
+f (x:xs) = op x (f xs)
 ```
 
-Step 2 — For `anyEven` the base value is `False`: the empty list has no even number. The operation checks `x` or takes the result of the rest.
+1. Implement the following functions with the recursion pattern. For each, find the base value `v` and the operation `op`. Give suitable type signatures.
+
+(a) `produkt`: Calculates the product of a list of integers.
+
+(b) `anyEven`: Checks whether at least one number of a list is even.
+
+2. Now implement both functions with `foldr`.
+
+3. Evaluate `foldr (*) 1 [2,3,4]` and `foldl (*) 1 [2,3,4]` step by step and explain why they give the same result. Then name an operation for which `foldr` and `foldl` give different results.
+
+4. Use `foldr` to implement a function `reject` that returns all elements of a list that do not satisfy a given predicate. Its type is `(a -> Bool) -> [a] -> [a]`.
+''', r'''
+1. (a) The base value is 1, because multiplying by 1 changes nothing. The operation is `*`.
+
+```hs
+produkt :: [Int] -> Int
+produkt []     = 1
+produkt (x:xs) = x * produkt xs
+```
+
+(b) The base value is `False`: the empty list has no even number. The operation checks `x` or takes the result of the rest.
 
 ```hs
 anyEven :: [Int] -> Bool
@@ -454,17 +479,17 @@ anyEven []     = False
 anyEven (x:xs) = even x || anyEven xs
 ```
 
-Step 3 — Move the base values and operations into `foldr`.
+2. Move the base values and operations into `foldr`.
 
 ```hs
-product2 :: [Int] -> Int
-product2 = foldr (*) 1
+produkt2 :: [Int] -> Int
+produkt2 = foldr (*) 1
 
 anyEven2 :: [Int] -> Bool
 anyEven2 = foldr (\x r -> even x || r) False
 ```
 
-Step 4 — Compare the two folds. Multiplication is associative and 1 is neutral, so both give 24.
+3. `foldr` puts the brackets on the right, `foldl` on the left.
 
 ```eval
   foldr (*) 1 [2,3,4]
@@ -484,21 +509,31 @@ Step 4 — Compare the two folds. Multiplication is associative and 1 is neutral
 = 24
 ```
 
-Step 5 — For `map` the result is a list, so $v$ is `[]`. The operation applies `f` to the element and puts the value in front.
+Both give 24, because multiplication is associative and 1 is neutral. For the power `^` the brackets matter:
+
+```ghci
+ghci> foldr (^) 1 [2,3]
+8
+ghci> foldl (^) 1 [2,3]
+1
+```
+
+The first is $2^{(3^1)}=8$, the second is $(1^2)^3=1$.
+
+4. The result is a list, so `v` is `[]`. The operation drops the element if the predicate holds, and otherwise puts it in front.
 
 ```hs
-fmap2 :: (a -> b) -> [a] -> [b]
-fmap2 f = foldr (\x r -> f x : r) []
+reject :: (a -> Bool) -> [a] -> [a]
+reject p =
+  foldr (\x r -> if p x then r else x : r) []
 ```
 
 ```ghci
 ghci> anyEven2 [1,3,6]
 True
-ghci> fmap2 (* 10) [1,2,3]
-[10,20,30]
+ghci> reject even [1,2,3,4,5]
+[1,3,5]
 ```
-
-Conclusion: finding the base value and the operation is the whole work. After that, the recursion and the fold are two ways of writing the same function.
 '''), english: r'''
 From the lecture you know the following structural pattern for recursion on lists:
 

@@ -1,6 +1,6 @@
 // Test questions for Mathematics I. The format is described at parseQuestions.
 const mathematik1Questions = r'''
-# 1.1
+# 1.1.1
 ? When is $A \lor B$ false?
 + Only when $A$ and $B$ are both false
 - As soon as one of them is false
@@ -8,12 +8,12 @@ const mathematik1Questions = r'''
 - When exactly one of them is true
 ! The inclusive OR is true as soon as at least one part is true.
 
-# 1.1
+# 1.1.t
 ? A compound statement uses 3 different variables. How many rows does its truth table need?
 = 8
 ! Each variable is true or false, so there are $2^{3} = 8$ assignments.
 
-# 1.1
+# 1.1.2
 ? Which statement is equivalent to $\neg (A \land B)$?
 + $\neg A \lor \neg B$
 - $\neg A \land \neg B$
@@ -21,7 +21,7 @@ const mathematik1Questions = r'''
 - $A \lor B$
 ! This is De Morgan's law: the negation goes to both parts and AND turns into OR.
 
-# 1.2
+# 1.2.2
 ? When is $A \Rightarrow B$ false?
 + $A$ is true and $B$ is false
 - $A$ is false and $B$ is true
@@ -29,7 +29,7 @@ const mathematik1Questions = r'''
 - $A$ and $B$ are both true
 ! An implication is only violated when its premise holds and its conclusion does not.
 
-# 1.2
+# 1.2.1
 ? Which statement is equivalent to $A \Rightarrow B$?
 + $\neg B \Rightarrow \neg A$
 - $B \Rightarrow A$
@@ -53,7 +53,7 @@ const mathematik1Questions = r'''
 - The product of two odd numbers is even
 ! Exactly one of $n$ and $n+1$ is even, and one even factor makes the product even.
 
-# 1.4
+# 1.4.t
 ? Rule: if a card shows a vowel on one side, it has an even number on the other. You see E, K, 4 and 7. Which cards must you turn over?
 + E and 7
 - E and 4
@@ -61,7 +61,7 @@ const mathematik1Questions = r'''
 - K and 7
 ! Only a vowel or an odd number can reveal a violation, because the rule breaks when the premise is true and the conclusion false.
 
-# 1.5
+# 1.5.2
 ? What is the negation of $\forall x \exists y \, P(x,y)$?
 + $\exists x \forall y \, \neg P(x,y)$
 - $\forall x \exists y \, \neg P(x,y)$
@@ -77,7 +77,7 @@ const mathematik1Questions = r'''
 - $A \lor B$
 ! $A \lor \neg A$ is true for every truth value of $A$. $A \land \neg A$ is always false.
 
-# 2.1
+# 2.1.2
 ? In a set $M$, what is $(A \cup B)^{c}$?
 + $A^{c} \cap B^{c}$
 - $A^{c} \cup B^{c}$
@@ -85,12 +85,12 @@ const mathematik1Questions = r'''
 - $M \setminus (A \cap B)$
 ! An element outside the union lies outside $A$ and outside $B$.
 
-# 2.1
+# 2.1.1
 ? How many elements does $\{1,2,3\} \cap \{2,3,4\}$ have?
 = 2
 ! The common elements are 2 and 3.
 
-# 2.2
+# 2.2.t
 ? What is the negation of $P \Rightarrow Q$?
 + $P \land \neg Q$
 - $\neg P \Rightarrow \neg Q$
@@ -98,7 +98,7 @@ const mathematik1Questions = r'''
 - $\neg P \land Q$
 ! Keep $P$, negate $Q$ and join them with AND.
 
-# 2.3
+# 2.3.1
 ? What does $\forall x (x \in A \Rightarrow x \notin B)$ say?
 + $A$ and $B$ are disjoint
 - $A$ is a subset of $B$
@@ -106,12 +106,12 @@ const mathematik1Questions = r'''
 - $A$ is empty
 ! No element of $A$ lies in $B$, so the two sets share nothing.
 
-# 2.4
+# 2.4.1
 ? How many elements does the power set of a 4-element set have?
 = 16
 ! Each element is either included or left out, which gives $2^{4} = 16$ subsets.
 
-# 2.4
+# 2.4.1
 ? Which statement holds for every set $A$?
 + $\emptyset \in P(A)$
 - $\emptyset \in A$
@@ -119,7 +119,7 @@ const mathematik1Questions = r'''
 - $P(A)$ is empty when $A$ is empty
 ! The empty set is a subset of every set, so it is a member of every power set. Even $P(\emptyset)$ has one element.
 
-# 2.5
+# 2.5.1
 ? What is true of $f\colon \mathbb{R} \to \mathbb{R}$ with $f(x) = x^{2}$?
 + It is neither injective nor surjective
 - It is injective but not surjective
@@ -127,7 +127,7 @@ const mathematik1Questions = r'''
 - It is bijective
 ! $f(1) = f(-1)$, so it is not injective, and $-1$ has no preimage, so it is not surjective.
 
-# 2.5
+# 2.5.2
 ? How do you start a proof that $f$ is injective?
 + Assume $f(x) = f(y)$ and derive $x = y$
 - Assume $x = y$ and derive $f(x) = f(y)$
@@ -135,12 +135,12 @@ const mathematik1Questions = r'''
 - Check that $f(x) = f(y)$ for all $x,y$
 ! Injective means that equal outputs force equal inputs. That equal inputs give equal outputs is true for every function.
 
-# 2.6
+# 2.6.1
 ? Let $f(x) = x + 1$ and $g(x) = 2x$. What is $(g \circ f)(3)$?
 = 8
 ! The right map acts first: $f(3) = 4$, then $g(4) = 8$.
 
-# 2.6
+# 2.6.2
 ? For bijective $f$ and $g$, what is $(g \circ f)^{-1}$?
 + $f^{-1} \circ g^{-1}$
 - $g^{-1} \circ f^{-1}$
@@ -148,7 +148,7 @@ const mathematik1Questions = r'''
 - $g \circ f^{-1}$
 ! The last map applied is undone first, so the order reverses.
 
-# 3.1
+# 3.1.1
 ? Which property does the relation $<$ on $\mathbb{Z}$ have?
 + It is transitive
 - It is reflexive
@@ -156,7 +156,7 @@ const mathematik1Questions = r'''
 - It is an equivalence relation
 ! From $x < y$ and $y < z$ follows $x < z$. But $x < x$ never holds.
 
-# 3.1
+# 3.1.1
 ? What does antisymmetric mean?
 + $xRy$ and $yRx$ imply $x = y$
 - $xRy$ implies $yRx$
@@ -164,7 +164,7 @@ const mathematik1Questions = r'''
 - $xRx$ never holds
 ! Equal elements may be related both ways, but two different elements may not.
 
-# 3.2
+# 3.2.1
 ? Which three properties make an equivalence relation?
 + Reflexive, symmetric, transitive
 - Reflexive, antisymmetric, transitive
@@ -172,12 +172,12 @@ const mathematik1Questions = r'''
 - Reflexive, symmetric, antisymmetric
 ! With antisymmetric in place of symmetric you get a partial order instead.
 
-# 3.2
+# 3.2.1
 ? How many equivalence classes does congruence modulo 5 have on $\mathbb{Z}$?
 = 5
 ! There is one class for each remainder 0, 1, 2, 3 and 4.
 
-# 3.3
+# 3.3.t
 ? What do you show in the induction step?
 + $P(k) \Rightarrow P(k+1)$ for every $k \ge n_{0}$
 - $P(k+1) \Rightarrow P(k)$ for every $k \ge n_{0}$
@@ -185,12 +185,12 @@ const mathematik1Questions = r'''
 - $P(k)$ for one chosen $k$
 ! The hypothesis $P(k)$ is assumed for an arbitrary $k$ and used to derive the next case.
 
-# 3.3
+# 3.3.t
 ? What is $1 + 2 + \ldots + 10$?
 = 55
 ! The formula $n(n+1)/2$ gives $10 \cdot 11 / 2 = 55$.
 
-# 3.4
+# 3.4.2
 ? Why is divisibility on the positive integers not a total order?
 + 2 and 3 do not divide each other
 - It is not reflexive
@@ -198,7 +198,7 @@ const mathematik1Questions = r'''
 - 2 divides 4 but 4 does not divide 2
 ! In a total order every pair is comparable. Two distinct primes are not.
 
-# 3.5
+# 3.5.2
 ? Pairs are ordered coordinate by coordinate. Which pair is not comparable with $(2,3)$?
 + $(1,5)$
 - $(2,4)$
@@ -206,7 +206,7 @@ const mathematik1Questions = r'''
 - $(3,3)$
 ! $(1,5)$ is smaller in the first coordinate and larger in the second.
 
-# 3.5
+# 3.5.2
 ? Which comes first in lexicographic order?
 + $(1,9)$ comes before $(2,0)$
 - $(2,0)$ comes before $(1,9)$
@@ -214,7 +214,7 @@ const mathematik1Questions = r'''
 - The pairs $(1,9)$ and $(2,0)$ are not comparable
 ! The first unequal coordinate decides, and $1 < 2$.
 
-# 3.6
+# 3.6.t
 ? For which smallest natural number $n_{0} \ge 1$ does $2^{n} > n^{2}$ hold for all $n \ge n_{0}$?
 = 5
 ! It fails at $n = 2, 3, 4$ and holds from $32 > 25$ onward. A base case that is too small would be wrong here.
@@ -232,7 +232,7 @@ const mathematik1Questions = r'''
 - $a_{n} = 2^{n} + 1$
 ! The value starts at 1 and doubles in each step.
 
-# 4.2
+# 4.2.1
 ? Which set is not countable?
 + The set of all subsets of $\mathbb{N}$
 - $\mathbb{Z}$
@@ -240,7 +240,7 @@ const mathematik1Questions = r'''
 - $\mathbb{Q}$
 ! By Cantor's theorem $P(\mathbb{N})$ is strictly larger than $\mathbb{N}$.
 
-# 4.2
+# 4.2.t
 ? How can you list all pairs of natural numbers?
 + Diagonally, by increasing sum of the two coordinates
 - First all pairs $(0,n)$, then all pairs $(1,n)$, and so on
@@ -248,12 +248,12 @@ const mathematik1Questions = r'''
 - It is impossible
 ! Each sum has only finitely many pairs, so every pair is reached. The row by row list never leaves its first row.
 
-# 4.3
+# 4.3.1
 ? With $F_{0} = 0$ and $F_{1} = 1$, what is $F_{7}$?
 = 13
 ! The sequence is 0, 1, 1, 2, 3, 5, 8, 13.
 
-# 4.3
+# 4.3.t
 ? With $F_{0} = 0$ and $F_{1} = 1$, what is $F_{1} + F_{2} + \ldots + F_{n}$?
 + $F_{n+2} - 1$
 - $F_{n+1} - 1$
@@ -261,7 +261,7 @@ const mathematik1Questions = r'''
 - $2F_{n}$
 ! Write each $F_{k}$ as $F_{k+2} - F_{k+1}$. All middle terms cancel and $F_{n+2} - F_{2}$ is left.
 
-# 4.4
+# 4.4.1
 ? What does Cantor's theorem say?
 + $P(A)$ is strictly larger than $A$ for every set $A$
 - $P(A)$ is strictly larger than $A$ only for finite sets
@@ -269,7 +269,7 @@ const mathematik1Questions = r'''
 - Every set is countable
 ! The diagonal argument works for finite and infinite sets.
 
-# 4.4
+# 4.4.t
 ? Which set shows that no $f\colon A \to P(A)$ is surjective?
 + $\{a \in A \mid a \notin f(a)\}$
 - $\{a \in A \mid a \in f(a)\}$
@@ -285,7 +285,7 @@ const mathematik1Questions = r'''
 - It is zero at only finitely many inputs
 ! Its data fit into a finite list of input and value pairs. That makes the counting argument work.
 
-# 4.6
+# 4.6.t
 ? "All horses have the same color" is proved by overlapping two groups of $k$ horses. Which step fails?
 + The step from 1 to 2 horses
 - The base case with 1 horse
@@ -293,7 +293,7 @@ const mathematik1Questions = r'''
 - No step fails
 ! With 2 horses, the two groups of 1 horse have no common horse, so nothing links their colors.
 
-# 5.1
+# 5.1.1
 ? Which is a group?
 + $(\mathbb{Z}, +)$
 - $(\mathbb{N}, +)$
@@ -301,7 +301,7 @@ const mathematik1Questions = r'''
 - $(\mathbb{Z}, -)$
 ! In $(\mathbb{N}, +)$ and $(\mathbb{Z}, \cdot)$ most elements have no inverse, and subtraction is not associative.
 
-# 5.1
+# 5.1.1
 ? What makes a group abelian?
 + $a * b = b * a$ for all $a,b$
 - Every element is its own inverse
@@ -309,12 +309,12 @@ const mathematik1Questions = r'''
 - $(a*b)*c = a*(b*c)$ for all $a,b,c$
 ! Commutativity is extra. Associativity holds in every group.
 
-# 5.2
+# 5.2.2
 ? How many ways are there to choose 2 out of 5 people, without order?
 = 10
 ! $C(5,2) = 5 \cdot 4 / 2 = 10$.
 
-# 5.2
+# 5.2.t
 ? How many ways are there to arrange 4 different books in a row?
 = 24
 ! $4! = 4 \cdot 3 \cdot 2 \cdot 1 = 24$.
@@ -327,7 +327,7 @@ const mathematik1Questions = r'''
 - It is infinite
 ! $\mathbb{N}$ is closed under addition, but $-1$ is missing. Closure alone is not enough.
 
-# 5.4
+# 5.4.2
 ? Which element is a unit modulo 10?
 + 3
 - 2
@@ -335,7 +335,7 @@ const mathematik1Questions = r'''
 - 6
 ! Units modulo $n$ are the elements with $\gcd(a,n) = 1$. Here $3 \cdot 7 = 21$ leaves remainder 1.
 
-# 5.4
+# 5.4.2
 ? Which element is a zero divisor modulo 6?
 + 3
 - 1
@@ -343,7 +343,7 @@ const mathematik1Questions = r'''
 - None, because 0 is never a product
 ! $3 \cdot 2 = 6$ is 0 modulo 6, although 3 and 2 are not 0.
 
-# 5.5
+# 5.5.2
 ? Why can $\mathbb{C}$ not be an ordered field?
 + Squares are never negative in an ordered field, but $i^{2} = -1$
 - Not every element of $\mathbb{C}$ has an inverse
@@ -351,17 +351,17 @@ const mathematik1Questions = r'''
 - $\mathbb{C}$ is not countable
 ! $\mathbb{C}$ is a field, but no order fits its multiplication.
 
-# 5.6
+# 5.6.t
 ? How many 4-digit PINs have four different digits?
 = 5040
 ! $10 \cdot 9 \cdot 8 \cdot 7 = 5040$. A leading zero is allowed.
 
-# 5.7
+# 5.7.t
 ? 6 people are split into two unnamed teams of 3. How many ways are there?
 = 10
 ! $C(6,3) = 20$ counts each split twice, because the teams have no names.
 
-# 6.1
+# 6.1.1
 ? What does $S(n,k)$ count?
 + Partitions of $n$ distinct objects into $k$ nonempty unlabeled blocks
 - Choices of $k$ out of $n$ objects
@@ -369,12 +369,12 @@ const mathematik1Questions = r'''
 - Partitions into $k$ blocks that may be empty
 ! Every object is assigned, no block is empty, and the blocks have no names.
 
-# 6.1
+# 6.1.t
 ? How many onto functions go from a 3-element set to a 2-element set?
 = 6
 ! $2! \cdot S(3,2) = 2 \cdot 3 = 6$. Or: $2^{3} - 2 = 6$.
 
-# 6.2
+# 6.2.1
 ? When does "$m$ divides $ab$" always imply "$m$ divides $a$ or $m$ divides $b$"?
 + When $m$ is prime
 - For every integer $m$
@@ -382,12 +382,12 @@ const mathematik1Questions = r'''
 - When $a$ and $b$ are prime
 ! 6 divides $2 \cdot 3$ but divides neither factor. Euclid's lemma needs a prime.
 
-# 6.2
+# 6.2.t
 ? What is the least common multiple of 12 and 18?
 = 36
 ! $12 = 2^{2} \cdot 3$ and $18 = 2 \cdot 3^{2}$. The larger exponents give $2^{2} \cdot 3^{2} = 36$.
 
-# 6.3
+# 6.3.t
 ? Which recursion holds for $S(n,k)$?
 + $S(n-1,k-1) + k \, S(n-1,k)$
 - $S(n-1,k-1) + S(n-1,k)$
@@ -395,7 +395,7 @@ const mathematik1Questions = r'''
 - $n \, S(n-1,k)$
 ! The last object is alone in a block, or it joins one of $k$ blocks. Without the factor $k$ it would be Pascal's rule for $C(n,k)$.
 
-# 6.3
+# 6.3.t
 ? What is $S(4,2)$?
 = 7
 ! $S(3,1) + 2 \cdot S(3,2) = 1 + 2 \cdot 3 = 7$.
@@ -405,17 +405,17 @@ const mathematik1Questions = r'''
 = 17
 ! $12 + 9 - 4 = 17$. Those who speak both were counted twice.
 
-# 6.5
+# 6.5.t
 ? How many derangements do 4 objects have?
 = 9
 ! $D_{4} = 3 (D_{3} + D_{2}) = 3 (2 + 1) = 9$.
 
-# 6.6
+# 6.6.1
 ? What is the binary number 1011 in the decimal system?
 = 11
 ! $8 + 0 + 2 + 1 = 11$.
 
-# 6.6
+# 6.6.t
 ? How do you convert a number to base $b$?
 + Divide by $b$ again and again and read the remainders backwards
 - Divide by $b$ again and again and read the remainders forwards
@@ -423,7 +423,7 @@ const mathematik1Questions = r'''
 - Subtract $b$ until 0 is left and count the steps
 ! The first remainder is the last digit, because it belongs to $b^{0}$.
 
-# 7.1
+# 7.1.1
 ? What is $(1 + 2i)(3 - i)$?
 + $5 + 5i$
 - $1 + 5i$
@@ -431,12 +431,12 @@ const mathematik1Questions = r'''
 - $5 - 5i$
 ! $3 - i + 6i - 2i^{2} = 3 + 5i + 2 = 5 + 5i$.
 
-# 7.1
+# 7.1.1
 ? What is $|3 + 4i|$?
 = 5
 ! $\sqrt{3^{2} + 4^{2}} = \sqrt{25} = 5$.
 
-# 7.1
+# 7.1.t
 ? What happens to polar forms when you multiply two complex numbers?
 + The moduli multiply and the arguments add
 - The moduli add and the arguments multiply
@@ -452,12 +452,12 @@ const mathematik1Questions = r'''
 - $\{(x,y) \mid xy = 0\}$
 ! A homogeneous linear equation gives a subspace. The set with $x + 2y = 1$ misses zero, the one with $x \ge 0$ is not closed under $-1$, and the one with $xy = 0$ not under addition.
 
-# 7.3
+# 7.3.t
 ? How many complex solutions does $z^{6} = 1$ have?
 = 6
 ! They are evenly spaced on the unit circle.
 
-# 7.3
+# 7.3.t
 ? Which are the solutions of $z^{2} = -9$?
 + $3i$ and $-3i$
 - $3$ and $-3$
@@ -465,7 +465,7 @@ const mathematik1Questions = r'''
 - There are none in $\mathbb{C}$
 ! $(3i)^{2} = 9i^{2} = -9$, and the same holds for $-3i$.
 
-# 7.4
+# 7.4.1
 ? Which vector lies in the span of $(1,2)$?
 + $(-3,-6)$
 - $(2,1)$
@@ -489,7 +489,7 @@ const mathematik1Questions = r'''
 - A set that contains the zero vector
 ! Spanning gives every vector a representation, and independence makes it unique.
 
-# 7.6
+# 7.6.t
 ? What is the dimension of $\{(x,y,z) \in \mathbb{R}^{3} \mid x + y + z = 0\}$?
 = 2
 ! One equation leaves two free variables.
@@ -507,12 +507,12 @@ const mathematik1Questions = r'''
 = 5
 ! A basis is $1, x, x^{2}, x^{3}, x^{4}$.
 
-# 8.2
+# 8.2.2
 ? A linear map from $\mathbb{R}^{5}$ to $\mathbb{R}^{3}$ has rank 3. What is the dimension of its kernel?
 = 2
 ! Rank plus nullity is the dimension of the domain: $5 - 3 = 2$.
 
-# 8.2
+# 8.2.1
 ? When is a linear map $f$ injective?
 + When $\ker f = \{0\}$
 - When $\ker f$ is empty
@@ -520,7 +520,7 @@ const mathematik1Questions = r'''
 - When $f(0) = 0$
 ! The kernel always contains 0, so it is never empty. $f(0) = 0$ holds for every linear map.
 
-# 8.3
+# 8.3.1
 ? When is $U \cup W$ a subspace?
 + Exactly when one of the two contains the other
 - Always
@@ -536,7 +536,7 @@ const mathematik1Questions = r'''
 - $(x,y) \mapsto x^{2}$
 ! Offsets, products of variables and powers destroy linearity.
 
-# 8.5
+# 8.5.2
 ? When are two finite-dimensional spaces over the same field isomorphic?
 + When they have the same dimension
 - When they have the same elements
@@ -544,7 +544,7 @@ const mathematik1Questions = r'''
 - Always
 ! Mapping one basis to the other gives the isomorphism.
 
-# 8.6
+# 8.6.1
 ? What are the columns of the representation matrix of $f$?
 + The images of the domain basis vectors, in codomain coordinates
 - The basis vectors of the codomain
@@ -552,12 +552,12 @@ const mathematik1Questions = r'''
 - The images of the codomain basis vectors
 ! Column $j$ is $[f(b_{j})]_{C}$.
 
-# 8.7
+# 8.7.1
 ? What is the first entry of $\begin{pmatrix}1&2\\3&4\end{pmatrix} \begin{pmatrix}5\\6\end{pmatrix}$?
 = 17
 ! First row times vector: $1 \cdot 5 + 2 \cdot 6 = 17$.
 
-# 8.8
+# 8.8.1
 ? $A$ is a $2 \times 3$ matrix and $B$ is a $3 \times 4$ matrix. What shape does $AB$ have?
 + $2 \times 4$
 - $3 \times 3$
@@ -565,7 +565,7 @@ const mathematik1Questions = r'''
 - $AB$ does not exist
 ! The inner sizes match, and the outer sizes give the shape.
 
-# 9.1
+# 9.1.t
 ? How do you get $M_{C\leftarrow B}(f)$ from the standard matrix $A$?
 + $P_{C}^{-1} A P_{B}$
 - $P_{B}^{-1} A P_{C}$
@@ -573,7 +573,7 @@ const mathematik1Questions = r'''
 - $P_{C} A P_{B}$
 ! Read from right to left: from $B$ to standard coordinates, apply $A$, then into $C$.
 
-# 9.1
+# 9.1.t
 ? What do the columns of $P_{B}$ contain?
 + The basis vectors of $B$ in standard coordinates
 - The standard basis in $B$-coordinates
@@ -597,7 +597,7 @@ const mathematik1Questions = r'''
 - Only if $A = B$
 ! Some pairs commute, such as any matrix and the identity, but most do not.
 
-# 9.3
+# 9.3.t
 ? $f(b_{1}) = 4b_{1}$. What is the first column of the matrix of $f$ in the basis $(b_{1},b_{2})$?
 + $(4,0)$
 - $(0,4)$
@@ -605,12 +605,12 @@ const mathematik1Questions = r'''
 - $(1,4)$
 ! The image is 4 times the first basis vector and 0 times the second.
 
-# 9.4
+# 9.4.t
 ? What is $ad - bc$ for $\begin{pmatrix}2&1\\5&3\end{pmatrix}$?
 = 1
 ! $2 \cdot 3 - 1 \cdot 5 = 1$, so the matrix is invertible.
 
-# 9.4
+# 9.4.t
 ? What is the inverse of $\begin{pmatrix}2&1\\5&3\end{pmatrix}$?
 + $\begin{pmatrix}3&-1\\-5&2\end{pmatrix}$
 - $\begin{pmatrix}2&-1\\-5&3\end{pmatrix}$
@@ -634,7 +634,7 @@ const mathematik1Questions = r'''
 - Nothing more
 ! The kernel has dimension 0, so the rank is the full dimension.
 
-# 9.6
+# 9.6.1
 ? A linear map has an invertible matrix in one pair of bases. What about another pair of bases?
 + Its matrix is invertible there too
 - Its matrix may stop being invertible
@@ -642,12 +642,12 @@ const mathematik1Questions = r'''
 - Its matrix becomes the identity
 ! Only invertible factors are multiplied on the left and right. Invertibility belongs to the map.
 
-# 10.1
+# 10.1.3
 ? A matrix has 6 columns and rank 4. What is the dimension of its kernel?
 = 2
 ! $6 - 4 = 2$, one for each free variable.
 
-# 10.1
+# 10.1.2
 ? Which columns form a basis of the image of $A$?
 + The pivot columns of the original matrix $A$
 - The pivot columns of the reduced matrix
@@ -663,12 +663,12 @@ const mathematik1Questions = r'''
 - $P^{-1}A$
 ! $P$ converts from $B$ to standard, $A$ acts, and $P^{-1}$ converts back.
 
-# 10.3
+# 10.3.2
 ? What is the rank of $\begin{pmatrix}1&2\\2&4\end{pmatrix}$?
 = 1
 ! The second row is twice the first, so only one pivot is left.
 
-# 10.3
+# 10.3.t
 ? When is a linear map surjective?
 + When its rank equals the dimension of the codomain
 - When its rank equals the dimension of the domain
@@ -684,7 +684,7 @@ const mathematik1Questions = r'''
 - $A^{2} + 2BA + B^{2}$
 ! $AB$ and $BA$ may differ, so they cannot be combined.
 
-# 10.4
+# 10.4.t
 ? When is $(A+B)^{2} = A^{2} + 2AB + B^{2}$?
 + Exactly when $AB = BA$
 - Always
@@ -708,7 +708,7 @@ const mathematik1Questions = r'''
 - Always infinitely many
 ! The zero vector always works, and it can be the only solution.
 
-# 10.6
+# 10.6.t
 ? $A$ is a $3 \times 5$ matrix of rank 2. What is the dimension of the solution space of $Ax = 0$?
 = 3
 ! $n - \operatorname{rank} A = 5 - 2 = 3$. The number of rows does not matter here.

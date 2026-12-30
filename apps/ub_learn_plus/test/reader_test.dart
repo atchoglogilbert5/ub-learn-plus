@@ -431,7 +431,7 @@ void main() {
       }
     }
   });
-  testWidgets('a lesson shows titles, then the task in English and German, then the targeted theory', (tester) async {
+  testWidgets('a lesson shows titles, then the task in English and German, targeted theory, approach and example', (tester) async {
     await tester.pumpWidget(const MathsReader());
     await tester.pumpAndSettle();
     await tester.tap(find.text('Start'));
@@ -440,7 +440,7 @@ void main() {
       find.text('General theory'), find.byKey(const ValueKey('1.1:gh1')), find.byKey(const ValueKey('1.1:g0')),
       find.byKey(const ValueKey('1.1:gh2')), find.text('Original worksheet · Aufgabe 1'), find.text('English'),
       find.byKey(const ValueKey('1.1:oe0')), find.text('German'), find.byKey(const ValueKey('1.1:o0')),
-      find.text('Targeted theory'), find.text('Worked example'),
+      find.text('Targeted theory'), find.text('Approach'), find.text('Example like Aufgabe 1'),
     ];
     final tops = [for (final part in parts) tester.getTopLeft(part.first).dy];
     expect(tops, [...tops]..sort());

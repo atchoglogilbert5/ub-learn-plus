@@ -34,7 +34,7 @@ const _binary = {
 };
 const _ordinary = {r'\neg': '¬', r'\forall': '∀', r'\exists': '∃', r'\Delta': 'Δ', r'\Gamma': 'Γ', r'\emptyset': '∅', r'\ldots': '…', r'\Box': '□', r'\diamond': '◇'};
 const _greek = {
-  r'\alpha': 'α', r'\beta': 'β', r'\gamma': 'γ', r'\epsilon': 'ϵ', r'\lambda': 'λ', r'\theta': 'θ', r'\pi': 'π', r'\varphi': 'φ', r'\psi': 'ψ',
+  r'\alpha': 'α', r'\beta': 'β', r'\gamma': 'γ', r'\epsilon': 'ϵ', r'\lambda': 'λ', r'\mu': 'μ', r'\theta': 'θ', r'\pi': 'π', r'\varphi': 'φ', r'\psi': 'ψ',
 };
 const _functions = {r'\dim', r'\ker', r'\det', r'\gcd', r'\max', r'\min', r'\cos', r'\sin', r'\log', r'\arg'};
 

@@ -27,13 +27,27 @@ void main() {
       }
     }
   });
-  test('Mathematics I has tasks like every Aufgabe of its sheets', () {
-    final tasks = questions['mathematik_1']!.where((q) => q.likeSheet).toList();
-    for (final lesson in actualExercises.keys) {
-      expect(tasks.where((q) => q.lesson == lesson).length, greaterThanOrEqualTo(2), reason: lesson);
+  test('every lesson has a general question, and every Aufgabe two tasks like it', () {
+    for (final MapEntry(key: id, value: script) in scripts.entries) {
+      for (final lesson in script.sheets.expand((sheet) => sheet.lessons)) {
+        final own = questions[id]!.where((q) => q.lesson == lesson.number);
+        expect(own.where((q) => !q.likeSheet), isNotEmpty, reason: '$id ${lesson.number}');
+        expect(own.where((q) => q.likeSheet).length, lesson.worksheet.isEmpty ? 0 : greaterThanOrEqualTo(2), reason: '$id ${lesson.number}');
+      }
     }
-    expect({for (final q in tasks) q.lesson}, actualExercises.keys.toSet());
     expect(questions['mathematik_1']!.where((q) => !q.likeSheet).length, 100);
+  });
+  test('every question leads to an existing part of its lesson', () {
+    for (final MapEntry(key: id, value: script) in scripts.entries) {
+      for (final q in questions[id]!) {
+        final place = placeOf(script, q), reason = '$id ${q.lesson}.${q.part}: ${q.text}';
+        expect(place.lesson.number, q.lesson, reason: reason);
+        expect(place.title, startsWith(q.lesson), reason: reason);
+        if (place.block != null) expect(place.lesson.blocks.map((b) => b.id), contains(place.block), reason: reason);
+        // Where a lesson has titles, no question may stop at its beginning.
+        if (!q.likeSheet && q.part == null) expect(place.lesson.general.whereType<HeadingBlock>(), isEmpty, reason: reason);
+      }
+    }
   });
   test('typed answers do not depend on how a number is written', () {
     Question typed(String answer) => parseQuestions('# 1.1\n? x\n= $answer\n! y').single;

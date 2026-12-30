@@ -77,7 +77,7 @@ Future<void> mergeProgress(ProgressStore store, Json cloud) async {
       throw const FormatException('Invalid reading data');
     }
     for (final value in (row['tests'] as Json).values) {
-      if (value != null && (value is! int || value < 0 || value > TestRules.sheet.count)) {
+      if (value != null && (value is! int || value < 0 || value > storedSection)) {
         throw const FormatException('Invalid sheet score');
       }
     }
@@ -91,7 +91,7 @@ Future<void> mergeProgress(ProgressStore store, Json cloud) async {
       }
     }
     final score = row['finalTest'];
-    if (score != null && (score is! int || score < 0 || score > TestRules.last.count)) {
+    if (score != null && (score is! int || score < 0 || score > storedFinal)) {
       throw const FormatException('Invalid final score');
     }
   }

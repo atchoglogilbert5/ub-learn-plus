@@ -74,6 +74,8 @@ If a condition such as "is large" means something different for each variant, si
 Watch the wording of limits: "more than 20" is `> 20`, "at least 20" is `>= 20`. The length of a text is found with `length`, because a `String` is a list.
 
 A recursive filter for one fixed condition has the usual shape: `[]` for the empty list, and guards that decide whether `x` is kept.
+''', approach: r'''
+A second name for an existing type is `type`; a new type with variants is `data`. Each variant is one constructor with its values in the given order. Each function then gets one equation for every constructor. For the list, use the recursion pattern with `[]` and `(x:xs)`.
 ''', worked: (r'''
 A shop sells drinks and snacks. Define an alias `ItemId` for `Int` and a type `Item` with `Drink` (id, name, volume in ml) and `Snack` (id, name, brand). Write `name`, `isBig` (a drink is big above 1000 ml, a snack if its name has more than 10 characters) and `onlyBig` with recursion.
 ''', r'''
@@ -222,6 +224,8 @@ In Haskell the blocks are lists that are joined with `++`. The value of the node
 To check whether a list is sorted, compare each element with its direct neighbour. This needs the pattern `(x:y:rest)`, and the recursion continues with `(y:rest)` so that `y` is compared with the next one. Lists with no or one element are always sorted.
 
 A tree is a search tree exactly when its in-order list is strictly increasing. So the test consists of two functions, one after the other. The operator `.` joins them: `(f . g) x` is `f (g x)`, the right function works first.
+''', approach: r'''
+Write the tree from the root: left subtree, value, right subtree, with the empty tree where a child is missing. The traversals differ only in the place of the node: first, in the middle or last. For the test, turn the tree into a list and check the list.
 ''', worked: (r'''
 Take the tree below. (1) Write it in Haskell. (2) Give all traversals and decide whether it is a search tree. (3) Implement `listPostOrder`. (4) Implement `isFalling`, which tests whether a list is strictly decreasing. (5) Combine an in-order function with `isFalling` to test for a "mirrored" search tree, with larger values on the left.
 
@@ -428,6 +432,8 @@ Exchanging two generators never changes which combinations occur, only their ord
 A number is divisible by $k$ if the remainder is 0. In Haskell: ``x `mod` k == 0``.
 
 To find a comprehension for a given list of pairs, look at how the second value depends on the first one. If it starts at the first value, use a dependent range such as `[x..n]`. Whether the first or the second part changes faster tells you which generator stands on the right.
+''', approach: r'''
+Take the left generator as the outer loop and the right one as the inner loop: the right value changes fastest. For a given list, find out which value changes slowly, and whether the range of the other one depends on it. A condition goes behind the generators as a guard.
 ''', worked: (r'''
 (1) Determine `[x+10 | x <- [1..4]]` and `[10*x+y | x <- [1..2], y <- [1..3]]`. (2) What changes if the generators of the second expression are exchanged? (3) Write all numbers from 1 to 50 that are divisible by 7. (4) Write a comprehension for `[(2,1),(3,1),(3,2),(4,1),(4,2),(4,3)]`.
 ''', r'''
@@ -571,6 +577,8 @@ For squares up to a limit, let the generator run over the numbers that are squar
 Pairs with $x<y$ need no guard if the second range starts one after `x`.
 
 If a position is asked for, number the elements with `zip [0..] xs` and take the number from the pairs with the right element. Haskell counts positions from 0. The type needs `Eq a =>` because of the comparison.
+''', approach: r'''
+Decide in this order: what does one element of the result look like, which list does it come from, and which conditions must hold? If you need positions, number the list with `zip [0..]`.
 ''', worked: (r'''
 Use only list comprehensions: `halves` halves all even numbers of a list and drops the odd ones. `evenCubes` contains all even cubes with at most four digits. `bigFactors n` returns the divisors of `n` above 10. `pairsWithSum n` returns all pairs $(x,y)$ with $1\le x\le y$ and $x+y=n$. `spaces` returns the positions of all spaces in a text.
 ''', r'''

@@ -1,6 +1,8 @@
+import '../script.dart';
 import 'bwl.dart';
 import 'formal_logic.dart';
 import 'functional_programming.dart';
+import 'functional_programming_sheets.dart';
 import 'mathematik_1.dart';
 import 'mathematik_1_sheets.dart';
 import 'vwl.dart';
@@ -9,6 +11,9 @@ import 'vwl.dart';
 class Question {
   /// The lesson that explains it, for example '1.2'.
   final String lesson;
+  /// The part of the lesson that has the answer: 2 for the title 1.2.2, 't' for the
+  /// targeted theory, null for the beginning of the lesson.
+  final String? part;
   final String text;
   /// Program code below the question.
   final String? code;
@@ -19,7 +24,7 @@ class Question {
   final String explanation;
   /// Whether it is a task like the one with the same number on the exercise sheet.
   final bool likeSheet;
-  const Question({required this.lesson, required this.text, this.code, this.options = const [],
+  const Question({required this.lesson, this.part, required this.text, this.code, this.options = const [],
     this.typed = const [], required this.explanation, this.likeSheet = false});
 
   bool get isTyped => typed.isNotEmpty;
@@ -43,7 +48,8 @@ String _plain(String answer) {
 
 /// Reads questions separated by blank lines:
 ///
-///     # 1.2              the lesson that explains it
+///     # 1.2.3            the lesson that explains it, and the title inside its general theory;
+///                        1.2.t is its targeted theory, and 1.2 alone the lesson as a whole
 ///     ? question         maths between dollar signs, code between backticks;
 ///                        code of its own follows between ``` lines
 ///     + correct option
@@ -76,15 +82,31 @@ Question _parse(String block, bool likeSheet) {
   final complete = !inCode && lesson != null && text != null && explanation != null &&
     (typed.isEmpty ? correct.length == 1 && wrong.length == 3 : correct.isEmpty && wrong.isEmpty);
   if (!complete) throw FormatException('Incomplete question', block);
-  return Question(lesson: lesson, text: text, code: code.isEmpty ? null : code.join('\n'),
+  final place = RegExp(r'^(\d+\.\d+)(?:\.(\d+|t))?$').firstMatch(lesson);
+  if (place == null) throw FormatException('Unknown lesson in a question', lesson);
+  return Question(lesson: place[1]!, part: place[2], text: text, code: code.isEmpty ? null : code.join('\n'),
     options: [...correct, ...wrong], typed: typed, explanation: explanation, likeSheet: likeSheet);
 }
 
 /// The test questions of every course with content, by course id.
 final Map<String, List<Question>> questions = {
   'mathematik_1': [...parseQuestions(mathematik1Questions), ...parseQuestions(mathematik1SheetQuestions, likeSheet: true)],
-  'functional_programming': parseQuestions(functionalProgrammingQuestions),
+  'functional_programming': [...parseQuestions(functionalProgrammingQuestions), ...parseQuestions(functionalProgrammingSheetQuestions, likeSheet: true)],
   'formal_logic': parseQuestions(formalLogicQuestions),
   'bwl': parseQuestions(bwlQuestions),
   'vwl': parseQuestions(vwlQuestions),
 };
+
+/// Where the script answers a question: the title of the general theory, the targeted
+/// theory, or the approach with the example that is like the task on the sheet.
+/// Without a block it is the beginning of the lesson.
+({Lesson lesson, String title, String? block}) placeOf(Script script, Question question) {
+  final lesson = script.sheets.expand((sheet) => sheet.lessons).firstWhere((one) => one.number == question.lesson);
+  final number = lesson.number;
+  if (question.likeSheet) return (lesson: lesson, title: '$number Approach and example', block: lesson.approach.first.id);
+  final part = question.part;
+  if (part == 't') return (lesson: lesson, title: '$number Targeted theory', block: lesson.targeted.first.id);
+  if (part == null) return (lesson: lesson, title: '$number ${lesson.title}', block: null);
+  final heading = lesson.general.whereType<HeadingBlock>().firstWhere((one) => '${one.position}' == part);
+  return (lesson: lesson, title: '$number.$part ${heading.title}', block: heading.id);
+}

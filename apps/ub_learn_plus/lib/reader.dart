@@ -104,7 +104,9 @@ class ReadingScreen extends StatefulWidget {
   final Script script;
   // The number of a lesson to look up. The reading position then stays as it was.
   final String? review;
-  const ReadingScreen(this.script, {super.key, this.review});
+  // The block of that lesson to begin with. Null for the beginning of the lesson.
+  final String? reviewBlock;
+  const ReadingScreen(this.script, {super.key, this.review, this.reviewBlock});
   @override
   State<ReadingScreen> createState() => _ReadingScreenState();
 }
@@ -120,7 +122,7 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
   static const _anchorKey = ValueKey('reading-anchor');
   final GlobalKey _viewportKey = GlobalKey();
   late final List<GlobalKey> _itemKeys = List.generate(_entries.length, (_) => GlobalKey());
-  final GlobalKey _endKey = GlobalKey();
+  final GlobalKey _endKey = GlobalKey(), _reviewKey = GlobalKey();
   // The tests by sheet number, and the final test under null.
   final Map<int?, TestState> _tests = {};
   int _anchor = 0; // The topic placed at scroll offset zero.
@@ -168,6 +170,13 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
     if (saved >= 0.999999) _markCompleted();
     final review = _entries.indexWhere((entry) => entry.lesson.number == widget.review);
     _goTo(review < 0 ? saved : _starts[review]);
+    if (review >= 0 && widget.reviewBlock != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final block = _reviewKey.currentContext;
+        // A little above it stands the title of its part.
+        if (mounted && block != null) unawaited(Scrollable.ensureVisible(block, alignment: .08));
+      });
+    }
   }
   // The final test can complete the course.
   void _refreshStatus() {
@@ -402,6 +411,7 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
                 ]),
               ),
             _LessonView(index: _index, lesson: entry.lesson,
+              target: entry.lesson.number == widget.review ? widget.reviewBlock : null, targetKey: _reviewKey,
               marks: _marks, onMark: _editMark, onFormula: _toggleFormula),
           ]),
         ),
@@ -559,7 +569,10 @@ class _LessonView extends StatelessWidget {
   final Map<String, List<List<int>>> marks;
   final MarkCallback onMark;
   final void Function(String) onFormula;
-  const _LessonView({required this.index, required this.lesson, required this.marks, required this.onMark, required this.onFormula});
+  // The block to which a test leads, and the key to find it.
+  final String? target;
+  final GlobalKey targetKey;
+  const _LessonView({required this.index, required this.lesson, this.target, required this.targetKey, required this.marks, required this.onMark, required this.onFormula});
 
   void _showDefinitions(BuildContext context, List<String> terms, {String? single}) {
     final glossary = index.script.glossary;
@@ -633,6 +646,7 @@ class _LessonView extends StatelessWidget {
     final id = block.id;
     final terms = index.termsOf(lesson);
     return Padding(
+      key: id == target ? targetKey : null,
       padding: EdgeInsets.only(top: block is HeadingBlock && block.position > 1 ? 9 : 0,
         bottom: switch (block) {TableBlock() => 14, FigureBlock() => 0, HeadingBlock() => 7, _ => 11}),
       child: switch (block) {
@@ -686,7 +700,11 @@ class _LessonView extends StatelessWidget {
         ]),
         if (lesson.targeted.isNotEmpty) _section('Targeted theory', target, [
           for (final block in lesson.targeted) _block(context, block, ink, dark),
-          if (lesson.worked case final worked?) ..._example(context, 'Worked example', worked, ink, dark),
+          if (lesson.worked case final worked? when lesson.approach.isEmpty) ..._example(context, 'Worked example', worked, ink, dark),
+        ]),
+        if (lesson.approach.isNotEmpty) _section('Approach', target, [
+          for (final block in lesson.approach) _block(context, block, ink, dark),
+          if (lesson.worked case final worked?) ..._example(context, 'Example like ${lesson.worksheetLabel}', worked, ink, dark),
         ]),
         Divider(color: ink.withValues(alpha: .14), height: 20),
       ]),

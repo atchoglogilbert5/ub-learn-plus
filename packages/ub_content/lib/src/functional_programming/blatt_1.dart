@@ -38,26 +38,44 @@ For a distance between two numbers use the absolute value. A difference of exact
 To prove transitivity, take arbitrary $x,y,z$, assume $(x,y)\in R$ and $(y,z)\in R$, write both assumptions as equations or inequalities and combine them until $(x,z)\in R$ appears.
 
 To disprove it, one counterexample with concrete numbers is enough. A useful trick is to try $z=x$: if $x$ is related to $y$ and $y$ to $x$, transitivity would force $(x,x)\in R$.
-''', worked: (r'''
-(1) Write as sets: the results of tossing a coin twice, all cube numbers, and all pairs of integers with sum 10. (2) Check for transitivity: $(x,y)\in R$ if $x-y$ is even, and $(x,y)\in S$ if $|x-y|\le 1$, both on $\mathbb{Z}$.
-''', r'''
-Step 1 — Tossing twice gives pairs. With $H$ and $T$ the set is $\{(H,H),(H,T),(T,H),(T,T)\}$, or shorter $\{H,T\}\times\{H,T\}$.
+''', approach: r'''
+Sets: first decide what one element looks like (a number or a pair). Then either list the elements, give a condition after the colon, or describe how each element is built. Transitive: assume $(x,y)$ and $(y,z)$ and try to derive $(x,z)$. If this fails, look for three small numbers as a counterexample.
+''', workedVersion: 'b', worked: (r'''
+a) Write the following sets in mathematical set notation.
 
-Step 2 — Cubes are built from natural numbers, so the constructing form fits.
+(1) The set of the different hours on the face of a clock
+
+(2) The set of all cube numbers
+
+(3) The set of all pairs of integers whose values have exactly the sum 10
+
+b) Examine whether the following relations are transitive and give short reasons for your answers.
+
+(1) $(x,y)\in S_1$ exactly when $x>y$
+
+(2) $(x,y)\in S_2$ exactly when $|x-y|\le 1$
+
+(3) $(x,y)\in S_3$ exactly when $x-y$ is even
+''', r'''
+a) (1) The set is small, so its elements can be listed. The dots stand for the numbers in between.
+
+$$ \{1,2,3,\ldots,12\} $$
+
+(2) Cubes are built from natural numbers, so describe how each element is built.
 
 $$ \{n^3 : n\in\mathbb{N}\} $$
 
-Step 3 — Pairs of integers come from $\mathbb{Z}\times\mathbb{Z}$ and the condition is the sum.
+(3) One element is a pair of integers, so it comes from $\mathbb{Z}\times\mathbb{Z}$. The condition is the sum.
 
 $$ \{(x,y)\in\mathbb{Z}\times\mathbb{Z} : x+y=10\} $$
 
-Step 4 — $R$ is transitive. Let $x-y=2k$ and $y-z=2m$ with integers $k,m$. Adding both equations gives a multiple of 2 again.
+b) (1) Transitive. If $x>y$ and $y>z$, then also $x>z$.
+
+(2) Not transitive. Choose $x=1$, $y=2$, $z=3$: both steps have distance 1, but $|1-3|=2$ is too large.
+
+(3) Transitive. Let $x-y=2k$ and $y-z=2m$ with integers $k,m$. Adding both equations gives an even number again.
 
 $$ x-z=(x-y)+(y-z)=2(k+m) $$
-
-Step 5 — $S$ is not transitive. Choose $x=1$, $y=2$, $z=3$: both steps have distance 1, but $|1-3|=2$ is too large.
-
-Conclusion: $R$ is transitive because even differences add up to an even difference. $S$ fails because two small steps can make one big step.
 '''), english: r'''
 a) Write the following sets in mathematical set notation.
 
@@ -140,6 +158,8 @@ Look closely at the brackets. Only the names listed there become parameters. In 
 With several parameters, write one $\lambda$ per parameter from left to right. The order is important because arguments are supplied in this order.
 
 In Haskell every multiplication needs the sign `*`: write `3 * x`, not `3x`. Powers are written with `^`, for example `x ^ 2`.
+''', approach: r'''
+Look at the brackets of $f(\ldots)$: every name in them gets its own $\lambda$, in the same order from outside to inside. The right side stays unchanged. Names that are not in the brackets are free and get no $\lambda$.
 ''', worked: (r'''
 Write as lambda expressions: $f(x)=5-x$, $f(z)=z\cdot a^2$, $f(x,y)=2x-y$ and $f(a,b,c)=(a-b)\cdot c$.
 ''', r'''
@@ -240,35 +260,49 @@ With nested lambdas such as $(\lambda y\to(\lambda x\to\ldots)\,a)\,b$, find out
 Before replacing, check the argument: does it contain a variable that is also bound inside the body? If yes, rename the bound variable first.
 
 The result can be a function. $\lambda z\to z+x$ is a finished answer when no argument is left, even though $x$ is unknown.
-''', worked: (r'''
-Evaluate step by step: $(\lambda x\to 4x)\,6$, then $(\lambda a\to(\lambda b\to b^2-a)\,5)\,3$, and finally $(\lambda a\to(\lambda b\to a\cdot b))\,b$.
+''', approach: r'''
+Find out which argument belongs to which $\lambda$: the outermost $\lambda$ takes the argument that stands directly behind its bracket. Replace one variable per step and calculate at the end. If a free variable of the argument has the same name as a bound one, rename the bound variable first.
+''', workedVersion: 'b', worked: (r'''
+Evaluate the following lambda expressions step by step. Write down all necessary intermediate steps.
+
+(1) $(\lambda x\to x-4)\,9$
+
+(2) $(\lambda x\to x^3)\,2$
+
+(3) $(\lambda y\to(\lambda x\to x^2-y)\,5)\,3$
+
+(4) $(\lambda y\to(\lambda x\to x\cdot y))\,x$
 ''', r'''
-Step 1 — One application. Replace $x$ by 6 and calculate.
+(1) One application. Replace $x$ by 9 and calculate.
 
 ```eval
-  (\x -> 4 * x) 6
-= 4 * 6
-= 24
+  (\x -> x - 4) 9
+= 9 - 4
+= 5
 ```
 
-Step 2 — In the second expression 3 belongs to $\lambda a$ and 5 belongs to $\lambda b$. Start outside: replace $a$ by 3.
-
-Step 3 — Now the inner application is left. Replace $b$ by 5.
+(2) Replace $x$ by 2.
 
 ```eval
-  (\a -> (\b -> b^2 - a) 5) 3
-= (\b -> b^2 - 3) 5   -- a is 3
-= 5^2 - 3             -- b is 5
+  (\x -> x^3) 2
+= 2^3
+= 8
+```
+
+(3) 3 belongs to $\lambda y$ and 5 belongs to $\lambda x$. Start outside.
+
+```eval
+  (\y -> (\x -> x^2 - y) 5) 3
+= (\x -> x^2 - 3) 5   -- y is 3
+= 5^2 - 3             -- x is 5
 = 22
 ```
 
-Step 4 — In the third expression the argument is the free variable $b$, but the body contains $\lambda b$. Rename the bound variable: $\lambda b\to a\cdot b$ becomes $\lambda c\to a\cdot c$.
+(4) The argument is the free variable $x$, but the body contains $\lambda x$. Rename the bound variable first: $\lambda x\to x\cdot y$ becomes $\lambda z\to z\cdot y$. Now the replacement is safe.
 
-Step 5 — Now the replacement is safe.
+$$ (\lambda y\to(\lambda z\to z\cdot y))\;x \;=\; \lambda z\to z\cdot x $$
 
-$$ (\lambda a\to(\lambda c\to a\cdot c))\;b \;=\; \lambda c\to b\cdot c $$
-
-Conclusion: the results are 24, 22 and the function $\lambda c\to b\cdot c$. Without renaming, the last answer would be $\lambda b\to b\cdot b$, the square function, which is wrong.
+Without renaming, the answer would be $\lambda x\to x\cdot x$, the square function, which is wrong.
 '''), english: r'''
 Evaluate the following lambda expressions step by step. Write down all necessary intermediate steps.
 
@@ -351,51 +385,71 @@ Use different type variables if the types may differ. `a -> a -> (a, a)` forces 
 A list can be taken apart with the pattern `(x:xs)`: `x` is the first element and `xs` is the rest. If only one part is needed, `_` takes the place of the other.
 
 A function that takes the first element of a list has no result for the empty list. It is a partial function; this is allowed, but calling it with `[]` stops the program with an error.
-''', worked: (r'''
-Give a precise type signature and implement: `triple` multiplies a whole number by 3, `lengths` returns the lengths of several texts, `swap` exchanges the two parts of a pair, and `second` returns the second element of a list.
+''', approach: r'''
+Ask for each input and for the result: number, text, list or pair? Use concrete types where the function calculates, and type variables where it only passes values on. Different variables mean that the types may differ. To implement, write one equation with a pattern that fits the input.
+''', workedVersion: 'b', worked: (r'''
+a) Give a suitable type signature (as precise as possible) for each of the following functions.
+
+(1) `subTwo` takes an integer and returns it decreased by two.
+
+(2) `productList` takes a list of integers and returns their product.
+
+(3) `lastElement` returns the last element of a given list.
+
+(4) `tripleAll` multiplies every element of a given list by three.
+
+(5) `makeSwapped` takes two values of any types and returns them as a tuple in the opposite order.
+
+b) Implement the function `subTwo` in Haskell.
+
+c) Implement the function `lastElement` in Haskell.
+
+d) Implement the function `makeSwapped` in Haskell.
 ''', r'''
-Step 1 — `triple` takes a whole number and returns a whole number.
+a) (1) `subTwo :: Int -> Int`. One whole number goes in, one comes out.
+
+(2) `productList :: [Int] -> Int`. A list goes in, a single number comes out.
+
+(3) `lastElement :: [a] -> a`. The function only passes an element on, so the list may have any type.
+
+(4) `tripleAll :: [Int] -> [Int]`. It calculates with the elements, so they must be numbers.
+
+(5) `makeSwapped :: a -> b -> (b, a)`. The two types may differ, so there are two variables. In the result they change places.
+
+b) One equation is enough.
 
 ```hs
-triple :: Int -> Int
-triple n = 3 * n
+subTwo :: Int -> Int
+subTwo n = n - 2
 ```
 
-Step 2 — `lengths` takes a list of texts and returns a list of whole numbers.
+c) A list with one element has this element as its last one. For a longer list the last element is in the rest.
 
 ```hs
-lengths :: [String] -> [Int]
-lengths texts = map length texts
+lastElement :: [a] -> a
+lastElement [x]    = x
+lastElement (_:xs) = lastElement xs
 ```
 
-Step 3 — `swap` only moves two values. They may have different types, so two type variables are needed, and the result has them in the other order.
+The function is partial, because the empty list has no last element.
+
+d) Name both values and write them into a tuple in the opposite order.
 
 ```hs
-swap :: (a, b) -> (b, a)
-swap (x, y) = (y, x)
+makeSwapped :: a -> b -> (b, a)
+makeSwapped x y = (y, x)
 ```
 
-Step 4 — `second` works for lists of any type. The pattern skips the first element and names the next one.
-
-```hs
-second :: [a] -> a
-second (_:x:_) = x
-```
-
-Step 5 — Test with different types to see that the type variables work.
+Test with different types to see that the type variables work.
 
 ```ghci
-ghci> triple 4
-12
-ghci> lengths ["ab", "", "xyz"]
-[2,0,3]
-ghci> swap (1, True)
+ghci> subTwo 9
+7
+ghci> lastElement "hello"
+'o'
+ghci> makeSwapped 1 True
 (True,1)
-ghci> second "hello"
-'e'
 ```
-
-Conclusion: use concrete types where the function calculates, and type variables where it only passes values on. `second` is partial because lists with fewer than two elements have no result.
 '''), english: r'''
 a) Give a suitable type signature (as precise as possible) for each of the following functions.
 
@@ -497,6 +551,8 @@ Start with the most special case. "Both parts" must be tested before "only one p
 With this order the word "only" in a description needs no extra test: if the case "both" has already been handled, reaching the next case means that not both conditions hold.
 
 Compare the three styles: patterns are shortest when you test for fixed values. Guards are best for comparisons such as `x > 0`. A chain of if and else can do both but is harder to read.
+''', approach: r'''
+Write down the type and the list of all cases. Put the most special case first, because Haskell takes the first case that fits. Then write the same cases three times: as conditions with `if`, as patterns in the tuple, and as guards.
 ''', worked: (r'''
 Two dice are thrown. `describeRoll` takes the pair of numbers and returns "double six" if both are 6, "first six" if only the first is 6, "second six" if only the second is 6, and "no six" otherwise. Write it in three ways.
 ''', r'''
@@ -640,6 +696,8 @@ False
 The safe way is to copy the truth table, one equation per row. Then check that all four combinations are covered.
 
 To shorten it, fix the first input and read the other column. If the result is always equal to the second input, return it. If it is always the opposite, return `not` of it. If the result does not depend on it, use `_`.
+''', approach: r'''
+Each row of the truth table is one equation: the inputs on the left, the result on the right. This already is a correct solution. To shorten it, look at which rows only repeat the second input or have the same result.
 ''', worked: (r'''
 Define the implication `implies` by pattern matching. It is `False` only if the first input is `True` and the second is `False`. First use all rows, then shorten the definition.
 ''', r'''

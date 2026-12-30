@@ -12,8 +12,6 @@ void main() {
         expect(actualExercises[id], isNotEmpty);
         expect(englishExercises[id], isNotEmpty);
         expect(generalProblems[id], isNotEmpty);
-        expect(detailedSolutions[id]!.problem, isNotEmpty);
-        expect(detailedSolutions[id]!.steps.length, greaterThanOrEqualTo(5));
         count++;
       }
     }
@@ -35,7 +33,7 @@ void main() {
             lesson.general, lesson.examples,
             for (final example in [for (final (_, example) in lesson.examples) example, ?lesson.worked]) ...[example.problem, example.solution],
             if (!isTheoryOnly(script.course)) ...[lesson.targeted, lesson.worked!.solution],
-            if (key == 'mathematik_1' || key == 'functional_programming') ...[lesson.worksheet, lesson.worksheetEnglish],
+            if (key == 'mathematik_1' || key == 'functional_programming') ...[lesson.worksheet, lesson.worksheetEnglish, lesson.approach],
           ];
           for (final part in parts) { expect(part, isNotEmpty, reason: '$key ${lesson.number}'); }
           for (final block in lesson.blocks) { expect(ids.add(block.id), isTrue, reason: '$key ${block.id}'); }
@@ -44,6 +42,30 @@ void main() {
     }
     expect([for (final sheet in functionalProgrammingScript.sheets) sheet.lessons.length], [6, 4, 4, 4, 6]);
     expect(mathematik1Script.sheets.expand((s) => s.lessons), hasLength(63));
+  });
+  test('every original task is named after its Aufgabe', () {
+    for (final lesson in scripts.values.expand((script) => script.sheets).expand((sheet) => sheet.lessons)) {
+      expect(lesson.worksheetLabel, lesson.worksheet.isEmpty ? isEmpty : matches(r'^Aufgabe \d+( [a-f]\))?( – Zusatzaufgabe)?$'), reason: lesson.number);
+    }
+  });
+  test('the example has the same parts as the original task, with other values', () {
+    // The labels (1), a) or 1. at the beginning of the paragraphs.
+    List<String> labels(List<Block> blocks) => [
+      for (final block in blocks.whereType<TextBlock>()) for (final paragraph in block.text.split('\n\n'))
+        if (RegExp(r'^(?:([a-f])\) )?(?:\(([1-6a-b])\)|([1-5])\. )?').firstMatch(paragraph) case final match? when match[0]!.isNotEmpty)
+          ...[?match[1], ?match[2], ?match[3]],
+    ];
+    for (final lesson in mathematik1Script.sheets.expand((sheet) => sheet.lessons)) {
+      final reason = lesson.number;
+      expect(labels(lesson.worked!.problem), labels(lesson.worksheetEnglish), reason: reason);
+      expect(labels(lesson.worked!.solution).toSet(), containsAll(labels(lesson.worksheetEnglish)), reason: reason);
+      expect(lesson.worked!.problem.whereType<TextBlock>().map((b) => b.text).join(),
+        isNot(lesson.worksheetEnglish.whereType<TextBlock>().map((b) => b.text).join()), reason: reason);
+    }
+    for (final number in ['1.1', '1.3', '1.4', '2.4', '4.2', '4.4']) {
+      final lesson = functionalProgrammingScript.sheets.expand((sheet) => sheet.lessons).firstWhere((one) => one.number == number);
+      expect(labels(lesson.worked!.problem), labels(lesson.worksheetEnglish), reason: 'functional_programming $number');
+    }
   });
   test('the English task has the same formulas, code and parts as the original', () {
     List<String> parts(List<Block> blocks) => [

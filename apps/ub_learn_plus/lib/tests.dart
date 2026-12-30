@@ -89,7 +89,7 @@ class _TestPanelState extends State<TestPanel> {
   void _store() => unawaited(_state.run!.save(widget.store, _course));
   void _goTo(int index) {
     FocusScope.of(context).unfocus();
-    setState(() => _state.run!..at = index ..checked = false);
+    setState(() => _state.run!.goTo(index));
     _store();
     _show();
   }
@@ -97,7 +97,7 @@ class _TestPanelState extends State<TestPanel> {
     final run = _state.run!;
     if (run.checked || !run.items[run.at].answered) return;
     FocusScope.of(context).unfocus();
-    setState(() => run.checked = true);
+    setState(run.check);
     _store();
     _show(_explanation);
   }
@@ -144,13 +144,12 @@ class _TestPanelState extends State<TestPanel> {
     final run = started ? _state.run : null, result = started ? _state.result : null;
     final locked = !started || _isFinal && !passed && run == null && result == null && !CourseSteps(store, script).tests;
     final best = bestScore(store, _course, section);
-    final count = TestRules.of(section).count;
     final noun = sectionNoun(_course);
     final line = run != null ? 'Running, question ${run.at + 1} of ${run.items.length}'
       : !started ? 'Press “Start reading” to take this test'
       : locked ? 'Opens after all ${script.sheets.length} $noun tests'
       : best == null ? 'Not taken yet'
-      : passed ? 'Passed, $best of $count' : 'Not passed yet, best $best of $count';
+      : passed ? 'Passed' : 'Not passed yet';
     return Material(
       color: look.background,
       shape: RoundedRectangleBorder(side: BorderSide(color: look.line), borderRadius: BorderRadius.circular(8)),
@@ -192,7 +191,8 @@ class _TestPanelState extends State<TestPanel> {
   }
 
   List<Widget> _rules(Look look, bool locked, int? best) {
-    final rules = TestRules.of(widget.section);
+    final rules = TestRules.of(widget.script, widget.section);
+    final lessons = widget.script.sheets[_isFinal ? 0 : [for (var i = 0; i < widget.script.sheets.length; i++) widget.script.numberOf(i)].indexOf(widget.section!)].lessons.length;
     Widget row(String name, String value) => Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -203,12 +203,14 @@ class _TestPanelState extends State<TestPanel> {
     );
     return [
       row('Minimum to pass', rules.passText),
-      row('Questions', _isFinal ? '${rules.count}, from all ${widget.script.sheets.length} ${sectionNoun(_course)}s' : '${rules.count}'),
-      row('Time limit', rules.time == null ? 'None' : '${rules.time!.inMinutes} minutes'),
+      row('Questions', _isFinal ? '${rules.count}, from all ${widget.script.sheets.length} ${sectionNoun(_course)}s'
+        : '${rules.count}, from all $lessons topics'),
+      row('Time limit', '${rules.time.inMinutes} minutes'),
       row('Attempts', 'No limit'),
       row('Explanations', _isFinal ? 'Only at the end' : 'After each question'),
-      if (_isFinal) Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(
-        'The clock keeps running if you leave the app. You can change any answer until you hand the test in.',
+      Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(
+        'When the time is up, the test is handed in as it is. The clock keeps running if you leave the app. ${_isFinal
+          ? 'You can change any answer until you hand the test in.' : 'It stops while you read an explanation.'}',
         style: TextStyle(color: look.muted, fontSize: 15))),
       const SizedBox(height: 4),
       StudyButton(key: _details, best == null ? 'Start ${_isFinal ? 'final test' : 'test'}' : 'Take it again', locked ? null : _start),
@@ -222,18 +224,21 @@ class _TestPanelState extends State<TestPanel> {
     return [
       Row(children: [
         Expanded(child: Text('Question ${run.at + 1} of ${run.items.length}', style: TextStyle(color: look.muted, fontSize: 14))),
-        // Shows which task on the paper sheet can be solved in the same way.
-        if (!_isFinal && item.question.likeSheet)
-          Text('Like Aufgabe ${item.question.task}', style: TextStyle(color: look.accent, fontSize: 14, fontWeight: FontWeight.w600)),
+        if (run.paused) Padding(padding: const EdgeInsets.only(right: 4),
+          child: Icon(Icons.pause, size: 16, color: look.muted, semanticLabel: 'Clock stopped')),
         if (left != null) Text(
           left.isNegative ? '0:00' : '${left.inMinutes}:${(left.inSeconds % 60).toString().padLeft(2, '0')}',
           semanticsLabel: '${left.inMinutes} minutes left',
-          style: TextStyle(color: left.inMinutes < 5 ? look.wrong : look.ink, fontSize: 16, fontWeight: FontWeight.w600,
+          style: TextStyle(color: run.paused ? look.muted : left.inMinutes < 2 ? look.wrong : look.ink, fontSize: 16, fontWeight: FontWeight.w600,
             fontFeatures: const [FontFeature.tabularFigures()])),
       ]),
       const SizedBox(height: 8),
       LinearProgressIndicator(value: (run.at + 1) / run.items.length, minHeight: 4,
         backgroundColor: look.accent.withValues(alpha: .18), valueColor: AlwaysStoppedAnimation(look.accent)),
+      // Shows which task on the paper sheet can be solved in the same way.
+      if (!_isFinal && item.question.likeSheet) Padding(padding: const EdgeInsets.only(top: 10),
+        child: Text('Like ${placeOf(widget.script, item.question).lesson.worksheetLabel}',
+          style: TextStyle(color: look.accent, fontSize: 14, fontWeight: FontWeight.w600))),
       const SizedBox(height: 18),
       QuestionView(item, key: ValueKey('${identityHashCode(run)}:${run.at}'), checked: run.checked,
         onSubmitted: _isFinal ? null : _check,
@@ -263,8 +268,9 @@ class _TestPanelState extends State<TestPanel> {
   }
 
   List<Widget> _result(Look look, List<TestItem> items) {
-    final rules = TestRules.of(widget.section);
-    final score = items.where((item) => item.correct).length;
+    final rules = TestRules.forQuestions(items.map((item) => item.question), widget.section);
+    final right = items.where((item) => item.correct).toList();
+    final score = right.length;
     final passed = score >= rules.pass;
     final small = TextStyle(color: look.ink, fontSize: 15, height: 1.45);
     return [
@@ -285,6 +291,15 @@ class _TestPanelState extends State<TestPanel> {
         const SizedBox(height: 6),
         MathText(item.question.explanation, style: small),
         _RereadLink(widget.script, item.question),
+      ],
+      if (right.isNotEmpty) ...[
+        Divider(height: 25, thickness: 1, color: look.line),
+        Text('Answered correctly', style: TextStyle(color: look.done, fontWeight: FontWeight.w600)),
+        for (final item in right) ...[
+          const SizedBox(height: 10),
+          MathText(item.question.text, style: small),
+          _RereadLink(widget.script, item.question),
+        ],
       ],
       const SizedBox(height: 10),
       StudyButton(passed ? 'Take it again' : 'Try again', _start, primary: !passed),
@@ -365,15 +380,23 @@ class QuestionView extends StatelessWidget {
   }
 }
 
+/// Leads to the part of the script that answers a question.
 class _RereadLink extends StatelessWidget {
   final Script script;
   final Question question;
   const _RereadLink(this.script, this.question);
   @override
-  Widget build(BuildContext context) => Align(alignment: Alignment.centerLeft, child: TextButton(
-    onPressed: () => Navigator.push(context,
-      MaterialPageRoute<void>(builder: (_) => ReadingScreen(script, review: question.lesson))),
-    style: TextButton.styleFrom(foregroundColor: Look(context).accent, padding: EdgeInsets.zero, minimumSize: const Size(48, 48)),
-    child: Text('Reread ${question.lesson}'),
-  ));
+  Widget build(BuildContext context) {
+    final accent = Look(context).accent;
+    final (:lesson, :title, :block) = placeOf(script, question);
+    return Align(alignment: Alignment.centerLeft, child: TextButton(
+      onPressed: () => Navigator.push(context,
+        MaterialPageRoute<void>(builder: (_) => ReadingScreen(script, review: lesson.number, reviewBlock: block))),
+      style: TextButton.styleFrom(foregroundColor: accent, padding: EdgeInsets.zero, minimumSize: const Size(48, 48)),
+      child: Row(mainAxisSize: MainAxisSize.min, spacing: 8, children: [
+        Icon(Icons.menu_book_outlined, size: 18, color: accent),
+        Flexible(child: MathText(title, style: TextStyle(color: accent, fontSize: 15, height: 1.35, fontWeight: FontWeight.w600))),
+      ]),
+    ));
+  }
 }

@@ -131,6 +131,8 @@ Read `solutions` as a chain: choose numbers, build an expression, check its valu
 A new operation touches four places: the constructor in `Op`, its symbol in `Show`, a rule in `valid` and a calculation in `apply`. In addition, `combine` must offer it, otherwise it is never tried.
 
 All conditions of the new operation belong in `valid`. An interval such as $2\le y\le 4$ is written with `&&` as two comparisons.
+''', approach: r'''
+Find the one place that must change. If only the choice of numbers is different, write a new `solutions` and leave everything else. For a new operation go through the program in order: `data`, `show`, `valid`, `apply` and `combine` each need one more line.
 ''', worked: (r'''
 (1) Write `solutionsShort`, which only returns solutions with at most two numbers. (2) Add an operation `Mod` with the symbol `%` for the remainder. It is allowed if the divisor is larger than 1 and the remainder is not 0.
 ''', r'''
@@ -279,10 +281,16 @@ To judge a list for insertion sort, find out how many comparisons each insertion
 With `foldr` the last element is inserted first. For a rising input each new element is then smaller than all the others and goes to the front immediately: the best case. A falling input is the worst case, because every new element has to move to the end.
 
 State the assumption in your answer, then count.
-''', worked: (r'''
-(1) Sort `[3,6,1,5,2]` with insertion sort, inserting from left to right. (2) Sort `[3,5,1,4,2,6]` with quicksort and the first element as pivot. (3) Count the comparisons of quicksort for `[1,2,3,4]`.
+''', approach: r'''
+Insertion sort: take one element after the other and write down the sorted part each time. Quicksort: write down the pivot, the smaller elements on the left and the others on the right, and do the same with both parts. To judge the effort, count the comparisons for a short list.
+''', workedVersion: 'b', worked: (r'''
+a) Sort the list `[3,6,1,5,2]` with insertion sort by inserting step by step. Insert the elements from left to right into a sorted list that is empty at first. Write down the list after every insertion step.
+
+b) Sort the list `[3,5,1,4,2,6]` with quicksort. Always use the first element of the current sublist as the pivot. For every step, give the pivot and the two resulting sublists. Smaller values stand on the left, larger or equal values on the right.
+
+c) Look at the lists `[1,2,3,4]`, `[4,3,2,1]` and `[2,4,1,3]`. Which of these lists is particularly good or bad for insertion sort? Give reasons for your answer. How many comparisons does quicksort need for `[1,2,3,4]` with the first element as the pivot?
 ''', r'''
-Step 1 — Insertion sort: insert 3, 6, 1, 5 and 2 one after the other.
+a) Insert 3, 6, 1, 5 and 2 one after the other.
 
 ```text
 insert   sorted list
@@ -294,31 +302,38 @@ insert   sorted list
   2      [1,2,3,5,6]
 ```
 
-Step 2 — Quicksort, first level. The pivot is 3. The smaller elements are 1 and 2, the others 5, 4 and 6.
+b) First level: the pivot is 3. The smaller elements are 1 and 2, the others 5, 4 and 6.
 
 ```text
 pivot 3:  [1,2]  3  [5,4,6]
 ```
 
-Step 3 — Second level. Both parts are sorted in the same way.
+Second level: both parts are sorted in the same way.
 
 ```text
 [1,2]    pivot 1:  []   1  [2]
 [5,4,6]  pivot 5:  [4]  5  [6]
 ```
 
-Step 4 — All remaining parts have at most one element. Join from the inside to the outside: `[1,2]`, then 3, then `[4,5,6]`.
+All remaining parts have at most one element. Join them from the inside to the outside.
 
 ```text
 [1,2] ++ [3] ++ [4,5,6]
 = [1,2,3,4,5,6]
 ```
 
-Step 5 — For `[1,2,3,4]` the pivot 1 is compared with three elements, 2 with two, 3 with one. The left part is empty each time.
+c) Here each new element is compared from the right end of the sorted part, as in the usual version on arrays. The table shows the comparisons for the second, third and fourth element.
+
+| List | Comparisons | Sum |
+| `[1,2,3,4]` | 1, 1, 1 | 3 |
+| `[4,3,2,1]` | 1, 2, 3 | 6 |
+| `[2,4,1,3]` | 1, 2, 2 | 5 |
+
+`[1,2,3,4]` is the best case: every element stays at the end. `[4,3,2,1]` is the worst case: every element moves through the whole sorted part. `[2,4,1,3]` lies in between. If the search begins at the front, as in the Haskell function `insert`, the rising list and the falling list change their roles.
+
+Quicksort compares the pivot 1 with three elements, 2 with two and 3 with one. The left part is always empty, so the list only gets shorter by one element in each step.
 
 $$ 3+2+1=6=\frac{4\cdot 3}{2} $$
-
-Conclusion: in the good case the parts are about equally large. For a sorted list and the first element as pivot, quicksort needs $n(n-1)/2$ comparisons, just as many as insertion sort in its worst case.
 '''), english: r'''
 a) Sort the list `[5,2,4,1,3]` with insertion sort by inserting step by step. Insert the elements from left to right into a sorted list that is empty at first. Write down the list after every insertion step.
 
@@ -404,6 +419,8 @@ ghci> init [4,2,5]
 ```
 
 Both are undefined for the empty list, so the case `[]` must be handled first. If the pivot is taken from the end, the two comprehensions must run over the list without the pivot. Otherwise the pivot would be contained twice, and the recursion would not become smaller.
+''', approach: r'''
+Start from the known version and ask which single thing changes. In insertion sort it is the comparison. In quicksort it is the choice of the pivot or the order of the parts. Make sure that the pivot is removed from the rest and that equal elements are in exactly one part.
 ''', worked: (r'''
 (1) Write `insertByLen` and `sortByLen`, which sort texts by length, the shortest first. (2) Write `quickSortDesc`, which sorts in descending order with the first element as pivot. (3) Write `quickSortMid`, which uses the element in the middle as pivot.
 ''', r'''
@@ -548,38 +565,59 @@ The case of a leaf is the most interesting one. A leaf has no space for a child,
 For the traversal, the empty tree gives `[]` and a leaf gives a list with one element.
 
 To insert a whole list, use `foldr`. Its operation takes an element and the tree built so far, and this is exactly the type of an insertion function: `a -> Tree a -> Tree a`. The start value is the empty tree. Note that `foldr` inserts the last element of the list first, so this one becomes the root.
-''', worked: (r'''
-A simpler type has only `Nil` and `Fork`. (1) Implement `insertT` so that larger or equal values go to the left. (2) Implement `toList`. (3) Combine both into `sortDown`, which sorts in descending order. (4) Draw the tree for `[4,2,5,1]`.
+''', approach: r'''
+Write one equation of the insertion for each constructor: empty tree, leaf, node. A leaf becomes a node when a second value arrives. At a node, compare and go to one side. The traversal then only has to join the lists, and `foldr` inserts all elements.
+''', workedVersion: 'b', worked: (r'''
+The values of a list are to be sorted in descending order with a tree. The type `Tree` only knows trees with at least one value:
+
+```given
+data Tree a = Leaf a
+            | Fork (Tree a) a (Tree a)
+            deriving (Show)
+```
+
+a) Define a new data type `TreeExt a` that also allows empty trees. Use the constructors `Nil`, `LeafExt` and `ForkExt` for this.
+
+b) Implement `insertT` so that larger or equal values are inserted on the left and smaller values on the right. If the tree is empty, a new leaf is created. Also consider the case in which an existing leaf is extended by a new value.
+
+c) Implement `toList`, which returns a list. Process the left subtree, then the value at the node and finally the right subtree.
+
+d) Now implement the function `sortDown`: build a tree from the input list with `foldr` and `insertT`, and then traverse it with `toList`.
 ''', r'''
-Step 1 — Define the type. Here a leaf is a `Fork` with two empty subtrees.
+a) The two old constructors get new names, and one constructor without a value is added.
 
 ```hs
-data Tree a
+data TreeExt a
   = Nil
-  | Fork (Tree a) a (Tree a)
+  | LeafExt a
+  | ForkExt (TreeExt a) a (TreeExt a)
   deriving (Show)
 ```
 
-Step 2 — Insert. In the empty tree a new node is created. Otherwise the comparison chooses the side, and the node is rebuilt with one changed subtree.
+b) One equation for each constructor. The leaf becomes a node with one new leaf and one empty side.
 
 ```hs
-insertT :: Ord a => a -> Tree a -> Tree a
-insertT x Nil = Fork Nil x Nil
-insertT x (Fork l y r)
-  | x >= y    = Fork (insertT x l) y r
-  | otherwise = Fork l y (insertT x r)
+insertT :: Ord a => a -> TreeExt a -> TreeExt a
+insertT x Nil = LeafExt x
+insertT x (LeafExt y)
+  | x >= y    = ForkExt (LeafExt x) y Nil
+  | otherwise = ForkExt Nil y (LeafExt x)
+insertT x (ForkExt l y r)
+  | x >= y    = ForkExt (insertT x l) y r
+  | otherwise = ForkExt l y (insertT x r)
 ```
 
-Step 3 — The traversal goes left, node, right. Because the large values are on the left, the list is descending.
+c) Left, node, right. The empty tree gives the empty list, and a leaf gives a list with one element.
 
 ```hs
-toList :: Tree a -> [a]
-toList Nil          = []
-toList (Fork l x r) =
+toList :: TreeExt a -> [a]
+toList Nil             = []
+toList (LeafExt x)     = [x]
+toList (ForkExt l x r) =
   toList l ++ [x] ++ toList r
 ```
 
-Step 4 — Build the tree with `foldr` and traverse it.
+d) `foldr` inserts all elements, beginning at the end of the list.
 
 ```hs
 sortDown :: Ord a => [a] -> [a]
@@ -587,28 +625,13 @@ sortDown xs = toList (foldr insertT Nil xs)
 ```
 
 ```ghci
+ghci> insertT 7 (LeafExt 4)
+ForkExt (LeafExt 7) 4 Nil
 ghci> sortDown [4,2,5,1,3,2]
 [5,4,3,2,2,1]
 ```
 
-Step 5 — For `[4,2,5,1]` the insertion begins at the end of the list: first 1, then 5, 2 and 4. 5 is larger than 1 and goes left. 2 goes left of 1 and then right of 5. 4 goes left of 1, right of 5 and left of 2.
-
-```text
-      1
-     /
-    5
-     \
-      2
-     /
-    4
-```
-
-```ghci
-ghci> toList (foldr insertT Nil [4,2,5,1])
-[5,4,2,1]
-```
-
-Conclusion: the comparison in `insertT` determines the order of the result. `foldr` connects insertion and empty tree, and the traversal does the rest.
+The large values are on the left, so the traversal gives a descending list. Only the comparison in `insertT` decides about the order.
 '''), english: r'''
 The values of a list can be sorted with a binary search tree: first all elements are inserted into a search tree; then an in-order traversal returns a list sorted in ascending order. From the lecture you know the data type `Baum`:
 

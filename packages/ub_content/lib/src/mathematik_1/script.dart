@@ -1,7 +1,6 @@
 import '../courses.dart';
 import '../models.dart';
 import '../script.dart';
-import 'detailed_solutions.dart';
 import 'exercises.dart';
 import 'exercises_english.dart';
 import 'extra_theory.dart';
@@ -9,11 +8,11 @@ import 'fallback_theory.dart';
 import 'formulae.dart';
 import 'general_problems.dart';
 import 'glossary.dart';
+import 'matching_examples.dart';
 import 'sheets.dart';
 import 'tables.dart';
 import 'titles.dart';
 import 'worked_examples.dart';
-import 'worked_truth_tables.dart';
 
 // Which theory paragraphs and formulas aim at the worksheet task.
 const _targetFirst = {'1.4','2.2','3.3','3.6','4.6','5.2','5.6','5.7','6.3','7.3','9.1','9.5','10.3'};
@@ -37,7 +36,7 @@ final Script mathematik1Script = Script(mathematik1, [
 
 Lesson _lesson(String number, int task, Topic topic) {
   final paragraphs = topic.body.split('\n\n');
-  final solution = detailedSolutions[number]!;
+  final matching = matchingExamples[number]!;
   final extra = extraTheory[number];
   final maths = formulae[number] ?? const <String>[];
   // The first paragraph of 8.2 was reworded, so old highlights must not apply.
@@ -54,7 +53,7 @@ Lesson _lesson(String number, int task, Topic topic) {
     for (var f = 0; f < maths.length; f++)
       if (_targetFormulae.contains('$number:$f') == target) MathBlock('$number:f$f', maths[f]),
   ];
-  List<Block> task(String id, String text) => [TextBlock('$number:$id',
+  List<Block> taskText(String id, String text) => [TextBlock('$number:$id',
     text.replaceAllMapped(RegExp(r'\s+\((\d+)\)'), (match) => '\n\n(${match[1]!})'))];
   final general = [
     ...theory(false),
@@ -72,16 +71,10 @@ Lesson _lesson(String number, int task, Topic topic) {
       [TextBlock('$number:example0', workedExamples[number]!.first)],
     ))],
     targeted: theory(true),
-    worked: Example([TextBlock('$number:workedProblem', solution.problem)], [
-      for (var k = 0; k < solution.steps.length; k++) ...[
-        TextBlock('$number:workedStep$k', solution.steps[k].text),
-        if (solution.steps[k].math.isNotEmpty) MathBlock('$number:workedMath$k', solution.steps[k].math),
-        if ((number == '1.1' && k == 2) || (number == '1.6' && k == 3))
-          TableBlock('$number:workedTable', workedTruthTables[number]!),
-      ],
-    ]),
+    approach: parseBlocks('$number:a', matching.approach),
+    worked: Example(parseBlocks('$number:mp', matching.problem), parseBlocks('$number:ms', matching.solution)),
     worksheetLabel: 'Aufgabe $task',
-    worksheet: task('exercise', actualExercises[number]!),
-    worksheetEnglish: task('exerciseEnglish', englishExercises[number]!),
+    worksheet: taskText('exercise', actualExercises[number]!),
+    worksheetEnglish: taskText('exerciseEnglish', englishExercises[number]!),
   );
 }

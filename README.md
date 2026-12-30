@@ -28,22 +28,24 @@ Progress is persisted only in GitHub; the app holds an in-memory session view. T
 
 Lesson prose always uses its normal text colour. Only clickable glossary definitions use the original blue, without underlines or italics. Chapter, lesson, general and targeted theory titles are underlined in the default text colour. No red sentence highlighting is applied. Inline test panels are unchanged. Glossaries contain only technical words, no everyday words such as "conclusion". Program code has its own colours (`packages/ub_ui/lib/src/tones.dart`).
 
-The general theory has numbered titles (3.1.1, 3.1.2) where a lesson has several topics. The original worksheet follows, first in English, then in German, and then the targeted theory.
+The general theory has numbered titles (3.1.1, 3.1.2) where a lesson has several topics. The original worksheet follows, first in English, then in German, and then the targeted theory, the approach, and an example. The example has the same parts and data types as the original task and only other values, so that the original can be solved alone on paper.
 
 Every course with theory has a `Script` in `packages/ub_content`. New lessons are written as plain text, see `functional_programming/blatt_1.dart` and `parseBlocks`. `python3 packages/ub_content/tool/check_haskell.py` compiles and runs all Haskell examples (needs GHC).
 
 ### Online tests
 The tests are part of the script: one at the end of each sheet (unit, lecture), and the final test at the very end. A course is completed only when three things are done: reading, all sheet tests and the final test. Mathematics I counts as read, its tests are open.
 
-| | Sheet test | Final test |
-| --- | --- | --- |
-| Questions | 8, drawn from the 10 or more of that sheet. In Mathematics I at most 7 are tasks like a different Aufgabe of the real sheet each, the others are general | 20, spread evenly over all sheets |
-| To pass | 6 | 14 |
-| Time | No limit | 30 minutes, the clock keeps running outside the app |
+| | Section test | Final test |
+|---|---|---|
+| Questions | Every lesson: 2 tasks like its Aufgabe and 1 general question, or up to 3 general questions in courses without such tasks | 30, spread evenly over all sections. 2 of 3 are like the sheets where a course has such tasks |
+| Needed to pass | 75% | 70% (21) |
+| Time | 90 seconds for each task like the sheet, 45 for every other question. The clock stops while an explanation is shown | The same, without a pause |
+| When the time is up | The test is handed in as it is, and is passed or not | The same |
+| Links | Every question leads to the part of the script that answers it | The same, in the result |
 | Explanations | After each question | Only at the end |
 | Opens | After **Start reading** | After all sheet tests are passed |
 
-Attempts are not limited and the best score counts. A running test is kept when the reader scrolls on or leaves the app. The rules are in `apps/ub_learn_plus/lib/progress.dart`. The questions are in `packages/ub_content/lib/src/tests/`, one file per course; `questions.dart` there explains the format. The tasks like those on the Mathematics I sheets are in `mathematik_1_sheets.dart`: the same kind of task with other numbers, never the sheet task itself.
+Attempts are not limited and the best score counts. It is stored on the scale of the first version (8 and 20 questions), so that results of all devices stay comparable. A running test is kept when the reader scrolls on or leaves the app. The rules are in `apps/ub_learn_plus/lib/progress.dart`. The questions are in `packages/ub_content/lib/src/tests/`, one file per course; `questions.dart` there explains the format. The tasks like those on the Mathematics I sheets are in `mathematik_1_sheets.dart`: the same kind of task with other numbers, never the sheet task itself.
 
 ## Android download
 Open [Releases](../../releases) and select the newest UB-Read.apk.

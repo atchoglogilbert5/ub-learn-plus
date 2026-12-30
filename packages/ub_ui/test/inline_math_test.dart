@@ -17,10 +17,6 @@ Iterable<String> allTexts() sync* {
   for (final list in extraTheory.values) { yield* list; }
   for (final list in workedExamples.values) { yield* list.take(2); }
   yield* [...actualExercises.values, ...glossary.values, ...generalFallback.values, ...targetedFallback.values];
-  for (final solution in detailedSolutions.values) {
-    yield solution.problem;
-    for (final step in solution.steps) { yield step.text; }
-  }
   for (final script in [mathematik1Script, functionalProgrammingScript]) {
     yield* script.glossary.values;
     for (final block in _blocks(script)) {
@@ -28,7 +24,7 @@ Iterable<String> allTexts() sync* {
       if (block is TableBlock) { for (final row in block.rows) { yield* row; } }
     }
   }
-  for (final table in [...tables.values, ...workedTruthTables.values]) { for (final row in table) { yield* row; } }
+  for (final table in tables.values) { for (final row in table) { yield* row; } }
 }
 
 void main() {

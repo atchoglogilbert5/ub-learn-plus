@@ -13,21 +13,32 @@ double savedProgress(ProgressStore store, Course course) =>
 bool readingDone(ProgressStore store, Course course) => readBefore.contains(course.id) ||
   store.read(course) || savedProgress(store, course) >= 0.999999;
 
-/// Rules of the tests: one for each sheet, and a final test on everything.
+/// How many questions a test has, how many must be right, and the time for them.
 class TestRules {
   final int count, pass;
-  final Duration? time;
-  const TestRules(this.count, this.pass, [this.time]);
-  static const sheet = TestRules(8, 6), last = TestRules(20, 14, Duration(minutes: 30));
-  static TestRules of(int? section) => section == null ? last : sheet;
+  final Duration time;
+  const TestRules._(this.count, this.pass, this.time);
+  /// 75 % of a section test and 70 % of the final test must be right. A task like one
+  /// on the sheet has 90 seconds, every other question 45.
+  factory TestRules.forQuestions(Iterable<Question> all, int? section) {
+    final seconds = all.fold(0, (sum, q) => sum + (q.likeSheet ? 90 : 45));
+    return TestRules._(all.length, (all.length * (section == null ? 70 : 75) / 100).ceil(), Duration(minutes: (seconds / 60).ceil()));
+  }
+  // Every draw of a test has the same number of questions of each kind.
+  static final _known = <(String, int?), TestRules>{};
+  static TestRules of(Script script, int? section) => _known[(script.course.id, section)] ??=
+    TestRules.forQuestions([for (final item in drawTest(script, section, math.Random(1))) item.question], section);
   String get passText => '$pass of $count (${pass * 100 ~/ count}%)';
 }
 
-// The best number of correct answers. The section is the number of a sheet, unit
-// or lecture, and null for the final test.
+// The best result is stored as if every section test had 8 questions and the final
+// test 20, as in the first version, so that results on all devices stay comparable.
+const storedSection = 8, storedFinal = 20;
+int _storedScore(int? section, int correct, int count) => correct * (section == null ? storedFinal : storedSection) ~/ count;
+// The section is the number of a sheet, unit or lecture, and null for the final test.
 int? bestScore(ProgressStore store, Course course, int? section) => store.best(course, section);
 bool testPassed(ProgressStore store, Course course, int? section) =>
-  (bestScore(store, course, section) ?? 0) >= TestRules.of(section).pass;
+  (bestScore(store, course, section) ?? 0) >= (section == null ? 14 : 6);
 Future<void> storeScore(ProgressStore store, Course course, int? section, int score) async {
   if (score > (bestScore(store, course, section) ?? -1)) await store.saveBest(course, section, score);
 }
@@ -64,46 +75,56 @@ class TestItem {
   bool get correct => question.accepts(answer);
 }
 
-/// Draws the questions of a test. A sheet test has a task like each Aufgabe of the
-/// sheet, if there are such questions, and always at least one general question.
-/// A final test covers all sections as evenly as possible.
+/// Draws the questions of a test, in the order of the lessons.
+///
+/// A section test covers every lesson: two tasks like the one on the sheet and a general
+/// question, or up to three general questions where a course has no such tasks.
+/// The final test has 30 questions, as evenly as possible from all sections and from
+/// different lessons. Two of three are like the sheets, where a course has such tasks.
 List<TestItem> drawTest(Script script, int? section, [math.Random? source]) {
   final random = source ?? math.Random();
-  final all = questions[script.course.id]!;
-  final count = TestRules.of(section).count;
+  final byLesson = <String, List<Question>>{};
+  for (final q in [...questions[script.course.id]!]..shuffle(random)) { byLesson.putIfAbsent(q.lesson, () => []).add(q); }
+  final drawn = <Question>{};
   if (section != null) {
-    final pool = all.where((q) => q.section == section).toList()..shuffle(random);
-    final tasks = {for (final q in pool) if (q.likeSheet) q.lesson: q}.values.toList()..shuffle(random);
-    final drawn = tasks.take(count - 1).toList();
-    drawn.addAll(pool.where((q) => !q.likeSheet).take(count - drawn.length));
-    return [for (final q in drawn..shuffle(random)) TestItem.shuffled(q, random)];
+    for (final pool in byLesson.values.where((pool) => pool.first.section == section)) {
+      final like = pool.where((q) => q.likeSheet).take(2).toList();
+      drawn..addAll(like) ..addAll(pool.where((q) => !q.likeSheet).take(like.isEmpty ? 3 : 1));
+    }
+  } else {
+    final sections = [for (var i = 0; i < script.sheets.length; i++) script.numberOf(i)]..shuffle(random);
+    final lessons = {for (final s in sections) s: byLesson.keys.where((lesson) => byLesson[lesson]!.first.section == s).toList()..shuffle(random)};
+    for (var i = 0; i < 30; i++) {
+      final own = lessons[sections[i % sections.length]]!, turn = i ~/ sections.length;
+      // The lesson whose turn it is comes first, then the others of the section.
+      final open = [for (var j = 0; j < own.length; j++) ...byLesson[own[(turn + j) % own.length]]!].where((q) => !drawn.contains(q));
+      drawn.add(open.where((q) => q.likeSheet == (i % 3 != 2)).firstOrNull ?? open.first);
+    }
   }
-  final pools = [
-    for (var i = 0; i < script.sheets.length; i++)
-      all.where((q) => q.section == script.numberOf(i)).toList()..shuffle(random),
-  ];
-  final order = [for (var i = 0; i < pools.length; i++) i]..shuffle(random);
-  final drawn = List.filled(pools.length, 0);
-  for (var i = 0; i < count; i++) { drawn[order[i % order.length]]++; }
-  return [for (final (i, pool) in pools.indexed) for (final q in pool.take(drawn[i])) TestItem.shuffled(q, random)];
+  int place(Question q) => q.section * 100 + q.task;
+  final sorted = drawn.toList()..sort((a, b) => place(a) != place(b) ? place(a) - place(b) : (a.likeSheet ? 1 : 0) - (b.likeSheet ? 1 : 0));
+  return [for (final q in sorted) TestItem.shuffled(q, random)];
 }
 
 /// A running test. It is stored after every step, so it survives leaving the
-/// page and the app; the clock of the final test keeps running.
+/// page and the app. Its clock keeps running, except while an explanation is shown.
 class RunningTest {
   final int? section;
-  // Null without a time limit.
-  final DateTime? end;
+  // Null for attempts of older versions, which had no time limit in section tests.
+  DateTime? end;
+  // The time left while the clock stands still.
+  Duration? _paused;
   final List<TestItem> items;
   int at;
-  // Whether the solution of the current question is shown, in a sheet test.
+  // Whether the solution of the current question is shown, in a section test.
   bool checked;
   RunningTest(this.section, this.end, this.items, {this.at = 0, this.checked = false});
   static String _id(Question q) => '${q.text}\n${q.code ?? ''}';
 
   static RunningTest start(ProgressStore store, Script script, int? section) {
-    final time = TestRules.of(section).time;
-    final run = RunningTest(section, time == null ? null : DateTime.now().add(time), drawTest(script, section));
+    final items = drawTest(script, section);
+    final time = TestRules.forQuestions(items.map((item) => item.question), section).time;
+    final run = RunningTest(section, DateTime.now().add(time), items);
     run.save(store, script.course);
     return run;
   }
@@ -120,18 +141,31 @@ class RunningTest {
           TestItem(byText[item['q']]!, (item['o'] as List).cast<String>(), item['a'] as String?),
       ];
       return RunningTest(section, end == null ? null : DateTime.fromMillisecondsSinceEpoch(end), items,
-        at: (data['at'] as int).clamp(0, items.length - 1), checked: data['checked'] as bool);
+        at: (data['at'] as int).clamp(0, items.length - 1), checked: data['checked'] as bool)
+        .._paused = data['left'] is int ? Duration(milliseconds: data['left'] as int) : null;
     } catch (_) { return null; }
   }
   Future<void> save(ProgressStore store, Course course) => store.saveRunning(course, section, jsonEncode({
-    'end': end?.millisecondsSinceEpoch, 'at': at, 'checked': checked,
+    'end': end?.millisecondsSinceEpoch, 'left': ?_paused?.inMilliseconds, 'at': at, 'checked': checked,
     'items': [for (final item in items) {'q': _id(item.question), 'o': item.options, 'a': ?item.answer}],
   }));
   /// Ends the test and keeps the best score.
   Future<void> finish(ProgressStore store, Course course) async {
-    await storeScore(store, course, section, items.where((item) => item.correct).length);
+    await storeScore(store, course, section, _storedScore(section, items.where((item) => item.correct).length, items.length));
     await store.saveRunning(course, section, null);
   }
-  Duration? get left => end?.difference(DateTime.now());
+  /// Shows the explanation of the current question. Reading it costs no time.
+  void check() {
+    _paused = left;
+    checked = true;
+  }
+  void goTo(int index) {
+    if (_paused case final rest?) end = DateTime.now().add(rest);
+    _paused = null;
+    at = index;
+    checked = false;
+  }
+  bool get paused => _paused != null;
+  Duration? get left => _paused ?? end?.difference(DateTime.now());
   bool get late => left != null && left! <= Duration.zero;
 }
