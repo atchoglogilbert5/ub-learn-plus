@@ -408,7 +408,7 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
                   Text('${widget.script.heading.toUpperCase()} ${widget.script.numberOf(entry.sheet)}', style: TextStyle(color: ink,
                     fontWeight: FontWeight.w800, letterSpacing: 1.0, fontSize: 12)),
                   const SizedBox(height: 8),
-                  Text(widget.script.sheets[entry.sheet].title, style: TextStyle(color: ink, fontSize: 25, fontWeight: FontWeight.w800)),
+                  Text(widget.script.sheets[entry.sheet].title, style: TextStyle(color: ink, fontSize: 25, fontWeight: FontWeight.w800, decoration: TextDecoration.underline, decorationColor: ink)),
                 ]),
               ),
             _LessonView(index: _index, lesson: entry.lesson,
@@ -566,7 +566,7 @@ class BlankScriptScreen extends StatelessWidget {
           Expanded(child: GithubRefresh(child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(16, 24, 16, 0),
-            children: [Text(course.title, style: TextStyle(color: ink, fontSize: 25, fontWeight: FontWeight.w800))],
+            children: [Text(course.title, style: TextStyle(color: ink, fontSize: 25, fontWeight: FontWeight.w800, decoration: TextDecoration.underline, decorationColor: ink))],
           ))),
         ]),
       ),
@@ -574,9 +574,7 @@ class BlankScriptScreen extends StatelessWidget {
   }
 }
 
-Color theoryColor(bool target, bool dark) => target
-    ? (dark ? const Color(0xffff8989) : const Color(0xffb91c1c))
-    : (dark ? const Color(0xff86efac) : const Color(0xff166534));
+Color theoryColor(bool target, bool dark) => dark ? const Color(0xffeeeeee) : const Color(0xff152332);
 
 typedef MarkCallback = void Function(String, int, int, bool);
 class _LessonView extends StatelessWidget {
@@ -643,7 +641,7 @@ class _LessonView extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(title, style: TextStyle(color: color, fontSize: 17, fontWeight: FontWeight.w800)),
+        Text(title, style: TextStyle(color: color, fontSize: 17, fontWeight: FontWeight.w800, decoration: TextDecoration.underline, decorationColor: color)),
         const SizedBox(height: 10),
         ...children,
       ]),
@@ -655,14 +653,14 @@ class _LessonView extends StatelessWidget {
     child: Text(label, style: TextStyle(color: ink, fontWeight: FontWeight.w700, fontSize: 14)),
   );
 
-  Widget _block(BuildContext context, Block block, Color ink, bool dark, {bool links = true, String? keyPoint}) {
+  Widget _block(BuildContext context, Block block, Color ink, bool dark, {bool links = true}) {
     final id = block.id;
     final terms = index.termsOf(lesson);
     return Padding(
       padding: EdgeInsets.only(bottom: block is TableBlock ? 14 : block is FigureBlock ? 0 : 11),
       child: switch (block) {
         TextBlock(:final text) => _LinkedTheory(
-          key: ValueKey(id), index: index, text: text, ink: ink, dark: dark, marks: marks[id] ?? [], keyPoint: keyPoint,
+          key: ValueKey(id), index: index, text: text, ink: ink, dark: dark, marks: marks[id] ?? [],
           onTerm: links ? (term) => _showDefinitions(context, terms, single: term) : null,
           onMark: (start, end, add) => onMark(id, start, end, add),
         ),
@@ -694,11 +692,11 @@ class _LessonView extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(lesson.number, style: TextStyle(color: ink, fontWeight: FontWeight.w700, letterSpacing: 1.0)),
         const SizedBox(height: 5),
-        Text(lesson.title, style: TextStyle(fontSize: 21, fontWeight: FontWeight.w700, color: ink)),
+        Text(lesson.title, style: TextStyle(fontSize: 21, fontWeight: FontWeight.w700, color: ink, decoration: TextDecoration.underline, decorationColor: ink)),
         const SizedBox(height: 10),
         _section('General theory', theoryColor(false, dark), [
           for (final block in lesson.general)
-            _block(context, block, ink, dark, keyPoint: keyPoints[index.script.course.id]?[lesson.number]),
+            _block(context, block, ink, dark),
           for (final (label, example) in lesson.examples) ..._example(context, label, example, ink, dark),
         ]),
         if (lesson.targeted.isNotEmpty) _section('Targeted theory', target, [
@@ -714,18 +712,9 @@ class _LessonView extends StatelessWidget {
   }
 }
 
-typedef _Piece = ({InlinePiece piece, bool key});
-final _pieceCache = <String, List<_Piece>>{};
-// The pieces of a text, with the sentence to remember in pieces of its own.
-List<_Piece> _piecesFor(String text, String? keyPoint) {
-  final at = keyPoint == null ? -1 : text.indexOf(keyPoint);
-  if (at < 0) return _pieceCache.putIfAbsent(text, () => [for (final piece in parseInline(text)) (piece: piece, key: false)]);
-  final end = at + keyPoint!.length;
-  return _pieceCache.putIfAbsent('$at:$end:$text', () => [
-    for (final (part, key) in [(text.substring(0, at), false), (keyPoint, true), (text.substring(end), false)])
-      for (final piece in parseInline(part)) (piece: piece, key: key),
-  ]);
-}
+final _pieceCache = <String, List<InlinePiece>>{};
+List<InlinePiece> _piecesFor(String text) =>
+  _pieceCache.putIfAbsent(text, () => parseInline(text));
 
 const _textSize = 16.0;
 
@@ -735,13 +724,11 @@ class _LinkedTheory extends StatefulWidget {
   final Color ink;
   final bool dark;
   final List<List<int>> marks;
-  // The sentence to remember, if this text contains it.
-  final String? keyPoint;
   // Null turns glossary links off.
   final void Function(String)? onTerm;
   final void Function(int, int, bool) onMark;
   const _LinkedTheory({super.key, required this.index, required this.text, required this.ink, required this.dark,
-    required this.marks, this.keyPoint, this.onTerm, required this.onMark});
+    required this.marks, this.onTerm, required this.onMark});
   @override
   State<_LinkedTheory> createState() => _LinkedTheoryState();
 }
@@ -783,15 +770,15 @@ class _LinkedTheoryState extends State<_LinkedTheory> {
     final markColor = widget.dark ? const Color(0xff174a80) : const Color(0xffbae6fd);
     final spans = <InlineSpan>[];
     var offset = 0;
-    for (final (:piece, :key) in _piecesFor(widget.text, widget.keyPoint)) {
-      final textColor = key ? importantColor(widget.dark) : widget.ink;
+    final linkColor = definitionColor(widget.dark);
+    for (final piece in _piecesFor(widget.text)) {
       switch (piece) {
         case TexPiece(:final tex):
           final marked = widget.marks.any((range) => range[0] < offset && offset < range[1]);
-          spans.add(texSpan(tex, size: size, color: textColor, background: marked ? markColor : null));
+          spans.add(texSpan(tex, size: size, color: widget.ink, background: marked ? markColor : null));
         case TextPiece(:final text, :final font):
           final links = widget.onTerm == null || font != MathFont.none ? const <_Link>[] : widget.index.linksIn(text);
-          final tones = font == MathFont.code && !key ? codeTones(text) : const <ToneRange>[];
+          final tones = font == MathFont.code ? codeTones(text) : const <ToneRange>[];
           final bounds = <int>{0, text.length};
           for (final range in tones) { bounds.add(range.start); bounds.add(range.end); }
           for (final link in links) { bounds.add(link.start); bounds.add(link.end); }
@@ -805,7 +792,7 @@ class _LinkedTheoryState extends State<_LinkedTheory> {
             final link = links.where((link) => link.start <= start && end <= link.end).firstOrNull;
             final marked = widget.marks.any((range) => range[0] <= offset + start && offset + end <= range[1]);
             final tone = tones.where((range) => range.start <= start && end <= range.end).firstOrNull?.tone;
-            final color = tone?.color(widget.dark) ?? textColor;
+            final color = link != null ? linkColor : tone?.color(widget.dark) ?? widget.ink;
             TapGestureRecognizer? recognizer;
             if (link != null) {
               recognizer = _recognizers.putIfAbsent('${offset + link.start}:${link.term}', TapGestureRecognizer.new)
@@ -816,10 +803,6 @@ class _LinkedTheoryState extends State<_LinkedTheory> {
               recognizer: recognizer,
               style: (mathStyle(font, size) ?? const TextStyle()).copyWith(
                 color: color,
-                decoration: link == null ? null : TextDecoration.underline,
-                // Only the line is blue; the word keeps the colour of its sentence.
-                decorationColor: widget.dark ? const Color(0xff38bdf8) : const Color(0xff0369a1),
-                decorationThickness: 1.1,
                 backgroundColor: marked ? markColor : null,
               ),
             ));

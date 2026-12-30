@@ -11,9 +11,8 @@ enum Tone {
   Color color(bool dark) => dark ? onDark : onLight;
 }
 
-/// The only colour in ordinary text. It marks the sentence of a lesson that is worth
-/// remembering. Words with a definition are underlined, but keep their colour.
-Color importantColor(bool dark) => dark ? const Color(0xffff6b6b) : const Color(0xffc81e1e);
+/// Clickable glossary terms use the app's original blue.
+Color definitionColor(bool dark) => dark ? const Color(0xff38bdf8) : const Color(0xff0369a1);
 
 typedef ToneRange = ({int start, int end, Tone tone});
 

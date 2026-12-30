@@ -21,7 +21,7 @@ void main() {
       return ((x > y ? x : y) + .05) / ((x > y ? y : x) + .05);
     }
     for (final dark in [true, false]) {
-      for (final color in [importantColor(dark), for (final tone in Tone.values) tone.color(dark)]) {
+      for (final color in [definitionColor(dark), for (final tone in Tone.values) tone.color(dark)]) {
         expect(contrast(color, dark ? Colors.black : Colors.white), greaterThan(4.5));
       }
     }

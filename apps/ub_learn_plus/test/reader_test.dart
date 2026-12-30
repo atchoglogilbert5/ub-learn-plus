@@ -48,8 +48,8 @@ void main() {
     ProgressStore.useMemory();
   });
   test('theory colours', () {
-    expect(theoryColor(false, true), const Color(0xff86efac));
-    expect(theoryColor(true, true), const Color(0xffff8989));
+    expect(theoryColor(false, true), const Color(0xffeeeeee));
+    expect(theoryColor(true, true), const Color(0xffeeeeee));
   });
   testWidgets('top progress circle stays fixed, inline definition opens and reading position saves', (tester) async {
     tester.binding.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
@@ -469,7 +469,7 @@ void main() {
     expect((await SharedPreferences.getInstance()).getString('reader.lastCourse'), formalLogic.id);
     expect(tester.takeException(), isNull);
   });
-  testWidgets('only the sentence to remember is coloured in text', (tester) async {
+  testWidgets('only clickable definitions are blue and ordinary text is never red', (tester) async {
     tester.binding.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
     addTearDown(tester.binding.platformDispatcher.clearPlatformBrightnessTestValue);
     await openMaths(tester);
@@ -484,18 +484,31 @@ void main() {
       return found;
     }
     final plain = colours('1.1:p0');
-    expect(plain.keys, [const Color(0xffeeeeee)]);
-    // Words with a definition only have a blue line.
-    final lines = <String, Color?>{};
+    expect(plain.keys, unorderedEquals([const Color(0xffeeeeee), definitionColor(true)]));
+    expect(plain[definitionColor(true)], contains('predicate'));
+    // Definitions remain tappable, blue, and unadorned.
+    final links = <String, Color?>{};
     tester.renderObject<RenderParagraph>(
       find.descendant(of: find.byKey(const ValueKey('1.1:p0')), matching: find.byType(RichText)).first).text.visitChildren((span) {
-        if (span is TextSpan && span.style?.decoration == TextDecoration.underline) lines[span.text!] = span.style!.decorationColor;
+        if (span is TextSpan && span.recognizer != null) {
+          expect(span.style!.color, definitionColor(true));
+          expect(span.style!.decoration, anyOf(isNull, TextDecoration.none));
+          expect(span.style!.fontStyle, anyOf(isNull, FontStyle.normal));
+          links[span.text!] = span.style!.color;
+        }
         return true;
       });
-    expect(lines['predicate'], const Color(0xff38bdf8));
+    expect(links['predicate'], const Color(0xff38bdf8));
+    final general = tester.widget<Text>(find.text('General theory').first);
+    expect(general.style!.color, const Color(0xffeeeeee));
+    expect(general.style!.decoration, TextDecoration.underline);
+    final sheet = tester.widget<Text>(find.text(scripts[mathematik1.id]!.sheets.first.title).first);
+    expect(sheet.style!.decoration, TextDecoration.underline);
     final id = scripts[mathematik1.id]!.sheets.first.lessons.first.general
       .firstWhere((block) => block is TextBlock && block.text.contains(keyPoints[mathematik1.id]!['1.1']!)).id;
-    expect(colours(id)[importantColor(true)], contains(' give '));
+    final sentence = colours(id);
+    expect(sentence.keys, everyElement(isIn([const Color(0xffeeeeee), definitionColor(true)])));
+    expect(sentence[const Color(0xffeeeeee)], contains(' give '));
     await tester.pumpWidget(const SizedBox.shrink());
   });
 }

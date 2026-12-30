@@ -26,7 +26,7 @@ Each card lists Reading, Tests and Final test, with a green check for every part
 
 Progress is persisted only in GitHub; the app holds an in-memory session view. The former SQLite database and progress preferences are imported and removed only after successful cloud synchronization. Highlights stay in preferences.
 
-In the text of a lesson, red is the only colour. It marks the sentence to remember. Technical words with a definition have a blue underline and keep the colour of the text. Those sentences are listed in `packages/ub_content/lib/src/key_points.dart`, one per lesson. Glossaries contain only technical words, no everyday words such as "conclusion". Program code has its own colours (`packages/ub_ui/lib/src/tones.dart`).
+Lesson prose always uses its normal text colour. Only clickable glossary definitions use the original blue, without underlines or italics. Chapter, lesson, general and targeted theory titles are underlined in the default text colour. No red sentence highlighting is applied. Inline test panels are unchanged. Glossaries contain only technical words, no everyday words such as "conclusion". Program code has its own colours (`packages/ub_ui/lib/src/tones.dart`).
 
 Every course with theory has a `Script` in `packages/ub_content`. New lessons are written as plain text, see `functional_programming/blatt_1.dart` and `parseBlocks`. `python3 packages/ub_content/tool/check_haskell.py` compiles and runs all Haskell examples (needs GHC).
 
