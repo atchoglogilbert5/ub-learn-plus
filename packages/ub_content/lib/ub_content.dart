@@ -1,5 +1,6 @@
 // Courses, theory, exercises and pictures used by all UB Learn apps.
 export 'src/courses.dart';
+export 'src/key_points.dart';
 export 'src/models.dart';
 export 'src/script.dart';
 export 'src/scripts.dart';
@@ -21,3 +22,4 @@ export 'src/formal_logic/sheets.dart';
 export 'src/economics/bwl.dart';
 export 'src/economics/vwl.dart';
 export 'src/economics/glossary.dart';
+export 'src/tests/questions.dart';

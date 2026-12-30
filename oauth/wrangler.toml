@@ -1,0 +1,10 @@
+name = "ub-learn-plus-auth"
+main = "worker.mjs"
+compatibility_date = "2026-01-01"
+workers_dev = true
+preview_urls = false
+[observability]
+enabled = false
+[vars]
+GITHUB_CLIENT_ID = "Iv23lixAaatDqGAH8MYj"
+AUTH_ORIGIN = "https://ub-learn-plus-auth.atchoglogilbert5.workers.dev"

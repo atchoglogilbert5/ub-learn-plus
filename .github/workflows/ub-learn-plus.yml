@@ -50,11 +50,17 @@ jobs:
           rm -f test/widget_test.dart
           sed -i 's/android:label="ub_learn_plus"/android:label="UB Read"/' android/app/src/main/AndroidManifest.xml
           grep -q 'android:label="UB Read"' android/app/src/main/AndroidManifest.xml
+          grep -q 'android.permission.INTERNET' android/app/src/main/AndroidManifest.xml || sed -i '/<application/i\            <uses-permission android:name="android.permission.INTERNET" />' android/app/src/main/AndroidManifest.xml
+          sed -i '/<\/application>/i\        <activity android:name="com.linusu.flutter_web_auth_2.CallbackActivity" android:exported="true" android:taskAffinity="">\n            <intent-filter>\n                <action android:name="android.intent.action.VIEW" />\n                <category android:name="android.intent.category.DEFAULT" />\n                <category android:name="android.intent.category.BROWSABLE" />\n                <data android:scheme="com.ub.ublearnplus" android:host="signin" android:path="/callback" />\n            </intent-filter>\n        </activity>' android/app/src/main/AndroidManifest.xml
+          grep -q 'flutter_web_auth_2.CallbackActivity' android/app/src/main/AndroidManifest.xml
       - name: Test shared packages
         run: |
           for package in ub_content ub_ui; do
             (cd "packages/$package" && flutter pub get && flutter analyze --no-fatal-infos && flutter test)
           done
+      # The database test runs with the SQLite library of the computer.
+      - name: Install SQLite
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq libsqlite3-0 libsqlite3-dev
       - name: Analyze and test
         working-directory: apps/ub_learn_plus
         run: |
@@ -70,10 +76,13 @@ jobs:
           key: gradle-flutter-3.50.3-${{ hashFiles('apps/ub_learn_plus/pubspec.yaml') }}
           restore-keys: gradle-flutter-3.50.3-
       - name: Build separately installable APK
+        env:
+          UB_AUTH_ORIGIN: ${{ vars.UB_AUTH_ORIGIN }}
+          UB_GITHUB_CLIENT_ID: ${{ vars.UB_GITHUB_CLIENT_ID }}
         working-directory: apps/ub_learn_plus
         run: |
           for wait in 60 120 240 0; do
-            flutter build apk --release && exit 0
+            flutter build apk --release --dart-define="UB_AUTH_ORIGIN=$UB_AUTH_ORIGIN" --dart-define="UB_GITHUB_CLIENT_ID=$UB_GITHUB_CLIENT_ID" && exit 0
             [ "$wait" -gt 0 ] && echo "Build failed, retrying in $wait seconds" && sleep "$wait"
           done
           exit 1

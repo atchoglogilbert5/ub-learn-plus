@@ -1,0 +1,367 @@
+import 'dart:async';
+import 'package:flutter/material.dart';
+import 'package:ub_content/ub_content.dart';
+import 'package:ub_ui/ub_ui.dart';
+import 'look.dart';
+import 'progress.dart';
+import 'progress_store.dart';
+import 'reader.dart';
+
+/// What a test inside the script shows. The reader keeps it, because the list
+/// throws away everything that is scrolled out of sight.
+class TestState {
+  bool open = false, late = false;
+  RunningTest? run;
+  // The answers of the attempt that was just finished.
+  List<TestItem>? result;
+}
+
+/// A test inside the script: at the end of each sheet, and the final test at the
+/// very end. A tap opens its details; the questions follow in the same place.
+class TestPanel extends StatefulWidget {
+  final Script script;
+  // The number of a sheet, unit or lecture. Null for the final test.
+  final int? section;
+  final ProgressStore store;
+  final TestState state;
+  final VoidCallback onScore;
+  const TestPanel(this.script, this.section, this.store, this.state, {super.key, required this.onScore});
+  @override
+  State<TestPanel> createState() => _TestPanelState();
+}
+
+class _TestPanelState extends State<TestPanel> {
+  TestState get _state => widget.state;
+  Course get _course => widget.script.course;
+  bool get _isFinal => widget.section == null;
+  final _explanation = GlobalKey(), _details = GlobalKey();
+  Timer? _clock;
+  bool _finishing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_state.run == null && _state.result == null) {
+      _state.run = RunningTest.load(widget.store, _course, widget.section);
+    }
+    _watch();
+  }
+  @override
+  void dispose() {
+    _clock?.cancel();
+    super.dispose();
+  }
+
+  void _watch() {
+    _clock?.cancel();
+    if (_state.run?.end == null) return;
+    _clock = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
+    WidgetsBinding.instance.addPostFrameCallback((_) => _tick());
+  }
+  void _tick() {
+    final run = _state.run;
+    if (!mounted || run == null) return;
+    if (run.late) { _finish(late: true); } else { setState(() {}); }
+  }
+
+  // Brings the top of the test, or the end of one part, into view after a change.
+  void _show([GlobalKey? part]) => WidgetsBinding.instance.addPostFrameCallback((_) {
+    final target = part == null ? (mounted ? context : null) : part.currentContext;
+    if (target == null || !target.mounted) return;
+    unawaited(Scrollable.ensureVisible(target, duration: const Duration(milliseconds: 250), curve: Curves.easeOut,
+      alignmentPolicy: part == null ? ScrollPositionAlignmentPolicy.explicit : ScrollPositionAlignmentPolicy.keepVisibleAtEnd));
+  });
+
+  void _start() {
+    setState(() {
+      _state..result = null ..late = false ..run = RunningTest.start(widget.store, widget.script, widget.section);
+    });
+    _watch();
+    _show();
+  }
+  void _store() => unawaited(_state.run!.save(widget.store, _course));
+  void _goTo(int index) {
+    FocusScope.of(context).unfocus();
+    setState(() => _state.run!..at = index ..checked = false);
+    _store();
+    _show();
+  }
+  void _check() {
+    final run = _state.run!;
+    if (run.checked || !run.items[run.at].answered) return;
+    FocusScope.of(context).unfocus();
+    setState(() => run.checked = true);
+    _store();
+    _show(_explanation);
+  }
+
+  Future<void> _finish({bool late = false}) async {
+    final run = _state.run;
+    if (_finishing || run == null) return;
+    _finishing = true;
+    _clock?.cancel();
+    await run.finish(widget.store, _course);
+    _finishing = false;
+    // Also right if the page was scrolled on or closed in the meantime.
+    _state..run = null ..result = run.items ..late = late ..open = true;
+    if (!mounted) return;
+    FocusScope.of(context).unfocus();
+    setState(() {});
+    widget.onScore();
+    if (!late) _show();
+  }
+
+  Future<void> _handIn() async {
+    final run = _state.run!;
+    final open = run.items.where((item) => !item.answered).length;
+    final sure = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
+      title: const Text('Hand in the test?'),
+      content: Text(open == 0 ? 'You cannot change your answers afterwards.'
+        : '$open ${open == 1 ? 'question has' : 'questions have'} no answer yet and will count as wrong.'),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Go back')),
+        TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Hand in')),
+      ],
+    )) ?? false;
+    // The time can run out while the question is open.
+    if (!mounted || _state.run != run) return;
+    if (sure) { await _finish(); } else if (open > 0) { _goTo(run.items.indexWhere((item) => !item.answered)); }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final look = Look(context);
+    final TestPanel(:script, :section, :store) = widget;
+    final passed = testPassed(store, _course, section);
+    final run = _state.run, result = _state.result;
+    final locked = _isFinal && !passed && run == null && result == null && !CourseSteps(store, script).tests;
+    final best = bestScore(store, _course, section);
+    final count = TestRules.of(section).count;
+    final noun = sectionNoun(_course);
+    final line = run != null ? 'Running, question ${run.at + 1} of ${run.items.length}'
+      : locked ? 'Opens after all ${script.sheets.length} $noun tests'
+      : best == null ? 'Not taken yet'
+      : passed ? 'Passed, $best of $count' : 'Not passed yet, best $best of $count';
+    return Material(
+      color: look.background,
+      shape: RoundedRectangleBorder(side: BorderSide(color: look.line), borderRadius: BorderRadius.circular(8)),
+      clipBehavior: Clip.antiAlias,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Semantics(button: true, expanded: _state.open, child: InkWell(
+          onTap: () {
+            setState(() => _state.open = !_state.open);
+            if (_state.open) _show(run == null && result == null ? _details : null);
+          },
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: Row(children: [
+              passed ? Icon(Icons.check_circle, size: 22, color: look.done, semanticLabel: 'Passed')
+                : Icon(locked ? Icons.lock_outline : Icons.radio_button_unchecked, size: 22, color: look.muted),
+              const SizedBox(width: 12),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(_isFinal ? 'Final test' : '${capitalized(noun)} $section test',
+                  style: TextStyle(color: look.ink, fontSize: 17, height: 1.35, fontWeight: FontWeight.w600)),
+                Text(line, style: TextStyle(color: look.muted, fontSize: 14, height: 1.35)),
+              ])),
+              Icon(_state.open ? Icons.expand_less : Icons.expand_more, size: 24, color: look.muted),
+            ]),
+          ),
+        )),
+        if (_state.open) ...[
+          Divider(height: 1, thickness: 1, color: look.line),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 16, 14, 14),
+            child: DefaultTextStyle.merge(
+              style: TextStyle(color: look.ink, fontSize: 16, height: 1.5),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children:
+                run != null ? _question(look, run) : result != null ? _result(look, result) : _rules(look, locked, best)),
+            ),
+          ),
+        ],
+      ]),
+    );
+  }
+
+  List<Widget> _rules(Look look, bool locked, int? best) {
+    final rules = TestRules.of(widget.section);
+    Widget row(String name, String value) => Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(name, style: TextStyle(color: look.muted)),
+        const SizedBox(width: 16),
+        Expanded(child: Text(value, textAlign: TextAlign.end, style: const TextStyle(fontWeight: FontWeight.w500))),
+      ]),
+    );
+    return [
+      row('Minimum to pass', rules.passText),
+      row('Questions', _isFinal ? '${rules.count}, from all ${widget.script.sheets.length} ${sectionNoun(_course)}s' : '${rules.count}'),
+      row('Time limit', rules.time == null ? 'None' : '${rules.time!.inMinutes} minutes'),
+      row('Attempts', 'No limit'),
+      row('Explanations', _isFinal ? 'Only at the end' : 'After each question'),
+      if (_isFinal) Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(
+        'The clock keeps running if you leave the app. You can change any answer until you hand the test in.',
+        style: TextStyle(color: look.muted, fontSize: 15))),
+      const SizedBox(height: 4),
+      StudyButton(key: _details, best == null ? 'Start ${_isFinal ? 'final test' : 'test'}' : 'Take it again', locked ? null : _start),
+    ];
+  }
+
+  List<Widget> _question(Look look, RunningTest run) {
+    final item = run.items[run.at];
+    final last = run.at == run.items.length - 1;
+    final left = run.left;
+    return [
+      Row(children: [
+        Expanded(child: Text('Question ${run.at + 1} of ${run.items.length}', style: TextStyle(color: look.muted, fontSize: 14))),
+        if (left != null) Text(
+          left.isNegative ? '0:00' : '${left.inMinutes}:${(left.inSeconds % 60).toString().padLeft(2, '0')}',
+          semanticsLabel: '${left.inMinutes} minutes left',
+          style: TextStyle(color: left.inMinutes < 5 ? look.wrong : look.ink, fontSize: 16, fontWeight: FontWeight.w600,
+            fontFeatures: const [FontFeature.tabularFigures()])),
+      ]),
+      const SizedBox(height: 8),
+      LinearProgressIndicator(value: (run.at + 1) / run.items.length, minHeight: 4,
+        backgroundColor: look.accent.withValues(alpha: .18), valueColor: AlwaysStoppedAnimation(look.accent)),
+      const SizedBox(height: 18),
+      QuestionView(item, key: ValueKey('${identityHashCode(run)}:${run.at}'), checked: run.checked,
+        onSubmitted: _isFinal ? null : _check,
+        onAnswer: (answer) {
+          if (_state.run != run) return;
+          setState(() => item.answer = answer);
+          _store();
+        }),
+      if (run.checked) ...[
+        const SizedBox(height: 14),
+        Semantics(liveRegion: true, child: MathText(
+          item.correct ? 'Correct' : item.question.isTyped ? 'Not quite. The answer is ${item.question.solution}.' : 'Not quite',
+          style: TextStyle(color: item.correct ? look.done : look.wrong, fontSize: 16, fontWeight: FontWeight.w600))),
+        const SizedBox(height: 6),
+        MathText(item.question.explanation, style: TextStyle(color: look.ink, fontSize: 16, height: 1.5)),
+        _RereadLink(widget.script, item.question),
+      ],
+      const SizedBox(height: 14),
+      if (_isFinal) Row(spacing: 12, children: [
+        Expanded(child: StudyButton('Previous', run.at == 0 ? null : () => _goTo(run.at - 1), primary: false)),
+        Expanded(child: StudyButton(last ? 'Hand in' : 'Next', last ? _handIn : () => _goTo(run.at + 1))),
+      ])
+      else KeyedSubtree(key: _explanation, child: run.checked
+        ? StudyButton(last ? 'See result' : 'Next question', last ? _finish : () => _goTo(run.at + 1))
+        : StudyButton('Check answer', item.answered ? _check : null)),
+    ];
+  }
+
+  List<Widget> _result(Look look, List<TestItem> items) {
+    final rules = TestRules.of(widget.section);
+    final score = items.where((item) => item.correct).length;
+    final passed = score >= rules.pass;
+    final small = TextStyle(color: look.ink, fontSize: 15, height: 1.45);
+    return [
+      Text(passed ? 'Passed' : 'Not passed yet', textAlign: TextAlign.center,
+        style: TextStyle(color: passed ? look.done : look.wrong, fontSize: 24, height: 1.3, fontWeight: FontWeight.w700)),
+      const SizedBox(height: 4),
+      Text('${_state.late ? 'Time is up. ' : ''}$score of ${items.length} correct. You need ${rules.pass} to pass.',
+        textAlign: TextAlign.center, style: TextStyle(color: look.muted)),
+      const SizedBox(height: 14),
+      for (final item in items.where((item) => !item.correct)) ...[
+        Divider(height: 25, thickness: 1, color: look.line),
+        MathText(item.question.text, style: small.copyWith(fontSize: 16, fontWeight: FontWeight.w600)),
+        if (item.question.code case final code?) ...[const SizedBox(height: 8), CodeBox(code)],
+        const SizedBox(height: 6),
+        MathText(item.answered ? 'You: ${item.answer}' : 'You: no answer', style: small.copyWith(color: look.wrong)),
+        const SizedBox(height: 2),
+        MathText('Answer: ${item.question.solution}', style: small.copyWith(color: look.done)),
+        const SizedBox(height: 6),
+        MathText(item.question.explanation, style: small),
+        _RereadLink(widget.script, item.question),
+      ],
+      const SizedBox(height: 10),
+      StudyButton(passed ? 'Take it again' : 'Try again', _start, primary: !passed),
+      const SizedBox(height: 12),
+      StudyButton('Close test', () {
+        setState(() { _state..result = null ..open = false; });
+        _show();
+      }, primary: passed),
+    ];
+  }
+}
+
+/// A question with its options, or with a field for the answer.
+class QuestionView extends StatelessWidget {
+  final TestItem item;
+  // Shows which option is right, once the answer has been checked.
+  final bool checked;
+  final ValueChanged<String> onAnswer;
+  final VoidCallback? onSubmitted;
+  const QuestionView(this.item, {super.key, this.checked = false, required this.onAnswer, this.onSubmitted});
+
+  @override
+  Widget build(BuildContext context) {
+    final look = Look(context);
+    final question = item.question;
+    final number = num.tryParse(question.solution) != null;
+    final border = OutlineInputBorder(borderRadius: BorderRadius.circular(8),
+      borderSide: BorderSide(color: checked && !item.correct ? look.wrong : look.accent, width: 2));
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Semantics(header: true, child: MathText(question.text,
+        style: TextStyle(color: look.ink, fontSize: 20, height: 1.4, fontWeight: FontWeight.w600))),
+      if (question.code case final code?) ...[const SizedBox(height: 14), CodeBox(code)],
+      const SizedBox(height: 20),
+      if (question.isTyped) ...[
+        Text('Your answer', style: TextStyle(color: look.muted)),
+        const SizedBox(height: 6),
+        TextFormField(
+          initialValue: item.answer,
+          readOnly: checked,
+          autocorrect: false, enableSuggestions: false,
+          keyboardType: number ? const TextInputType.numberWithOptions(signed: true, decimal: true) : TextInputType.text,
+          textInputAction: TextInputAction.done,
+          style: TextStyle(color: look.ink, fontSize: 18),
+          decoration: InputDecoration(filled: true, fillColor: look.selected,
+            enabledBorder: border, focusedBorder: border, border: border),
+          onChanged: onAnswer,
+          onFieldSubmitted: (_) => onSubmitted?.call(),
+        ),
+      ] else
+        for (final option in item.options) _option(look, option),
+    ]);
+  }
+
+  Widget _option(Look look, String option) {
+    final on = item.answer == option;
+    final good = checked && option == item.question.solution, bad = checked && on && !good;
+    final chosen = good || on && !checked;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Semantics(button: true, selected: on, child: Material(
+        color: bad ? look.wrongBackground : chosen ? look.selected : look.background,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8), side: bad || chosen
+          ? BorderSide(color: bad ? look.wrong : look.accent, width: 2) : BorderSide(color: look.outline)),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: checked ? null : () => onAnswer(option),
+          child: ConstrainedBox(constraints: const BoxConstraints(minHeight: 56), child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: Row(children: [
+              Expanded(child: MathText(option, style: TextStyle(color: look.ink, fontSize: 17, height: 1.35))),
+              if (good || bad) Padding(padding: const EdgeInsets.only(left: 12), child: Text(good ? 'Correct' : 'Your answer',
+                style: TextStyle(color: good ? look.accent : look.wrong, fontSize: 14, fontWeight: FontWeight.w600))),
+            ]),
+          )),
+        ),
+      )),
+    );
+  }
+}
+
+class _RereadLink extends StatelessWidget {
+  final Script script;
+  final Question question;
+  const _RereadLink(this.script, this.question);
+  @override
+  Widget build(BuildContext context) => Align(alignment: Alignment.centerLeft, child: TextButton(
+    onPressed: () => Navigator.push(context,
+      MaterialPageRoute<void>(builder: (_) => ReadingScreen(script, review: question.lesson))),
+    style: TextButton.styleFrom(foregroundColor: Look(context).accent, padding: EdgeInsets.zero, minimumSize: const Size(48, 48)),
+    child: Text('Reread ${question.lesson}'),
+  ));
+}

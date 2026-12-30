@@ -1,11 +1,16 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ub_content/ub_content.dart';
+import 'progress.dart';
+import 'progress_store.dart';
 import 'reader.dart';
-
-// Finished before the app stored completion, so a reinstall cannot lose it.
-const completedBefore = {'mathematik_1'};
+import 'status.dart';
+import 'github_progress.dart';
+import 'github_sign_in.dart';
+import 'github_oauth.dart';
+import 'github_refresh.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -13,33 +18,76 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
-  // Reading position and completed courses by course id.
+class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
+  // Reading position, finished steps and status by course id.
   Map<String, double> _progress = {};
-  Set<String> _completed = {};
+  Map<String, CourseSteps> _steps = {};
+  Map<String, CourseStatus> _status = {};
   String? _last;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    GithubProgressSync.instance.revision.addListener(_refresh);
     _refresh();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    GithubProgressSync.instance.revision.removeListener(_refresh);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed || state == AppLifecycleState.paused) unawaited(GithubProgressSync.instance.syncNow());
+  }
+
+  Future<void> _github() async {
+    final sync = GithubProgressSync.instance;
+    final action = await showDialog<String>(context: context, builder: (context) => AlertDialog(
+      title: const Text('GitHub progress'),
+      content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        ValueListenableBuilder<String>(valueListenable: sync.status, builder: (_, status, _) => Text(status)),
+        const SizedBox(height: 12),
+        const Text('GitHub is the only persistent progress storage. Sync runs on startup, after changes and every two minutes. Unsynced progress can be lost when the app closes.'),
+        if (!sync.configured) ...[
+          const SizedBox(height: 12),
+          const Text('GitHub sign-in requires one-time app registration by the repository owner. No personal access token is needed.'),
+        ],
+      ])),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close')),
+        if (sync.connected) TextButton(onPressed: () => Navigator.pop(context, 'sync'), child: const Text('Sync now')),
+        FilledButton(onPressed: sync.configured ? () => Navigator.pop(context, 'signin') : null,
+          child: const Text('Sign in with GitHub')),
+      ],
+    ));
+    if (action == null || !mounted) return;
+    bool success;
+    if (action == 'sync') {
+      success = await sync.syncNow();
+    } else {
+      final session = await showDialog<GithubOAuthSession>(context: context,
+        builder: (_) => const GithubSignInDialog());
+      if (session == null || !mounted) return;
+      success = await sync.connect(session);
+    }
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(success ? 'Progress synced to GitHub' : sync.status.value)));
   }
 
   Future<void> _refresh() async {
     final prefs = await SharedPreferences.getInstance();
+    final store = await ProgressStore.open();
     if (!mounted) return;
-    final progress = <String, double>{};
-    final completed = <String>{};
-    for (final course in courses.where((c) => c.hasContent)) {
-      final value = (prefs.getDouble(progressKeyFor(course)) ?? 0).clamp(0.0, 1.0).toDouble();
-      progress[course.id] = value;
-      if (completedBefore.contains(course.id) || value >= 0.999999 || prefs.getBool(completedKeyFor(course)) == true) {
-        completed.add(course.id);
-      }
-    }
+    await GithubProgressSync.instance.initialize(store);
+    if (!mounted) return;
     setState(() {
-      _progress = progress;
-      _completed = completed;
+      _progress = {for (final script in scripts.values) script.course.id: savedProgress(store, script.course)};
+      _steps = {for (final script in scripts.values) script.course.id: CourseSteps(store, script)};
+      _status = {for (final course in courses) course.id: statusOf(course, store)};
       _last = prefs.getString(lastCourseKey);
     });
   }
@@ -76,12 +124,18 @@ class _HomeScreenState extends State<HomeScreen> {
     final done = dark ? const Color(0xff4ade80) : const Color(0xff15803d);
     final panel = dark ? const Color(0xff15191e) : Colors.white;
     final statusHeight = math.max(18.0, MediaQuery.textScalerOf(context).scale(13) * 1.45);
-    bool completed(Course course) => _completed.contains(course.id);
+    CourseStatus statusFor(Course course) => _status[course.id] ?? (course.hasContent ? CourseStatus.ready : CourseStatus.notReady);
+    bool completed(Course course) => statusFor(course) == CourseStatus.completed;
+    // Until "Start reading" was pressed, a card shows nothing as done.
+    CourseSteps? steps(Course course) =>
+      statusFor(course) == CourseStatus.active || completed(course) ? _steps[course.id] : null;
+    bool read(Course course) => steps(course)?.reading ?? false;
+    double progressOf(Course course) => steps(course) == null ? 0 : _progress[course.id] ?? 0;
     // The button continues the last opened course, or else suggests an active one.
     final readable = courses.where((c) => c.hasContent);
     final current = readable.where((c) => c.id == _last).firstOrNull ??
-        readable.where((c) => !completed(c)).firstOrNull ?? readable.first;
-    final position = _progress[current.id] ?? 0;
+        readable.where((c) => !read(c)).firstOrNull ?? readable.first;
+    final position = progressOf(current);
     final script = scripts[current.id]!;
     final sheet = sheetAtProgress(script, position);
 
@@ -99,7 +153,7 @@ class _HomeScreenState extends State<HomeScreen> {
       ]);
     });
     Widget status(Course course) {
-      final value = completed(course) ? 1.0 : _progress[course.id] ?? 0;
+      final value = read(course) ? 1.0 : progressOf(course);
       return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         // The icon must not make completed cards taller.
         SizedBox(height: statusHeight, child: completed(course)
@@ -118,6 +172,16 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       ]);
     }
+    // Only unfinished list elements are faded, never the card or cover.
+    Widget part(String name, bool isDone) => Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Opacity(opacity: isDone ? 1 : .50, child: Row(children: [
+        Icon(isDone ? Icons.check_circle : Icons.radio_button_unchecked, size: 18,
+          color: isDone ? done : ink, semanticLabel: isDone ? 'Done' : 'Not completed'),
+        const SizedBox(width: 8),
+        Expanded(child: Text(name, style: TextStyle(color: ink, fontSize: 13))),
+      ])),
+    );
     Widget Function(double) card(Course course) => (titleHeight) => Material(
       key: ValueKey('course-${course.id}'),
       color: panel,
@@ -130,10 +194,7 @@ class _HomeScreenState extends State<HomeScreen> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           AspectRatio(
             aspectRatio: 16 / 9,
-            child: Opacity(
-              opacity: course.hasContent ? 1 : .55,
-              child: Image.asset(course.image, package: contentPackage, fit: BoxFit.cover, excludeFromSemantics: true),
-            ),
+            child: Image.asset(course.image, package: contentPackage, fit: BoxFit.cover, excludeFromSemantics: true),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
@@ -144,6 +205,10 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               const SizedBox(height: 12),
               status(course),
+              const SizedBox(height: 7),
+              part('Reading', read(course)),
+              part('Tests', steps(course)?.tests ?? false),
+              part('Final test', steps(course)?.finalTest ?? false),
             ]),
           ),
         ]),
@@ -154,20 +219,23 @@ class _HomeScreenState extends State<HomeScreen> {
       backgroundColor: dark ? Colors.black : const Color(0xfff2f4f6),
       body: SafeArea(
         bottom: false,
-        child: SingleChildScrollView(
+        child: GithubRefresh(afterRefresh: _refresh, child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(16, 24, 16, 28),
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 960),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Text('Hey Kossivi,', style: TextStyle(color: ink, fontSize: 28, fontWeight: FontWeight.w500)),
+                Row(children: [
+                  Expanded(child: Text('Hey Kossivi,', style: TextStyle(color: ink, fontSize: 28, fontWeight: FontWeight.w500))),
+                  IconButton(onPressed: _github, tooltip: 'GitHub progress', icon: Icon(Icons.cloud_sync_outlined, color: accent)),
+                ]),
                 const SizedBox(height: 4),
                 Text('here is an overview of your courses.', style: TextStyle(color: muted, fontSize: 15)),
-                // Courses that can be opened come first; empty groups are hidden.
+                // One group for each status; empty groups are hidden.
                 for (final (title, group) in [
-                  ('Active courses', readable.where((c) => !completed(c))),
-                  ('Completed courses', readable.where(completed)),
-                  ('Future courses', courses.where((c) => !c.hasContent)),
+                  for (final status in CourseStatus.values)
+                    (status.label, courses.where((course) => statusFor(course) == status)),
                 ])
                   if (group.isNotEmpty) ...[
                     heading(title),
@@ -176,7 +244,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ]),
             ),
           ),
-        ),
+        )),
       ),
       bottomNavigationBar: Material(
         color: panel,
@@ -205,7 +273,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   minimumSize: const Size(112, 48),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                 ),
-                child: Text(position > 0 && position < 0.999999 ? 'Continue' : completed(current) ? 'Open' : 'Start'),
+                child: Text(position > 0 && position < 0.999999 ? 'Continue' : read(current) ? 'Open' : 'Start'),
               ),
             ]),
           ),

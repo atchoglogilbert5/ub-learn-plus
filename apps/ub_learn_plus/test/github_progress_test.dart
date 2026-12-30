@@ -1,0 +1,80 @@
+import 'dart:convert';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:ub_content/ub_content.dart';
+import 'package:ub_learn_plus/github_progress.dart';
+import 'package:ub_learn_plus/progress_store.dart';
+
+void main() {
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    ProgressStore.useMemory();
+  });
+
+  test('GitHub snapshots contain progress, best scores and the four-state status', () async {
+    final store = await ProgressStore.open();
+    await store.markStarted(bwl);
+    await store.savePosition(bwl, .25);
+    await store.saveBest(bwl, 1, 7);
+    await store.saveBest(bwl, null, 15);
+    final snapshot = progressSnapshot(store);
+    final rows = snapshot['courses'] as Json;
+    expect(rows[bwl.id]['status'], 'active');
+    expect(rows[bwl.id]['reading']['position'], .25);
+    expect(rows[bwl.id]['tests']['1'], 7);
+    expect(rows[bwl.id]['finalTest'], 15);
+    expect(rows[vwl.id]['status'], 'can_do');
+    expect(rows.values.any((row) => row['status'] == 'upcoming'), isTrue);
+    ProgressStore.useMemory();
+    final restored = await ProgressStore.open();
+    await mergeProgress(restored, snapshot);
+    expect(restored.started(bwl), isTrue);
+    expect(restored.position(bwl), .25);
+    expect(restored.best(bwl, 1), 7);
+    expect(restored.best(bwl, null), 15);
+    await restored.saveBest(bwl, 1, 8);
+    await mergeProgress(restored, snapshot);
+    expect(restored.best(bwl, 1), 8);
+    expect(restored.started(vwl), isFalse);
+  });
+
+  test('GitHub refuses to publish to a public repository', () async {
+    final store = await ProgressStore.open();
+    var count = 0;
+    final client = MockClient((req) async {
+      count++;
+      expect(req.method, 'GET');
+      return http.Response('{"private":false}', 200);
+    });
+    await expectLater(GithubProgressApi('fake', client).sync(store), throwsStateError);
+    expect(count, 1);
+  });
+
+  test('GitHub sync writes a private JSON file and skips unchanged data', () async {
+    final store = await ProgressStore.open();
+    await store.markStarted(bwl);
+    await store.savePosition(bwl, .2);
+    String? content;
+    var writes = 0;
+    final client = MockClient((req) async {
+      if (!req.url.path.contains('/contents/')) return http.Response('{"private":true}', 200);
+      expect(req.url.path, endsWith('/$progressFile'));
+      if (req.method == 'GET') {
+        return content == null ? http.Response('{}', 404) :
+          http.Response(jsonEncode({'content': content, 'sha': 'abc'}), 200);
+      }
+      final body = jsonDecode(req.body) as Json;
+      content = body['content'] as String;
+      writes++;
+      return http.Response('{}', 201);
+    });
+    final api = GithubProgressApi('fake', client);
+    await api.sync(store);
+    final cloud = jsonDecode(utf8.decode(base64Decode(content!))) as Json;
+    expect(cloud['courses'][bwl.id]['reading']['position'], .2);
+    await api.sync(store);
+    expect(writes, 1);
+  });
+}

@@ -1,6 +1,6 @@
 # UB Learn Plus (UB Read)
 
-One Flutter learning app. Quiz and Online Test features will be integrated into this app in the future.
+One Flutter learning app: theory to read, and online tests on it.
 
 | Folder | What it is |
 | --- | --- |
@@ -11,11 +11,37 @@ One Flutter learning app. Quiz and Online Test features will be integrated into 
 The app loads content with `import 'package:ub_content/ub_content.dart';`. Each course has its own folder in `packages/ub_content/lib/src/` and a picture in `packages/ub_content/assets/courses/`; add new courses to `courses.dart`. Write maths in any text between dollar signs in a raw string, such as `r'The map $f_{A}(x)=Ax$'`. Changes to the reader or shared packages build the reader.
 
 ## UB Read
-A standalone, blue-themed Flutter theory reader. Includes 63 theory sections covering Mathematik I Übungsblätter 1–10, 24 on functional programming in Haskell covering Übungsblätter 1–5, 44 on Formal Logic exercise sheets 1–11, and general theory for BWL and VWL. The circular reading progress stays visible as content scrolls. No quizzes or practice tasks.
+A standalone, blue-themed Flutter theory reader. Includes 63 theory sections covering Mathematik I Übungsblätter 1–10, 24 on functional programming in Haskell covering Übungsblätter 1–5, 44 on Formal Logic exercise sheets 1–11, and general theory for BWL and VWL. The circular reading progress stays visible as content scrolls.
 
-The home page lists started courses first, then the others. A course that reached 100% stays completed. Each course has its own reading position and highlights. Card pictures are original drawings.
+The home page groups the courses by status (`apps/ub_learn_plus/lib/status.dart`):
+
+| Status | Meaning |
+| --- | --- |
+| Active | **Start reading** was pressed on the reading page. Nothing else makes a course active |
+| Can do | Has content, but was not started. The card shows "Not started" and nothing as done |
+| Completed | Started, read to the end, all sheet tests and the final test passed |
+| Upcoming | Has no content yet |
+
+Each card lists Reading, Tests and Final test, with a green check for every part that is done; the others are faded. Tapping a course opens its script. A tap on the progress circle there opens a menu with one list: every sheet followed by its test, and the final test at the end. Going to a test does not move the reading position.
+
+Progress is persisted only in GitHub; the app holds an in-memory session view. The former SQLite database and progress preferences are imported and removed only after successful cloud synchronization. Highlights stay in preferences.
+
+Lesson prose always uses its normal text colour. Only clickable glossary definitions use the original blue, without underlines or italics. Chapter, lesson, general and targeted theory titles are underlined in the default text colour. No red sentence highlighting is applied. Inline test panels are unchanged. Glossaries contain only technical words, no everyday words such as "conclusion". Program code has its own colours (`packages/ub_ui/lib/src/tones.dart`).
 
 Every course with theory has a `Script` in `packages/ub_content`. New lessons are written as plain text, see `functional_programming/blatt_1.dart` and `parseBlocks`. `python3 packages/ub_content/tool/check_haskell.py` compiles and runs all Haskell examples (needs GHC).
+
+### Online tests
+The tests are part of the script: one at the end of each sheet (unit, lecture), and the final test at the very end. A course is completed only when three things are done: reading, all sheet tests and the final test. Mathematics I counts as read, its tests are open.
+
+| | Sheet test | Final test |
+| --- | --- | --- |
+| Questions | 8, drawn from the 10 or more of that sheet | 20, spread evenly over all sheets |
+| To pass | 6 | 14 |
+| Time | No limit | 30 minutes, the clock keeps running outside the app |
+| Explanations | After each question | Only at the end |
+| Opens | Always | After all sheet tests are passed |
+
+Attempts are not limited and the best score counts. A running test is kept when the reader scrolls on or leaves the app. The rules are in `apps/ub_learn_plus/lib/progress.dart`. The questions are in `packages/ub_content/lib/src/tests/`, one file per course; `questions.dart` there explains the format.
 
 ## Android download
 Open [Releases](../../releases) and select the newest UB-Read.apk.
@@ -37,3 +63,14 @@ Set repository Actions secrets AG5_DRIVE_CLIENT_ID, AG5_DRIVE_CLIENT_SECRET, and
 
 ## Run locally
 In `apps/ub_learn_plus`, create the missing Android files with `flutter create --platforms=android --org com.ub --project-name ub_learn_plus .` and delete the generated `test/widget_test.dart`. Then run `flutter pub get`, `flutter test` and `flutter run`.
+
+### GitHub progress sync
+
+With UB_AUTH_ORIGIN configured, the cloud button opens GitHub in the browser and returns to Android after approval. The Cloudflare Worker exchanges the code and refreshes the session. Keep GITHUB_CLIENT_SECRET only in Worker secrets. Set AUTH_ORIGIN to the HTTPS Worker origin without a trailing slash and register that origin plus /callback in the GitHub App. Match the Worker GITHUB_CLIENT_ID with the Android build. Set the Actions variable UB_AUTH_ORIGIN to the same origin after deploying the Worker. Without that variable the app uses GitHub App OAuth device authorization. Users sign in on github.com using a one-time device code, not a personal access token. The authorized session is stored in secure Android storage and refreshed automatically. No client secret is needed.
+
+One-time setup by the owner (AG5):
+1. Create a **private**, initialized repository named `atchoglogilbert5/ub-learn-plus-progress`. The app uses that dedicated repository for `learn-plus-progress.json`; the public source repo and unrelated apps are not used for personal progress.
+2. Register a GitHub App in [developer settings](https://github.com/settings/apps/new), enable Device Flow and expiring user access tokens, disable webhooks, and grant repository Contents read/write and Metadata read permission. Install it **only** on the private progress repository.
+3. The registered Learn Plus GitHub App's public Client ID is configured in `github_oauth.dart`. For a replacement registration, override it with the repository Actions variable `UB_GITHUB_CLIENT_ID` or pass `--dart-define=UB_GITHUB_CLIENT_ID=...` when building locally. No client secret, private key or personal token is embedded.
+
+The file contains course status, explicit started flag, reading position and completion, best sheet test scores, best final test score, and running attempts. The app syncs on startup/resume, every two minutes while running, within eight seconds of a progress change, and on pull-to-refresh. Reading positions and running attempts merge by last change timestamp; started/completed flags and best scores never regress. The SQLite dependency is used solely to migrate old data, and the old database is deleted only after a successful sync. No ongoing progress is persisted locally and offline unsynced progress may be lost when the app closes. Existing progress in the previous repository is not automatically transferred; an authorized one-time migration can copy the Learn Plus progress file without touching unrelated data.

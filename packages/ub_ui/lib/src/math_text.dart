@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_math_fork/flutter_math.dart';
 import 'inline_math.dart';
+import 'tones.dart';
 
 /// STIX Two Text, a book font made for scientific texts.
 const stixFont = 'packages/ub_ui/STIX Two Text';
@@ -45,6 +46,20 @@ InlineSpan texSpan(String tex, {required double size, required Color color, Colo
   ),
 );
 
+/// Code, split where its colour changes.
+List<InlineSpan> codeSpans(String code, {required bool dark, TextStyle? style}) {
+  final spans = <InlineSpan>[];
+  var end = 0;
+  for (final range in codeTones(code)) {
+    if (range.start > end) spans.add(TextSpan(text: code.substring(end, range.start), style: style));
+    spans.add(TextSpan(text: code.substring(range.start, range.end),
+      style: (style ?? const TextStyle()).copyWith(color: range.tone.color(dark))));
+    end = range.end;
+  }
+  if (end < code.length) spans.add(TextSpan(text: code.substring(end), style: style));
+  return spans;
+}
+
 /// Text with maths between dollar signs and code between backticks.
 class MathText extends StatelessWidget {
   final String data;
@@ -55,12 +70,15 @@ class MathText extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final merged = DefaultTextStyle.of(context).style.merge(style);
+    final dark = Theme.of(context).brightness == Brightness.dark;
     final size = merged.fontSize ?? 14;
     final color = merged.color ?? Theme.of(context).colorScheme.onSurface;
     return Text.rich(
       TextSpan(children: [
         for (final piece in parseInline(data))
           switch (piece) {
+            TextPiece(:final text, font: MathFont.code) => TextSpan(children: codeSpans(text, dark: dark,
+              style: mathStyle(MathFont.code, size, textFont: merged.fontFamily))),
             TextPiece(:final text, :final font) => TextSpan(text: text, style: mathStyle(font, size, textFont: merged.fontFamily)),
             TexPiece(:final tex) => texSpan(tex, size: size, color: color, textFont: merged.fontFamily),
           },

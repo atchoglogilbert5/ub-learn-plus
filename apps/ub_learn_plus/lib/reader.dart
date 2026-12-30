@@ -8,6 +8,12 @@ import 'package:flutter_math_fork/flutter_math.dart' as tex;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ub_content/ub_content.dart';
 import 'package:ub_ui/ub_ui.dart';
+import 'progress.dart';
+import 'progress_store.dart';
+import 'github_progress.dart';
+import 'github_refresh.dart';
+import 'status.dart';
+import 'tests.dart';
 
 // One lazily built list item per lesson. Reading progress is measured by lesson
 // and weighted by text length, so it never depends on estimated list heights.
@@ -80,13 +86,9 @@ class _Index {
 }
 typedef _Link = ({int start, int end, String term});
 
-const readerProgressKey = 'reader.progress.v2';
-// Mathematics I keeps the keys from the time when it was the only course.
-String progressKeyFor(Course course) => course.id == mathematik1.id ? readerProgressKey : '$readerProgressKey.${course.id}';
+// Highlights and the last course are kept in the preferences, progress in the database.
+// Mathematics I keeps the key from the time when it was the only course.
 String marksKeyFor(Course course) => course.id == mathematik1.id ? 'reader.unclear.v3' : 'reader.unclear.v3.${course.id}';
-// Set the first time the end is reached and never cleared, so scrolling back or
-// new content cannot undo a completed course.
-String completedKeyFor(Course course) => 'course.completed.${course.id}';
 const lastCourseKey = 'reader.lastCourse';
 // Index of the sheet that a stored reading progress falls into.
 int sheetAtProgress(Script script, double progress) {
@@ -94,9 +96,14 @@ int sheetAtProgress(Script script, double progress) {
   return index.entries[index.entryAt(progress)].sheet;
 }
 
+// Where the menu leads: to a sheet, to the test of a sheet, or without a sheet to the final test.
+typedef _Target = ({int? sheet, bool test});
+
 class ReadingScreen extends StatefulWidget {
   final Script script;
-  const ReadingScreen(this.script, {super.key});
+  // The number of a lesson to look up. The reading position then stays as it was.
+  final String? review;
+  const ReadingScreen(this.script, {super.key, this.review});
   @override
   State<ReadingScreen> createState() => _ReadingScreenState();
 }
@@ -112,26 +119,42 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
   static const _anchorKey = ValueKey('reading-anchor');
   final GlobalKey _viewportKey = GlobalKey();
   late final List<GlobalKey> _itemKeys = List.generate(_entries.length, (_) => GlobalKey());
+  final GlobalKey _endKey = GlobalKey();
+  // The tests by sheet number, and the final test under null.
+  final Map<int?, TestState> _tests = {};
   int _anchor = 0; // The topic placed at scroll offset zero.
   final Map<String, List<List<int>>> _marks = {};
   SharedPreferences? _prefs;
+  ProgressStore? _store;
+  final Map<int?, GlobalKey> _testKeys = {};
+  // The test that was opened from the menu. Going there skips the text before
+  // it, so it does not move the reading position.
+  ({int? section})? _skippedTo;
   Timer? _saveTimer;
   bool _restoring = true, _scheduled = false;
+  // Null until loaded. Until "Start reading" is pressed, looking around stores no progress.
+  CourseStatus? _status;
+  bool get _tracking => widget.review == null && (_status == CourseStatus.active || _status == CourseStatus.completed);
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _scroll.addListener(_scheduleUpdate);
+    GithubProgressSync.instance.revision.addListener(_refreshStatus);
     _load();
   }
 
   Future<void> _load() async {
     final prefs = await SharedPreferences.getInstance();
+    final store = await ProgressStore.open();
+    await GithubProgressSync.instance.initialize(store);
     if (!mounted) return;
     _prefs = prefs;
-    unawaited(prefs.setString(lastCourseKey, _course.id));
-    final saved = (prefs.getDouble(progressKeyFor(_course)) ?? 0).clamp(0.0, 1.0).toDouble();
+    _store = store;
+    _status = statusOf(_course, store);
+    if (_tracking) unawaited(prefs.setString(lastCourseKey, _course.id));
+    final saved = savedProgress(store, _course);
     try {
       final stored = jsonDecode(prefs.getString(marksKeyFor(_course)) ?? '{}') as Map<String, dynamic>;
       for (final entry in stored.entries) {
@@ -141,16 +164,32 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
     } catch (_) { _marks.clear(); }
     // Also covers readers who had reached the end before completion was stored.
     if (saved >= 0.999999) _markCompleted();
-    _goTo(saved);
+    final review = _entries.indexWhere((entry) => entry.lesson.number == widget.review);
+    _goTo(review < 0 ? saved : _starts[review]);
+  }
+  // The final test can complete the course.
+  void _refreshStatus() {
+    if (_store case final store? when mounted) setState(() => _status = statusOf(_course, store));
+  }
+  void _start() {
+    final prefs = _prefs, store = _store;
+    if (prefs == null || store == null || _tracking) return;
+    unawaited(store.markStarted(_course));
+    unawaited(prefs.setString(lastCourseKey, _course.id));
+    setState(() => _status = CourseStatus.active);
+    // Someone who only looked at the end has not read the course.
+    if (_progress.value >= 0.999999 && !readingDone(store, _course)) { _goTo(0); } else { _saveProgress(); }
   }
   void _markCompleted() {
-    final prefs = _prefs;
-    final key = completedKeyFor(_course);
-    if (prefs != null && prefs.getBool(key) != true) unawaited(prefs.setBool(key, true));
+    if (!_tracking) return;
+    final store = _store;
+    if (store == null || store.read(_course)) return;
+    unawaited(store.markRead(_course));
+    _refreshStatus();
   }
   void _saveProgress() {
-    final prefs = _prefs;
-    if (prefs != null && !_restoring) unawaited(prefs.setDouble(progressKeyFor(_course), _progress.value));
+    final store = _store;
+    if (store != null && !_restoring && _tracking) unawaited(store.savePosition(_course, _progress.value));
   }
   void _saveMarks() {
     final prefs = _prefs;
@@ -158,7 +197,10 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
   }
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state != AppLifecycleState.resumed) _saveProgress();
+    if (state != AppLifecycleState.resumed) {
+      _saveProgress();
+      unawaited(GithubProgressSync.instance.syncNow());
+    }
   }
 
   RenderBox? _box(GlobalKey key) {
@@ -170,7 +212,17 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
     final viewport = _box(_viewportKey);
     if (viewport == null || !_scroll.position.hasContentDimensions) return;
     double? next;
-    if (_scroll.position.extentAfter < 0.5 && _box(_itemKeys.last) != null) {
+    // The tests are no reading, so the end is where the script ends, not the final test.
+    final end = _box(_endKey);
+    final atEnd = end != null &&
+      end.localToGlobal(Offset.zero, ancestor: viewport).dy + end.size.height <= viewport.size.height + 0.5;
+    if (_skippedTo case final skipped?) {
+      final test = switch (_testKeys[skipped.section]) { final key? => _box(key), null => null };
+      final top = test?.localToGlobal(Offset.zero, ancestor: viewport).dy;
+      if (atEnd || (top != null && top < viewport.size.height && top + test!.size.height > 0)) return;
+      _skippedTo = null; // Back in the text, reading counts again.
+    }
+    if (atEnd) {
       next = 1;
     } else {
       for (var i = 0; i < _itemKeys.length; i++) {
@@ -220,6 +272,48 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
       _scheduleUpdate();
     });
   }
+  // Opens a test and brings it to the top of the screen.
+  void _goToTest(int? section) {
+    final index = section == null ? _entries.length - 1
+      : _entries.lastIndexWhere((entry) => widget.script.numberOf(entry.sheet) == section);
+    _skippedTo = index == _index.entryAt(_progress.value) ? null : (section: section);
+    _tests.putIfAbsent(section, TestState.new).open = true;
+    _restoring = true;
+    setState(() => _anchor = section == null ? _entries.length : index);
+    if (_scroll.hasClients) _scroll.jumpTo(0);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final test = _testKeys[section]?.currentContext;
+      if (test != null) unawaited(Scrollable.ensureVisible(test));
+      _restoring = false;
+      _scheduleUpdate();
+    });
+  }
+  void _select(_Target target) {
+    final sheet = target.sheet;
+    if (target.test) {
+      _goToTest(sheet == null ? null : widget.script.numberOf(sheet));
+    } else if (sheet != null) {
+      _skippedTo = null;
+      _jump(sheet);
+    }
+  }
+  // One list: every sheet, followed by its test, and the final test at the end.
+  List<PopupMenuEntry<_Target>> _menu(Color ink, Color accent) {
+    final script = widget.script;
+    PopupMenuItem<_Target> item(String key, String text, _Target target) => PopupMenuItem(
+      key: ValueKey('menu-$key'), value: target, height: 44,
+      padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
+      child: Text(text, style: TextStyle(color: target.test ? accent : ink, fontSize: 15, height: 1.3, fontWeight: FontWeight.w500)),
+    );
+    return [
+      for (final (i, sheet) in script.sheets.indexed) ...[
+        item('$i', '${script.label} ${script.numberOf(i)} · ${sheet.title}', (sheet: i, test: false)),
+        if (widget.review == null) item('test-$i', 'Test ${script.numberOf(i)}', (sheet: i, test: true)),
+      ],
+      if (widget.review == null) item('final', 'Final test', (sheet: null, test: true)),
+    ];
+  }
   void _jump(int sheet) => _goTo(_starts[_entries.indexWhere((e) => e.sheet == sheet)]);
   void _editMark(String id, int start, int end, bool add) {
     if (end <= start || start < 0) return;
@@ -259,6 +353,7 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    GithubProgressSync.instance.revision.removeListener(_refreshStatus);
     _saveTimer?.cancel();
     _saveProgress();
     _scroll.removeListener(_scheduleUpdate);
@@ -267,19 +362,37 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
     super.dispose();
   }
 
+  // Reading about a mistake leaves the tests out.
+  Widget _test(int? section) {
+    final store = _store;
+    if (store == null || widget.review != null) return const SizedBox.shrink();
+    return Padding(
+      key: _testKeys.putIfAbsent(section, () => GlobalKey()),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 34),
+      child: Center(heightFactor: 1, child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 760),
+        child: TestPanel(widget.script, section, store, _tests.putIfAbsent(section, TestState.new), onScore: _refreshStatus),
+      )),
+    );
+  }
+
   Widget _item(int index, Color ink, Color accent) {
     if (index == _entries.length) {
-      return Padding(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
-        child: Column(children: [
-          Icon(Icons.flag_rounded, color: accent, size: 32),
-          const SizedBox(height: 12),
-          Text('Reading complete', textAlign: TextAlign.center, style: TextStyle(color: ink, fontWeight: FontWeight.w700)),
-        ]),
-      );
+      return Column(children: [
+        Padding(
+          key: _endKey,
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
+          child: Column(children: [
+            Icon(Icons.flag_rounded, color: accent, size: 32),
+            const SizedBox(height: 12),
+            Text('Reading complete', textAlign: TextAlign.center, style: TextStyle(color: ink, fontWeight: FontWeight.w700)),
+          ]),
+        ),
+        _test(null),
+      ]);
     }
     final entry = _entries[index];
-    return Padding(
+    final lesson = Padding(
       key: _itemKeys[index],
       padding: EdgeInsets.fromLTRB(16, index == 0 ? 24 : 0, 16,
         entry.last ? 30 : 0),
@@ -295,7 +408,7 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
                   Text('${widget.script.heading.toUpperCase()} ${widget.script.numberOf(entry.sheet)}', style: TextStyle(color: ink,
                     fontWeight: FontWeight.w800, letterSpacing: 1.0, fontSize: 12)),
                   const SizedBox(height: 8),
-                  Text(widget.script.sheets[entry.sheet].title, style: TextStyle(color: ink, fontSize: 25, fontWeight: FontWeight.w800)),
+                  Text(widget.script.sheets[entry.sheet].title, style: TextStyle(color: ink, fontSize: 25, fontWeight: FontWeight.w800, decoration: TextDecoration.underline, decorationColor: ink)),
                 ]),
               ),
             _LessonView(index: _index, lesson: entry.lesson,
@@ -304,6 +417,7 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
         ),
       ),
     );
+    return entry.last ? Column(children: [lesson, _test(widget.script.numberOf(entry.sheet))]) : lesson;
   }
 
   @override
@@ -312,11 +426,31 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
     final background = dark ? Colors.black : Colors.white;
     final ink = dark ? const Color(0xffeeeeee) : const Color(0xff152332);
     final accent = dark ? blue : const Color(0xff0369a1);
+    final screen = MediaQuery.sizeOf(context), edges = MediaQuery.paddingOf(context);
+    final menuWidth = math.min(screen.width - 32, 400.0);
+    final menuHeight = math.max(200.0, screen.height - edges.vertical - 92);
     return PopScope(
       // The home page shows this progress, so store it before leaving.
       onPopInvokedWithResult: (_, _) => _saveProgress(),
       child: Scaffold(
       backgroundColor: background,
+      bottomNavigationBar: _status != CourseStatus.ready || widget.review != null ? null : SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+          child: Center(heightFactor: 1, child: FilledButton.icon(
+            onPressed: _start,
+            icon: const Icon(Icons.auto_stories, size: 20),
+            label: const Text('Start reading'),
+            style: FilledButton.styleFrom(
+              backgroundColor: accent,
+              foregroundColor: dark ? Colors.black : Colors.white,
+              minimumSize: const Size(220, 48),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+            ),
+          )),
+        ),
+      ),
       body: SafeArea(
         child: Column(children: [
           Stack(alignment: Alignment.center, children: [
@@ -327,11 +461,17 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
                 padding: const EdgeInsets.symmetric(vertical: 6),
                 child: Center(
                   heightFactor: 1,
-                  child: PopupMenuButton<int>(
-                    tooltip: 'Jump to a sheet',
-                    onSelected: _jump,
-                    itemBuilder: (_) => List.generate(widget.script.sheets.length, (i) =>
-                      PopupMenuItem(value: i, child: Text('${widget.script.label} ${widget.script.numberOf(i)} · ${widget.script.sheets[i].title}'))),
+                  child: PopupMenuButton<_Target>(
+                    tooltip: 'Jump to a section or test',
+                    onSelected: _select,
+                    itemBuilder: (_) => _menu(ink, accent),
+                    // Opens right below the circle, in the middle of the screen.
+                    position: PopupMenuPosition.under,
+                    offset: Offset((64 - menuWidth) / 2, 4),
+                    constraints: BoxConstraints(minWidth: menuWidth, maxWidth: menuWidth, maxHeight: menuHeight),
+                    color: dark ? const Color(0xff15191e) : Colors.white,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    borderRadius: BorderRadius.circular(32),
                     child: ProgressCircle(progress),
                   ),
                 ),
@@ -344,7 +484,8 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
           Expanded(
             child: NotificationListener<ScrollMetricsNotification>(
               onNotification: (_) { _scheduleUpdate(); return false; },
-              child: CustomScrollView(
+              child: GithubRefresh(afterRefresh: () async => _refreshStatus(), child: CustomScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
                 key: _viewportKey,
                 controller: _scroll,
                 center: _anchorKey,
@@ -359,7 +500,7 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
                     itemBuilder: (_, i) => _item(_anchor + i, ink, accent),
                   ),
                 ],
-              ),
+              )),
             ),
           ),
         ]),
@@ -422,19 +563,18 @@ class BlankScriptScreen extends StatelessWidget {
             const Padding(padding: EdgeInsets.symmetric(vertical: 6), child: ProgressCircle(0)),
             Positioned(left: 4, child: BackButton(color: ink)),
           ]),
-          Padding(
+          Expanded(child: GithubRefresh(child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(16, 24, 16, 0),
-            child: Text(course.title, style: TextStyle(color: ink, fontSize: 25, fontWeight: FontWeight.w800)),
-          ),
+            children: [Text(course.title, style: TextStyle(color: ink, fontSize: 25, fontWeight: FontWeight.w800, decoration: TextDecoration.underline, decorationColor: ink))],
+          ))),
         ]),
       ),
     );
   }
 }
 
-Color theoryColor(bool target, bool dark) => target
-    ? (dark ? const Color(0xffff8989) : const Color(0xffb91c1c))
-    : (dark ? const Color(0xff86efac) : const Color(0xff166534));
+Color theoryColor(bool target, bool dark) => dark ? const Color(0xffeeeeee) : const Color(0xff152332);
 
 typedef MarkCallback = void Function(String, int, int, bool);
 class _LessonView extends StatelessWidget {
@@ -501,7 +641,7 @@ class _LessonView extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(title, style: TextStyle(color: color, fontSize: 17, fontWeight: FontWeight.w800)),
+        Text(title, style: TextStyle(color: color, fontSize: 17, fontWeight: FontWeight.w800, decoration: TextDecoration.underline, decorationColor: color)),
         const SizedBox(height: 10),
         ...children,
       ]),
@@ -552,10 +692,11 @@ class _LessonView extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(lesson.number, style: TextStyle(color: ink, fontWeight: FontWeight.w700, letterSpacing: 1.0)),
         const SizedBox(height: 5),
-        Text(lesson.title, style: TextStyle(fontSize: 21, fontWeight: FontWeight.w700, color: ink)),
+        Text(lesson.title, style: TextStyle(fontSize: 21, fontWeight: FontWeight.w700, color: ink, decoration: TextDecoration.underline, decorationColor: ink)),
         const SizedBox(height: 10),
         _section('General theory', theoryColor(false, dark), [
-          for (final block in lesson.general) _block(context, block, ink, dark),
+          for (final block in lesson.general)
+            _block(context, block, ink, dark),
           for (final (label, example) in lesson.examples) ..._example(context, label, example, ink, dark),
         ]),
         if (lesson.targeted.isNotEmpty) _section('Targeted theory', target, [
@@ -572,7 +713,8 @@ class _LessonView extends StatelessWidget {
 }
 
 final _pieceCache = <String, List<InlinePiece>>{};
-List<InlinePiece> _piecesFor(String text) => _pieceCache.putIfAbsent(text, () => parseInline(text));
+List<InlinePiece> _piecesFor(String text) =>
+  _pieceCache.putIfAbsent(text, () => parseInline(text));
 
 const _textSize = 16.0;
 
@@ -628,6 +770,7 @@ class _LinkedTheoryState extends State<_LinkedTheory> {
     final markColor = widget.dark ? const Color(0xff174a80) : const Color(0xffbae6fd);
     final spans = <InlineSpan>[];
     var offset = 0;
+    final linkColor = definitionColor(widget.dark);
     for (final piece in _piecesFor(widget.text)) {
       switch (piece) {
         case TexPiece(:final tex):
@@ -635,7 +778,9 @@ class _LinkedTheoryState extends State<_LinkedTheory> {
           spans.add(texSpan(tex, size: size, color: widget.ink, background: marked ? markColor : null));
         case TextPiece(:final text, :final font):
           final links = widget.onTerm == null || font != MathFont.none ? const <_Link>[] : widget.index.linksIn(text);
+          final tones = font == MathFont.code ? codeTones(text) : const <ToneRange>[];
           final bounds = <int>{0, text.length};
+          for (final range in tones) { bounds.add(range.start); bounds.add(range.end); }
           for (final link in links) { bounds.add(link.start); bounds.add(link.end); }
           for (final range in widget.marks) {
             bounds.add((range[0] - offset).clamp(0, text.length).toInt());
@@ -646,6 +791,8 @@ class _LinkedTheoryState extends State<_LinkedTheory> {
             final start = sorted[i], end = sorted[i + 1];
             final link = links.where((link) => link.start <= start && end <= link.end).firstOrNull;
             final marked = widget.marks.any((range) => range[0] <= offset + start && offset + end <= range[1]);
+            final tone = tones.where((range) => range.start <= start && end <= range.end).firstOrNull?.tone;
+            final color = link != null ? linkColor : tone?.color(widget.dark) ?? widget.ink;
             TapGestureRecognizer? recognizer;
             if (link != null) {
               recognizer = _recognizers.putIfAbsent('${offset + link.start}:${link.term}', TapGestureRecognizer.new)
@@ -655,9 +802,7 @@ class _LinkedTheoryState extends State<_LinkedTheory> {
               text: text.substring(start, end),
               recognizer: recognizer,
               style: (mathStyle(font, size) ?? const TextStyle()).copyWith(
-                decoration: link == null ? null : TextDecoration.underline,
-                decorationColor: widget.ink,
-                decorationThickness: 1.1,
+                color: color,
                 backgroundColor: marked ? markColor : null,
               ),
             ));
@@ -730,33 +875,13 @@ class _Code extends StatelessWidget {
   final bool highlighted, marked;
   final VoidCallback onTap;
   const _Code({super.key, required this.code, required this.highlighted, required this.marked, required this.onTap});
-  static final _tokens = RegExp(
-    r'''(--.*)|("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)')|(^ghci>)|\b(case|class|data|deriving|do|else|if|import|in|instance|let|module|of|otherwise|then|type|where)\b|\b([A-Z]\w*)|\b(\d+)\b|([a-z_]\w*'*)''',
-    multiLine: true);
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final ink = dark ? const Color(0xffeeeeee) : const Color(0xff152332);
-    final muted = dark ? const Color(0xff8b98a5) : const Color(0xff64748b);
-    final text = dark ? const Color(0xfffcd34d) : const Color(0xff9a5b00);
-    final keyword = dark ? const Color(0xffc4a7ff) : const Color(0xff6d28d9);
-    final type = dark ? const Color(0xff7dd3fc) : const Color(0xff0369a1);
-    final spans = <TextSpan>[];
-    if (!highlighted) {
-      spans.add(TextSpan(text: code));
-    } else {
-      var end = 0;
-      for (final match in _tokens.allMatches(code)) {
-        final color = match[1] != null || match[3] != null ? muted
-            : match[2] != null || match[6] != null ? text
-            : match[4] != null ? keyword
-            : match[5] != null ? type : null;
-        spans.add(TextSpan(text: code.substring(end, match.start)));
-        spans.add(TextSpan(text: match[0], style: TextStyle(color: color)));
-        end = match.end;
-      }
-      spans.add(TextSpan(text: code.substring(end)));
-    }
+    final spans = highlighted
+        ? codeSpans(code, dark: dark)
+        : [TextSpan(text: code)];
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(8),

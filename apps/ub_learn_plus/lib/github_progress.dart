@@ -1,0 +1,285 @@
+import 'github_browser.dart';
+import 'dart:async';
+import 'dart:convert';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:http/http.dart' as http;
+import 'package:ub_content/ub_content.dart';
+import 'github_oauth.dart';
+import 'progress.dart';
+import 'progress_store.dart';
+import 'status.dart';
+
+typedef Json = Map<String, dynamic>;
+
+/// The private data repository is separate from the public application source.
+const progressRepository = 'atchoglogilbert5/ub-learn-plus-progress';
+const progressFile = 'learn-plus-progress.json';
+
+String _cloudStatus(CourseStatus status) => switch (status) {
+  CourseStatus.active => 'active',
+  CourseStatus.ready => 'can_do',
+  CourseStatus.completed => 'completed',
+  CourseStatus.notReady => 'upcoming',
+};
+
+Json progressSnapshot(ProgressStore store, {Json? previous}) {
+  final entries = <String, dynamic>{...(previous?['courses'] as Json? ?? {})};
+  for (final course in courses) {
+    final script = scripts[course.id];
+    final old = entries[course.id] as Json?;
+    entries[course.id] = {
+      ...?old,
+      'status': _cloudStatus(statusOf(course, store)),
+      'started': store.started(course),
+      'reading': {
+        'position': store.position(course),
+        'updatedAt': store.positionUpdated(course),
+        'completed': store.read(course),
+      },
+      'tests': {
+        ...(old?['tests'] as Json? ?? {}),
+        if (script != null)
+          for (var i = 0; i < script.sheets.length; i++)
+            '${script.numberOf(i)}': store.best(course, script.numberOf(i)),
+      },
+      'finalTest': store.best(course, null),
+      'attempts': {
+        ...(old?['attempts'] as Json? ?? {}),
+        if (script != null)
+          for (var i = 0; i < script.sheets.length; i++)
+            '${script.numberOf(i)}': {
+              'data': store.running(course, script.numberOf(i)),
+              'updatedAt': store.runningUpdated(course, script.numberOf(i)),
+            },
+        'final': {'data': store.running(course, null), 'updatedAt': store.runningUpdated(course, null)},
+      },
+    };
+  }
+  return {'version': 1, 'courses': entries};
+}
+
+/// Only well-formed data is applied. A malformed remote file is never overwritten.
+Future<void> mergeProgress(ProgressStore store, Json cloud) async {
+  if (cloud['version'] != 1 || cloud['courses'] is! Json) {
+    throw const FormatException('Unsupported progress data');
+  }
+  final rows = cloud['courses'] as Json;
+  for (final course in courses) {
+    final row = rows[course.id];
+    if (row == null) continue;
+    if (row is! Json || row['started'] is! bool || row['reading'] is! Json ||
+        row['tests'] is! Json) throw const FormatException('Invalid course data');
+    final read = row['reading'] as Json;
+    final position = read['position'];
+    if ((position != null && (position is! num || !position.isFinite || position < 0 || position > 1)) ||
+        read['updatedAt'] is! int || read['completed'] is! bool) {
+      throw const FormatException('Invalid reading data');
+    }
+    for (final value in (row['tests'] as Json).values) {
+      if (value != null && (value is! int || value < 0 || value > TestRules.sheet.count)) {
+        throw const FormatException('Invalid sheet score');
+      }
+    }
+    final attempts = row['attempts'];
+    if (attempts != null) {
+      if (attempts is! Json) throw const FormatException('Invalid attempts');
+      for (final attempt in attempts.values) {
+        if (attempt is! Json || (attempt['data'] != null && attempt['data'] is! String) || attempt['updatedAt'] is! int) {
+          throw const FormatException('Invalid running test');
+        }
+      }
+    }
+    final score = row['finalTest'];
+    if (score != null && (score is! int || score < 0 || score > TestRules.last.count)) {
+      throw const FormatException('Invalid final score');
+    }
+  }
+  for (final course in courses) {
+    final row = rows[course.id] as Json?;
+    if (row == null) continue;
+    final read = row['reading'] as Json;
+    await store.mergeReading(course, position: (read['position'] as num?)?.toDouble(),
+      updated: read['updatedAt'] as int, started: row['started'] as bool,
+      read: read['completed'] as bool);
+    final script = scripts[course.id];
+    if (script != null) {
+      for (var i = 0; i < script.sheets.length; i++) {
+        final section = script.numberOf(i);
+        final score = (row['tests'] as Json)['$section'] as int?;
+        if (score != null) await store.mergeBest(course, section, score);
+      }
+    }
+    if (row['finalTest'] case final int score) await store.mergeBest(course, null, score);
+    final attempts = row['attempts'] as Json?;
+    if (attempts != null) {
+      for (final entry in attempts.entries) {
+        final section = entry.key == 'final' ? null : int.tryParse(entry.key);
+        if (entry.key != 'final' && (section == null || script == null ||
+            !List.generate(script.sheets.length, script.numberOf).contains(section))) continue;
+        final attempt = entry.value as Json;
+        await store.mergeRunning(course, section, attempt['data'] as String?, attempt['updatedAt'] as int);
+      }
+    }
+  }
+}
+
+class GithubProgressApi {
+  GithubProgressApi(this.token, this.client);
+  final String token;
+  final http.Client client;
+  static const _repoPath = '/repos/$progressRepository';
+  static const _filePath = '$_repoPath/contents/$progressFile';
+
+  Future<http.Response> _request(String path, {Json? body}) async {
+    final request = http.Request(body == null ? 'GET' : 'PUT', Uri.https('api.github.com', path))
+      ..followRedirects = false
+      ..headers.addAll({
+        'Authorization': 'Bearer $token',
+        'Accept': 'application/vnd.github+json',
+        'X-GitHub-Api-Version': '2022-11-28',
+        'Content-Type': 'application/json',
+        'User-Agent': 'UB-Learn-Plus',
+      });
+    if (body != null) request.body = jsonEncode(body);
+    return http.Response.fromStream(await client.send(request).timeout(const Duration(seconds: 20)))
+      .timeout(const Duration(seconds: 20));
+  }
+
+  Json _decode(http.Response response) => jsonDecode(utf8.decode(response.bodyBytes)) as Json;
+
+  Future<void> sync(ProgressStore store) async {
+    final repo = await _request(_repoPath);
+    if (repo.statusCode != 200 || _decode(repo)['private'] != true) {
+      throw StateError('Private Learn Plus progress repository unavailable. Check the GitHub App installation and repository privacy.');
+    }
+    for (var attempt = 0; attempt < 4; attempt++) {
+      final result = await _request(_filePath);
+      final exists = result.statusCode == 200;
+      if (!exists && result.statusCode != 404) throw StateError('GitHub read failed (${result.statusCode}).');
+      final file = exists ? _decode(result) : null;
+      final cloud = file == null ? null : jsonDecode(utf8.decode(base64Decode(
+        (file['content'] as String).replaceAll(RegExp(r'\s'), '')))) as Json;
+      if (cloud != null) await mergeProgress(store, cloud);
+      final desired = progressSnapshot(store, previous: cloud);
+      if (cloud != null && jsonEncode(cloud) == jsonEncode(desired)) return;
+      final write = await _request(_filePath, body: {
+        'message': 'Sync UB Learn Plus progress',
+        'content': base64Encode(utf8.encode('${const JsonEncoder.withIndent("  ").convert(desired)}\n')),
+        if (file != null) 'sha': file['sha'],
+      });
+      if (write.statusCode == 200 || write.statusCode == 201) return;
+      if (write.statusCode != 409 && write.statusCode != 422) {
+        throw StateError('GitHub write failed (${write.statusCode}).');
+      }
+      await Future<void>.delayed(Duration(milliseconds: 300 * (attempt + 1)));
+    }
+    throw StateError('GitHub progress changed elsewhere. Retrying shortly.');
+  }
+}
+
+/// Remote-only persistence; the session remains readable while offline.
+class GithubProgressSync {
+  GithubProgressSync._();
+  static final instance = GithubProgressSync._();
+  static const _storage = FlutterSecureStorage();
+  static const _sessionKey = 'learn_plus_github_oauth_session';
+  final status = ValueNotifier<String>('Not connected');
+  final revision = ValueNotifier<int>(0);
+  ProgressStore? _store;
+  GithubOAuthSession? _session;
+  Timer? _timer;
+  bool _pending = false;
+  Future<void>? _initialization;
+  Future<bool>? _running;
+  bool get connected => _session != null;
+  bool get configured => buildGithubClientId.isNotEmpty;
+
+  Future<void> initialize(ProgressStore store) => !store.live ? Future<void>.value() : (_initialization ??= _initialize(store));
+
+  Future<void> _initialize(ProgressStore store) async {
+    _store = store;
+    store.onChanged = schedule;
+    try {
+      final saved = await _storage.read(key: _sessionKey);
+      if (saved != null && configured) {
+        final session = GithubOAuthSession.fromJson(jsonDecode(saved) as Json);
+        if (session.clientId == buildGithubClientId) {
+          _session = session;
+          await syncNow();
+        }
+      }
+      if (!configured) status.value = 'GitHub sign-in is not configured in this build';
+    } catch (_) {
+      status.value = 'GitHub connection unavailable';
+    }
+    Timer.periodic(const Duration(minutes: 2), (_) => unawaited(syncNow()));
+  }
+
+  void schedule() {
+    if (!connected) return;
+    _pending = true;
+    _timer ??= Timer(const Duration(seconds: 8), () {
+      _timer = null;
+      unawaited(syncNow());
+    });
+  }
+
+  Future<bool> connect(GithubOAuthSession session) async {
+    if (_running != null || _store == null || !configured ||
+        session.clientId != buildGithubClientId) return false;
+    final previous = _session;
+    _session = session;
+    final success = await syncNow();
+    if (success) {
+      try {
+        await _storage.write(key: _sessionKey, value: jsonEncode(_session!.toJson()));
+      } catch (_) {
+        _session = previous;
+        status.value = 'Could not save your GitHub session securely';
+        return false;
+      }
+    } else {
+      _session = previous;
+    }
+    return success;
+  }
+
+  Future<bool> syncNow() {
+    if (_running case final running?) return running;
+    final session = _session, store = _store;
+    if (session == null || store == null) return Future.value(false);
+    return _running = _performSync(session, store);
+  }
+
+  Future<bool> _performSync(GithubOAuthSession session, ProgressStore store) async {
+    _pending = false;
+    status.value = 'Syncing…';
+    final client = http.Client();
+    try {
+      if (session.needsRefresh) {
+        session = session.browser ? await BrowserAuth(client).refresh(session) : await GithubDeviceAuth(client).refresh(session);
+        await _storage.write(key: _sessionKey, value: jsonEncode(session.toJson()));
+        _session = session;
+      }
+      await GithubProgressApi(session.accessToken, client).sync(store);
+      await store.finishLegacyMigration();
+      status.value = 'Synced with GitHub';
+      revision.value++;
+      return true;
+    } on GithubAuthException catch (error) {
+      status.value = error.message;
+      return false;
+    } on StateError catch (error) {
+      status.value = '${error.message} Unsynced progress is only held in this session.';
+      return false;
+    } catch (_) {
+      status.value = 'Sync pending — unsaved progress is only held in this session';
+      return false;
+    } finally {
+      client.close();
+      _running = null;
+      if (_pending) schedule();
+    }
+  }
+}

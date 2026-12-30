@@ -1,5 +1,6 @@
-const Map<String,String> glossary = {
-  "statement": r"A sentence with exactly one truth value, true or false. Example: $2+2=4$.",
+// Only technical words belong here. Everyday words such as "conclusion" are left
+// out, because every word in a glossary becomes a link to its definition.
+const Map<String,String> mathsGlossary = {
   "proposition": "A statement that is either true or false. Example: 3 is even is false.",
   "predicate": r"An expression with variables that becomes a statement once its variables are assigned. Example: $P(x)$: $x>2$.",
   "truth value": "True (1) or false (0).",
@@ -10,8 +11,6 @@ const Map<String,String> glossary = {
   "disjunction": "Inclusive OR: true whenever at least one statement is true.",
   "exclusive OR": "True when exactly one of two inputs is true, not both.",
   "implication": r"$A$ implies $B$: false only when $A$ is true and $B$ is false.",
-  "premise": r"An assumption or starting condition in an argument. In $A$ implies $B$, $A$ is the premise.",
-  "conclusion": "The claim inferred from premises.",
   "equivalence": "Two statements are logically equivalent if they agree for every truth assignment.",
   "converse": r"The implication $B$ implies $A$ obtained by reversing $A$ implies $B$.",
   "contrapositive": r"The implication not $B$ implies not $A$. It is equivalent to $A$ implies $B$.",
@@ -22,9 +21,7 @@ const Map<String,String> glossary = {
   "contradiction": r"A formula false for every truth assignment, such as $A$ and not $A$; also an impossible conclusion.",
   "contingency": "A formula true for some assignments and false for others.",
   "quantifier": "A symbol binding variables: universal means every; existential means at least one.",
-  "universal": "Applies to every element of the chosen domain.",
   "existential": "Asserts that at least one element of the domain satisfies a property.",
-  "witness": "A specific element showing an existential assertion is true.",
   "vacuous": "An assertion about every element of an empty set is automatically true.",
   "set": "A collection of distinct objects called elements.",
   "element": r"An object belonging to a set, such as 2 in $\{1,2\}$.",
@@ -39,7 +36,6 @@ const Map<String,String> glossary = {
   "singleton": r"A set with exactly one element, such as $\{3\}$.",
   "power set": r"The set containing all subsets of a given set; a set of $n$ elements has $2^{n}$ subsets.",
   "cardinality": "The size of a set. A finite set's cardinality is its number of elements. Two sets have equal cardinality when a bijection exists between them.",
-  "membership": r"Being an element of a set, written with the element-of symbol $\in$.",
   "inclusion": "A subset relationship; all elements of the smaller set lie in the larger set.",
   "function": "A rule assigning each domain element exactly one codomain element.",
   "map": "A function from a specified domain to a specified codomain.",
@@ -68,7 +64,6 @@ const Map<String,String> glossary = {
   "congruence": r"Equality modulo $m$: two integers differ by a multiple of $m$.",
   "modulo": "Arithmetic of remainders after division by a positive integer.",
   "divisibility": r"$a$ divides $b$ if $b=a$ times an integer.",
-  "multiple": "A number of the form a times an integer.",
   "divisor": "A number that divides another number without remainder.",
   "prime": "An integer greater than one whose only positive divisors are 1 and itself.",
   "composite": "A positive integer greater than one that is not prime.",
@@ -92,9 +87,7 @@ const Map<String,String> glossary = {
   "countable": "Finite or having a bijection with the natural numbers.",
   "countably infinite": "Infinite and listable in a sequence indexed by the natural numbers.",
   "enumeration": "A list designed so that each element appears at some finite index.",
-  "diagonal": "In enumeration, objects are grouped by a fixed sum of indices; in Cantor's argument, an object differing from each listed object is constructed.",
   "telescoping": "A sum in which consecutive terms cancel, leaving only boundary terms.",
-  "support": "The set of inputs where a function is nonzero.",
   "finite support": "Only finitely many inputs have nonzero outputs.",
   "finitely supported": "A function whose support is a finite set.",
   "indicator": "A function taking value 1 on a chosen set and 0 outside it.",
@@ -122,15 +115,12 @@ const Map<String,String> glossary = {
   "binomial coefficient": r"The number of $k$-element subsets of an $n$-element set, $n!/(k!(n-k)!)$.",
   "multiplication principle": "Multiply the numbers of choices at successive stages when each stage has the specified number of choices.",
   "addition principle": "Add counts of mutually exclusive alternatives.",
-  "repetition": "Allowing the same object to be selected more than once.",
   "onto": "Surjective; every codomain element is reached.",
   "Stirling number": r"The second-kind number $S(n,k)$ counts partitions of $n$ distinct objects into $k$ nonempty unlabeled blocks.",
   "inclusion–exclusion": "Counting a union by adding single sets, subtracting pairwise overlaps, then alternating signs for higher overlaps.",
   "derangement": "A permutation that leaves no element in its original position.",
   "fixed point": r"An element $x$ with $f(x)=x$.",
   "base": "In numeral systems, the number of possible digit values per place; in linear algebra, see basis.",
-  "digit": "A symbol representing a value from zero to one less than the base.",
-  "remainder": "What remains after integer division; dividing 13 by 2 gives remainder 1.",
   "quotient": "The result of division, or the integer quotient in Euclidean division.",
   "complex number": r"A number $a+bi$ with real $a,b$ and $i^{2}=-1$.",
   "real part": r"The real coefficient $a$ in $a+bi$.",
@@ -217,10 +207,7 @@ const Map<String,String> glossary = {
   "linearly dependent": "A set of vectors for which a linear combination with coefficients not all zero gives zero.",
   "isomorphic": "Related by a bijective structure-preserving map.",
   "null vector": "The zero vector, which is the additive identity of a vector space.",
-  "nonnegative": "Greater than or equal to zero.",
   "parity": "Whether an integer is even or odd.",
-  "even": "An integer that equals twice an integer.",
-  "odd": r"An integer of the form $2k+1$ for an integer $k$.",
   "De Morgan's laws": "The negation of AND is OR of the negations, and the negation of OR is AND of the negations.",
   "homogeneous linear system": "Linear equations with all right-hand sides zero; the zero vector is always a solution.",
   "echelon form": "A matrix with leading entries moving to the right as rows progress, and zero rows at the bottom.",
@@ -235,8 +222,12 @@ const Map<String,String> glossary = {
   "counterexamples": "Examples that disprove a universal claim.",
   "geometric sequence": "A sequence in which each term is obtained by multiplying the previous term by a fixed ratio.",
   "characteristic root": "A root of a recurrence's characteristic equation.",
-  "adjacent": "Next to or consecutive in a specified order.",
   "binary representation": "A number written using digits 0 and 1 with powers of 2 as place values.",
+};
+
+/// Words of Formal Logic. Many of them, such as "term" or "model", are everyday
+/// words in other courses.
+const Map<String,String> logicGlossary = {
   "atomic formula": r'''A formula consisting of one proposition symbol, or in first-order logic a predicate applied to terms, or an equality.''',
   "subformula": r'''A complete expression occurring at a node of a formula's syntax tree.''',
   "valuation": r'''An assignment of truth values to propositional variables, or to atoms at worlds in modal logic.''',
@@ -283,6 +274,8 @@ const Map<String,String> glossary = {
   "box": r'''The necessity modality: true when every accessible world satisfies its operand.''',
   "Euclidean relation": r'''A relation where xRy and xRz imply yRz.''',
 };
+
+const Map<String,String> glossary = {...mathsGlossary, ...logicGlossary};
 
 final glossaryMatchers = <String,RegExp>{
   for (final term in glossary.keys)
