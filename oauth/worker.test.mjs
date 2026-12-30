@@ -15,7 +15,7 @@ test('exchange and refresh only through GitHub',async()=>{
  for(const data of [{code:'abc',code_verifier:state},{refresh_token:'ghr_fixture'}]){
  const res=await handle(post(data),env,async(url,options)=>{
  assert.equal(url,'https://github.com/login/oauth/access_token');
- const p=JSON.parse(options.body);
+ assert.equal(options.redirect,'manual'); const p=Object.fromEntries(new URLSearchParams(options.body));
  assert.equal(p.client_secret,env.GITHUB_CLIENT_SECRET);
  if(data.code) assert.equal(p.code_verifier,state);
  else assert.equal(p.grant_type,'refresh_token');

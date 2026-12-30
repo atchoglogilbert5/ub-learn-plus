@@ -28,12 +28,15 @@ export async function handle(request, env, send=fetch) {
   } else return fail();
   try {
     const res = await send('https://github.com/login/oauth/access_token',{
-      method:'POST',redirect:'error',headers:{Accept:'application/json','Content-Type':'application/json'},
-      body:JSON.stringify(payload),signal:AbortSignal.timeout(15000)
+      method:'POST',redirect:'manual',headers:{'User-Agent':'UB-Learn-Plus',Accept:'application/json','Content-Type':'application/x-www-form-urlencoded'},
+      body:new URLSearchParams(payload).toString()
     });
-    if (!res.ok) return fail(502);
-    const {access_token,refresh_token,expires_in} = await res.json();
-    if (!access_token?.startsWith('ghu_')) return fail(401);
+
+    const {access_token,refresh_token,expires_in,error} = await res.json();
+    if (error === 'incorrect_client_credentials' || error === 'redirect_uri_mismatch') return fail(503);
+    if (error === 'bad_verification_code' || error === 'bad_refresh_token' || error === 'invalid_grant') return fail(401);
+    if (!res.ok || error) return fail(502);
+    if (!access_token?.startsWith('ghu_')) return fail(502);
     return Response.json({access_token,refresh_token,expires_in},{headers});
   } catch { return fail(502); }
 }
