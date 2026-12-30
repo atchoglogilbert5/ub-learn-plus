@@ -22,7 +22,7 @@ The home page groups the courses by status (`apps/ub_learn_plus/lib/status.dart`
 | Coming soon | Has no content yet |
 | Completed | Read to the end, all sheet tests and the final test passed |
 
-Each card lists Reading, Tests and Final test, with a green check for every part that is done. Tapping a course opens its script. A tap on the progress circle there opens the contents, which lead to every sheet, its test and the final test; going to a test does not move the reading position.
+Each card lists Reading, Tests and Final test, with a green check for every part that is done; the others are faded. Tapping a course opens its script. A tap on the progress circle there opens the contents, which lead to every sheet, its test and the final test; going to a test does not move the reading position.
 
 Progress is stored in an SQLite database on the phone (`apps/ub_learn_plus/lib/progress_store.dart`): the table `reading` has one row per course, `tests` one per sheet test and final test. Highlights stay in the preferences.
 
@@ -31,7 +31,7 @@ In the text of a lesson, red is the only colour. It marks technical words with a
 Every course with theory has a `Script` in `packages/ub_content`. New lessons are written as plain text, see `functional_programming/blatt_1.dart` and `parseBlocks`. `python3 packages/ub_content/tool/check_haskell.py` compiles and runs all Haskell examples (needs GHC).
 
 ### Online tests
-The tests are part of the script: one at the end of each sheet (unit, lecture), and the final test at the very end. A course is completed only when three things are done: reading, all sheet tests and the final test. A line at the top of the script shows all three. Mathematics I counts as read, its tests are open.
+The tests are part of the script: one at the end of each sheet (unit, lecture), and the final test at the very end. A course is completed only when three things are done: reading, all sheet tests and the final test. Mathematics I counts as read, its tests are open.
 
 | | Sheet test | Final test |
 | --- | --- | --- |

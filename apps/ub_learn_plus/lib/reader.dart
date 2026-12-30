@@ -452,7 +452,6 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
           if (Navigator.canPop(context))
             Positioned(left: 4, child: BackButton(color: ink)),
           ]),
-          if (_store case final store? when widget.review == null) StepsLine(CourseSteps(store, widget.script)),
           Expanded(
             child: NotificationListener<ScrollMetricsNotification>(
               onNotification: (_) { _scheduleUpdate(); return false; },

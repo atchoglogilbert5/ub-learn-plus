@@ -67,6 +67,7 @@ Future<void> tapTest(WidgetTester tester, String name) async {
   await press(tester, title);
 }
 
+Future<int> passedTests(Script script) async => CourseSteps(await ProgressStore.open(), script).passed;
 double position(WidgetTester tester) => tester.widget<ProgressCircle>(find.byType(ProgressCircle)).progress;
 
 void main() {
@@ -116,19 +117,19 @@ void main() {
     phone(tester);
     await openCourse(tester, 'mathematik_1');
     expect(find.byType(ReadingScreen), findsOneWidget);
-    expect(find.text('Tests 0 of 10'), findsOneWidget);
+    expect(await passedTests(maths), 0);
     await tapTest(tester, 'Sheet 1 test');
     expect(find.text('6 of 8 (75%)'), findsOneWidget);
     await press(tester, find.text('Start test'));
     await takeSheetTest(tester, right: 5);
     expect(find.text('Not passed yet'), findsOneWidget);
     expect(find.textContaining('Answer: '), findsNWidgets(3));
-    expect(find.text('Tests 0 of 10'), findsOneWidget);
+    expect(await passedTests(maths), 0);
     await press(tester, find.text('Try again'));
     await takeSheetTest(tester, right: 6);
     expect(find.text('Passed'), findsOneWidget);
     expect(find.text('6 of 8 correct. You need 6 to pass.'), findsOneWidget);
-    expect(find.text('Tests 1 of 10'), findsOneWidget);
+    expect(await passedTests(maths), 1);
     await press(tester, find.text('Close test'));
     expect(find.text('Passed, 6 of 8'), findsOneWidget);
     // All of it happened inside the script, right before the next sheet.
@@ -176,7 +177,7 @@ void main() {
     phone(tester);
     SharedPreferences.setMockInitialValues({startedKeyFor(mathematik1): true, readerProgressKey: 1.0, for (var i = 1; i <= 10; i++) bestKeyFor(mathematik1, i): 8});
     await openCourse(tester, 'mathematik_1');
-    expect(find.text('Tests 10 of 10'), findsOneWidget);
+    expect(await passedTests(maths), 10);
     await tapTest(tester, 'Final test');
     expect(find.text('14 of 20 (70%)'), findsOneWidget);
     await press(tester, find.text('Start final test'));
@@ -235,7 +236,7 @@ void main() {
     await openCourse(tester, 'vwl');
     expect(find.text('Lecture 10 test'), findsOneWidget);
     expect(find.text('Not passed yet, best 5 of 8'), findsOneWidget);
-    expect(find.text('Tests 8 of 9'), findsOneWidget);
+    expect(await passedTests(scripts['vwl']!), 8);
     await tapTest(tester, 'Final test');
     expect(find.text('Opens after all 9 lecture tests'), findsOneWidget);
     expect(tester.widget<FilledButton>(find.byType(FilledButton)).onPressed, isNull);

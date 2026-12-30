@@ -114,15 +114,15 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       ]);
     }
-    // A part of the course: an empty circle, or a green check when it is done.
+    // A part of the course: a green check when it is done, and faded until then.
     Widget part(String name, bool isDone) => Padding(
       padding: const EdgeInsets.only(top: 9),
-      child: Row(children: [
+      child: Opacity(opacity: isDone ? 1 : .4, child: Row(children: [
         Icon(isDone ? Icons.check_circle : Icons.radio_button_unchecked, size: 20,
           color: isDone ? done : muted, semanticLabel: isDone ? 'Done' : 'Open'),
         const SizedBox(width: 8),
         Expanded(child: Text(name, style: TextStyle(color: ink, fontSize: 14))),
-      ]),
+      ])),
     );
     Widget Function(double) card(Course course) => (titleHeight) => Material(
       key: ValueKey('course-${course.id}'),

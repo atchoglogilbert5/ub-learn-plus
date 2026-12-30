@@ -156,6 +156,8 @@ void main() {
     expect(find.text('100.00%'), findsOneWidget);
     for (final part in ['Reading', 'Tests', 'Final test']) { expect(find.text(part), findsNWidgets(courses.length)); }
     expect(find.byIcon(Icons.check_circle), findsOneWidget); // The reading of Mathematics I.
+    // Every part that is not done is faded.
+    expect(find.byWidgetPredicate((w) => w is Opacity && w.opacity == .4), findsNWidgets(3 * courses.length - 1));
     final heights = {for (final card in find.ancestor(of: find.byType(LinearProgressIndicator), matching: find.byType(InkWell)).evaluate()) card.size!.height.round()};
     expect(heights, hasLength(1), reason: 'all cards have the same height');
     // A future course opens its blank script.

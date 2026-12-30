@@ -285,30 +285,6 @@ class _TestPanelState extends State<TestPanel> {
   }
 }
 
-/// The three things that complete a course, in one line below the reading position.
-class StepsLine extends StatelessWidget {
-  final CourseSteps steps;
-  const StepsLine(this.steps, {super.key});
-  @override
-  Widget build(BuildContext context) {
-    final look = Look(context);
-    Widget step(bool done, String text) => Row(mainAxisSize: MainAxisSize.min, children: [
-      Icon(done ? Icons.check_circle : Icons.radio_button_unchecked, size: 15,
-        color: done ? look.done : look.muted, semanticLabel: done ? 'Done' : 'Open'),
-      const SizedBox(width: 5),
-      Text(text, style: TextStyle(color: look.muted, fontSize: 13)),
-    ]);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-      child: Wrap(alignment: WrapAlignment.center, spacing: 16, runSpacing: 4, children: [
-        step(steps.reading, 'Reading'),
-        step(steps.tests, 'Tests ${steps.passed} of ${steps.sections}'),
-        step(steps.finalTest, 'Final test'),
-      ]),
-    );
-  }
-}
-
 /// A question with its options, or with a field for the answer.
 class QuestionView extends StatelessWidget {
   final TestItem item;
