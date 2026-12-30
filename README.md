@@ -24,7 +24,7 @@ The home page groups the courses by status (`apps/ub_learn_plus/lib/status.dart`
 
 Each card lists Reading, Tests and Final test, with a green check for every part that is done; the others are faded. Tapping a course opens its script. A tap on the progress circle there opens a menu with one list: every sheet followed by its test, and the final test at the end. Going to a test does not move the reading position.
 
-Progress is stored in an SQLite database on the phone (`apps/ub_learn_plus/lib/progress_store.dart`): the table `reading` has one row per course, `tests` one per sheet test and final test. Highlights stay in the preferences.
+Progress is cached in an SQLite database on the phone (`apps/ub_learn_plus/lib/progress_store.dart`): the table `reading` has one row per course, `tests` one per sheet test and final test. Highlights stay in the preferences.
 
 In the text of a lesson, red is the only colour. It marks the sentence to remember. Technical words with a definition have a blue underline and keep the colour of the text. Those sentences are listed in `packages/ub_content/lib/src/key_points.dart`, one per lesson. Glossaries contain only technical words, no everyday words such as "conclusion". Program code has its own colours (`packages/ub_ui/lib/src/tones.dart`).
 
@@ -53,3 +53,9 @@ Set repository Actions secrets AG5_DRIVE_CLIENT_ID, AG5_DRIVE_CLIENT_SECRET, and
 
 ## Run locally
 In `apps/ub_learn_plus`, create the missing Android files with `flutter create --platforms=android --org com.ub --project-name ub_learn_plus .` and delete the generated `test/widget_test.dart`. Then run `flutter pub get`, `flutter test` and `flutter run`.
+
+### GitHub progress sync
+
+The home page cloud-sync button connects the app to the private repository `atchoglogilbert5/ub-sololearn-progress` using a fine-grained GitHub access token with Contents read/write permission limited to that repository. The token stays in Android secure storage, never in the app source or the progress file. The app writes `learn-plus-progress.json`, separate from the older app's `progress.json`.
+
+The file contains each course's four-state status, explicit started flag, reading position and completion, best sheet test scores, and best final test score. The app syncs on startup/resume, every two minutes while running, and within eight seconds of a progress change. Offline changes remain in SQLite and retry on the next sync. Reading positions merge by last change timestamp; started/completed flags and best scores never regress. Running test answers and highlights stay local. The app refuses to write if the repository is not private. GitHub synchronization requires the user to connect once on each device.

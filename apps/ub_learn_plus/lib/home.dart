@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -6,6 +7,7 @@ import 'progress.dart';
 import 'progress_store.dart';
 import 'reader.dart';
 import 'status.dart';
+import 'github_progress.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -13,7 +15,7 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   // Reading position, finished steps and status by course id.
   Map<String, double> _progress = {};
   Map<String, CourseSteps> _steps = {};
@@ -23,13 +25,54 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    GithubProgressSync.instance.revision.addListener(_refresh);
     _refresh();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    GithubProgressSync.instance.revision.removeListener(_refresh);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) unawaited(GithubProgressSync.instance.syncNow());
+  }
+
+  Future<void> _github() async {
+    final sync = GithubProgressSync.instance;
+    var enteredToken = '';
+    final action = await showDialog<String>(context: context, builder: (context) => AlertDialog(
+      title: const Text('GitHub progress'),
+      content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        ValueListenableBuilder<String>(valueListenable: sync.status, builder: (_, status, _) => Text(status)),
+        const SizedBox(height: 12),
+        const Text('Private repository: ub-sololearn-progress. Reading, scores and course statuses sync on startup, after changes and every two minutes.'),
+        const SizedBox(height: 12),
+        const Text('Use a fine-grained GitHub token restricted to that repository, with Contents read/write permission.'),
+        const SizedBox(height: 8),
+        TextField(onChanged: (value) => enteredToken = value, obscureText: true, autocorrect: false, enableSuggestions: false,
+          decoration: const InputDecoration(labelText: 'GitHub token')),
+      ])),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close')),
+        if (sync.connected) TextButton(onPressed: () => Navigator.pop(context, ''), child: const Text('Sync now')),
+        FilledButton(onPressed: () { if (enteredToken.trim().isNotEmpty) Navigator.pop(context, enteredToken.trim()); }, child: const Text('Connect')),
+      ],
+    ));
+    if (action == null || !mounted) return;
+    final success = action.isEmpty ? await sync.syncNow() : await sync.connect(action);
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(success ? 'Progress synced to GitHub' : sync.status.value)));
   }
 
   Future<void> _refresh() async {
     final prefs = await SharedPreferences.getInstance();
     final store = await ProgressStore.open();
     if (!mounted) return;
+    unawaited(GithubProgressSync.instance.initialize(store));
     setState(() {
       _progress = {for (final script in scripts.values) script.course.id: savedProgress(store, script.course)};
       _steps = {for (final script in scripts.values) script.course.id: CourseSteps(store, script)};
@@ -157,7 +200,10 @@ class _HomeScreenState extends State<HomeScreen> {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 960),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Text('Hey Kossivi,', style: TextStyle(color: ink, fontSize: 28, fontWeight: FontWeight.w500)),
+                Row(children: [
+                  Expanded(child: Text('Hey Kossivi,', style: TextStyle(color: ink, fontSize: 28, fontWeight: FontWeight.w500))),
+                  IconButton(onPressed: _github, tooltip: 'GitHub progress', icon: Icon(Icons.cloud_sync_outlined, color: accent)),
+                ]),
                 const SizedBox(height: 4),
                 Text('here is an overview of your courses.', style: TextStyle(color: muted, fontSize: 15)),
                 // One group for each status; empty groups are hidden.

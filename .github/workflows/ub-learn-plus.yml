@@ -34,6 +34,7 @@ jobs:
           rm -f test/widget_test.dart
           sed -i 's/android:label="ub_learn_plus"/android:label="UB Read"/' android/app/src/main/AndroidManifest.xml
           grep -q 'android:label="UB Read"' android/app/src/main/AndroidManifest.xml
+          grep -q 'android.permission.INTERNET' android/app/src/main/AndroidManifest.xml || sed -i '/<application/i\            <uses-permission android:name="android.permission.INTERNET" />' android/app/src/main/AndroidManifest.xml
       - name: Test shared packages
         run: |
           for package in ub_content ub_ui; do
