@@ -5,7 +5,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
+import 'package:ub_ui/ub_ui.dart';
 import 'github_oauth.dart';
+import 'github_ui.dart';
+import 'look.dart';
 
 /// The user authorizes on github.com, never enters credentials in Learn Plus.
 class GithubSignInDialog extends StatefulWidget {
@@ -90,38 +93,44 @@ class _GithubSignInDialogState extends State<GithubSignInDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Sign in with GitHub'),
-    content: Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (_error case final error?)
-          Text(error)
-        else if (_grant case final grant?) ...[
-          const Text(
-            'Open GitHub, enter this one-time code and authorize Learn Plus.',
-          ),
-          const SizedBox(height: 16),
-          Center(
+  Widget build(BuildContext context) {
+    if (_error case final error?) {
+      return GithubPopup(title: 'Sign-in did not work', text: error);
+    }
+    if (_grant case final grant?) {
+      final look = Look(context);
+      return GithubPopup(
+        title: 'Enter this code on GitHub',
+        text: 'The button copies the code and opens GitHub. Paste it there and authorize Learn Plus.',
+        action: 'Copy code and open GitHub',
+        onAction: _openGithub,
+        close: 'Cancel',
+        children: [
+          Container(
+            padding: const EdgeInsets.all(12),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: look.selected,
+              border: Border.all(color: look.line),
+              borderRadius: BorderRadius.circular(8),
+            ),
             child: SelectableText(
               grant.userCode,
-              style: Theme.of(context).textTheme.headlineSmall,
+              style: TextStyle(color: look.ink, fontFamily: codeFont, fontSize: 24, fontWeight: FontWeight.w600),
             ),
           ),
           const SizedBox(height: 12),
-          const Text('Waiting for GitHub authorization…'),
-        ] else
-          const Center(child: CircularProgressIndicator()),
-      ],
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.of(context).pop(),
-        child: const Text('Cancel'),
-      ),
-      if (_grant != null && _error == null)
-        FilledButton(onPressed: _openGithub, child: const Text('Open GitHub')),
-    ],
-  );
+          Text('Waiting for GitHub…', textAlign: TextAlign.center,
+            style: TextStyle(color: look.muted, fontSize: 13)),
+          const SizedBox(height: 16),
+        ],
+      );
+    }
+    return const GithubPopup(
+      title: 'Opening GitHub…',
+      text: 'Sign in there, then you come back to the app.',
+      close: 'Cancel',
+      children: [Center(child: Padding(padding: EdgeInsets.only(bottom: 16), child: CircularProgressIndicator()))],
+    );
+  }
 }

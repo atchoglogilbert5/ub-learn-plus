@@ -11,6 +11,33 @@ import 'github_progress.dart';
 import 'github_sign_in.dart';
 import 'github_oauth.dart';
 import 'github_refresh.dart';
+import 'github_ui.dart';
+import 'look.dart';
+
+/// The credit at the bottom of the home page. Names only: the logos need permission.
+class MadeWith extends StatelessWidget {
+  const MadeWith({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final look = Look(context);
+    Widget chip(String name) => Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+      decoration: BoxDecoration(
+        color: look.dark ? const Color(0xff15191e) : Colors.white,
+        border: Border.all(color: look.line), borderRadius: BorderRadius.circular(8)),
+      child: Text(name, style: TextStyle(color: look.ink, fontSize: 13)),
+    );
+    return Padding(
+      padding: const EdgeInsets.only(top: 32),
+      child: Column(children: [
+        Text('Made with', style: TextStyle(color: look.muted, fontSize: 13)),
+        const SizedBox(height: 10),
+        Wrap(spacing: 8, runSpacing: 8, alignment: WrapAlignment.center,
+          children: [chip('ChatGPT (Codex)'), chip('Claude (Code)')]),
+      ]),
+    );
+  }
+}
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -47,34 +74,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   Future<void> _github() async {
     final sync = GithubProgressSync.instance;
-    final action = await showDialog<String>(context: context, builder: (context) => AlertDialog(
-      title: const Text('GitHub progress'),
-      content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-        ValueListenableBuilder<String>(valueListenable: sync.status, builder: (_, status, _) => Text(status)),
-        const SizedBox(height: 12),
-        const Text('GitHub is the only persistent progress storage. Sync runs on startup, after changes and every two minutes. Unsynced progress can be lost when the app closes.'),
-        if (!sync.configured) ...[
-          const SizedBox(height: 12),
-          const Text('GitHub sign-in requires one-time app registration by the repository owner. No personal access token is needed.'),
-        ],
-      ])),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close')),
-        if (sync.connected) TextButton(onPressed: () => Navigator.pop(context, 'sync'), child: const Text('Sync now')),
-        FilledButton(onPressed: sync.configured ? () => Navigator.pop(context, 'signin') : null,
-          child: const Text('Sign in with GitHub')),
-      ],
-    ));
-    if (action == null || !mounted) return;
-    bool success;
-    if (action == 'sync') {
-      success = await sync.syncNow();
-    } else {
-      final session = await showDialog<GithubOAuthSession>(context: context,
-        builder: (_) => const GithubSignInDialog());
-      if (session == null || !mounted) return;
-      success = await sync.connect(session);
-    }
+    final signIn = await showDialog<bool>(context: context, builder: (_) => const SyncPopup());
+    if (signIn != true || !mounted) return;
+    final session = await showDialog<GithubOAuthSession>(context: context,
+      builder: (_) => const GithubSignInDialog());
+    if (session == null || !mounted) return;
+    final success = await sync.connect(session);
     if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(success ? 'Progress synced to GitHub' : sync.status.value)));
   }
 
@@ -228,7 +233,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Row(children: [
                   Expanded(child: Text('Hey Kossivi,', style: TextStyle(color: ink, fontSize: 28, fontWeight: FontWeight.w500))),
-                  IconButton(onPressed: _github, tooltip: 'GitHub progress', icon: Icon(Icons.cloud_sync_outlined, color: accent)),
+                  GithubButton(onPressed: _github),
                 ]),
                 const SizedBox(height: 4),
                 Text('here is an overview of your courses.', style: TextStyle(color: muted, fontSize: 15)),
@@ -241,6 +246,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     heading(title),
                     grid([for (final course in group) card(course)]),
                   ],
+                const MadeWith(),
               ]),
             ),
           ),

@@ -178,6 +178,9 @@ class GithubProgressApi {
   }
 }
 
+/// What the GitHub button and popup show.
+enum SyncState { signedOut, syncing, synced, problem }
+
 /// Remote-only persistence; the session remains readable while offline.
 class GithubProgressSync {
   GithubProgressSync._();
@@ -185,6 +188,7 @@ class GithubProgressSync {
   static const _storage = FlutterSecureStorage();
   static const _sessionKey = 'learn_plus_github_oauth_session';
   final status = ValueNotifier<String>('Not connected');
+  final state = ValueNotifier<SyncState>(SyncState.signedOut);
   final revision = ValueNotifier<int>(0);
   ProgressStore? _store;
   GithubOAuthSession? _session;
@@ -211,9 +215,14 @@ class GithubProgressSync {
       }
       if (!configured) status.value = 'GitHub sign-in is not configured in this build';
     } catch (_) {
-      status.value = 'GitHub connection unavailable';
+      _fail('GitHub connection unavailable');
     }
     Timer.periodic(const Duration(minutes: 2), (_) => unawaited(syncNow()));
+  }
+
+  void _fail(String message) {
+    status.value = message;
+    state.value = SyncState.problem;
   }
 
   void schedule() {
@@ -236,7 +245,7 @@ class GithubProgressSync {
         await _storage.write(key: _sessionKey, value: jsonEncode(_session!.toJson()));
       } catch (_) {
         _session = previous;
-        status.value = 'Could not save your GitHub session securely';
+        _fail('Could not save your GitHub session securely');
         return false;
       }
     } else {
@@ -255,6 +264,7 @@ class GithubProgressSync {
   Future<bool> _performSync(GithubOAuthSession session, ProgressStore store) async {
     _pending = false;
     status.value = 'Syncing…';
+    state.value = SyncState.syncing;
     final client = http.Client();
     try {
       if (session.needsRefresh) {
@@ -265,16 +275,17 @@ class GithubProgressSync {
       await GithubProgressApi(session.accessToken, client).sync(store);
       await store.finishLegacyMigration();
       status.value = 'Synced with GitHub';
+      state.value = SyncState.synced;
       revision.value++;
       return true;
     } on GithubAuthException catch (error) {
-      status.value = error.message;
+      _fail(error.message);
       return false;
     } on StateError catch (error) {
-      status.value = '${error.message} Unsynced progress is only held in this session.';
+      _fail(error.message);
       return false;
     } catch (_) {
-      status.value = 'Sync pending — unsaved progress is only held in this session';
+      _fail('GitHub could not be reached.');
       return false;
     } finally {
       client.close();

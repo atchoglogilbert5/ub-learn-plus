@@ -16,7 +16,7 @@ class GithubRefresh extends StatelessWidget {
       await afterRefresh?.call();
       if (!success && context.mounted) {
         ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(
-          sync.connected ? sync.status.value : 'Connect GitHub using the cloud button on the home page.',
+          sync.connected ? sync.status.value : 'Connect GitHub using the GitHub button on the home page.',
         )));
       }
     },
