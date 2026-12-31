@@ -45,9 +45,12 @@ class _Part {
   final _Build? build;
   // The sheet number of a test, null for the final test.
   final int? section;
-  const _Part(this.entry, _Build this.build, [this.block, this.slide = const []]) : kind = _Kind.text, section = null;
-  const _Part.end(this.entry) : kind = _Kind.end, block = null, slide = const [], build = null, section = null;
-  const _Part.test(this.entry, this.section) : kind = _Kind.test, block = null, slide = const [], build = null;
+  // The title of a worked example, which is no block of the text.
+  final bool worked;
+  const _Part(this.entry, _Build this.build, [this.block, this.slide = const []]) : kind = _Kind.text, section = null, worked = false;
+  const _Part.worked(this.entry, _Build this.build) : kind = _Kind.text, section = null, block = null, slide = const [], worked = true;
+  const _Part.end(this.entry) : kind = _Kind.end, block = null, slide = const [], build = null, section = null, worked = false;
+  const _Part.test(this.entry, this.section) : kind = _Kind.test, block = null, slide = const [], build = null, worked = false;
 }
 class _Index {
   final Script script;
@@ -73,12 +76,15 @@ class _Index {
   int _length(Block? block) => switch (block) {
     null => 0,
     TextBlock(:final text) => text.length,
+    _ when _added(block) => 0,
     MathBlock() || HeadingBlock() => 60,
     CodeBlock(:final code) => 40 * '\n'.allMatches(code).length + 60,
     TableBlock(:final rows) => 50 * rows.length,
     DiagramBlock() || FigureBlock() => 0,
   };
-  static bool _reads(_Part part) => part.kind == _Kind.text && part.block is! FigureBlock && part.block is! DiagramBlock;
+  // The titles that stand directly below another one came later. They have no length, so that every stored place stays the same.
+  static bool _added(Block? block) => block is HeadingBlock && block.id.endsWith('i');
+  static bool _reads(_Part part) => part.kind == _Kind.text && !_added(part.block) && part.block is! FigureBlock && part.block is! DiagramBlock;
   int _lengthOf(_Part part) => part.slide.fold(_length(part.block), (sum, block) => sum + _length(block));
   // Titles and labels of a lesson count this much together.
   static const _titles = 400;
@@ -105,6 +111,29 @@ class _Index {
     }
     return result..add(1);
   }();
+  // The steps of the circle and where they stand in the text: the concepts and the worked examples, the tests of the sheets
+  // and the final test, as in reachOf.
+  late final List<double> _steps = [
+    for (final (i, part) in parts.indexed)
+      if (part.worked || part.kind == _Kind.test || entries[part.entry].lesson.concepts.contains(part.block)) partStarts[i],
+  ];
+  /// The place on the circle of an exercise course for this place in the text.
+  double placeAt(double progress) {
+    var step = _steps.length - 1;
+    while (step >= 0 && _steps[step] > progress) { step--; }
+    if (step < 0) return 0;
+    final from = _steps[step], to = step + 1 < _steps.length ? _steps[step + 1] : 1.0;
+    return (step + (to > from ? (progress - from) / (to - from) : 0)) / _steps.length;
+  }
+  /// The place of a test on the circle.
+  double placeOfTest(int? section) {
+    var step = 0;
+    for (final part in parts) {
+      if (part.kind == _Kind.test && part.section == section) break;
+      if (part.worked || part.kind == _Kind.test || entries[part.entry].lesson.concepts.contains(part.block)) step++;
+    }
+    return step / _steps.length;
+  }
   int partAt(double progress) {
     var index = end;
     while (index > 0 && partStarts[index] > progress) { index--; }
@@ -421,6 +450,16 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
     final index = _testAt(section);
     _skippedTo = _parts[index].entry == _index.entryAt(_progress.value) ? null : (section: section);
     _tests.putIfAbsent(section, TestState.new).open = true;
+    _goToPart(index);
+  }
+  // Brings a title or worked example to the top of the screen.
+  void _goToMark(String id) {
+    final index = _parts.indexWhere((part) => part.block?.id == id || part.worked && workedId(_entries[part.entry].lesson) == id);
+    if (index < 0) return;
+    _skippedTo = null;
+    _goToPart(index);
+  }
+  void _goToPart(int index) {
     _restoring = true;
     setState(() => _anchor = _near = index);
     if (_scroll.hasClients) _scroll.jumpTo(0);
@@ -436,11 +475,13 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
     final target = await Navigator.of(context).push(MaterialPageRoute<ContentsTarget>(builder: (_) => ContentsPage(widget.script, store, _marks,
       _entries[_parts[_near].entry].lesson, started: _tracking, tests: widget.review == null)));
     if (!mounted || target == null) return;
-    final (:sheet, :lesson, :test, :unclear) = target;
+    final (:sheet, :lesson, :mark, :test, :unclear) = target;
     if (unclear) {
       _showUnclear();
     } else if (test) {
       _goToTest(sheet == null ? null : widget.script.numberOf(sheet));
+    } else if (mark != null) {
+      _goToMark(mark);
     } else if (sheet != null) {
       _skippedTo = null;
       _goTo(_starts[_entries.indexWhere((entry) => entry.sheet == sheet && (lesson == null || entry.lesson.number == lesson))]);
@@ -512,9 +553,10 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
     final ink = dark ? const Color(0xffeeeeee) : const Color(0xff152332);
     final accent = dark ? blue : const Color(0xff0369a1);
     final screen = MediaQuery.sizeOf(context);
-    // In an exercise course the furthest marked concept or test counts, and in a lecture the place in the text.
+    // In an exercise course the number grows with every green concept and passed test, and the ring goes to the furthest
+    // marked concept or test. In a lecture both are the place in the text.
     final Reach? reach = conceptsOf(widget.script).isEmpty ? null : switch (_store) {
-      final store? => reachOf(store, widget.script, _marks), null => (share: 0.0, pieces: const <ReachPiece>[])};
+      final store? => reachOf(store, widget.script, _marks), null => (share: 0.0, done: 0.0, pieces: const <ReachPiece>[])};
     return PopScope(
       // The home page shows this progress, so store it before leaving.
       onPopInvokedWithResult: (_, _) => _saveProgress(),
@@ -544,7 +586,9 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
             valueListenable: _progress,
             builder: (context, progress, _) {
               // Looking around in a lecture that was not started is no progress.
-              final shown = reach?.share ?? (widget.review == null && !_tracking ? 0.0 : progress);
+              final shown = reach?.done ?? (widget.review == null && !_tracking ? 0.0 : progress);
+              // The place on the screen, in real time.
+              final here = reach == null ? progress : switch (_skippedTo) { final test? => _index.placeOfTest(test.section), null => _index.placeAt(progress) };
               return Padding(
                 padding: const EdgeInsets.only(top: 10, bottom: 6),
                 child: Center(
@@ -553,9 +597,9 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
                   child: GestureDetector(
                     onLongPress: () {
                       unawaited(Feedback.forLongPress(context));
-                      unawaited(chooseProgressLook(context, shown, reach?.pieces ?? const []));
+                      unawaited(chooseProgressLook(context, shown, covered: reach?.share, pieces: reach?.pieces ?? const [], here: here));
                     },
-                    child: ProgressCircle(shown, pieces: reach?.pieces ?? const []),
+                    child: ProgressCircle(shown, covered: reach?.share, pieces: reach?.pieces ?? const [], here: here),
                   ),
                 ),
               );
@@ -570,7 +614,7 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
               key: const ValueKey('search-theory'), icon: const Icon(Icons.search), color: ink, tooltip: 'Search a concept', visualDensity: VisualDensity.compact,
               onPressed: () => openSearch(context, widget.script, _entries[_index.entryAt(_progress.value)].lesson),
             ),
-            IconButton(key: const ValueKey('contents'), icon: const Icon(Icons.toc_rounded, size: 28), color: ink, tooltip: 'Contents', visualDensity: VisualDensity.compact,
+            IconButton(key: const ValueKey('contents'), icon: const Icon(Icons.checklist_rounded, size: 27), color: ink, tooltip: 'Contents', visualDensity: VisualDensity.compact,
               onPressed: _openContents),
           ])),
           ]),
@@ -665,8 +709,8 @@ class _LessonView extends StatelessWidget {
     }
     if (lesson.worksheetUrl case final url?) add((_, _, _, _) => _SheetLink(url));
     if (lesson.worked case final worked?) {
-      add((context, view, ink, _) => Padding(padding: const EdgeInsets.only(top: 24, bottom: 10), child: view._marked(context, workedId(lesson), ink,
-        (color) => Semantics(header: true, child: Text(workedTitle, style: TextStyle(color: color, fontSize: 20, height: 1.3, fontWeight: FontWeight.w800))))));
+      parts.add(_Part.worked(entry, (context, view, ink, _) => Padding(padding: const EdgeInsets.only(top: 24, bottom: 10), child: view._marked(context, workedId(lesson), ink,
+        (color) => Semantics(header: true, child: Text(workedTitle, style: TextStyle(color: color, fontSize: 20, height: 1.3, fontWeight: FontWeight.w800)))))));
       task(worked);
     }
     for (final question in _programs[lesson]) add((_, _, _, _) => _ProgramPractice(question));
@@ -843,6 +887,8 @@ class _LessonView extends StatelessWidget {
       padding: EdgeInsets.only(top: block is HeadingBlock && block.position != '1' ? (block.level == 1 ? 16 : 8) : 0,
         bottom: switch (block) {_ when title => 5, PointBlock() when next is PointBlock => 5, TableBlock() || DiagramBlock() => 14, FigureBlock() => 18, HeadingBlock() => 7, _ => 11}),
       child: switch (block) {
+        // Of titles inside each other only the inner ones are marked, because the text stands below them.
+        HeadingBlock() when !lesson.concepts.contains(block) => _Heading(lesson.number, block, ink, dark, key: ValueKey(id)),
         HeadingBlock() => _marked(context, id, ink, (color) => _Heading(lesson.number, block, color, dark, key: ValueKey(id))),
         TextBlock(:final text) => _point(block, dark, _LinkedTheory(
           key: ValueKey(id), index: index, text: text, ink: ink, dark: dark, bold: slide && block is! PointBlock && (title || text.endsWith(':')) || slide && next != null && !lesson.below.contains(block.id) && lesson.below.contains(next.id), marks: marks[id] ?? noMarks,

@@ -2,6 +2,7 @@
 const databasesTheory = <String, String>{
   '1.1': r'''
 ## Database
+### Permanent collection of data
 A database (Datenbank) is a collection of related, structured data. The data are stored permanently (dauerhaft): they are still there after a program ends or the computer is switched off.
 
 @ stays
@@ -28,6 +29,7 @@ A database avoids these problems, because all programs use one common structure.
 @ files
 
 ## Data model
+### Possible structures
 A data model (Datenmodell) says which structures are possible and how they are described. It is chosen before any table is designed.
 
 @ first
@@ -68,6 +70,7 @@ Database design (Datenbankentwurf) leads from the wishes of the users to stored 
 The E-R model (Entity-Relationship-Modell) is the tool of the conceptual phase. It does not yet depend on tables.
 
 ## Transaction
+### Operations that belong together
 A transaction (Transaktion) is a group of operations that belong together, for example taking money from one account and adding it to another. It is part of running a database, not of designing it.
 
 @ together
@@ -94,6 +97,7 @@ A true-or-false task always mixes a term with a property. Separate the two.
 ''',
   '1.2': r'''
 ## Database language
+### Two parts of SQL
 A database language (Datenbanksprache) is the language in which users and programs talk to the DBMS. SQL contains both parts, the DDL and the DML.
 
 @ sqlparts
@@ -141,6 +145,7 @@ A query (Anfrage) reads data without changing them. The query language (Anfrages
 A query is declarative (deklarativ): it says which data are wanted, not how the DBMS finds them.
 
 ## Referential integrity
+### Reference by a value
 Tables refer to each other by values. This only works if the value really exists on the other side.
 
 @ dangling
@@ -181,6 +186,7 @@ A good example needs two tables and one link.
 ''',
   '1.3': r'''
 ## E-R diagram
+### Symbols for the real world
 An E-R diagram (Entity-Relationship-Diagramm) describes a part of the real world with a few symbols. It shows kinds of things, their properties and their connections. It contains no single data.
 
 ### Entity and entity set
@@ -229,6 +235,7 @@ Every symbol answers one question.
 | Line | Belongs to |
 
 ## Identifying entities
+### Something that is always different
 Two entities with the same values in all attributes look exactly the same in the database. So every entity set needs something that is always different.
 
 ### Key
@@ -257,6 +264,7 @@ Describe first the parts and then the content.
 ''',
   '1.4': r'''
 ## Initial design phase
+### Questions to the users
 In the initial design phase (initiale Designphase, Anforderungsanalyse) the designers talk to the users. They find out which data are needed, which rules hold and which questions the database must answer.
 
 The result is a description of the requirements (Anforderungen) in plain language. It contains no symbols and no tables.
@@ -283,6 +291,7 @@ This diagram does not depend on a certain DBMS. It is easy to discuss with users
 @ phases
 
 ## From sentences to symbols
+### Grammar and symbols
 The grammar of a requirement already shows the symbol.
 
 | Part of the sentence | Symbol |
@@ -329,6 +338,7 @@ Start with the text and draw only what the text says.
 ''',
   '2.1': r'''
 ## Cardinality
+### Minimum and maximum
 A cardinality (Kardinalität) limits how often one entity takes part in a relationship set. It is written as a range $[\min..\max]$ next to the entity set.
 
 - The minimum (Untergrenze) says how many partners one entity has at least. 0 means that it may have none.
@@ -349,6 +359,7 @@ Seminar [5..30] -- attends
 ```
 
 ## Specialisation
+### Special kinds of an entity set
 A specialisation (Spezialisierung) divides an entity set into special kinds. It is drawn as a triangle with the word ISA: a cat is a pet.
 
 @ kinds
@@ -377,6 +388,7 @@ Many questions are answered by reading one range. The first noun of the sentence
 #4. Read the range next to the starting side.
 
 ## Ranges for a group
+### Shared partners
 A group of $n$ entities has more partners than one entity, but partners can be shared.
 
 @ shared
@@ -414,6 +426,7 @@ Some sentences pass through two relationship sets, such as all persons who touch
 ''',
   '2.2': r'''
 ## Special attributes
+### Symbols for special attributes
 Not every attribute is one simple value. The E-R model has a symbol for each case.
 
 @ symbols
@@ -441,6 +454,7 @@ Theatre -- seats
 ```
 
 ## Weak entity set
+### Entity with an owner
 A weak entity set (schwache Entitätsmenge) has no key of its own. Its entities can only be identified together with another entity, the owner (Besitzer). A seat number like 12 exists in every hall, so a seat needs its hall.
 
 It is drawn as a double rectangle. The connection to the owner is a double diamond, the identifying relationship set (identifizierende Beziehungsmenge). Every weak entity has exactly one owner, so its range is `[1..1]`.
@@ -518,6 +532,7 @@ $$ ⟦Hall(‹name›, floor)⟧ $$
 @ schema
 
 ## Weak entity set as a relation
+### Key of the owner in the relation
 The relation of a weak entity set also contains the primary key of its owner. Without it, two weak entities of different owners could look the same.
 
 - The primary key is the key of the owner together with the discriminator.
@@ -535,6 +550,7 @@ The double diamond needs no relation of its own. The foreign key in the weak rel
 @ notable
 
 ## Guaranteeing the ranges
+### Ranges in the tables
 A translation is only complete if the tables also keep the ranges of the diagram.
 
 ### Exactly one owner
@@ -553,6 +569,7 @@ The range `[1..*]` demands at least one weak entity for every owner. The foreign
 @ bounds
 
 ## Total participation in tables
+### Two ways for total participation
 There are two ways to make sure that every owner takes part (totale Teilnahme).
 
 ### One common relation
@@ -580,6 +597,7 @@ Compare the finished tables with both lower bounds.
 ''',
   '3.1': r'''
 ## Relational algebra
+### Calculating with tables
 Relational algebra (relationale Algebra) is a calculation with tables. Every operation takes one or two relations and gives a new relation. So the result of one operation can be the input of the next one.
 
 @ nestedops
@@ -590,6 +608,7 @@ A relation is a set of rows. Two equal rows count only once, and the rows have n
 @ onlyonce
 
 ## Operations on one relation
+### Changing a single table
 These operations change the rows, the columns or the names of a single table.
 
 ### Selection
@@ -616,6 +635,7 @@ $$ ⟦ρ[D(personID, films)](π[director, filmID](Film))⟧ $$
 @ names
 
 ## Operations on two relations
+### Connecting two tables
 Two tables can be connected through their columns or compared row by row.
 
 @ joincompare
@@ -663,6 +683,7 @@ This gives the persons who have rated all films.
 @ divide
 
 ## Aggregation
+### One value from many rows
 An aggregation (Aggregation) $\mathcal{G}$ calculates one value from many rows. The functions are count, sum, min, max and avg.
 
 @ onevalue
@@ -699,6 +720,7 @@ An expression is read from the inside to the outside.
 ''',
   '3.2': r'''
 ## Planning a query
+### Named steps
 An algebra expression is built from small steps. Each step gets a name with the arrow $\leftarrow$ and can be used later like a table.
 
 $$ ⟦A ← σ[minutes ≥ 90](Film)⟧ $$
@@ -714,6 +736,7 @@ Carry the key until the end. Two persons can have the same name, and a projectio
 @ names
 
 ## Extreme values
+### Rows with an extreme value
 Questions with "longest", "shortest" or "most" look for rows with an extreme value (Extremwert). Several rows can share it, and all of them belong to the result.
 
 @ tie
@@ -757,6 +780,7 @@ $$ ⟦π[filmID](Film) − π[filmID](Rating)⟧ $$
 @ minus
 
 ## Values for each group
+### Group and function
 "For each director" means a grouping. The group attribute stands on the left of $\mathcal{G}$, the function on the right.
 
 @ pergroup
@@ -785,6 +809,7 @@ The order matters. The best rating of all may belong to a film that is not the s
 ''',
   '3.3': r'''
 ## Rules for the translation
+### Table for the translation
 Every part of an E-R diagram has its place in the relational model. The ranges decide how many relations are needed.
 
 | E-R diagram | Relational model |
@@ -803,6 +828,7 @@ $$ ⟦Phone(‹matrNr›, ‹phone›)⟧ $$
 @ phones
 
 ## Relationship sets
+### Looking at the two maxima
 For a relationship set, look only at the two maxima. A maximum of 1 means that one side has a single partner.
 
 @ kinds
@@ -845,6 +871,7 @@ The attributes of the general set are stored only once. A join brings them back.
 @ isa
 
 ## Keys in the result
+### Unique and minimal
 A key must be unique and minimal.
 
 ### Candidate key
@@ -867,6 +894,7 @@ A fixed order makes sure that nothing is forgotten.
 ''',
   '3.4': r'''
 ## SQL query
+### Order of the clauses
 SQL describes the wanted result. A query (Abfrage) always has the same order of clauses.
 
 ```sql-text
@@ -903,6 +931,7 @@ WHERE Person.personID = Film.director;
 @ joined
 
 ## Grouping
+### One row for each group
 `GROUP BY` collects all rows with the same value in one group (Gruppe). The result has one row for each group.
 
 @ groups
@@ -930,6 +959,7 @@ HAVING COUNT(*) = 2;
 @ t2
 
 ## Rows without a counterpart
+### Missing partner
 "Persons who are no directors" asks for a missing partner. A normal join cannot find it, because it only shows existing pairs.
 
 @ alone
@@ -972,6 +1002,7 @@ Translate the question from the back to the front.
 ''',
   '4.1': r'''
 ## Creating a table
+### Command CREATE TABLE
 `CREATE TABLE` defines the name of a table, its columns and its rules. The rules are called integrity constraints (Integritätsbedingungen). The DBMS refuses every row that breaks one of them.
 
 ```sql-text
@@ -997,6 +1028,7 @@ A key of one column can stand behind the column. A key of several columns gets i
 @ combined
 
 ## Rules for one column
+### Rules for single values
 Most rules concern the values of a single column.
 
 ### NULL and NOT NULL
@@ -1021,6 +1053,7 @@ A condition has three possible results. Only `FALSE` is refused. With `NULL` the
 @ check
 
 ## Rules for texts
+### Two tools for texts
 Two tools check the form of a text.
 
 ### Length of a text
@@ -1052,6 +1085,7 @@ One of the two letters alone is still allowed. `NOT LIKE '%X%' AND NOT LIKE '%Y%
 @ both
 
 ## Foreign keys
+### Values from the other table
 `FOREIGN KEY (hall) REFERENCES Hall(hall)` allows only values that exist in the other table. Two columns may refer to the same table, for example a start and a destination. Each one needs its own line.
 
 @ twoways
@@ -1086,6 +1120,7 @@ Translate each sentence into exactly one rule.
 ''',
   '4.2': r'''
 ## Joining several tables
+### Way along the foreign keys
 The answer often lies in one table and the condition in another. The way between them follows the foreign keys.
 
 @ way
@@ -1112,6 +1147,7 @@ An alias (Alias) is a short name for a table, for example `Timetable t`. It is n
 @ brackets
 
 ## Counting in groups
+### Group for each value
 `GROUP BY` forms one group for each value, as in 3.4.
 
 @ groupcount
@@ -1129,6 +1165,7 @@ GROUP BY line;
 @ distinct
 
 ## Queries with "all"
+### Double negation
 SQL has no word for "for all". The sentence must be turned around with a double negation (doppelte Verneinung).
 
 @ turnaround
@@ -1158,6 +1195,7 @@ The same question can be answered by counting. A candidate has all partners if i
 @ all
 
 ## Comparing with an average
+### Subquery with one number
 A value can be compared with the result of a subquery (Unterabfrage) that gives one number.
 
 @ above
@@ -1191,6 +1229,7 @@ Look for the signal words first.
 ''',
   '4.3': r'''
 ## Changing the content
+### Choosing the rows with WHERE
 The DML changes the rows of a table. The table itself stays as it is. A condition after `WHERE` chooses the rows. Without `WHERE` all rows are changed.
 
 @ where
@@ -1236,6 +1275,7 @@ WHERE ship IN (SELECT ship FROM Timetable
 @ t3
 
 ## Changing the structure
+### Changing the table itself
 The DDL changes the table itself.
 
 @ newcolumn
@@ -1281,6 +1321,7 @@ Two questions lead to the right command.
 ''',
   '4.4': r'''
 ## Self-join
+### Table joined with itself
 A self-join (Selbstverbund) connects a table with itself. It is needed when two rows of the same table belong together, for example a departure and an arrival in one timetable.
 
 @ twocopies
@@ -1309,6 +1350,7 @@ If one of these conditions is missing, the result contains connections that need
 @ samerip
 
 ## Direct connection
+### Pair of stops
 A direct connection (Direktverbindung) is a pair of stops of the same vehicle, first the start and then the destination.
 
 @ direct
@@ -1330,6 +1372,7 @@ The names of the start and the destination are fixed values. Each one belongs to
 @ fixedplaces
 
 ## Shaping the result
+### Names and order of the columns
 The result table has given column names and a given order.
 
 ### Renaming output columns

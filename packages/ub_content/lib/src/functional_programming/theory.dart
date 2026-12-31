@@ -2,6 +2,7 @@
 const functionalTheory = <String, String>{
   '1.1': r'''
 ## Set
+### Elements of a set
 A set (Menge) is a collection of different objects, called elements (Elemente). $x\in M$ means that $x$ belongs to $M$.
 
 @ inout
@@ -25,6 +26,7 @@ There are two typical ways. A condition selects elements: $\{n\in\mathbb{N}\mid 
 @ rule
 
 ## Cartesian product
+### All ordered pairs
 The Cartesian product (kartesisches Produkt) $A\times B$ contains all ordered pairs with the first part from $A$ and the second part from $B$.
 
 $$! A\times B=\{(a,b)\mid a\in A,\ b\in B\} $$
@@ -41,6 +43,7 @@ A distance between two numbers has no direction. $|x-y|=2$ contains both $(5,3)$
 @ sumten
 
 ## Relation
+### Set of related pairs
 A relation (Relation) $R$ is a set of pairs, $R\subseteq A\times B$. $(x,y)\in R$ means that $x$ is related to $y$.
 
 @ somepairs
@@ -74,6 +77,7 @@ Decide first whether you believe the statement, then prove it or refute it.
 ''',
   '1.2': r'''
 ## Lambda expression
+### Function without a name
 A lambda expression (Lambda-Ausdruck) is a function without a name. It only says what happens to the input.
 
 @ machine
@@ -96,6 +100,7 @@ ghci> (\x -> 5 * x) 2
 ```
 
 ## Variables in the body
+### Two roles of a variable
 A variable in the body can have two different roles.
 
 ### Bound variable
@@ -111,6 +116,7 @@ Only the letters in the brackets of $f(\ldots)$ are parameters. All other letter
 @ roles
 
 ## Several parameters
+### Lambdas inside each other
 A lambda expression takes one parameter. Several parameters are handled by putting lambdas inside each other.
 
 @ oneafterother
@@ -138,6 +144,7 @@ Translate from the left to the right.
 ''',
   '1.3': r'''
 ## Function application
+### Function and argument
 In an application (Funktionsanwendung) the argument (Argument) stands directly behind the function, without brackets or a comma: $f\,x$.
 
 @ behind
@@ -155,6 +162,7 @@ The brackets show how far a lambda reaches. Its body goes as far to the right as
 @ bodybox
 
 ## Beta reduction
+### One step of the calculation
 A beta reduction (Beta-Reduktion) is one step of the calculation. The lambda and the argument disappear, and the argument takes the place of the parameter everywhere in the body.
 
 $$! (\lambda x\to M)\,N\;=\;M\text{ with }N\text{ instead of }x $$
@@ -172,6 +180,7 @@ An application can also stand inside a body: $\lambda y\to((\lambda x\to x-y)\,7
 @ twoways
 
 ## Name conflict
+### Same name twice
 Sometimes the argument itself contains a variable with the same name as an inner parameter.
 
 ### Variable capture
@@ -204,6 +213,7 @@ Write every intermediate step on its own line.
 ''',
   '1.4': r'''
 ## Type signature
+### Type behind two colons
 Every Haskell expression has a type (Typ). A type signature (Typsignatur) states it behind `::`, which is read as "has the type".
 
 ```text
@@ -221,6 +231,7 @@ The last type is the result. All types before it are the inputs, in their order.
 The usual types are `Int` for whole numbers, `Double` for decimal numbers, `Bool` for truth values, `Char` for one character and `String` for texts.
 
 ## Types for several values
+### Lists and tuples compared
 Two structures collect values. They differ in length and in the types they allow.
 
 @ tuplelist
@@ -236,6 +247,7 @@ A tuple (Tupel) has a fixed number of parts, and every part may have its own typ
 @ forms
 
 ## Precise and general types
+### As general as possible
 A good signature is as general as possible, but it promises nothing that the function cannot do.
 
 @ wide
@@ -269,6 +281,7 @@ triple x = 3 * x
 A text like "whole number" fixes the type `Int`. A text like "any values" needs type variables. If the function calculates with values of an open type, add the class.
 
 ## From signature to definition
+### Shape of the definition
 The signature already shows the shape of the definition.
 
 ### Equation
@@ -290,6 +303,7 @@ Use this order for a function that is given in words.
 ''',
   '1.5': r'''
 ## Case distinction
+### Three ways in Haskell
 A case distinction (Fallunterscheidung) chooses one of several results. Haskell offers three ways that can express the same function.
 
 ### Complete and ordered cases
@@ -298,6 +312,7 @@ The cases must cover every possible input. If two cases overlap, the order decid
 @ firstwins
 
 ## Conditional expression
+### If, then and else
 The expression `if c then a else b` gives `a` if the condition `c` is true, and otherwise `b`. The `else` part is never left out, because every expression needs a value. Both results have the same type.
 
 @ fork
@@ -319,6 +334,7 @@ signIf n =
 `&&` means "and", `||` means "or". A test for equality is written with `==`.
 
 ## Pattern matching
+### One equation for each case
 Pattern matching (Musterabgleich, Mustererkennung) compares the shape of the input with a pattern (Muster). There is one equation for each case.
 
 ### Kinds of patterns
@@ -367,6 +383,7 @@ Think about the cases before you write any code.
 ''',
   '1.6': r'''
 ## Boolean operator
+### Combining truth values
 A Boolean operator (boolescher Operator) combines truth values to a new truth value. The type `Bool` has only two values, `True` and `False`.
 
 @ gate
@@ -383,6 +400,7 @@ The exclusive or (exklusives Oder, XOR) is true if exactly one of two values is 
 @ differ
 
 ## Truth table
+### Number of rows
 A truth table (Wahrheitstabelle) lists the result for every combination of inputs. With two inputs there are $2\cdot2=4$ rows, with $n$ inputs $2^n$ rows.
 
 @ rowsgrow
@@ -393,6 +411,7 @@ Two Boolean functions are equal if their tables are equal. So a table defines a 
 @ rowequation
 
 ## Truth values as patterns
+### True and False as patterns
 `True` and `False` are the values of the type `Bool`, so they can be used as patterns. The function tests both arguments at the same time.
 
 ```hs
@@ -420,6 +439,7 @@ Work directly with the rows.
 ''',
   '2.1': r'''
 ## Recursion
+### Function that uses itself
 A recursive function (rekursive Funktion) uses itself in its own definition. It solves a problem with the solution of a smaller problem of the same kind.
 
 @ smaller
@@ -455,6 +475,7 @@ The product for $n$ contains the product for $n-1$. This gives the recursive for
 @ nested
 
 ## Recursion as a lambda expression
+### Right side as a lambda
 The right side of the recursive case can be written as a lambda expression. For `power2` it is $\lambda n\to2\cdot p(n-1)$. The name $p$ inside stands for the same function again.
 
 ### Function application
@@ -485,6 +506,7 @@ Keep replacing and calculating apart.
 ''',
   '2.2': r'''
 ## Structure of a list
+### Empty list or head and tail
 A list (Liste) is either empty or has a first element and a rest. Every recursion on lists uses these two cases.
 
 @ twocases
@@ -500,6 +522,7 @@ The pattern `(x:xs)` separates the head (Kopf) `x` from the tail (Rest) `xs`. Th
 @ headtail
 
 ## Recursion on a list
+### Head and shorter tail
 The empty list is the base case. The recursive case deals with the head and calls the function with the tail. The list gets shorter by one with each call.
 
 ```text
@@ -530,6 +553,7 @@ If the result is a number, the empty list gives 0. A hit adds 1 to the result of
 @ hits
 
 ## Recursion on two lists
+### Two patterns at the same time
 Two lists can be taken apart at the same time with the patterns `(x:xs)` and `(y:ys)`. The heads always have the same position (Position).
 
 @ aligned
@@ -560,6 +584,7 @@ The same five questions fit almost every task.
 ''',
   '2.3': r'''
 ## Total and partial functions
+### Result for every input
 A function is total (total) if it gives a result for every input of its type. It is partial (partiell) if there is an input without a result.
 
 @ t0
@@ -573,6 +598,7 @@ A function can also be partial because a recursion never reaches its base case.
 @ past
 
 ## Filter
+### Keeping elements with a condition
 The function `filter` keeps the elements of a list that fulfil a condition. The original list is not changed, and the order stays the same.
 
 ```ghci
@@ -593,6 +619,7 @@ The type `(a -> Bool) -> [a] -> [a]` says: a predicate, a list and a new list wi
 @ sieve
 
 ## Recursion and the empty list
+### Every recursion reaches the empty list
 Every recursion that removes the head finally reaches the empty list, no matter which elements were kept. So the missing case for `[]` is not a rare exception. It is reached by every finite list.
 
 @ missing
@@ -622,6 +649,7 @@ A higher-order function (Funktion höherer Ordnung) takes a function as an argum
 @ t1
 
 ## Common pattern of list recursion
+### Value and operation
 Many list functions differ in only two things: the value for the empty list and the operation for the head.
 
 ```text
@@ -645,6 +673,7 @@ The operation (Verknüpfung) `op` takes two arguments: the head and the finished
 | Number of zeros | `0` | `\x n -> if x == 0 then n + 1 else n` |
 
 ## Right fold
+### Function foldr
 `foldr` contains this pattern once for all functions. It gets the operation, the base value and the list.
 
 ```hs
@@ -667,6 +696,7 @@ The result of a fold can be a list too. Then `v` is `[]`, and the operation deci
 @ keepdrop
 
 ## Left fold
+### Function foldl
 The left fold (Linksfaltung) `foldl` starts at the left with the base value. The intermediate result is called the accumulator (Akkumulator). The brackets lie on the left.
 
 $$! \text{foldl}\;(\oplus)\;v\;[a,b,c]=((v\oplus a)\oplus b)\oplus c $$
@@ -703,6 +733,7 @@ A value of type `Price` can be used everywhere where an `Int` is allowed.
 @ alias
 
 ## Algebraic data type
+### Defining a new type with data
 `data` defines a really new type (algebraischer Datentyp). It lists all forms that a value can have, separated by a vertical bar.
 
 ```hs
@@ -735,6 +766,7 @@ The fields (Felder) have a type and a fixed position. Their meaning is not store
 `deriving (Show)` lets Haskell print the values. Without it GHCi reports an error when it should show a value.
 
 ## Functions on own types
+### One equation for each constructor
 A function on a new type usually has one equation for each constructor.
 
 ### Pattern of a constructor
@@ -786,6 +818,7 @@ Go from the text to the type and then to the functions.
 ''',
   '3.2': r'''
 ## Binary tree
+### Empty tree or node
 A binary tree (Binärbaum) is either empty or a node (Knoten) with a value and two subtrees (Teilbäume). The definition is recursive, because the subtrees are trees again.
 
 ```hs
@@ -808,6 +841,7 @@ In Haskell a leaf is a node with two empty subtrees, for example `Node Empty 8 E
 @ empty
 
 ## Tree traversal
+### Three orders
 A traversal (Traversierung) visits every node once and gives a list. The three orders differ only in when the root is visited. The left subtree always comes before the right one.
 
 | Order | Sequence |
@@ -830,6 +864,7 @@ preOrder (Node l x r) =
 ```
 
 ## Binary search tree
+### Smaller on the left, larger on the right
 A binary search tree (binärer Suchbaum) is a sorted binary tree. For every node, all values in the left subtree are smaller and all values in the right subtree are larger.
 
 @ t3
@@ -879,6 +914,7 @@ Follow the structure of the type.
 ''',
   '3.3': r'''
 ## List comprehension
+### Output, sources and conditions
 A list comprehension (Listenkomprehension, Listenbeschreibung) describes a list like a set in mathematics. In front of the bar stands the output, behind it stand the sources and the conditions.
 
 ```text
@@ -900,6 +936,7 @@ A generator (Generator) `x <- list` takes the values from a list one after the o
 @ stepsof
 
 ## Several generators
+### Every value meets every other
 With two generators every value of the first meets every value of the second. The number of results is the product of both lengths.
 
 @ allpairs
@@ -927,6 +964,7 @@ ghci> [(x,y) | x <- [1..3], y <- [1..x]]
 @ triangle
 
 ## Guard in a list comprehension
+### Letting values pass
 A guard (Bedingung) lets only those values pass for which it is true. Several guards must all be true.
 
 @ t2
@@ -955,6 +993,7 @@ For a given expression, work through the values. For a given list, look for its 
 ''',
   '3.4': r'''
 ## Tasks for list comprehensions
+### Change, select or combine
 A list comprehension can change, select or combine values. Decide first which of these the task needs.
 
 | Task | Tool |
@@ -1011,6 +1050,7 @@ The first number changes slowly, so its generator stands first.
 @ smaller
 
 ## Position in a list
+### Counting from 0
 The position (Index) of an element is its distance from the beginning. Counting starts at 0.
 
 @ positions
@@ -1054,6 +1094,7 @@ Fill in the three places one after the other.
 ''',
   '4.1': r'''
 ## Countdown problem
+### Numbers and a target
 Given are some numbers and a target. The countdown problem (Countdown-Problem) asks for all expressions that use these numbers and have the target as their value. The program tries out all possibilities (Brute Force).
 
 @ search
@@ -1084,6 +1125,7 @@ An expression is a tree (Ausdrucksbaum). The numbers are leaves (`Val`), the ope
 @ t3
 
 ## Validity and evaluation
+### Allowed operations
 Not every operation is allowed for all numbers. Intermediate results must be positive whole numbers.
 
 @ allowed
@@ -1119,6 +1161,7 @@ eval (App o l r) =
 @ emptymeans
 
 ## Generating all expressions
+### Choices of numbers, then trees
 The program first makes all choices of numbers and then all trees for each choice.
 
 @ splits
@@ -1182,6 +1225,7 @@ The result of `solutions` passes through this chain: `choices`, then `exprs`, th
 @ cuts
 
 ## Adding an operation
+### Places that must change
 A new operation (neue Operation) affects every function that lists the operations.
 
 | Place | Question |
@@ -1214,6 +1258,7 @@ Find the smallest place at which the change is possible.
 A sorting algorithm (Sortieralgorithmus) brings the elements of a list into order. The result contains the same elements, also repeated ones. Two methods are compared here.
 
 ## Insertion sort
+### Sorting like cards in the hand
 Insertion sort (Sortieren durch Einfügen) works like sorting cards in the hand. It takes one element after the other and puts it into the right place of a sorted list.
 
 @ t4
@@ -1233,6 +1278,7 @@ Write the sorted list after every step.
 #5. Stop when the input is empty. A list with $n$ elements needs $n$ insertions.
 
 ## Quicksort
+### Smaller and larger than the pivot
 Quicksort (Quicksort) divides the problem. It chooses one element, the pivot (Pivotelement), and separates the other ones into smaller and larger.
 
 @ pivot
@@ -1256,6 +1302,7 @@ Both parts are sorted in the same way.
 @ levels
 
 ## Effort
+### Number of comparisons
 The effort (Aufwand) is the number of comparisons. It depends not only on the length $n$, but also on the order of the input.
 
 @ work
@@ -1291,6 +1338,7 @@ Do not judge by feeling, but follow the first two steps.
 ''',
   '4.3': r'''
 ## Insertion sort in Haskell
+### Two functions of insertion sort
 Insertion sort consists of two functions. `insert` puts one element into a sorted list. `insertionSort` uses it for all elements.
 
 ```hs
@@ -1320,6 +1368,7 @@ The tail is sorted first by the recursive call. Then the head is inserted. So th
 The comparisons need `Ord a =>` in the signature. Then numbers, characters and texts can be sorted with the same function.
 
 ## Order of the result
+### Ascending and descending
 In ascending order (aufsteigend) smaller elements come first. In descending order (absteigend) larger elements come first.
 
 ### Turning the order around
@@ -1338,6 +1387,7 @@ With `<=` or `>=` an equal element is placed in front of the other one. Both are
 @ equalkept
 
 ## Quicksort in Haskell
+### Two comprehensions around the pivot
 Quicksort needs a pivot, two list comprehensions and the operator `++`.
 
 ```hs
@@ -1393,6 +1443,7 @@ Change one property and keep all others.
 ''',
   '4.4': r'''
 ## Tree sort
+### Insert, then read in order
 Tree sort (Baumsortierung) sorts with the help of a binary search tree. All values are inserted into the tree. Then the in-order traversal reads them in ascending order.
 
 @ steps
@@ -1403,6 +1454,7 @@ In a search tree all values on the left are smaller and all on the right are lar
 @ leftrootright
 
 ## Tree with leaves
+### Constructor for a leaf
 A type can have a separate constructor for a leaf (Blatt). A leaf then needs no two empty subtrees. But without a constructor for the empty tree, there is no value to start with and no way to write a node with only one child.
 
 @ leafnode
@@ -1416,6 +1468,7 @@ Every function on this type needs three equations. If one is missing, the functi
 @ threeforms
 
 ## Inserting into a search tree
+### Going down from the root
 The insertion (Einfügen) goes down from the root and compares at each node. It returns a new tree.
 
 ### Insertion into an empty tree
@@ -1444,6 +1497,7 @@ The traversal has one equation for each constructor. The empty tree gives `[]`, 
 @ reading
 
 ## Building the tree with foldr
+### Fold with insert
 `foldr f start list` applies `f` to each element and the result so far. If the start value is the empty tree and `f` inserts an element, the result is a tree with all values.
 
 $$! \text{foldr}\;\text{insert}\;\text{empty}\;[a,b,c]=\text{insert}\,a\,(\text{insert}\,b\,(\text{insert}\,c\,\text{empty})) $$
@@ -1469,6 +1523,7 @@ Build the program from small functions.
 ''',
   '5.1': r'''
 ## String as a list
+### List of characters
 A string (Zeichenkette) is a list of characters: `String` is the same type as `[Char]`. So every list function and every list comprehension works for texts too.
 
 @ letters
@@ -1479,6 +1534,7 @@ A single character stands in single quotes, `'a'`. A text stands in double quote
 @ quotes
 
 ## Replacing characters
+### Looking at each character
 A new text can be made from an old one by looking at each character. A generator takes the characters in their order, and the output decides what appears.
 
 @ starred
@@ -1505,6 +1561,7 @@ ghci> hideDigits "Room 12"
 Both results of the `if` are characters. So the replacement stands in single quotes. A string in double quotes would give a list of texts.
 
 ## Membership test
+### Function elem
 `elem x xs` checks whether `x` occurs in the list `xs` (Elementtest). The result is `True` or `False`. With backticks it can stand between both values:
 
 ```ghci
@@ -1533,6 +1590,7 @@ A display function (Anzeigefunktion) shows only a part of the information.
 ''',
   '5.2': r'''
 ## Testing a whole list
+### One truth value for the whole list
 Two predefined functions apply a predicate (Prädikat) to every element and combine the answers to a single truth value.
 
 ### Function all
@@ -1560,6 +1618,7 @@ For the empty list `all` gives `True`, because there is no element that fails. `
 @ nothing
 
 ## Inclusion of two lists
+### Condition for the first list
 "All elements of the first list occur in the second" is a condition for each element of the first list. So `all` runs through the first list, and the predicate searches in the second.
 
 @ inclusion
@@ -1573,6 +1632,7 @@ The two lists have different roles. If they are exchanged, the function asks ano
 A repeated element is tested several times against the same list. One occurrence in the second list is enough. Order and number do not matter.
 
 ## Function as an argument
+### Predicate with one argument
 The predicate for `all` must take exactly one argument. There are two short ways to write it.
 
 ### Lambda expression
@@ -1601,6 +1661,7 @@ Say the condition as a sentence that begins with "for all" or "there is".
 ''',
   '5.3': r'''
 ## Interactive program
+### Pure functions and actions
 A normal Haskell function is pure (rein): the same input always gives the same result, and nothing else happens. Reading from the keyboard and printing are different. They are called actions (Aktionen).
 
 @ pure
@@ -1618,6 +1679,7 @@ A value of type `IO a` is an action. When it is carried out, it does something a
 The unit type (Einheitstyp) `()` has only one value. `IO ()` means that only the effect matters.
 
 ## Sequence of actions
+### Block with do
 A `do` block carries out several actions one after the other. All lines begin in the same column.
 
 @ lines
@@ -1643,6 +1705,7 @@ In an `if` both branches must have the same type, here `IO ()`. If a branch has 
 @ branch
 
 ## Loop by recursion
+### Action that calls itself
 Haskell has no loop command. An action calls itself again at the end (rekursive Schleife). The values that change are given as parameters.
 
 @ again
@@ -1676,6 +1739,7 @@ Plan one single round and assume that the next one works.
 ''',
   '5.4': r'''
 ## Reading a line character by character
+### Function getLine from getChar
 The predefined `getLine` can be built from `getChar`, which reads one character (zeichenweises Einlesen). The line is read recursively.
 
 ```hs
@@ -1703,6 +1767,7 @@ For every other character, the rest of the line is read first. Then `c : cs` put
 @ wrap
 
 ## Hidden input
+### Switching off the echo
 Normally the terminal shows each typed character at once. This is called echo (Echo). For a secret text it must be switched off.
 
 @ echo
@@ -1743,6 +1808,7 @@ Start from the recursive version and add the output.
 ''',
   '5.5': r'''
 ## Main action of a program
+### Reading and handing over
 A larger program consists of small functions. One main action (Hauptaktion) starts it. It reads the inputs and hands them over to the other functions.
 
 @ start
@@ -1757,6 +1823,7 @@ It contains no rules of the game itself. So every part can be tested alone.
 @ threejobs
 
 ## Reading a checked number
+### Text before number
 An input is always a text. Before it is used as a number it must be checked (Eingabeprüfung).
 
 @ checkfirst
@@ -1780,6 +1847,7 @@ The given action `getNat` prints a text, reads a line and tests whether it conta
 The number is only available after `n <- getNat "..."`. `getNat "..."` itself is an action and not a number, so you cannot calculate with it directly.
 
 ## Start state
+### Entered and fixed values
 The start state (Anfangszustand) contains the values before the first round. Ask for each parameter of the loop whether the user enters it or whether it is fixed.
 
 - An entered value comes from an action with `<-`.
@@ -1801,6 +1869,7 @@ Read the signatures of the finished parts first.
 ''',
   '5.6': r'''
 ## Changing the state
+### Groups instead of characters
 If the user may enter several characters in one round, the state must store groups instead of single characters. The type of the state changes from `[Char]` to `[String]`.
 
 @ groups
@@ -1828,6 +1897,7 @@ ghci> concat ["ab", "", "c"]
 ```
 
 ## Accepting a whole group
+### One wrong character is enough
 A group is accepted only if every character fulfils the condition. One wrong character rejects the complete group. This is a test with `all` from 5.2.
 
 @ group

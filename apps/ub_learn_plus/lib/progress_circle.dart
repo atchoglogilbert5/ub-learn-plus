@@ -22,7 +22,7 @@ void loadProgressLook(SharedPreferences prefs) =>
   progressLook.value = ProgressLook.values.asNameMap()[prefs.getString(progressLookKey)] ?? _defaultLook;
 
 /// Opens the popup in which the look is chosen.
-Future<void> chooseProgressLook(BuildContext context, double progress, [List<ReachPiece> pieces = const []]) async {
+Future<void> chooseProgressLook(BuildContext context, double progress, {double? covered, List<ReachPiece> pieces = const [], double? here}) async {
   final look = await showDialog<ProgressLook>(context: context, builder: (context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final accent = _accent(dark);
@@ -52,7 +52,7 @@ Future<void> chooseProgressLook(BuildContext context, double progress, [List<Rea
                     border: Border.all(width: 2, color: look == progressLook.value ? accent : Colors.transparent),
                   ),
                   child: Column(children: [
-                    ProgressCircle(progress, pieces: pieces, look: look, size: 72),
+                    ProgressCircle(progress, covered: covered, pieces: pieces, here: here, look: look, size: 72),
                     const SizedBox(height: 9),
                     Text(look.label, maxLines: 1, style: const TextStyle(fontSize: 14)),
                   ]),
@@ -72,14 +72,19 @@ Future<void> chooseProgressLook(BuildContext context, double progress, [List<Rea
 Color _accent(bool dark) => dark ? const Color(0xff38bdf8) : const Color(0xff0369a1);
 
 class ProgressCircle extends StatelessWidget {
+  /// The number in the middle.
   final double progress;
-  /// What is covered on the way there: blue, or red if it is not clear. The rest stays faded. The water has no place for it.
+  /// How far the ring is blue. Null if it is the same as [progress].
+  final double? covered;
+  /// What is marked on the way there: green if it is clear, and a red line across the ring if it is not.
   /// Without pieces everything up to [progress] is covered.
   final List<ReachPiece> pieces;
+  /// The place on the screen, which moves while reading. Null if it is the same as [progress].
+  final double? here;
   /// Null for the look that was chosen.
   final ProgressLook? look;
   final double size;
-  const ProgressCircle(this.progress, {super.key, this.pieces = const [], this.look, this.size = 64});
+  const ProgressCircle(this.progress, {super.key, this.covered, this.pieces = const [], this.here, this.look, this.size = 64});
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
@@ -96,7 +101,7 @@ class ProgressCircle extends StatelessWidget {
           builder: (context, chosen, _) {
             final shown = look ?? chosen;
             return CustomPaint(
-              painter: _LookPainter(shown, progress.clamp(0.0, 1.0), _accent(dark), ink, dark, pieces, Look(context).danger,
+              painter: _LookPainter(shown, progress.clamp(0.0, 1.0), (covered ?? progress).clamp(0.0, 1.0), _accent(dark), ink, dark, pieces, Look(context).done, Look(context).danger, (here ?? progress).clamp(0.0, 1.0),
                 // Beside the small pictures of the popup there is no room for it.
                 target: look == null ? DefaultTextStyle.of(context).style : null),
               child: Padding(
@@ -122,14 +127,15 @@ class ProgressCircle extends StatelessWidget {
 // Drawn on a field of 160 by 160.
 class _LookPainter extends CustomPainter {
   final ProgressLook look;
-  final double progress;
+  final double progress, covered;
   final Color accent, ink;
   final bool dark;
   final List<ReachPiece> pieces;
-  final Color bad;
+  final Color good, bad;
+  final double here;
   /// The style of the percentage beside the flag. Null leaves it out.
   final TextStyle? target;
-  const _LookPainter(this.look, this.progress, this.accent, this.ink, this.dark, this.pieces, this.bad, {this.target});
+  const _LookPainter(this.look, this.progress, this.covered, this.accent, this.ink, this.dark, this.pieces, this.good, this.bad, this.here, {this.target});
 
   static const _middle = Offset(80, 80);
   // A tiny tolerance, so that exactly 30 percent counts as passed.
@@ -145,27 +151,36 @@ class _LookPainter extends CustomPainter {
   }
   void _ring(Canvas canvas) {
     _arc(canvas, 0, 1, _line(_track, 10));
-    if (pieces.isEmpty) _arc(canvas, 0, progress, _line(accent, 10));
+    _arc(canvas, 0, covered, _line(accent, 10));
     _colours(canvas, 0, 1, 0, 1, 10);
+    _cursor(canvas, 10);
   }
-  // The covered steps between [from] and [to], on the arc that begins at [start]. Red lies on top, and even one step can be seen.
+  // Where the reader is right now: a white line from the inner to the outer edge of the ring.
+  void _cursor(Canvas canvas, double width) {
+    final out = Offset.fromDirection(2 * math.pi * here - math.pi / 2), from = _middle + out * (68 - width / 2), to = _middle + out * (68 + width / 2);
+    // A small gap on both sides, also through a red line, which is wider than the ring.
+    canvas.drawLine(from - out * 5, to + out * 5, _line(Colors.black, 11)..blendMode = BlendMode.clear);
+    canvas.drawLine(from, to, _line(ink, 5.5));
+  }
+  // The marked steps between [from] and [to], on the arc that begins at [start]. Red lies on top as a line that is wider
+  // than the ring, and even one step can be seen.
   void _colours(Canvas canvas, double from, double to, double start, double length, double width) {
-    const least = .008;
     double place(double step) => start + length * (step.clamp(from, to) - from) / (to - from);
     for (final colour in [true, false]) {
       for (final piece in pieces) {
         if (piece.good != colour || piece.to <= from || piece.from >= to) continue;
+        final least = colour ? .008 : .016;
         final end = math.max(place(piece.to), start + math.min(least, length));
-        _arc(canvas, math.max(start, math.min(place(piece.from), end - least)), end, _line(colour ? accent : bad, width));
+        _arc(canvas, math.max(start, math.min(place(piece.from), end - least)), end, _line(colour ? good : bad, colour ? width : width + 9));
       }
     }
   }
-  // Ten pieces; the one being read is filled in part.
+  // Ten pieces; the last covered one is filled in part.
   void _pieces(Canvas canvas, double width, double gap) {
     for (var i = 0; i < 10; i++) {
-      final from = i / 10 + gap, length = .1 - 2 * gap, part = (progress * 10 - i).clamp(0.0, 1.0);
+      final from = i / 10 + gap, length = .1 - 2 * gap, part = (covered * 10 - i).clamp(0.0, 1.0);
       _arc(canvas, from, from + length, _line(_track, width));
-      if (pieces.isEmpty && part > .004) _arc(canvas, from, from + length * part, _line(accent, width));
+      if (part > .004) _arc(canvas, from, from + length * part, _line(accent, width));
       _colours(canvas, i / 10, (i + 1) / 10, from, length, width);
     }
   }
@@ -175,11 +190,18 @@ class _LookPainter extends CustomPainter {
     canvas.save();
     canvas.clipPath(Path()..addOval(Rect.fromCircle(center: _middle, radius: 74)));
     canvas.drawPaint(Paint()..color = accent.withValues(alpha: .08));
-    if (progress > 0) {
-      final surface = Path()..moveTo(0, 152 - 144 * progress);
+    if (covered > 0) {
+      final surface = Path()..moveTo(0, 152 - 144 * covered);
       for (var x = 0; x < 4; x++) { surface.relativeQuadraticBezierTo(20, x.isEven ? -5 : 5, 40, 0); }
       canvas.drawPath(surface..lineTo(160, 160)..lineTo(0, 160)..close(), Paint()..color = accent.withValues(alpha: .5));
     }
+    // What is not clear is a red line at its height.
+    for (final piece in pieces.where((one) => !one.good)) {
+      final top = 152 - 144 * piece.to, height = math.max(4.0, 144 * (piece.to - piece.from));
+      canvas.drawRect(Rect.fromLTWH(0, top, 160, height), Paint()..color = bad);
+    }
+    // And the place on the screen a white one.
+    canvas.drawRect(Rect.fromCenter(center: Offset(80, 152 - 144 * here), width: 160, height: 4), Paint()..color = ink);
     for (var i = 1; i < 10; i++) {
       final y = 152 - 14.4 * i, edge = math.sqrt(72 * 72 - (y - 80) * (y - 80)), length = i == 5 ? 16.0 : 11.0;
       final paint = _line(i <= _passed ? ink : _open, 3);
@@ -190,22 +212,22 @@ class _LookPainter extends CustomPainter {
     canvas.drawCircle(_middle, 75, _line(accent, 5));
   }
 
-  // A flag stands at the next ten percent, a double circle at the reading position.
+  // A flag stands at the next ten percent, a white line at the place on the screen.
   void _blocks(Canvas canvas) {
     _pieces(canvas, 11, .012);
-    if (progress >= .999999) return;
-    final next = (_passed + 1) / 10, flag = _at(next);
-    _hole(canvas, flag, 12);
-    canvas.drawLine(flag + const Offset(-4, 8), flag + const Offset(-4, -8), _line(accent, 3, StrokeCap.round));
-    canvas.drawPath(Path()..addPolygon([
-      for (final (x, y) in const [(-4.0, -8.0), (7.0, -8.0), (4.0, -4.0), (7.0, 0.0), (-4.0, 0.0)]) flag + Offset(x, y),
-    ], true), Paint()..color = accent);
-    if (target != null) _percentage(canvas, next);
-    // It stops just before the flag, so that the two never cover each other.
-    final here = _at(math.min(progress, next - .047));
-    _hole(canvas, here, 10.5);
-    canvas.drawCircle(here, 9, _line(accent, 3.2));
-    canvas.drawCircle(here, 4, Paint()..color = accent);
+    if (progress < .999999) {
+      final next = (_passed + 1) / 10, flag = _at(next), away = (here - next).abs();
+      // The two never cover each other: near the line the flag makes room, and only its number stays.
+      if (math.min(away, 1 - away) > .045) {
+        _hole(canvas, flag, 12);
+        canvas.drawLine(flag + const Offset(-4, 8), flag + const Offset(-4, -8), _line(accent, 3, StrokeCap.round));
+        canvas.drawPath(Path()..addPolygon([
+          for (final (x, y) in const [(-4.0, -8.0), (7.0, -8.0), (4.0, -4.0), (7.0, 0.0), (-4.0, 0.0)]) flag + Offset(x, y),
+        ], true), Paint()..color = accent);
+      }
+      if (target != null) _percentage(canvas, next);
+    }
+    _cursor(canvas, 11);
   }
 
   // How much the flag stands for, outside the ring beside it.
@@ -235,5 +257,5 @@ class _LookPainter extends CustomPainter {
     canvas.restore();
   }
   @override
-  bool shouldRepaint(_LookPainter old) => old.look != look || old.progress != progress || old.dark != dark || old.target != target || !listEquals(old.pieces, pieces);
+  bool shouldRepaint(_LookPainter old) => old.look != look || old.progress != progress || old.covered != covered || old.here != here || old.dark != dark || old.target != target || !listEquals(old.pieces, pieces);
 }

@@ -143,6 +143,13 @@ class Lesson {
     close();
     return [...result, if (places.isEmpty) for (final example in examples) (block: null, example: example)];
   }();
+  /// The titles that can be marked: those without other titles below them. Their text stands directly below them.
+  late final List<HeadingBlock> concepts = () {
+    final titles = general.whereType<HeadingBlock>().toList();
+    return [for (final (i, title) in titles.indexed) if (i + 1 == titles.length || titles[i + 1].level <= title.level) title];
+  }();
+  /// The title with the first text below a [title] that has other titles.
+  HeadingBlock conceptOf(HeadingBlock title) => general.whereType<HeadingBlock>().skipWhile((one) => one != title).firstWhere(concepts.contains);
   Iterable<Block> get _general => [
     ...slide,
     for (final (:block, :example) in explained) ...[?block, ...?example?.$2.problem, ...?example?.$2.solution],
@@ -224,7 +231,8 @@ class Script {
   late final List<TheoryPart> theoryParts = [
     for (final sheet in sheets) for (final lesson in sheet.lessons)
       for (final (i, block) in lesson.general.indexed) if (block is HeadingBlock)
-        TheoryPart(lesson, block, lesson.general.skip(i + 1).takeWhile((next) => next is! HeadingBlock).toList()),
+        // A title with other titles stands for the first text below it.
+        TheoryPart(lesson, block, lesson.general.skip(i + 1).skipWhile((next) => next is HeadingBlock).takeWhile((next) => next is! HeadingBlock).toList()),
   ];
   /// Everything the search can suggest. A technical word that is a title too stands here only once.
   late final List<Concept> concepts = () {
@@ -312,7 +320,7 @@ List<Block> parseBlocks(String id, String source) {
   final blocks = <Block>[], numbers = <int>[];
   var titles = 0, drawings = 0;
   // Titles and drawings do not count, so that highlights keep their place when one is added.
-  String next() => '$id${blocks.length - titles - drawings}';
+  String next() => '$id${blocks.length - blocks.whereType<HeadingBlock>().length - drawings}';
   final lines = relational(source).trim().split('\n');
   for (var i = 0; i < lines.length; i++) {
     final line = lines[i].trim();
@@ -322,8 +330,13 @@ List<Block> parseBlocks(String id, String source) {
       if (level > numbers.length + 1) throw FormatException('A title without the one above it in $id', line);
       final last = level > numbers.length ? 0 : numbers[level - 1];
       numbers..length = level - 1 ..add(last + 1);
-      titles++;
-      blocks.add(HeadingBlock('${id}h$titles', numbers.join('.'), match[2]!));
+      // The first title directly below another one takes its id from that one. So the ids of the others, and with them
+      // the marks of the readers, stay the same when a text gets a title of its own.
+      if (blocks.lastOrNull case final HeadingBlock above) {
+        blocks.add(HeadingBlock('${above.id}i', numbers.join('.'), match[2]!));
+      } else {
+        blocks.add(HeadingBlock('${id}h${++titles}', numbers.join('.'), match[2]!));
+      }
     } else if (line.startsWith('@ ')) {
       drawings++;
       blocks.add(FigurePlace('$id@${line.substring(2)}', '${id.split(':').first}:${line.substring(2)}'));

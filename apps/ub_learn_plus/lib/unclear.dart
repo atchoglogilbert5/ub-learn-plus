@@ -106,6 +106,28 @@ List<({String from, String to, List<List<int>> ranges})> movedMarks(Script scrip
           (from: key, to: isClearId(key) ? clearId(id) : id, ranges: ranges),
 ];
 
+/// The titles with other titles below them, by their id, and the title that has their first text now. Before version 2.11
+/// this text stood directly below them, so their marks count for it.
+final _parents = <String, Map<String, HeadingBlock>>{};
+Map<String, HeadingBlock> _parentsOf(Script script) => _parents[script.course.id] ??= {
+  for (final lesson in script.sheets.expand((sheet) => sheet.lessons))
+    for (final title in lesson.general.whereType<HeadingBlock>())
+      if (!lesson.concepts.contains(title)) title.id: lesson.conceptOf(title),
+};
+/// The marks with those of former versions at their new place. The old ones stay, so that nothing is lost on a device
+/// with a former version, and a newer mark always wins.
+Map<String, Unclear> withConcepts(Script script, Map<String, Unclear> marks) {
+  if (marks.isEmpty) return marks;
+  final parents = _parentsOf(script), result = {...marks};
+  for (final MapEntry(:key, :value) in marks.entries) {
+    if (parents[placeOfMark(key)] case final concept?) {
+      final id = isClearId(key) ? clearId(concept.id) : concept.id;
+      if (value.updated > (marks[id]?.updated ?? 0)) result[id] = (ranges: value.ranges, text: concept.title, updated: value.updated);
+    }
+  }
+  return result;
+}
+
 /// A line of the list: where something is not clear, and what.
 /// Only [words] of a text stand in quotation marks; anything else is drawn with its formulas.
 typedef UnclearEntry = ({String id, String number, String text, bool title, bool math, bool words});
@@ -123,6 +145,8 @@ List<UnclearEntry> unclearEntries(Script script, Map<String, Unclear> marks) => 
         if (lesson.worksheetEnglish.contains(block) || lesson.worksheet.contains(block)) number = lesson.shown;
         final mark = marks[block.id];
         if (mark == null || mark.ranges.isEmpty || !found.add(block.id)) continue;
+        // The mark of a title with other titles counts for the first of them.
+        if (block is HeadingBlock && !lesson.concepts.contains(block)) continue;
         final text = unclearText(lesson, block, mark.ranges);
         entries.add((id: block.id, number: number, title: block is HeadingBlock, math: block is MathBlock, words: block is CodeBlock || block is TextBlock && _plain(block.text).trim().isNotEmpty,
           text: block is CodeBlock ? text.trim().split('\n').first : text.replaceAll('\n', ' … ')));

@@ -2,6 +2,7 @@
 const mathsTheory = <String, String>{
   '1.1': r'''
 ## Statement
+### Definition of a statement
 A statement (Aussage) is a sentence that is either true or false. “Seven is odd” is a statement. “Is seven odd?” asks a question and has no truth value.
 
 @ question
@@ -10,6 +11,7 @@ A statement (Aussage) is a sentence that is either true or false. “Seven is od
 A truth value (Wahrheitswert) is written as 1 for true and 0 for false. The letters $A,B,C$ stand for whole statements. In one row, every copy of $A$ has the same value.
 
 ## Negation
+### Effect of a negation
 Negation (Verneinung) changes 1 to 0 and 0 to 1. In $\neg(A\land B)$ it reverses the result of the entire bracket.
 
 @ flip
@@ -42,6 +44,7 @@ A biconditional (Äquivalenz) $A\Leftrightarrow B$ requires both directions. It 
 @ directions
 
 ## Truth table
+### Rows of a truth table
 A truth table (Wahrheitstafel) records every possible choice of inputs. Each additional letter doubles the number of rows because it can be 0 or 1.
 
 @ doubling
@@ -68,6 +71,7 @@ $$! \neg(A\land B)\equiv\neg A\lor\neg B $$
 ''',
   '1.2': r'''
 ## Implication
+### Condition and conclusion
 An implication (Implikation) $A\Rightarrow B$ is a rule: whenever $A$ holds, $B$ holds too. $A$ is the condition (Voraussetzung) and $B$ the conclusion (Folgerung).
 
 Example: "If an animal is a dog, it has four legs." Here $D$ means "it is a dog" and $L$ means "it has four legs". The rule is $D\Rightarrow L$.
@@ -104,6 +108,7 @@ A sentence written with letters and signs is called a formula (aussagenlogische 
 The words “if” and “only if” point in different directions. “I go swimming if the sun shines” is $S\Rightarrow G$. “I go swimming only if the sun shines” is $G\Rightarrow S$.
 
 ## Converse
+### Exchanging the two parts
 The converse (Umkehrung) exchanges the two parts: $L\Rightarrow D$. It is a new statement with its own truth value.
 
 A cat has four legs, but it is no dog. In this case the rule holds and the converse is false. So a rule and its converse are not equivalent.
@@ -123,6 +128,7 @@ In the example: "If it does not have four legs, it is no dog."
 @ outside
 
 ## Drawing conclusions
+### Allowed and forbidden conclusions
 Two conclusions from a true rule $A\Rightarrow B$ are allowed, and two are not.
 
 | Known | Conclusion |
@@ -155,6 +161,7 @@ A truth table decides whether two statements are equivalent.
 ''',
   '1.3': r'''
 ## Universal statement
+### Claim for every input
 A universal statement (Allaussage) makes a claim for every allowed input. Here the inputs are natural numbers (natürliche Zahlen). Checking several values can suggest a pattern. A proof must cover them all.
 
 @ notenough
@@ -165,6 +172,7 @@ A counterexample (Gegenbeispiel) is one allowed input for which the claim fails.
 @ one
 
 ## Parity
+### Even and odd numbers
 Parity (Parität) tells whether a whole number is even or odd. An even number (gerade Zahl) has the form $2k$. An odd number (ungerade Zahl) has the form $2k+1$. In each case $k$ is an integer.
 
 @ pairs
@@ -179,6 +187,7 @@ One even factor makes the product even because its factor of 2 remains in the pr
 @ product
 
 ## Prime number
+### Definition of a prime number
 A prime number (Primzahl) is a whole number greater than 1 with exactly two positive divisors, 1 and itself. Being odd alone is insufficient.
 
 @ factors
@@ -206,6 +215,7 @@ $$ 6\cdot 5+5=(6+1)\cdot 5=7\cdot 5 $$
 ''',
   '1.4': r'''
 ## Testing a rule
+### Rule as an implication
 A rule "if $A$, then $B$" is an implication (Implikation). To test it, you look for cases that break it.
 
 ### Violation
@@ -216,6 +226,7 @@ $$! \neg(A\Rightarrow B)\equiv A\land\neg B $$
 @ violation
 
 ## Hidden information
+### Hidden part of a case
 Often you see only one of the two facts. The question is then: could the hidden part still break the rule?
 
 @ hidden
@@ -258,6 +269,7 @@ The universal quantifier (Allquantor) $\forall b$ means “for every pot $b$”.
 @ forAll
 
 ## Existential quantifier
+### There is at least one
 The existential quantifier (Existenzquantor) $\exists a$ means “there is at least one lid $a$”. For a fixed pot $b$, a single fitting lid proves $\exists a\,p(a,b)$. Other lids may fit too.
 
 @ exists
@@ -273,6 +285,7 @@ Read from left to right. In $\forall b\,\exists a$ you see the pot before choosi
 #3. Place the predicate after both choices. Read the result aloud to check who may choose what.
 
 ## Negation of quantifiers
+### Not all and none
 Negating a quantifier (Quantorennegation) changes the kind of choice. “Not all” means at least one failure. “None” means every choice fails.
 
 |Claim|Negation|
@@ -294,6 +307,7 @@ $$! \neg\exists a\,\forall b\,p(a,b)\equiv\forall a\,\exists b\,\neg p(a,b) $$
 ''',
   '1.6': r'''
 ## Tautology
+### True in every row
 A tautology (Tautologie) has value 1 for every assignment (Belegung) of truth values to its letters. Only the final column must contain all ones. The intermediate columns may contain zeros.
 
 @ results
@@ -312,6 +326,7 @@ For instance, to make $A\Rightarrow(B\Rightarrow A)$ false, the outer arrow need
 ''',
   '2.1': r'''
 ## Set
+### Elements and universe
 A set (Menge) is a collection of different elements. $x\in A$ means that $x$ belongs to $A$. All sets here lie in a larger set $M$, called the universe (Grundmenge).
 
 @ member
@@ -341,6 +356,7 @@ Each operation is defined by a logical statement about membership. So every law 
 @ sets
 
 ## Laws for sets
+### For all sets
 The following laws hold for all sets $A,B,C\subseteq M$.
 
 ### De Morgan's laws
@@ -371,6 +387,7 @@ A proof by elements (Elementbeweis) compares the membership conditions of both s
 #5. If every step is an equivalence, both inclusions are proved at the same time.
 
 ## Proof by cases
+### Cases for the position of x
 Sometimes the equality of two sets follows from other equations. Then the position of $x$ decides which equation helps.
 
 @ twoways
@@ -394,6 +411,7 @@ Prove one inclusion. The other one follows by exchanging the roles.
 ''',
   '2.2': r'''
 ## Negation of a statement
+### Exact opposite of a statement
 The negation (Negation) of a statement is true exactly when the statement is false. It must not be a different statement that only sounds opposite. The negation of "all are green" is "at least one is not green".
 
 @ green
@@ -415,6 +433,7 @@ $$! \neg(A\Rightarrow B)\iff A\land\neg B $$
 @ broken
 
 ## Negation of comparisons
+### Opposite signs
 At the end the negation reaches a comparison. It can be written without the sign $\neg$.
 
 | Statement | Negation |
@@ -452,6 +471,7 @@ For example, $\forall x\in\mathbb{R}\ \exists y\in\mathbb{Z}:y>x$ becomes $\exis
 ''',
   '2.3': r'''
 ## Sets and logic
+### Statement about elements as sets
 A statement about elements can be written as a statement about sets. The variable $x$ and the quantifier then disappear.
 
 @ dictionary
@@ -470,6 +490,7 @@ The set difference (Differenzmenge) $A\setminus B$ contains the elements of $A$ 
 @ differences
 
 ## Existence as a set relation
+### Set that is not empty
 The empty set (leere Menge) $\emptyset$ has no element. So "there is an $x$ with this property" says that the set of these $x$ is not empty.
 
 $$! \exists x:\ x\in S\iff S\ne\emptyset $$
@@ -482,6 +503,7 @@ A witness (Beispiel, Zeuge) is a concrete element of the set. One witness proves
 @ eight
 
 ## Universal statements as set relations
+### Comparing two sets
 A rule "for all $x$" with an implication compares two sets.
 
 ### Inclusion
@@ -521,6 +543,7 @@ Look at the quantifier first. It decides which kind of set relation you get.
 ''',
   '2.4': r'''
 ## Power set
+### Definition of a power set
 The power set (Potenzmenge) $P(A)$ is the set of all subsets of $A$.
 
 $$! P(A)=\{X\mid X\subseteq A\} $$
@@ -542,6 +565,7 @@ $$! |P(A)|=2^{|A|} $$
 @ choices
 
 ## Elements and subsets
+### Sets as elements
 The elements of a power set are sets. For $A=\{1,2\}$ the following holds:
 
 | Statement | True? |
@@ -556,6 +580,7 @@ Almost every proof with power sets begins with this step. It replaces "is an ele
 $$! X\in P(A)\iff X\subseteq A $$
 
 ## Power sets and set operations
+### Intersections and unions of power sets
 A set $X$ lies in an intersection exactly if it lies in both parts. For unions this is more difficult.
 
 ### Subset of an intersection
@@ -592,6 +617,7 @@ One example is enough to refute a statement (Gegenbeispiel).
 ''',
   '2.5': r'''
 ## Function
+### Domain and codomain
 A function (Abbildung, Funktion) $f\colon A\to B$ gives every $x\in A$ exactly one value $f(x)\in B$. $A$ is the domain (Definitionsmenge) and $B$ the codomain (Zielmenge).
 
 @ valid
@@ -602,6 +628,7 @@ $f(x)$ is the image (Bild) of $x$. Every $x$ with $f(x)=y$ is a preimage (Urbild
 @ preimages
 
 ## Properties of a function
+### Number of preimages
 The number of preimages decides about all three properties.
 
 @ maps
@@ -628,6 +655,7 @@ $$! \forall y\in B:\ \text{exactly one }x\in A\text{ has }f(x)=y $$
 @ pairs
 
 ## Importance of the sets
+### Same formula with other sets
 The formula alone does not decide. Domain and codomain belong to the function.
 
 - $x\mapsto x+0.5$ is no function from $\mathbb{Z}$ to $\mathbb{Z}$, because its values are not whole numbers.
@@ -660,6 +688,7 @@ Work with the equation $f(x)=y$.
 ''',
   '2.6': r'''
 ## Composition
+### One function after the other
 The composition (Verkettung, Komposition) carries out two functions one after the other. For $f\colon A\to B$ and $g\colon B\to C$ it leads from $A$ to $C$.
 
 $$! (g\circ f)(x)=g(f(x)) $$
@@ -677,6 +706,7 @@ The set $B$ in the middle is the place where both functions meet. $g$ only gets 
 @ unused
 
 ## Properties of a composition
+### Properties that are kept
 If both functions have a property, their composition has it too.
 
 ### Injectivity of a composition
@@ -694,6 +724,7 @@ $$! f,g\text{ surjective}\Rightarrow g\circ f\text{ surjective} $$
 @ backwards
 
 ## Conclusions from the composition
+### Information that can be recovered
 In the other direction only a part of the information can be recovered.
 
 @ halfback
@@ -727,6 +758,7 @@ Use small finite sets and draw the arrows.
 ''',
   '3.1': r'''
 ## Relation on a set
+### Set of ordered pairs
 A relation (Relation) $R$ on a set $M$ is a set of ordered pairs of elements of $M$. Instead of $(x,y)\in R$ you can write $x\,R\,y$.
 
 $$! R\subseteq M\times M $$
@@ -739,6 +771,7 @@ Every element of $M$ is a point. Every pair $(x,y)$ is an arrow from $x$ to $y$.
 @ draw
 
 ## Properties of a relation
+### One exception is enough
 Each property is a rule for all elements. One exception destroys it.
 
 @ relations
@@ -791,6 +824,7 @@ An equivalence relation (Äquivalenzrelation) is reflexive, symmetric and transi
 @ colours
 
 ## Divisibility of a difference
+### Definition of divides
 A whole number $m$ divides (teilt) $n$ if $n=k\cdot m$ for some $k\in\mathbb{Z}$. Short: $m\mid n$.
 
 @ jump
@@ -824,6 +858,7 @@ Each fact about divisibility gives one property.
 @ add
 
 ## Equivalence class
+### Definition of an equivalence class
 The equivalence class (Äquivalenzklasse) of $a$ contains all elements that are related to $a$. The element $a$ is a representative (Vertreter) of its class.
 
 $$! [a]=\{b\in\mathbb{Z}\mid b\,R\,a\} $$
@@ -858,6 +893,7 @@ Use the possible remainders.
 ''',
   '3.3': r'''
 ## Mathematical induction
+### Two proofs for all numbers
 Mathematical induction (vollständige Induktion) proves a statement $A(n)$ for all natural numbers. It needs only two proofs instead of infinitely many.
 
 @ t0
@@ -882,6 +918,7 @@ Both parts are necessary. Without the base case the chain never starts, without 
 @ link
 
 ## Induction for sums
+### Known part of the sum
 In a sum up to $k+1$ the first $k$ terms are the sum that is already known. Only one term is new.
 
 $$! \underbrace{a_1+\ldots+a_k}_{\text{known}}+a_{k+1} $$
@@ -933,6 +970,7 @@ So $4\mid20$, because $20=5\cdot4$. But $4\nmid10$.
 @ groups
 
 ## Properties of divisibility
+### Replacing divides by an equation
 Every proof replaces "divides" by the equation $b=ka$ and calculates.
 
 ### Reflexive
@@ -963,6 +1001,7 @@ If $b=ka$ and $a=lb$, then $a=lk\cdot a$ and so $lk=1$. With natural numbers thi
 @ products
 
 ## Order relation
+### Definition of an order relation
 An order relation (Ordnungsrelation, Halbordnung) is reflexive, antisymmetric and transitive. It arranges elements by "smaller" and "larger".
 
 | Property | Equivalence relation | Order relation |
@@ -988,6 +1027,7 @@ Check the four properties one after the other and then compare with the table.
 ''',
   '3.5': r'''
 ## Order relation
+### Order of the real numbers
 An order relation (Ordnungsrelation) is reflexive, antisymmetric and transitive. The usual example is $\le$ on the real numbers.
 
 @ threeparts
@@ -1004,6 +1044,7 @@ The relation $<$ is not reflexive, so it is not an order in this sense.
 @ transitive
 
 ## Order of pairs
+### Componentwise order
 Points in the plane $\mathbb{R}^{2}$ are pairs. The componentwise order (komponentenweise Ordnung) compares the first numbers and the second numbers. Both comparisons must be true.
 
 $$! (x_1,y_1)\,S\,(x_2,y_2)\iff x_1\le x_2\land y_1\le y_2 $$
@@ -1023,6 +1064,7 @@ Two pairs are equal exactly if both components are equal. This is important for 
 $$! (x_1,y_1)=(x_2,y_2)\iff x_1=x_2\land y_1=y_2 $$
 
 ## Comparable elements
+### Definition of comparable
 Two elements $a,b$ are comparable (vergleichbar) if $a\,S\,b$ or $b\,S\,a$. In a total order (totale Ordnung) any two elements are comparable.
 
 @ line
@@ -1046,6 +1088,7 @@ Translate every statement about pairs into two statements about numbers.
 ''',
   '3.6': r'''
 ## Induction for inequalities
+### Difference from an equation
 An inequality (Ungleichung) can be proved by induction as in 3.3. The difference: the result does not have to be equal to the target. It is enough if it is at least as large.
 
 @ enough
@@ -1063,6 +1106,7 @@ If both sides are multiplied by a positive number, the sign stays. From $a\ge b$
 @ double
 
 ## Powers of two
+### Next power
 Each power (Potenz) is twice the one before.
 
 $$! 2^{k+1}=2\cdot2^{k}=2^{k}+2^{k} $$
@@ -1077,6 +1121,7 @@ A linear expression grows by the same amount in each step, while a power doubles
 @ growth
 
 ## Remaining inequality
+### Comparing without powers
 After using the hypothesis, an inequality without powers is left. It compares two simple expressions in $k$.
 
 ### Difference test
@@ -1110,6 +1155,7 @@ Name the three parts clearly.
 ''',
   '4.1': r'''
 ## Sequence
+### Definition of a sequence
 A sequence (Folge) gives each index $n=0,1,2,\ldots$ a number $a_n$. There are two ways to describe it.
 
 @ indexed
@@ -1125,6 +1171,7 @@ An explicit formula (explizite Formel) gives $a_n$ directly from $n$. For $a_0=4
 @ twoWays
 
 ## Geometric sequence
+### Same factor in each step
 A geometric sequence (geometrische Folge) multiplies by the same factor $q$ in each step. After $n$ steps the factor has been used $n$ times.
 
 $$! a_{n+1}=q\cdot a_n\Rightarrow a_n=a_0\cdot q^{n} $$
@@ -1140,6 +1187,7 @@ Do not calculate the terms completely, but keep the factors visible: $a_0,\ a_0q
 The guess is proved by induction. In the base case use $q^{0}=1$. In the step, start with the recursive rule, insert the hypothesis for $a_k$ and use $q\cdot q^{k}=q^{k+1}$.
 
 ## Recursion with an additional number
+### Added number in each step
 In $b_{n+1}=q\,b_n+c$ a number $c$ is added in each step. This is no geometric sequence, but it can be turned into one.
 
 ### Fixed point
@@ -1185,6 +1233,7 @@ First find the formula, then prove it.
 ''',
   '4.2': r'''
 ## Cardinality
+### Size of a set
 The cardinality (Mächtigkeit) says how many elements a set has. For infinite sets we do not count, we compare.
 
 ### Sets of the same size
@@ -1202,6 +1251,7 @@ $$! X\text{ countably infinite}\iff\text{there is a bijection }\mathbb{N}\to X $
 @ wholelist
 
 ## Methods of listing
+### Every element after finitely many steps
 A list must reach every element after finitely many steps. This is the main difficulty.
 
 @ zigzag
@@ -1224,6 +1274,7 @@ Pairs of natural numbers form an infinite table. Its diagonals are finite. In ea
 Fractions appear several times, for example $\frac{1}{2}$ and $\frac{2}{4}$. Repetitions are skipped.
 
 ## Cantor–Bernstein–Schröder theorem
+### Two injections are enough
 Often two injections are easier to find than one bijection. An injection $X\to Y$ says that $X$ is at most as large as $Y$. The theorem (Satz von Cantor-Bernstein-Schröder) says that two such injections are enough.
 
 $$! X\to Y\text{ and }Y\to X\text{ injective}\Rightarrow X,Y\text{ have the same cardinality} $$
@@ -1260,6 +1311,7 @@ $$! F_{n+2}=F_{n+1}+F_n $$
 With other initial values the same rule gives another sequence. The numbers $2,1,3,4,7,11$ also follow it.
 
 ## Powers that follow the rule
+### Trying a power
 Look for a sequence $r^{n}$ that fulfils the same rule. Then an explicit formula can be built from it.
 
 ### Characteristic equation
@@ -1284,6 +1336,7 @@ $$! F_n=c\,\varphi^{n}+d\,\psi^{n} $$
 @ roots
 
 ## Induction with two predecessors
+### Two earlier terms
 The rule uses two earlier terms. So the proof does too (Induktion mit zwei Vorgängern).
 
 ### Two base cases
@@ -1318,6 +1371,7 @@ $\operatorname{card}(A)$ is the cardinality (Mächtigkeit) of $A$. Sets are comp
 | $\operatorname{card}(A)<\operatorname{card}(B)$ | An injection exists, but no bijection |
 
 ## Function on subsets
+### Image of a subset
 A function $f\colon A\to B$ can also be applied to subsets. The image of a subset (Bildmenge) $X\subseteq A$ contains the images of its elements.
 
 $$! f(X)=\{f(x)\mid x\in X\} $$
@@ -1332,6 +1386,7 @@ Two different subsets $X\ne Y$ differ in at least one element, for example $x\in
 @ imagesdiffer
 
 ## Set and power set
+### Cantor's theorem
 The power set is always larger than the set. This is Cantor's theorem (Satz von Cantor).
 
 $$! \operatorname{card}(A)<\operatorname{card}(P(A)) $$
@@ -1368,6 +1423,7 @@ The theorem can be used for every set, also for a power set. $A,\ P(A),\ P(P(A))
 ''',
   '4.5': r'''
 ## Functions with the values 0 and 1
+### Sequence of zeros and ones
 A function $f\colon\mathbb{N}\to\{0,1\}$ is an infinite sequence of zeros and ones. It answers a yes-or-no question for every natural number.
 
 @ yesno
@@ -1390,6 +1446,7 @@ The set of all places where the value is not 0 is called the support (Träger).
 @ tail
 
 ## Coding a finite set
+### Sum of powers of two
 A finite set of natural numbers can be coded by one number (Codierung). Each element gives one power of two.
 
 $$! E\mapsto\sum_{n\in E}2^{n} $$
@@ -1407,6 +1464,7 @@ The code is a number in the binary system. The digits 1 stand exactly at the pla
 A set with an injection into $\mathbb{N}$ could still be finite. The sets $\{1\},\{2\},\{3\},\ldots$ are infinitely many different ones. Together both facts give a countably infinite set.
 
 ## All functions
+### Infinite supports
 Without the condition "almost all", the support can be any subset, also an infinite one. Then a list is no longer possible.
 
 ### Diagonal argument for sequences
@@ -1429,6 +1487,7 @@ Compare the set with subsets of $\mathbb{N}$.
 ''',
   '4.6': r'''
 ## Structure of an induction proof
+### Chain of steps
 An induction proof is a chain of steps: $A(1)\Rightarrow A(2)\Rightarrow A(3)\Rightarrow\ldots$ If only one of these steps is broken, everything behind it is unproved.
 
 @ broken
@@ -1442,6 +1501,7 @@ The induction step must work for every $k\ge1$, also for the smallest one. A pro
 A statement such as "in every group of $n$ persons all have property $E$" speaks about every group of this size. The hypothesis may be used for different groups of size $k$, but only for one group at a time.
 
 ## Overlapping groups
+### Two groups of size k
 Some proofs remove one element from a group of $k+1$, and then another one. This gives two groups of size $k$.
 
 $$! |G_1\cap G_2|=(k+1)-2=k-1 $$
@@ -1459,6 +1519,7 @@ If the intersection is empty (leer), nothing connects the two groups. Each one c
 @ overlap
 
 ## Typical errors in induction
+### Checklist for a doubtful proof
 Check a doubtful proof for these points.
 
 | Error | Example |
@@ -1481,6 +1542,7 @@ Do not only say that the statement is false. Name the exact place.
 ''',
   '5.1': r'''
 ## Group
+### Definition of a group
 A group (Gruppe) $(G,*)$ is a set $G$ with an operation $*$ that fulfils four conditions, the group axioms (Gruppenaxiome).
 
 ### Closure
@@ -1514,6 +1576,7 @@ $$! \forall a\in G\ \exists b\in G:\ a*b=b*a=e $$
 A group is commutative (abelsch) if additionally $a*b=b*a$ holds.
 
 ## Neutral element of common operations
+### Neutral elements in a table
 The neutral element depends on the operation and must belong to the set.
 
 | Operation | Neutral element |
@@ -1555,6 +1618,7 @@ Check the axioms in this order and stop at the first failure if only "group or n
 ''',
   '5.2': r'''
 ## Pigeonhole principle
+### More objects than boxes
 If more objects than boxes are distributed, one box contains at least two objects (Schubfachprinzip). It does not say which box.
 
 @ t0
@@ -1581,6 +1645,7 @@ The most important step is the choice. The objects (Objekte) are the things that
 @ shirts
 
 ## Selections without order
+### Definition of a combination
 In a selection without order (Kombination) only the chosen things matter, not their sequence.
 
 @ same
@@ -1604,6 +1669,7 @@ $$! \binom{n+k-1}{k} $$
 For 4 kinds and 2 choices the number is $\binom{5}{2}=10$.
 
 ## Restrictions
+### At most and at least
 Words like "at most" and "at least" restrict the selection.
 
 ### Counting the opposite
@@ -1627,6 +1693,7 @@ Answer three questions about the task.
 ''',
   '5.3': r'''
 ## Subgroup
+### Definition of a subgroup
 A subgroup (Untergruppe) $H$ of a group $(G,*)$ is a subset that is itself a group with the same operation.
 
 @ insideG
@@ -1641,6 +1708,7 @@ Associativity holds in $G$ for all elements, so it also holds in $H$. Three thin
 @ nested
 
 ## Subgroup criterion
+### One condition instead of three
 The three points can be united to one condition (Untergruppenkriterium). $H$ must not be empty.
 
 $$! H\ne\emptyset\quad\text{and}\quad a,b\in H\Rightarrow a*b^{-1}\in H $$
@@ -1655,6 +1723,7 @@ In an additive group the inverse of $b$ is $-b$. The criterion becomes $a-b\in H
 In a multiplicative group the inverse of $b$ is $\frac{1}{b}$. The criterion becomes $\frac{a}{b}\in H$. The set must not contain 0.
 
 ## Typical sets
+### Form of the elements
 Describe the elements of $H$ by a form with a letter. Then the calculation is short.
 
 | Set | Form of an element |
@@ -1726,6 +1795,7 @@ Use the actual operations given, even when addition means maximum or union.
 #4. Look for a two-sided multiplicative identity separately. Give a counterexample for each failed classification.
 
 ## Field
+### Definition of a field
 A field (Körper) is a ring with commutative multiplication, an identity distinct from zero and an inverse for every nonzero element.
 
 @ nested
@@ -1744,6 +1814,7 @@ Only a ring can pass the field test (Körpertest).
 ''',
   '5.5': r'''
 ## Ordered field
+### Field with an order
 In a field (Körper) you can add, subtract, multiply and divide. An ordered field (angeordneter Körper) also has a total order that fits these operations. Examples are $\mathbb{Q}$ and $\mathbb{R}$.
 
 @ which
@@ -1763,6 +1834,7 @@ For every $a$ exactly one of these cases holds (Trichotomie): $a>0$, $a=0$ or $a
 @ cases
 
 ## Simple consequences
+### Facts that need a proof
 Nothing else may be used without a proof. The following facts are needed most often.
 
 ### Changing the sign
@@ -1787,6 +1859,7 @@ $$! a\cdot b=0\iff a=0\lor b=0 $$
 @ zerotable
 
 ## Squares
+### Square is never negative
 A square (Quadrat) is never negative, because one of the numbers $a$ and $-a$ is always at least 0.
 
 @ t0
@@ -1814,6 +1887,7 @@ Only use axioms and facts that have been proved.
 ''',
   '5.6': r'''
 ## Counting sequences
+### Order and repetition
 A PIN, a code or a word is a sequence (Folge) of signs at fixed places. The order matters: 12 and 21 are different. A zero at the beginning is a sign like every other one.
 
 @ twelve
@@ -1844,6 +1918,7 @@ There are $5\cdot4\cdot3=60$ words with three different letters from five letter
 @ less
 
 ## Exactly m different signs
+### Two steps of the choice
 "Exactly two different signs" is a condition for the whole sequence. Divide the choice into two steps.
 
 @ twosteps
@@ -1881,6 +1956,7 @@ Answer the questions in this order.
 ''',
   '5.7': r'''
 ## Choosing a team
+### Binomial coefficient
 A team (Mannschaft) is a selection without order. The number of ways to choose $k$ of $n$ persons is the binomial coefficient (Binomialkoeffizient).
 
 $$! \binom{n}{k}=\frac{n!}{k!\,(n-k)!} $$
@@ -1891,6 +1967,7 @@ Choosing the team also fixes the rest. So $\binom{n}{k}=\binom{n}{n-k}$.
 @ rest
 
 ## Several teams
+### One team after the other
 Teams are chosen one after the other. After the first team fewer persons are left.
 
 @ left
@@ -1910,6 +1987,7 @@ It does not matter which team is chosen first: $\binom{9}{3}\cdot\binom{6}{2}=84
 @ either
 
 ## Teams that can be told apart
+### Definition of distinguishable teams
 Two teams are distinguishable (unterscheidbar) if they have different sizes, names or numbers. Then every choice in sequence is really a different result.
 
 @ swap
@@ -1949,6 +2027,7 @@ The blocks have no names and no order. $\{1,2\},\{3\}$ and $\{3\},\{1,2\}$ are t
 @ conditions
 
 ## Stirling number of the second kind
+### Definition of the Stirling number
 The Stirling number (Stirling-Zahl zweiter Art) $S(n,k)$ is the number of partitions of a set with $n$ elements into exactly $k$ blocks.
 
 @ partition
@@ -1978,6 +2057,7 @@ The sum counts the distributions to $k$ boxes with names, without an empty box. 
 @ names
 
 ## Balls and boxes
+### Boxes as blocks
 Different balls (Bälle) in identical boxes (Kisten) are a partition. A box with its balls is a block.
 
 @ boxes
@@ -2005,6 +2085,7 @@ Decide first what can be told apart.
 ''',
   '6.2': r'''
 ## Divisibility
+### Definition of divides
 A number $p$ divides (teilt) $n$ if $n=k\cdot p$ with $k\in\mathbb{Z}$. Short: $p\mid n$.
 
 ### Multiples and sums
@@ -2024,6 +2105,7 @@ For $p=5$: $10+7$ is not divisible by 5, because 10 is and 7 is not.
 @ parts
 
 ## Prime number
+### Two positive divisors
 A prime number (Primzahl) has exactly two positive divisors, 1 and itself. So it cannot be divided among several factors.
 
 @ norectangle
@@ -2041,6 +2123,7 @@ For a number that is not prime this can fail: $6\mid 4\cdot9$, but 6 divides nei
 Read in the other direction: if $p$ divides neither $x$ nor $y$, it does not divide $x\cdot y$.
 
 ## True, false or conditional
+### Three possible answers
 In a task with letters some properties are given and others are open. There are three possible answers.
 
 | Answer | Meaning |
@@ -2075,6 +2158,7 @@ $$! S(n,k)=S(n-1,k-1)+k\cdot S(n-1,k) $$
 $S(n,k)$ is the number of partitions of $n$ elements into $k$ blocks, see 6.1.
 
 ## Proof by counting
+### One special element
 The idea of a combinatorial proof (kombinatorischer Beweis) is to look at one special element. All partitions are divided into cases according to its position.
 
 ### Two cases
@@ -2093,6 +2177,7 @@ If a result is made in two independent steps, their numbers are multiplied (Prod
 @ rows
 
 ## Removing an element
+### Remaining elements and blocks
 Take the element $n$ away and look at what is left. The number of remaining elements is $n-1$ in both cases. The number of remaining blocks is different.
 
 ### Element alone
@@ -2111,6 +2196,7 @@ A counting argument needs the way back as well. Count in how many ways $n$ can b
 @ threeways
 
 ## Example with small numbers
+### Three elements in two blocks
 The three partitions of $\{1,2,3\}$ into two blocks are $\{1,2\},\{3\}$ and $\{1,3\},\{2\}$ and $\{1\},\{2,3\}$. In the first one 3 is alone. In the other two, 3 was added to the partition $\{1\},\{2\}$. So $S(3,2)=1+2\cdot1=3$.
 
 @ allthree
@@ -2144,6 +2230,7 @@ $$! |A\cup B|=|A|+|B|-|A\cap B| $$
 @ twoSets
 
 ## Inclusion–exclusion for three sets
+### Formula for three sets
 The principle of inclusion and exclusion (Siebformel, Inklusion–Exklusion) corrects the count step by step.
 
 $$! |A\cup B\cup C|=|A|+|B|+|C|-|A\cap B|-|A\cap C|-|B\cap C|+|A\cap B\cap C| $$
@@ -2159,6 +2246,7 @@ Single sets have a plus, intersections of two sets a minus, intersections of thr
 @ alternate
 
 ## Exactly and at least
+### Only in two of the sets
 "5 like tea and coffee" includes those who also like milk. $|A\cap B|$ always contains the triple intersection (Dreifachschnitt).
 
 $$! \text{only in }A\text{ and }B:\ |A\cap B|-|A\cap B\cap C| $$
@@ -2171,6 +2259,7 @@ In a Venn diagram (Venn-Diagramm) start in the middle and go outwards. Each area
 @ inside
 
 ## Unknown number
+### Seven known numbers
 The formula contains eight numbers. If seven are known, the eighth can be calculated.
 
 ### All belong to one set
@@ -2205,6 +2294,7 @@ Some seats stay empty. They may be used after the break too.
 @ seats
 
 ## Fixed point
+### Same place as before
 A person who sits on the old seat again is a fixed point (Fixpunkt). An arrangement without a fixed point is a derangement (fixpunktfreie Anordnung).
 
 @ t0
@@ -2215,6 +2305,7 @@ Let $A_i$ be the set of all arrangements in which person $i$ sits on the old sea
 @ overlap
 
 ## Inclusion–exclusion
+### All minus the forbidden ones
 The number of allowed arrangements is the total number minus the size of a union. The principle from 6.4 (Siebformel) gives alternating signs.
 
 $$! \text{allowed}=\text{all}-\sum|A_i|+\sum|A_i\cap A_j|-\ldots $$
@@ -2252,6 +2343,7 @@ Build the formula from its meaning.
 ''',
   '6.6': r'''
 ## Positional numeral system
+### Value of a place
 In a positional system (Stellenwertsystem) the value of a digit depends on its place. The base $b$ (Basis) says how many digits there are and how fast the values grow.
 
 $$! (d_k\ldots d_1d_0)_b=d_k\cdot b^{k}+\ldots+d_1\cdot b+d_0 $$
@@ -2267,6 +2359,7 @@ In the system with base $b$ only the digits $0,1,\ldots,b-1$ are used. The numbe
 @ places
 
 ## Division with remainder
+### Quotient and remainder
 Every whole number can be divided by $b$ with a remainder (Division mit Rest). The remainder is smaller than $b$.
 
 $$! n=q\cdot b+r,\qquad0\le r<b $$
@@ -2279,6 +2372,7 @@ The remainder $r$ is the last digit of $n$ in base $b$, because all other places
 @ split
 
 ## Converting to another base
+### Digits from the remainders
 Repeat the division with the quotient. Each remainder gives one digit, from the right to the left (Restverfahren).
 
 #1. Divide the number by $b$. Write down quotient and remainder.
@@ -2309,6 +2403,7 @@ Also check that no digit is as large as the base. If one is, a division was stop
 ''',
   '7.1': r'''
 ## Complex number
+### Imaginary unit
 A complex number (komplexe Zahl) has the form $z=a+bi$ with real numbers $a,b$. The imaginary unit (imaginäre Einheit) fulfils $i^{2}=-1$.
 
 @ plane
@@ -2340,6 +2435,7 @@ For $z=1+2i$ this gives $z^{-1}=\frac{1-2i}{5}=\frac{1}{5}-\frac{2}{5}i$.
 @ inverse
 
 ## Polar coordinates
+### Distance and angle
 Polar coordinates (Polarkoordinaten) describe $z$ by its distance $r$ from 0 and its angle $\varphi$ to the positive real axis.
 
 $$! z=r\,(\cos\varphi+i\sin\varphi),\qquad r=|z| $$
@@ -2368,6 +2464,7 @@ For small exponents you can also square several times: $z^{4}=(z^{2})^{2}$.
 @ powers
 
 ## Quadratic equation
+### Completing the square
 In $\mathbb{C}$ every quadratic equation (quadratische Gleichung) $w^{2}+pw+q=0$ has solutions. Complete the square (quadratische Ergänzung).
 
 $$! \left(w+\frac{p}{2}\right)^{2}=\frac{p^{2}}{4}-q $$
@@ -2399,6 +2496,7 @@ $$ (1,2,0)+3\cdot(0,1,1)=(1,5,3) $$
 @ addmultiply
 
 ## Subspace
+### Three conditions for a subspace
 A subspace (Unterraum, Untervektorraum) is a subset $U$ of a vector space that is a vector space itself. Three conditions must hold.
 
 - $U$ contains the zero vector (Nullvektor).
@@ -2418,6 +2516,7 @@ If all equations have only multiples of the variables on the left and 0 on the r
 @ rightside
 
 ## Basis and dimension
+### As few vectors as possible
 A basis describes a subspace with as few vectors as possible.
 
 @ dims
@@ -2459,6 +2558,7 @@ Start with the easiest test.
 ''',
   '7.3': r'''
 ## Equations in the complex numbers
+### Number of solutions
 In $\mathbb{C}$ an equation of degree $n$ has exactly $n$ solutions if multiple ones are counted several times (Fundamentalsatz der Algebra).
 
 @ count
@@ -2483,6 +2583,7 @@ Each solution $z_k$ gives a factor $(z-z_k)$, called a linear factor (Linearfakt
 $$ z^{2}-6z+10=(z-3-i)(z-3+i) $$
 
 ## Roots of a complex number
+### Polar form of the equation
 For $z^{n}=w$ use polar coordinates (Polarkoordinaten). Write $w=R\,(\cos\alpha+i\sin\alpha)$.
 
 ### Length of the roots
@@ -2531,6 +2632,7 @@ For $z^{2}=9i$ the length is 3 and the angles are $\frac{\pi}{4}$ and $\frac{5\p
 ''',
   '7.4': r'''
 ## Linear combination
+### Sum of multiples
 A linear combination (Linearkombination) of vectors is a sum of multiples: $\lambda_1v_1+\ldots+\lambda_kv_k$. The numbers $\lambda_i$ are called coefficients (Koeffizienten).
 
 @ sum
@@ -2543,6 +2645,7 @@ $$! \operatorname{span}(v_1,\ldots,v_k)=\{\lambda_1v_1+\ldots+\lambda_kv_k\mid\l
 @ t0
 
 ## Linear independence
+### One representation of the zero vector
 Vectors are linearly independent (linear unabhängig) if the zero vector has only one representation, the one with all coefficients 0.
 
 ### Superfluous vector
@@ -2556,6 +2659,7 @@ $$! w\in\operatorname{span}(u,v)\Rightarrow\operatorname{span}(u,v,w)=\operatorn
 Leave out superfluous vectors until the rest is independent. The rest is a basis (Basis) of the span, and its number of vectors is the dimension.
 
 ## Membership in the span
+### One equation for each component
 The question "Is $w$ in the span?" is a system of linear equations (lineares Gleichungssystem). Each component gives one equation.
 
 For $w=(5,1,3)$ and $u=(1,0,1)$, $v=(1,1,0)$ the equation $w=\lambda u+\mu v$ gives
@@ -2570,6 +2674,7 @@ The last two equations demand $\lambda+\mu=4$. This contradicts the first one, s
 If the system has a solution, the coefficients are the wanted representation (Darstellung). All equations must be fulfilled, not only the ones used for solving.
 
 ## Extending to a basis
+### Adding a vector outside the span
 An independent list can be extended to a basis of the whole space (Basisergänzung). Add a vector that does not lie in the span so far.
 
 @ extend
@@ -2595,6 +2700,7 @@ The same system of equations answers all questions.
 ''',
   '7.5': r'''
 ## Linear independence
+### Definition of linearly independent
 Vectors $v_1,\ldots,v_k$ are linearly independent (linear unabhängig) if only the trivial combination gives the zero vector.
 
 $$! \lambda_1v_1+\ldots+\lambda_kv_k=0\Rightarrow\lambda_1=\ldots=\lambda_k=0 $$
@@ -2610,6 +2716,7 @@ Vectors are linearly dependent (linear abhängig) if there is another solution. 
 @ t0
 
 ## Special cases
+### Judging at once
 Some lists can be judged at once.
 
 ### Two vectors
@@ -2633,6 +2740,7 @@ A vector can be the sum or the difference of others without looking similar. For
 @ plane
 
 ## System of equations
+### Setting up the equations
 The definition gives one equation for each component (homogenes Gleichungssystem). For $(1,2)$ and $(3,5)$:
 
 $$ \lambda+3\mu=0,\qquad2\lambda+5\mu=0 $$
@@ -2664,6 +2772,7 @@ Statements about vectors often mix three terms. Keep them apart.
 @ t0
 
 ## Smaller and larger lists
+### Opposite behaviour
 Independence and spanning behave in opposite ways if the list changes.
 
 @ sizes
@@ -2684,6 +2793,7 @@ A spanning list may contain superfluous vectors. Then it is no basis. But a basi
 @ remove
 
 ## Theorems about bases
+### Two theorems without a proof
 Two theorems are used without a proof here.
 
 ### Existence
@@ -2717,6 +2827,7 @@ Decide first whether you look for a proof or for a counterexample.
 ''',
   '8.1': r'''
 ## Polynomials as vectors
+### Adding and multiplying polynomials
 Polynomials (Polynome) can be added and multiplied by numbers. So they form a vector space, and all terms of linear algebra can be used.
 
 @ column
@@ -2732,6 +2843,7 @@ The polynomials $1,x,x^{2}$ are the standard basis (Standardbasis). So $\dim P_2
 @ three
 
 ## Comparing coefficients
+### Equal coefficients
 Two polynomials are equal exactly if all their coefficients are equal (Koeffizientenvergleich). So one equation between polynomials becomes three equations between numbers.
 
 $$! a+bx+cx^{2}=a'+b'x+c'x^{2}\iff a=a',\ b=b',\ c=c' $$
@@ -2744,6 +2856,7 @@ The zero polynomial has all coefficients equal to 0. A polynomial that is zero o
 @ someplaces
 
 ## Coordinates in a basis
+### Definition of the coordinates
 If $B=(b_1,b_2,b_3)$ is a basis, every $p$ has exactly one representation. Its factors are the coordinates (Koordinaten) of $p$ in $B$.
 
 $$! p=\lambda_1b_1+\lambda_2b_2+\lambda_3b_3\iff[p]_B=\begin{pmatrix}\lambda_1\\\lambda_2\\\lambda_3\end{pmatrix} $$
@@ -2791,6 +2904,7 @@ Both conditions can be united: $f(\lambda u+\mu v)=\lambda f(u)+\mu f(v)$.
 @ sumtosum
 
 ## Kernel and image
+### Two subspaces of a linear map
 Two subspaces show what a linear map does.
 
 @ two
@@ -2810,6 +2924,7 @@ $$! \operatorname{im}f=\{f(v)\mid v\in V\}=\operatorname{span}(f(e_1),\ldots,f(e
 @ t2
 
 ## Connection with injective and surjective
+### Two quick answers
 Kernel and image answer both questions without a long proof.
 
 ### Injective
@@ -2827,6 +2942,7 @@ $$! f\text{ surjective}\iff\dim\operatorname{im}f=\dim W $$
 @ fills
 
 ## Dimension formula
+### Formula of the dimensions
 Every dimension of the domain either disappears in the kernel or appears in the image (Dimensionsformel).
 
 $$! \dim\ker f+\dim\operatorname{im}f=\dim V $$
@@ -2851,6 +2967,7 @@ The example is $f(x,y,z)=(x-z,2x-2z)$.
 ''',
   '8.3': r'''
 ## Two subspaces
+### New subspaces from two others
 Let $U$ and $W$ be subspaces of the same space $V$. From them, new subspaces can be made.
 
 @ twolines
@@ -2870,6 +2987,7 @@ The union $U\cup W$ is usually no subspace. The sum is the smallest subspace tha
 @ t1
 
 ## Bases of sum and intersection
+### Two different calculations
 The two are calculated in different ways.
 
 ### Basis of the sum
@@ -2892,6 +3010,7 @@ $$! \dim(U+W)=\dim U+\dim W-\dim(U\cap W) $$
 In the example above: $2+2-1=3$. So the sum is the whole space $\mathbb{R}^{3}$.
 
 ## Direct sum
+### Intersection with only the zero vector
 A sum is direct (direkte Summe) if the intersection contains only the zero vector. It is written $U\oplus W$.
 
 $$! U\cap W=\{0\} $$
@@ -2924,6 +3043,7 @@ Use the formula as a check at the end.
 ''',
   '8.4': r'''
 ## Linear map
+### Two conditions of a linear map
 A map $f$ is linear (linear) if two conditions hold for all vectors $u,v$ and all numbers $\lambda$.
 
 $$! f(u+v)=f(u)+f(v) $$
@@ -2941,6 +3061,7 @@ The second condition is called homogeneous (homogen). A factor can be taken in f
 @ square
 
 ## Zero vector as a quick test
+### Image of the zero vector
 With $\lambda=0$ the second condition gives a necessary property (notwendige Bedingung).
 
 $$! f\text{ linear}\Rightarrow f(0)=0 $$
@@ -2956,6 +3077,7 @@ If $f(0)=0$, the map can still be nonlinear. For example, $q(x,y)=(x^{2},y)$ sen
 @ onlyoneway
 
 ## Recognising linear formulas
+### Components of a linear map
 In $\mathbb{R}^{n}$ a map is linear exactly if every component is a sum of multiples of the variables.
 
 | Component | Linear? |
@@ -2986,6 +3108,7 @@ Start with the quick test. It can save you all other work.
 ''',
   '8.5': r'''
 ## Linear map given on a basis
+### Images of a basis are enough
 A linear map is completely fixed by the images of a basis (Prinzip der linearen Fortsetzung). Every vector is a combination of the basis vectors, and the map keeps the factors.
 
 $$! v=\lambda b_1+\mu b_2\Rightarrow h(v)=\lambda h(b_1)+\mu h(b_2) $$
@@ -2996,6 +3119,7 @@ $$! v=\lambda b_1+\mu b_2\Rightarrow h(v)=\lambda h(b_1)+\mu h(b_2) $$
 The basis spans the space, so every vector is reached. It is independent, so the factors are unique and there is no contradiction.
 
 ## Finding the factors
+### Two equations for the factors
 For $v=(x,y)$ the factors depend on $x$ and $y$. Two components give two equations.
 
 For $b_1=(1,0)$ and $b_2=(1,1)$ the equation $(x,y)=\lambda b_1+\mu b_2$ gives $\lambda+\mu=x$ and $\mu=y$. So $\lambda=x-y$ and $\mu=y$.
@@ -3004,6 +3128,7 @@ For $b_1=(1,0)$ and $b_2=(1,1)$ the equation $(x,y)=\lambda b_1+\mu b_2$ gives $
 If both equations contain the same terms with different signs, add them to remove one unknown. Subtract them to remove the other one.
 
 ## Isomorphism
+### Definition of an isomorphism
 An isomorphism (Isomorphismus) is a linear and bijective map. Two spaces with an isomorphism between them have the same structure. For finite dimension this means the same dimension.
 
 @ same
@@ -3018,6 +3143,7 @@ So every basis is sent to a basis, also the standard basis. Two properties are k
 @ basistobasis
 
 ## Inverse map
+### Sending every image back
 The inverse map (Umkehrabbildung) $h^{-1}$ sends every image back. It is linear too.
 
 $$! h^{-1}(h(b_i))=b_i $$
@@ -3043,6 +3169,7 @@ Follow the factors, not the components.
 ''',
   '8.6': r'''
 ## Representation matrix
+### Rows and columns
 A matrix (Matrix) is a table of numbers. An $m\times n$ matrix has $m$ rows (Zeilen) and $n$ columns (Spalten).
 
 @ rowscolumns
@@ -3063,6 +3190,7 @@ The number of columns is the dimension of the domain. The number of rows is the 
 Each component of the formula gives one row. For $f(x,y)=(4x-y,3y)$ the rows are $(4,-1)$ and $(0,3)$. A missing variable gives a 0.
 
 ## Matrix product
+### Row by column
 The product (Matrixprodukt) $GF$ is calculated row by column. The entry in row $i$ and column $j$ comes from row $i$ of $G$ and column $j$ of $F$.
 
 $$! (GF)_{ij}=\sum_kG_{ik}F_{kj} $$
@@ -3077,6 +3205,7 @@ $$! (m\times k)\cdot(k\times n)=(m\times n) $$
 @ fit
 
 ## Product and composition
+### Matrix of a composition
 The matrix product was made so that it describes the composition (Verkettung). The right matrix belongs to the map that acts first.
 
 $$! g\circ f\text{ has the matrix }GF $$
@@ -3100,6 +3229,7 @@ Two ways must lead to the same result.
 ''',
   '8.7': r'''
 ## Matrix times vector
+### Sizes of the product
 A matrix with $n$ columns can be multiplied by a vector with $n$ components. The result has as many components as the matrix has rows.
 
 $$! (m\times n)\cdot(n\times1)=(m\times1) $$
@@ -3123,6 +3253,7 @@ For the columns $(1,3)$, $(2,1)$ and $v=(2,-1)$ this is $2\cdot(1,3)-(2,1)=(0,5)
 @ columnView
 
 ## Multiplying by a unit vector
+### Column of the matrix
 The unit vector (Einheitsvektor) $e_j$ has a 1 at place $j$ and zeros everywhere else. In the column view all factors except one are 0.
 
 $$! Ae_j=\text{column}_j $$
@@ -3143,6 +3274,7 @@ Write the vector as a column on the right of the matrix.
 ''',
   '8.8': r'''
 ## Adding matrices
+### Entry by entry
 Matrices (Matrizen) of the same size are added entry by entry (Matrizenaddition).
 
 $$! (A+B)_{ij}=A_{ij}+B_{ij} $$
@@ -3168,6 +3300,7 @@ $$ \begin{pmatrix}1&3\\0&2\end{pmatrix}\begin{pmatrix}4&1\\1&0\end{pmatrix}=\beg
 The entry at the upper left is $1\cdot4+3\cdot1=7$.
 
 ## Calculation rules
+### Rules in a table
 Many rules are the same as for numbers, but not all of them.
 
 | Rule | For matrices |
@@ -3205,6 +3338,7 @@ $$! v=\lambda_1b_1+\lambda_2b_2\iff[v]_B=\begin{pmatrix}\lambda_1\\\lambda_2\end
 @ stepsto
 
 ## Matrix of a map in two bases
+### From coordinates to coordinates
 A linear map $f\colon V\to W$ can be described with a basis $B$ of the domain and a basis $C$ of the codomain. The matrix $M$ (Darstellungsmatrix) sends coordinates in $B$ to coordinates in $C$.
 
 $$! [f(v)]_C=M\cdot[v]_B $$
@@ -3247,6 +3381,7 @@ The matrix only works with coordinates in $B$.
 ''',
   '9.2': r'''
 ## Matrix product
+### Entry of a product
 The entry in row $i$ and column $j$ of $AB$ is row $i$ of $A$ times column $j$ of $B$ (Zeile mal Spalte).
 
 $$! \begin{pmatrix}a&b\\c&d\end{pmatrix}\begin{pmatrix}p&q\\r&s\end{pmatrix}=\begin{pmatrix}ap+br&aq+bs\\cp+dr&cq+ds\end{pmatrix} $$
@@ -3259,6 +3394,7 @@ Column $j$ of $AB$ is $A$ times column $j$ of $B$. So each column can be calcula
 @ column
 
 ## Matrix and map
+### Map of a matrix
 Every matrix $A$ gives a linear map $f_A(x)=Ax$. Its standard representation matrix (Standarddarstellungsmatrix) is $A$ itself, because $f_A(e_j)$ is column $j$ of $A$.
 
 @ firstcolumn
@@ -3291,6 +3427,7 @@ You can check the result with one vector.
 ''',
   '9.3': r'''
 ## Endomorphism
+### One basis for input and output
 An endomorphism (Endomorphismus) is a linear map from a space to itself. The same basis $B$ can be used for the input and for the output.
 
 $$! [f(v)]_B=M\cdot[v]_B $$
@@ -3307,6 +3444,7 @@ The factors of one image stand below each other, not beside each other.
 @ below
 
 ## Basis vectors that only stretch
+### Eigenvector and eigenvalue
 Sometimes $f(b)$ is a multiple of $b$. Then $b$ is called an eigenvector (Eigenvektor) and the factor $\lambda$ is its eigenvalue (Eigenwert).
 
 $$! f(b)=\lambda b $$
@@ -3323,6 +3461,7 @@ A good basis can make a map much simpler. In the standard basis the same map may
 @ diagonal
 
 ## Finding the matrix in one basis
+### Steps to the matrix
 The example is $f(x,y)=(3x+y,2y)$ with $b_1=(1,0)$ and $b_2=(1,-1)$.
 
 #1. Calculate the images: $f(b_1)=(3,0)$ and $f(b_2)=(2,-2)$.
@@ -3350,6 +3489,7 @@ $$! \det\begin{pmatrix}a&b\\c&d\end{pmatrix}=ad-bc $$
 @ area
 
 ## Inverse matrix
+### Reversing a transformation
 An inverse matrix (inverse Matrix) reverses a transformation. If $A$ takes $x$ to $y$, multiplying $y$ by $A^{-1}$ gives $x$ again. Multiplying in either order must give the identity matrix.
 
 $$! A^{-1}A=AA^{-1}=I $$
@@ -3369,6 +3509,7 @@ $$! \begin{pmatrix}a&b\\c&d\end{pmatrix}^{-1}=\frac{1}{ad-bc}\begin{pmatrix}d&-b
 @ inversion
 
 ## Change of basis
+### Other reference directions
 A change of basis (Basiswechsel) describes the same vector using different reference directions.
 
 @ twonames
@@ -3388,6 +3529,7 @@ The inverse change-of-basis matrix (inverse Basiswechselmatrix) converts standar
 @ conversion
 
 ## Coordinates of a vector in a basis
+### Weights of the basis vectors
 The vector coordinates (Vektorkoordinaten) tell you how much of each basis vector builds $u$. Read the weights in basis order.
 
 $$! u=x_1b_1+x_2b_2 $$
@@ -3412,6 +3554,7 @@ The identity map (identische Abbildung) leaves every vector unchanged: $\operato
 @ self
 
 ## One-sided inverses
+### Left inverse and right inverse
 Let $f\colon U\to V$ and $g\colon V\to U$ be two maps with
 
 $$! g\circ f=\operatorname{id}_{U} $$
@@ -3431,6 +3574,7 @@ Let $f(t)=(t,2t)$ and $g(x,y)=x$. Then $g(f(t))=t$. But $f(g(x,y))=(x,2x)$ is us
 @ lost
 
 ## Consequences for the two maps
+### What the equation says
 Both facts follow from the equation and the definitions. Linearity is not even needed.
 
 ### Information that is kept
@@ -3444,6 +3588,7 @@ Every $u\in U$ appears at the end of the way $u\mapsto f(u)\mapsto u$. The last 
 @ waythrough
 
 ## Proof with a composition
+### Steps of the proof
 Use what is given: the equation $g(f(u))=u$ for all $u\in U$.
 
 #1. For injectivity, assume $f(u)=f(u')$ and write the target $u=u'$.
@@ -3458,6 +3603,7 @@ For a linear map $f$ injectivity means $\ker f=\{0\}$. So you can also start wit
 ''',
   '9.6': r'''
 ## Invertible matrix
+### Definition of an invertible matrix
 A square matrix $A$ is invertible (invertierbar) if there is a matrix $A^{-1}$ with
 
 $$! A\,A^{-1}=A^{-1}A=I $$
@@ -3475,6 +3621,7 @@ $$! (AB)^{-1}=B^{-1}A^{-1} $$
 $A$ represents the linear map $f$. It is invertible exactly if $f$ is an isomorphism.
 
 ## Change of basis
+### Translating coordinates
 A change-of-basis matrix (Basiswechselmatrix) translates coordinates from one basis into another one. It describes no movement: the vector stays the same.
 
 $$! [v]_{B}=P\,[v]_{B'} $$
@@ -3485,6 +3632,7 @@ $$! [v]_{B}=P\,[v]_{B'} $$
 You can always translate back. The way back is described by $P^{-1}$. So every change-of-basis matrix is invertible.
 
 ## Two matrices for one map
+### Formula for the new matrix
 Let $A$ belong to the bases $B,C$ and $A'$ to the bases $B',C'$. $P$ translates from $B'$ to $B$, and $Q$ translates from $C'$ to $C$.
 
 @ t0
@@ -3504,6 +3652,7 @@ Some properties belong to the map, not to the chosen basis. Invertibility and ra
 @ factors
 
 ## Proving an equivalence
+### Two directions of the proof
 "Exactly if" (genau dann, wenn) needs two directions.
 
 #1. Write the relation between $A$ and $A'$ and say why $P$ and $Q$ are invertible.
@@ -3522,6 +3671,7 @@ The standard representation matrix (Darstellungsmatrix) of $f\colon\mathbb{R}^{n
 For $f(x,y,z)=(x+2z,y-z)$ the rows are $(1,0,2)$ and $(0,1,-1)$.
 
 ## Kernel as a system of equations
+### Solutions of Av = 0
 The kernel (Kern) is the solution set of $Av=0$. Each row of the matrix is one equation with 0 on the right side.
 
 $$! \ker f=\{v\in\mathbb{R}^{n}\mid Av=0\} $$
@@ -3536,6 +3686,7 @@ In the example $x=-2z$ and $y=z$. With $z=1$ the basis vector is $(-2,1,1)$.
 @ direction
 
 ## Image as a span of columns
+### Span of the columns
 The image (Bild) is the span of the columns, because $Av$ is a combination of them.
 
 $$! \operatorname{im}f=\operatorname{span}(\text{columns of }A) $$
@@ -3571,6 +3722,7 @@ One matrix answers all questions.
 ''',
   '10.2': r'''
 ## One map, two matrices
+### Same map in another basis
 An endomorphism $f$ has the standard matrix $A$ in the standard basis and a matrix $M$ in another basis $B$. Both describe the same map.
 
 @ two
@@ -3583,6 +3735,7 @@ $$! M=P^{-1}AP $$
 @ detour
 
 ## Change-of-basis matrix
+### Basis vectors as columns
 $P$ (Basiswechselmatrix) has the vectors of $B$ as columns. It turns coordinates in $B$ into standard coordinates.
 
 $$! P=\begin{pmatrix}\vert&\vert\\b_1&b_2\\\vert&\vert\end{pmatrix} $$
@@ -3609,6 +3762,7 @@ For $A$ with the rows $(4,0),(1,3)$ and $b_1=(1,1)$, $b_2=(0,1)$: $Ab_1=(4,4)=4b
 @ stretch
 
 ## Second way with the formula
+### Steps with the inverse
 Calculate $P^{-1}AP$ and compare.
 
 #1. Write the basis vectors as columns of $P$. Keep their order.
@@ -3637,6 +3791,7 @@ For a map from $\mathbb{R}^{2}$ to $\mathbb{R}^{2}$ there are only three cases. 
 @ cases
 
 ## Dependent rows and columns
+### Determinant zero
 In a $2\times2$ matrix the rows are dependent exactly if the columns are dependent. Then the determinant is 0 and the rank is smaller than 2.
 
 @ multiples
@@ -3652,6 +3807,7 @@ If one column is a multiple of the other, all values lie on one line. Any column
 @ t0
 
 ## Kernel and image are different spaces
+### Inputs and outputs
 The kernel lies in the domain and the image in the codomain. Even if both are $\mathbb{R}^{2}$, their vectors have different meanings: inputs that disappear, and outputs that appear.
 
 @ inputs
@@ -3682,6 +3838,7 @@ Write each space as a set and as a span.
 ''',
   '10.4': r'''
 ## Square of a sum
+### Matrix times itself
 For matrices the square means $M^{2}=M\cdot M$. It is not the matrix with squared entries.
 
 @ notentries
@@ -3699,6 +3856,7 @@ $AB$ and $BA$ are the two mixed terms (gemischte Terme). For numbers they are eq
 @ squares
 
 ## Condition for the binomial formula
+### Difference from the number formula
 Compare the correct result with the formula for numbers.
 
 $$! (A+B)^{2}-(A^{2}+2AB+B^{2})=BA-AB $$
@@ -3737,6 +3895,7 @@ Calculate the left and the right side separately.
 ''',
   '10.5': r'''
 ## Maps between different spaces
+### Size of the matrix
 A linear map $\mathbb{R}^{n}\to\mathbb{R}^{m}$ has an $m\times n$ matrix: one column for each input component, one row for each output component.
 
 @ three
@@ -3748,6 +3907,7 @@ Write each component of the formula as a row of coefficients. For $f(x,y)=(3y,x-
 Both maps may use the letters $x,y$. In $g\circ f$ the letters of $g$ stand for the components of $f(x,y)$. So give them new names, for example $a,b,c$, before you insert.
 
 ## Composition of maps
+### Which map acts first
 In $g\circ f$ the map $f$ acts first. Its codomain must be the domain of $g$.
 
 @ t0
@@ -3782,6 +3942,7 @@ The example is $f(x,y)=(x,2y,x)$ and $g(a,b,c)=(a-c,b)$.
 ''',
   '10.6': r'''
 ## Homogeneous system
+### Right sides are zero
 A system of linear equations is homogeneous (homogenes Gleichungssystem) if every right side is 0. Short: $Av=0$.
 
 @ zeros
@@ -3797,6 +3958,7 @@ The solutions form a subspace (Lösungsraum), the kernel of the matrix $A$. Sums
 @ t0
 
 ## Gaussian elimination
+### Three row operations
 Gaussian elimination (Gauß-Verfahren) makes the system simpler without changing its solutions. Three row operations (Zeilenumformungen) are allowed:
 
 - exchange two rows,

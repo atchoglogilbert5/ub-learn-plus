@@ -11,7 +11,8 @@ List<String> conceptsOf(Script script) => _concepts[script.course.id] ??= script
   for (final sheet in script.sheets) ..._titlesIn(sheet),
 ];
 Iterable<String> _titlesIn(ScriptSheet sheet) => sheet.lessons.expand(_titlesOf);
-Iterable<String> _titlesOf(Lesson lesson) => [for (final block in lesson.blocks) if (block is HeadingBlock) block.id, if (lesson.worked != null) workedId(lesson)];
+// A title with other titles below it is not checked, only those are.
+Iterable<String> _titlesOf(Lesson lesson) => [for (final title in lesson.concepts) title.id, if (lesson.worked != null) workedId(lesson)];
 Iterable<String> conceptsOfLesson(Script script, Lesson lesson) => conceptsOf(script).isEmpty ? const [] : _titlesOf(lesson);
 /// The titles and worked examples of one sheet. All of them must be clear before its test can start. A lecture has none.
 List<String> conceptsIn(Script script, int section) => conceptsOf(script).isEmpty ? const [] : [
@@ -26,8 +27,9 @@ double courseShare(ProgressStore store, Script script) => conceptsOf(script).isE
 
 /// How far an exercise course was worked on, for the circle of the reading page: up to the furthest concept that is marked,
 /// clear or not, or the furthest test that was taken. The steps are the concepts of a sheet, then its test, and the final test
-/// at the end. [pieces] are the covered steps, good (clear, passed) or not (not clear, not passed), as parts of the whole.
-typedef Reach = ({double share, List<ReachPiece> pieces});
+/// at the end. [pieces] are the marked steps, good (clear, passed) or not (not clear, not passed), as parts of the whole.
+/// [done] is the share of the good ones, the number in the middle of the circle.
+typedef Reach = ({double share, double done, List<ReachPiece> pieces});
 typedef ReachPiece = ({double from, double to, bool good});
 Reach reachOf(ProgressStore store, Script script, Map<String, Marks> marks) {
   bool? test(int? section) => bestScore(store, script.course, section) == null ? null : testPassed(store, script.course, section);
@@ -44,7 +46,7 @@ Reach reachOf(ProgressStore store, Script script, Map<String, Marks> marks) {
     if (steps[i] case final good?) pieces.add((from: from / steps.length, to: (i + 1) / steps.length, good: good));
     from = i + 1;
   }
-  return (share: pieces.lastOrNull?.to ?? 0, pieces: pieces);
+  return (share: pieces.lastOrNull?.to ?? 0, done: steps.where((step) => step ?? false).length / steps.length, pieces: pieces);
 }
 
 double savedProgress(ProgressStore store, Course course) =>

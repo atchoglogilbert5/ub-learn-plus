@@ -149,8 +149,13 @@ void main() {
         }
         expect({for (final title in titles) title.title}, hasLength(titles.length), reason: reason);
         if (titles.isNotEmpty) expect(general.first, isA<HeadingBlock>(), reason: reason);
+        // A title has either text or other titles directly below it, never both. Only the one with text can be marked.
         for (final (i, block) in general.indexed) {
-          if (block is HeadingBlock) expect(general.elementAtOrNull(i + 1), allOf(isNotNull, isNot(isA<HeadingBlock>())), reason: reason);
+          if (block is! HeadingBlock) continue;
+          final parent = titles.any((title) => title.position.startsWith('${block.position}.')), next = general.elementAtOrNull(i + 1);
+          expect(next, allOf(isNotNull, parent ? isA<HeadingBlock>() : isNot(isA<HeadingBlock>())), reason: '$reason.${block.position}');
+          expect(lesson.concepts.contains(block), !parent, reason: '$reason.${block.position}');
+          expect(lesson.conceptOf(block), parent ? next : block, reason: '$reason.${block.position}');
         }
         if (lesson.page != null) {
           expect(titles, isEmpty);

@@ -86,6 +86,8 @@ class _UseCounterState extends State<UseCounter> with WidgetsBindingObserver {
   ProgressStore? _store;
   DateTime? _since;
   Timer? _timer;
+  // The minutes that the notification bar shows.
+  int? _told;
   @override
   void initState() {
     super.initState();
@@ -118,7 +120,8 @@ class _UseCounterState extends State<UseCounter> with WidgetsBindingObserver {
     }
     final now = pointsClock(), midnight = DateTime(now.year, now.month, now.day), since = _since ?? now;
     final open = now.difference(since.isBefore(midnight) ? midnight : since).inSeconds;
-    UseCounter.today.value = secondsOn(_store!.usage.value, now) + open.clamp(0, _step.inSeconds);
+    final seconds = UseCounter.today.value = secondsOn(_store!.usage.value, now) + open.clamp(0, _step.inSeconds);
+    if (_since != null && seconds ~/ 60 != _told) Reminders.time((_told = seconds ~/ 60) * 60);
   }
   void _count() {
     final since = _since, now = pointsClock();

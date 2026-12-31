@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ub_content/ub_content.dart';
+import 'package:ub_learn_plus/progress.dart';
 import 'package:ub_learn_plus/unclear.dart';
 
 void main() {
@@ -20,6 +21,30 @@ void main() {
       loaded++;
     }
     expect(loaded, greaterThan(10));
+  });
+  test('titles of former versions keep their marks, and every course its percentage', () {
+    for (final id in ['mathematik_1', 'functional_programming', 'formal_logic', 'databases']) {
+      final script = scripts[id]!, concepts = conceptsOf(script).toSet();
+      // Before version 2.11 every title had a mark of its own, also those with others below them.
+      final before = [for (final lesson in script.sheets.expand((sheet) => sheet.lessons)) ...[
+        for (final title in lesson.general.whereType<HeadingBlock>()) if (!title.id.endsWith('i')) title.id, if (lesson.worked != null) workedId(lesson)]];
+      expect(before.length, concepts.length, reason: id);
+      Set<String> marked(Map<String, Unclear> marks, Clarity clarity) => {for (final MapEntry(:key, :value) in marksOf(marks).entries) if (concepts.contains(key) && clarityOf(value) == clarity) key};
+      const mark = (ranges: [[0, 1]], text: '', updated: 5);
+      expect(marked(withConcepts(script, {for (final id in before) clearId(id): mark}), Clarity.clear), concepts, reason: id);
+      expect(marked(withConcepts(script, {for (final id in before) id: mark}), Clarity.unclear), concepts, reason: id);
+    }
+    // The old mark stays for devices with a former version, and the newer one of the two counts.
+    final script = scripts['mathematik_1']!, lesson = script.sheets[0].lessons[3];
+    final old = clearId(lesson.general.first.id), now = clearId(lesson.concepts.first.id);
+    Unclear mark(int updated, [bool marked = true]) => (ranges: marked ? [[0, 1]] : [], text: '', updated: updated);
+    final first = withConcepts(script, {old: mark(5)});
+    expect((first[old]!.ranges.length, first[now]!.text, first[now]!.updated), (1, 'Rule as an implication', 5));
+    expect(withConcepts(script, first), first);
+    expect(withConcepts(script, {old: mark(5), now: mark(9, false)})[now]!.ranges, isEmpty);
+    expect(withConcepts(script, {old: mark(9, false), now: mark(5)})[now]!.ranges, isEmpty);
+    // In the list of what is not clear it stands once.
+    expect(unclearEntries(script, withConcepts(script, {lesson.general.first.id: mark(5)})).map((one) => (one.number, one.text)), [('1.4.1.1', 'Rule as an implication')]);
   });
   test('red and green never lie on the same words, and former versions can read both', () {
     expect(cutRanges([[0, 5], [8, 12], [20, 30]], [3, 9]), [[0, 3], [9, 12], [20, 30]]);

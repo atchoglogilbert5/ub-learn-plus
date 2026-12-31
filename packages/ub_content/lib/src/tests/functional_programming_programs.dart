@@ -1,7 +1,7 @@
 // Programs to write, like the ones on the exercise sheets, with other names and values.
 // The lines with = are what the Haskell compiler prints for the model solution. See parseCodeTasks.
 const functionalProgrammingPrograms = r'''
-# 1.4 b); c); d) > 1.4.4 | 4
+# 1.4 b); c); d) > 1.4.4.1 | 4
 ? Write three small functions.
 . `subTen` takes an integer and returns it reduced by ten.
 . `secondElement` returns the second element of a list. The list has at least two elements.
@@ -134,7 +134,7 @@ replaceElem old new (x:xs)
 + replaceElem #recursion | `replaceElem` must call itself.
 ! The elements are compared, so the type needs `Eq a`. Both guards continue with the rest of the list and differ only in the element in front.
 
-# 2.2 (2) > 2.2.3 | 4
+# 2.2 (2) > 2.2.3.1 | 4
 ? Implement `countGreater` with recursion and pattern matching.
 . It takes two lists and counts the positions at which the element of the first list is greater. Extra elements of the longer list are ignored.
 . Give a suitable type signature. Example: `countGreater [3,1,5] [2,4,4]` gives `2`.
@@ -161,7 +161,7 @@ countGreater _ _ = 0
 + countGreater #recursion | `countGreater` must call itself.
 ! The last equation catches every case in which one list is empty. The elements are ordered, so the type needs `Ord a`.
 
-# 2.3 > 2.3.3.2 | 3
+# 2.3 > 2.3.3.3 | 3
 ? This function counts the elements that satisfy a condition, but every call ends with an error. Fix it.
 . Change only what is necessary. Example: `countIf even [1,2,4]` must give `2`.
 ```start
@@ -188,7 +188,7 @@ countIf p (x:xs)
 + countIf #recursion | `countIf` must call itself.
 ! Every recursion ends with the empty list, but no equation fits `[]`. The missing base case is `countIf _ [] = 0`.
 
-# 2.4 1. (a); 1. (b) > 2.4.2 | 4
+# 2.4 1. (a); 1. (b) > 2.4.2.1 | 4
 ? Implement both functions with the recursion pattern `f [] = v` and `f (x:xs) = op x (f xs)`.
 . `sumSquares` calculates the sum of the squares of a list of integers.
 . `allEven` checks whether all numbers of a list are even.
@@ -254,7 +254,7 @@ allEven = foldr (\x r -> even x && r) True
 - allEven #recursion | `allEven` must not call itself.
 ! In the lambda `x` is the current element and `r` the result of the rest. The base value stands behind the lambda.
 
-# 2.4 4. > 2.4.3.2 | 3
+# 2.4 4. > 2.4.3.3 | 3
 ? Use `foldr` to implement `mapF`, which applies a function to every element of a list.
 . Do not use `map`. Example: `mapF (+1) [1,2]` gives `[2,3]`.
 ```start
@@ -429,7 +429,7 @@ pairs = [(x, y) | x <- [1..3], y <- [1..x]]
 + pairs #comprehension | `pairs` must be a list comprehension.
 ! In `pairs` the second generator depends on the first one: `y` runs from 1 to `x`.
 
-# 3.4 1. > 3.4.1.1 | 2
+# 3.4 1. > 3.4.1.2 | 2
 ? Implement `squareAll` with a list comprehension.
 . It takes a list of integers and squares every element.
 ```start
@@ -448,7 +448,7 @@ squareAll xs = [x * x | x <- xs]
 + squareAll #comprehension | `squareAll` must use a list comprehension.
 ! The generator `x <- xs` takes the elements one by one. In front of the bar stands what happens to each.
 
-# 3.4 2. > 3.4.1.2 | 2
+# 3.4 2. > 3.4.1.3 | 2
 ? Implement `evenSquares` with a list comprehension.
 . It is the list of all even square numbers from 1 upwards with at most three digits.
 ```start
@@ -505,7 +505,7 @@ pairsDecreasing n = [(x, y) | x <- [1..n], y <- [1..x-1]]
 + pairsDecreasing #comprehension | `pairsDecreasing` must use a list comprehension.
 ! The example shows that `x` changes slowly, so it is the first generator. `y` ends just before `x`.
 
-# 3.4 5. > 3.4.4.3 | 2
+# 3.4 5. > 3.4.4.4 | 2
 ? Implement `otherPositions` with a list comprehension.
 . It takes an element and a list and returns all indices at which another element stands. Example: `otherPositions 0 [1,0,0,1]` gives `[0,3]`.
 ```start
@@ -623,7 +623,7 @@ solutionsSkipOne ns n =
 = [(6*2),(2*6)]
 ! `choices` gives every selection in every order. The condition on the length keeps those in which one number is missing.
 
-# 4.1 b) > 4.1.4 | 7
+# 4.1 b) > 4.1.4.1 | 7
 ? Extend the countdown program by the operation `Avg` for the average of two numbers.
 . `Avg` is shown with the character `~`. It is allowed if the first number is larger and the sum of both is even. The value is half of the sum.
 . Adapt the type `Op`, the Show instance and the functions `valid`, `apply` and `combine`.
@@ -913,7 +913,7 @@ hint secret guessed =
 + hint #comprehension | `hint` must use a list comprehension.
 ! Every character stays in the list, so the choice stands in front of the bar as if-then-else, and not as a condition behind it.
 
-# 5.2 > 5.2.1.2 | 2
+# 5.2 > 5.2.1.3 | 2
 ? Implement `isHidden`, which checks whether at least one letter of the secret word has not been guessed yet.
 . Use a predefined list function such as `any` or `all`. Example: `isHidden "test" ['t','e']` gives `True`.
 ```start

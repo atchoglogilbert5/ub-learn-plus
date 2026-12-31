@@ -5,13 +5,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ub_content/ub_content.dart';
+import 'package:ub_learn_plus/forecast.dart';
 import 'package:ub_learn_plus/github_progress.dart';
 import 'package:ub_learn_plus/look.dart';
 import 'package:ub_learn_plus/main.dart';
 import 'package:ub_learn_plus/points.dart';
+import 'package:ub_learn_plus/progress.dart';
 import 'package:ub_learn_plus/progress_store.dart';
 import 'package:ub_learn_plus/reminder.dart';
 import 'package:ub_learn_plus/stats.dart';
+import 'package:ub_learn_plus/unclear.dart';
 import 'package:ub_learn_plus/usage.dart';
 
 void main() {
@@ -80,12 +83,37 @@ void main() {
     expect(usualHour(use({'2026-12-30': 60}, hour: 23), now), 21);
     expect(usualHour(use({'2026-11-30': 60}, hour: 10), now), 18);
   });
+  test('the forecast follows the pace of the checks', () {
+    List<DateTime> checks(Map<int, int> byDaysAgo) => [for (final MapEntry(:key, :value) in byDaysAgo.entries) for (var i = 0; i < value; i++) DateTime(2026, 12, 31 - key, 10)];
+    final evening = DateTime(2026, 12, 31, 22);
+    expect(Forecast.of(const [], 100, evening), isNull);
+    // The same number every day gives exactly this pace.
+    final steady = Forecast.of(checks({for (var ago = 0; ago < 20; ago++) ago: 5}), 1100, evening)!;
+    expect((steady.pace.toStringAsFixed(6), steady.left, steady.days(steady.pace), steady.date(steady.pace)), ('5.000000', 1000, 200, DateTime(2027, 7, 19)));
+    expect((steady.counts.length, steady.fast.toStringAsFixed(6), steady.slow.toStringAsFixed(6)), (20, '5.500000', '4.500000'));
+    // What was done lately counts more, days without a check count too, and different days are less sure.
+    final faster = Forecast.of(checks({30: 1, for (var ago = 0; ago < 10; ago++) ago: 10}), 1100, evening)!;
+    expect(faster.pace, inInclusiveRange(4, 9));
+    final uneven = Forecast.of(checks({19: 10, for (var ago = 0; ago < 20; ago += 4) ago: 25}), 1100, evening)!;
+    expect(uneven.fast - uneven.slow, greaterThan(steady.fast - steady.slow));
+    // On the first day the pace is what was done until now. In the morning a new day does not pull it down much.
+    expect(Forecast.of(checks({0: 12}), 100, evening)!.pace, 12);
+    final morning = Forecast.of(checks({1: 10, 2: 10, 3: 10}), 100, DateTime(2026, 12, 31, 7))!;
+    expect(morning.pace, inInclusiveRange(9, 10));
+    // Marks without a time were there before.
+    final old = Forecast.of([DateTime.fromMillisecondsSinceEpoch(1), ...checks({1: 4, 0: 4})], 100, evening)!;
+    expect((old.done, old.before, '${old.counts}'), (9, 1, '[4, 4]'));
+    expect(Forecast.of(checks({0: 5}), 5, evening)!.days(5), 0);
+    expect(Forecast.of(checks({900: 1}), 5000, evening)!.date(.001), isNull);
+    expect((steady.hourly(100), steady.hourly(36000), steady.days(5, 0), steady.days(5, 12)), (null, 10, 0, 3));
+    expect([0, 59, 60, 3540, 3600, 3661, 36000].map(shortTime), ['0 min', '0 min', '1 min', '59 min', '1:00 h', '1:01 h', '10:00 h']);
+  });
   test('the time of a day, a week and a month', () {
     final stats = Stats(use({'2026-12-01': 50, '2026-12-02': 6, '2026-12-25': 4, '2026-12-30': 90, '2026-12-31': 5}), now);
     int minutes(int days) => stats.last(days).fold(0, (sum, day) => sum + day.$2) ~/ 60;
     expect((stats.today ~/ 60, minutes(7), minutes(30)), (5, 99, 105));
     expect((stats.last(30).first.$1, stats.last(7).last.$1), (DateTime(2026, 12, 2), DateTime(2026, 12, 31)));
-    expect(stats.hoursToday, [for (var hour = 0; hour < 24; hour++) hour == 10 ? 300 : 0]);
+    expect(stats.hoursOn(now), [for (var hour = 0; hour < 24; hour++) hour == 10 ? 300 : 0]);
     expect([0, 59, 60, 3600, 4800, 90000].map(spent), ['0 min', '1 min', '1 min', '1 h', '1 h 20 min', '25 h']);
   });
 
@@ -116,6 +144,10 @@ void main() {
     final plans = <int>[], plan = Reminders.plan;
     Reminders.plan = (all) => plans.add(all.length);
     addTearDown(() => Reminders.plan = plan);
+    // The notification bar gets the time once a minute.
+    final told = <int>[], time = Reminders.time;
+    Reminders.time = told.add;
+    addTearDown(() => Reminders.time = time);
     final store = await home(tester);
     int seconds() => Stats(store.usage.value, now).today;
     // The clock runs every second, also before the time is stored.
@@ -145,6 +177,7 @@ void main() {
     expect(UseCounter.open, isEmpty);
     // Reminders wait only while the app is closed. Today has its learning, so six days are left.
     expect(plans, [0, 6, 0]);
+    expect(told, containsAllInOrder([60, 120]));
   });
   testWidgets('the page shows the points, and today, the week and the month as diagrams', (tester) async {
     final store = await home(tester);
@@ -166,6 +199,48 @@ void main() {
     expect((high('hour-10'), high('hour-9')), (90, 2));
     expect((high('week-2026-12-30'), high('week-2026-12-31'), high('week-2026-12-29')), (120, 60, 2));
     expect((high('month-2026-12-05'), high('month-2026-12-02')), (40, 2));
+    // The forecast begins with the first check.
+    final all = [for (final script in scripts.values) ...conceptsOf(script)].length;
+    expect(find.textContaining('Check your first concept'), findsOneWidget);
+    await store.mergeUnclear(mathematik1, {for (final (i, id) in conceptsOf(scripts['mathematik_1']!).take(20).indexed)
+      clearId(id): (ranges: const [[0, 1]], text: '', updated: DateTime(2026, 12, i < 10 ? 30 : 31, 9).millisecondsSinceEpoch)});
+    await tester.pumpAndSettle();
+    final forecast = Forecast.of(allChecks(store).checked, all, now)!;
+    expect((forecast.done, forecast.total, '${forecast.counts}'), (20, all, '[10, 10]'));
+    expect(find.descendant(of: find.byKey(const ValueKey('graduation')), matching: find.text(grouped(all - 20))), findsOneWidget);
+    expect(tester.widget<Text>(find.byKey(const ValueKey('graduation-day'))).data, endsWith('2027'));
+    expect((high('checks-2026-12-30') > 60, high('checks-2026-12-29')), (true, 2));
+    expect(find.text('${grouped(all - 20)} ÷ ${forecast.pace.round()} a day = ${forecast.days(forecast.pace)} days'), findsOneWidget);
+    final maths = conceptsOf(scripts['mathematik_1']!).length - 20;
+    expect(find.descendant(of: find.byKey(const ValueKey('book-mathematik_1')), matching: find.text('${grouped(maths)} left')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const ValueKey('book-mathematik_1')), matching: find.text('${forecast.days(forecast.pace, maths)} days')), findsOneWidget);
+    // The hours of the days before, back to the first one.
+    String clock() => tester.widget<Text>(find.descendant(of: find.byKey(const ValueKey('use-today')), matching: find.textContaining(RegExp(r'^\d+:\d\d:\d\d$')))).data!;
+    Future<void> press(String key) async {
+      await tester.ensureVisible(find.byKey(ValueKey(key)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(ValueKey(key)));
+      await tester.pumpAndSettle();
+    }
+    bool can(String key) => tester.widget<IconButton>(find.byKey(ValueKey(key))).onPressed != null;
+    expect((can('day-before'), can('day-after')), (true, false));
+    await press('day-before');
+    expect((find.text('Yesterday').evaluate().length, clock(), high('hour-10'), can('day-after')), (1, '1:30:00', 120, true));
+    await press('day-before');
+    expect((find.text('Tue, 29 Dec').evaluate().length, clock(), high('hour-10')), (1, '0:00:00', 2));
+    // A column of the month opens its day. It is the first one.
+    await press('month-2026-12-05');
+    expect((find.text('Sat, 5 Dec').evaluate().length, clock(), high('hour-10'), can('day-before')), (1, '0:30:00', 60, false));
+    // The calendar leads to any other day.
+    await press('day-pick');
+    await tester.tap(find.text('30'));
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    expect((find.text('Yesterday').evaluate().length, clock()), (1, '1:30:00'));
+    await tester.drag(find.byKey(const ValueKey('use-today')), const Offset(-200, 0));
+    await tester.fling(find.byKey(const ValueKey('use-today')), const Offset(-200, 0), 900);
+    await tester.pumpAndSettle();
+    expect((can('day-after'), clock()), (false, '0:45:00'));
     // A tap on a column says its number.
     await tester.tap(find.byKey(const ValueKey('hour-10')));
     await tester.pump(const Duration(milliseconds: 300));

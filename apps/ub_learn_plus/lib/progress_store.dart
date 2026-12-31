@@ -49,7 +49,7 @@ class ProgressStore {
     final prefs = await SharedPreferences.getInstance();
     for (final script in scripts.values) {
       try {
-        store._unclear[script.course.id] = unclearFromJson(jsonDecode(prefs.getString(marksKeyFor(script.course)) ?? '{}'));
+        store._unclear[script.course.id] = withConcepts(script, unclearFromJson(jsonDecode(prefs.getString(marksKeyFor(script.course)) ?? '{}')));
       } catch (_) { /* A damaged copy is no reason to stay closed. */ }
     }
     try {
@@ -166,7 +166,7 @@ class ProgressStore {
   });
   Future<void> _setUnclear(Course course, Map<String, Unclear> changed) async {
     if (changed.isEmpty) return;
-    final marks = _unclear[course.id] = {...unclear(course), ...changed};
+    final marks = _unclear[course.id] = withConcepts(scripts[course.id]!, {...unclear(course), ...changed});
     unclearRevision.value++;
     await (await SharedPreferences.getInstance()).setString(marksKeyFor(course), jsonEncode(unclearToJson(marks)));
   }
