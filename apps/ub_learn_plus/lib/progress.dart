@@ -19,9 +19,9 @@ class TestRules {
   final Duration time;
   const TestRules._(this.count, this.pass, this.time);
   /// 75 % of a section test and 70 % of the final test must be right. A task like one
-  /// on the sheet has 90 seconds, every other question 45.
+  /// on the sheet has 45 seconds, every other question 30.
   factory TestRules.forQuestions(Iterable<Question> all, int? section) {
-    final seconds = all.fold(0, (sum, q) => sum + (q.likeSheet ? 90 : 45));
+    final seconds = all.fold(0, (sum, q) => sum + (q.likeSheet ? 45 : 30));
     return TestRules._(all.length, (all.length * (section == null ? 70 : 75) / 100).ceil(), Duration(minutes: (seconds / 60).ceil()));
   }
   // Every draw of a test has the same number of questions of each kind.
@@ -48,11 +48,30 @@ class CourseSteps {
   final bool reading, finalTest;
   /// Whether the test of each section is passed, by the number of the section.
   final Map<int, bool> sectionTests;
-  CourseSteps(ProgressStore store, Script script) :
+  /// How far each test is, from 0 to 1: the answered part while it is running, or else its best result.
+  final Map<int, double> shares;
+  /// The test that was worked on last and is not handed in yet. The section is null for the final test.
+  final ({int? section, int answered, int count})? running;
+  CourseSteps(ProgressStore store, Script script) : this._(store, script, _runningTests(store, script));
+  CourseSteps._(ProgressStore store, Script script, Map<int?, ({int answered, int count})> open) :
     reading = readingDone(store, script.course),
     finalTest = testPassed(store, script.course, null),
     sectionTests = {for (var i = 0; i < script.sheets.length; i++)
-      script.numberOf(i): testPassed(store, script.course, script.numberOf(i))};
+      script.numberOf(i): testPassed(store, script.course, script.numberOf(i))},
+    shares = {for (var i = 0; i < script.sheets.length; i++) script.numberOf(i): switch (open[script.numberOf(i)]) {
+      (:final answered, :final count) => answered / count,
+      null => (bestScore(store, script.course, script.numberOf(i)) ?? 0) / storedSection,
+    }},
+    running = open.isEmpty ? null : (section: open.keys.first, answered: open.values.first.answered, count: open.values.first.count);
+  // The last one comes first.
+  static Map<int?, ({int answered, int count})> _runningTests(ProgressStore store, Script script) {
+    final course = script.course;
+    final sections = [null, for (var i = 0; i < script.sheets.length; i++) script.numberOf(i)].where((one) => store.running(course, one) != null).toList()
+      ..sort((a, b) => store.runningUpdated(course, b) - store.runningUpdated(course, a));
+    return {for (final section in sections)
+      if (RunningTest.load(store, course, section) case final run?)
+        section: (answered: run.items.where((item) => item.answered).length, count: run.items.length)};
+  }
   int get passed => sectionTests.values.where((passed) => passed).length;
   int get sections => sectionTests.length;
   bool get tests => passed == sections;
@@ -81,6 +100,39 @@ class TestItem {
   TestItem.shuffled(this.question, math.Random random) : options = [...question.options]..shuffle(random);
   bool get answered => answer?.trim().isNotEmpty ?? false;
   bool get correct => question.accepts(answer);
+}
+
+/// How well an exercise went in a test. The first one needs the most work.
+enum Mastery {
+  again('Must be visited again'), okay('Okay'), clear('Clear mastery'), open('Not answered');
+  final String label;
+  const Mastery(this.label);
+}
+
+/// The questions of one exercise in a test that has ended.
+class ExerciseResult {
+  /// The number of its lesson in the course.
+  final String lesson;
+  final int right, answered, count;
+  const ExerciseResult(this.lesson, this.right, this.answered, this.count);
+  /// From 90 % right answers it is mastered, and from 60 % it is okay. Open questions count as wrong.
+  Mastery get mastery => answered == 0 ? Mastery.open : right * 10 >= count * 9 ? Mastery.clear : right * 10 >= count * 6 ? Mastery.okay : Mastery.again;
+
+  static List<ExerciseResult> of(Iterable<TestItem> items) {
+    final byLesson = <String, List<TestItem>>{};
+    for (final item in items) { byLesson.putIfAbsent(item.question.lesson, () => []).add(item); }
+    return [for (final MapEntry(:key, :value) in byLesson.entries)
+      ExerciseResult(key, value.where((item) => item.correct).length, value.where((item) => item.answered).length, value.length)];
+  }
+  static String encode(List<ExerciseResult> all) => jsonEncode({for (final one in all) one.lesson: [one.right, one.answered, one.count]});
+  /// The result of the last test, without exercises that the course no longer has.
+  static List<ExerciseResult> last(ProgressStore store, Script script, int? section) {
+    try {
+      final data = jsonDecode(store.result(script.course, section) ?? '{}') as Map<String, dynamic>;
+      return [for (final lesson in script.sheets.expand((sheet) => sheet.lessons))
+        if (data[lesson.number] case [final int right, final int answered, final int count]) ExerciseResult(lesson.number, right, answered, count)];
+    } catch (_) { return const []; }
+  }
 }
 
 /// Draws the questions of a test, in the order of the lessons.
@@ -163,9 +215,10 @@ class RunningTest {
     'end': end?.millisecondsSinceEpoch, 'left': ?_paused?.inMilliseconds, 'at': at, 'checked': checked,
     'items': [for (final item in items) {'q': _id(item.question), 'o': item.options, 'a': ?item.answer}],
   }));
-  /// Ends the test and keeps the best score.
+  /// Ends the test. The best score is kept, and how each exercise went this time.
   Future<void> finish(ProgressStore store, Course course) async {
     await storeScore(store, course, section, _storedScore(section, items.where((item) => item.correct).length, items.length));
+    await store.saveResult(course, section, ExerciseResult.encode(ExerciseResult.of(items)));
     await store.saveRunning(course, section, null);
   }
   /// Shows the explanation of the current question. Reading it costs no time.

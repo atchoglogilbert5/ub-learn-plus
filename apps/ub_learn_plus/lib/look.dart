@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:ub_ui/ub_ui.dart';
+import 'progress.dart';
 
 /// Colours of the tests.
 class Look {
@@ -15,6 +16,11 @@ class Look {
   Color get selected => dark ? const Color(0xff06222f) : const Color(0xffe0f2fe);
   Color get done => dark ? const Color(0xff4ade80) : const Color(0xff15803d);
   Color get wrong => dark ? const Color(0xfffdba74) : const Color(0xffb45309);
+  Color get okay => dark ? const Color(0xfffacc15) : const Color(0xff8f5f00);
+  Color get danger => dark ? const Color(0xfff87171) : const Color(0xffc81e1e);
+  Color of(Mastery mastery) => switch (mastery) {
+    Mastery.again => danger, Mastery.okay => okay, Mastery.clear => done, Mastery.open => muted,
+  };
   Color get wrongBackground => dark ? const Color(0xff2a1505) : const Color(0xfffff3e6);
 }
 
@@ -22,7 +28,9 @@ class StudyButton extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
   final bool primary;
-  const StudyButton(this.label, this.onPressed, {super.key, this.primary = true});
+  // Only an outline in this colour, for example red to end something.
+  final Color? color;
+  const StudyButton(this.label, this.onPressed, {super.key, this.primary = true, this.color});
   @override
   Widget build(BuildContext context) {
     final look = Look(context);
@@ -30,12 +38,12 @@ class StudyButton extends StatelessWidget {
     const size = Size(0, 52);
     final style = Theme.of(context).textTheme.labelLarge?.copyWith(fontSize: 16, fontWeight: FontWeight.w600);
     final child = Text(label, textAlign: TextAlign.center);
-    return primary
+    return primary && color == null
       ? FilledButton(onPressed: onPressed, style: FilledButton.styleFrom(backgroundColor: look.accent,
           foregroundColor: look.onAccent, disabledBackgroundColor: look.selected, disabledForegroundColor: look.muted,
           minimumSize: size, shape: shape, textStyle: style), child: child)
-      : OutlinedButton(onPressed: onPressed, style: OutlinedButton.styleFrom(foregroundColor: look.ink,
-          side: BorderSide(color: look.outline), minimumSize: size, shape: shape, textStyle: style), child: child);
+      : OutlinedButton(onPressed: onPressed, style: OutlinedButton.styleFrom(foregroundColor: color ?? look.ink,
+          side: BorderSide(color: color ?? look.outline), minimumSize: size, shape: shape, textStyle: style), child: child);
   }
 }
 

@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ub_content/ub_content.dart';
 import 'package:ub_learn_plus/figure_view.dart';
 import 'package:ub_learn_plus/main.dart';
+import 'package:ub_learn_plus/pads.dart';
 import 'package:ub_learn_plus/progress.dart';
 import 'package:ub_learn_plus/progress_store.dart';
 import 'package:ub_learn_plus/progress_circle.dart';
@@ -46,7 +47,9 @@ Future<void> answer(WidgetTester tester, {required bool right}) async {
   } else {
     final option = right ? item.question.solution : item.options.firstWhere((o) => o != item.question.solution);
     final at = item.options.indexOf(option);
-    await press(tester, find.descendant(of: find.byType(QuestionView), matching: find.byType(InkWell)).at(at));
+    // The options are the last buttons. The ones of the notepad stand above them.
+    final buttons = find.descendant(of: find.byType(QuestionView), matching: find.byType(InkWell));
+    await press(tester, buttons.at(buttons.evaluate().length - item.options.length + at));
   }
 }
 
@@ -55,7 +58,8 @@ Future<void> takeSheetTest(WidgetTester tester, {required int count, required in
     expect(find.text('Question ${i + 1} of $count'), findsOneWidget);
     await answer(tester, right: i < right);
     await press(tester, find.text('Check answer'));
-    expect(find.byIcon(Icons.menu_book_outlined), findsOneWidget);
+    // The help is linked above the question and below the explanation.
+    expect(find.byIcon(Icons.menu_book_outlined), findsNWidgets(2));
     expect(find.byIcon(Icons.pause), findsOneWidget);
     await press(tester, find.text(i < count - 1 ? 'Next question' : 'See result'));
     expect(tester.takeException(), isNull);
@@ -142,10 +146,10 @@ void main() {
         expect(rules.pass / rules.count, greaterThanOrEqualTo(section == null ? .7 : .75));
       }
     }
-    // A task like one on a sheet has 90 seconds, a general question 45.
-    expect(finalRules.time, Duration(seconds: finalRules.count * 90 + finalRules.count % 2 * 30));
+    // A task like one on a sheet has 45 seconds, every other question 30. Started minutes count.
+    expect(finalRules.time, Duration(minutes: (finalRules.count * 45 / 60).ceil()));
     final economics = TestRules.of(scripts['vwl']!, null);
-    expect([economics.count, economics.pass, economics.time.inMinutes], [30, 21, 23]);
+    expect([economics.count, economics.pass, economics.time.inMinutes], [30, 21, 15]);
   });
 
   test('a result is stored on the scale of the first version', () async {
@@ -220,7 +224,8 @@ void main() {
     await press(tester, find.text('Start test'));
     final first = shown(tester).question;
     expect(first.sheetParts, isNotEmpty);
-    expect(find.text('Like Aufgabe ${first.task} (1)'), findsOneWidget);
+    expect(find.text('Like Aufgabe ${first.task} (1) · ${first.lesson} Practice', findRichText: true), findsOneWidget);
+    expect(find.byIcon(Icons.menu_book_outlined), findsOneWidget);
     await takeSheetTest(tester, count: count, right: pass - 1);
     expect(find.text('Not passed yet'), findsWidgets);
     expect(find.textContaining('Answer: '), findsNWidgets(count - pass + 1));
@@ -251,7 +256,7 @@ void main() {
     await answer(tester, right: false);
     await press(tester, find.text('Check answer'));
     final question = shown(tester).question;
-    final link = find.byIcon(Icons.menu_book_outlined);
+    final link = find.byIcon(Icons.menu_book_outlined).last;
     await tester.ensureVisible(link);
     await tester.pumpAndSettle();
     final before = position(tester);
@@ -467,7 +472,7 @@ void main() {
             theme: ThemeData(brightness: brightness),
             home: MediaQuery(data: const MediaQueryData(size: Size(320, 640), textScaler: TextScaler.linear(1.3)),
               child: Scaffold(body: SingleChildScrollView(child: Padding(padding: const EdgeInsets.all(31),
-                child: QuestionView(TestItem(question, question.options, question.solution), checked: true, onAnswer: (_) {}))))),
+                child: QuestionView(TestItem(question, question.options, question.solution), pad: PadState()..writing = true, checked: true, onAnswer: (_) {}))))),
           ));
           expect(tester.takeException(), isNull, reason: question.text);
         }

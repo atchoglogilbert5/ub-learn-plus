@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
@@ -8,12 +9,14 @@ import 'pull_covers.dart';
 /// Pulling down at the top moves the whole page down like a sheet of paper. An
 /// animated cover appears behind it while the progress store is synchronized.
 class GithubRefresh extends StatefulWidget {
-  const GithubRefresh({super.key, required this.background, required this.builder, this.afterRefresh});
+  const GithubRefresh({super.key, required this.background, required this.builder, this.afterRefresh, this.atStart = false});
   /// The colour of the page.
   final Color background;
   /// Builds the page. Its main list must use the given physics.
   final Widget Function(BuildContext context, ScrollPhysics physics) builder;
   final Future<void> Function()? afterRefresh;
+  /// Whether the page also moves down by itself for the synchronization at the start of the app.
+  final bool atStart;
   @override
   State<GithubRefresh> createState() => _GithubRefreshState();
 }
@@ -53,11 +56,29 @@ class _GithubRefreshState extends State<GithubRefresh> with TickerProviderStateM
   double get _open => MediaQuery.paddingOf(context).top + 126;
 
   @override
+  void initState() {
+    super.initState();
+    if (widget.atStart) GithubProgressSync.instance.state.addListener(_started);
+  }
+
+  @override
   void dispose() {
+    GithubProgressSync.instance.state.removeListener(_started);
     _ticker.dispose();
     _sheet.dispose();
     _time.dispose();
     super.dispose();
+  }
+
+  void _started() {
+    final sync = GithubProgressSync.instance;
+    if (!sync.starting || sync.state.value != SyncState.syncing) return;
+    // A moment later the running synchronization can be joined.
+    scheduleMicrotask(() {
+      if (!mounted || _phase != _Phase.idle || !(ModalRoute.of(context)?.isCurrent ?? true)) return;
+      _nextCover();
+      unawaited(_refresh(atStart: true));
+    });
   }
 
   void _moved() {
@@ -115,20 +136,22 @@ class _GithubRefreshState extends State<GithubRefresh> with TickerProviderStateM
     }
   }
 
-  Future<void> _refresh() async {
+  Future<void> _refresh({bool atStart = false}) async {
     _synced = _success = false;
     _enter(_Phase.load);
-    _sheet.animateTo(_open, duration: const Duration(milliseconds: 220), curve: Curves.easeOut);
+    _sheet.animateTo(_open, duration: Duration(milliseconds: atStart ? 420 : 220), curve: Curves.easeOut);
     final sync = GithubProgressSync.instance;
     try {
       _success = await sync.syncNow();
-      await widget.afterRefresh?.call();
+      if (!atStart) await widget.afterRefresh?.call();
     } finally {
       _synced = true;
     }
     if (!mounted) return;
-    if (_sheet.value <= 0) _phase = _Phase.idle;
-    if (!_success) {
+    // At the start the page may not have moved yet when a synchronization fails at once.
+    if (_sheet.value <= 0 && !_sheet.isAnimating) _phase = _Phase.idle;
+    // At the start the GitHub button shows a problem.
+    if (!_success && !atStart) {
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(
         sync.connected ? sync.status.value : 'Connect GitHub using the GitHub button on the home page.',
       )));

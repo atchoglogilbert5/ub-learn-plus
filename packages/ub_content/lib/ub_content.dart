@@ -27,3 +27,4 @@ export 'src/economics/bwl.dart';
 export 'src/economics/vwl.dart';
 export 'src/economics/glossary.dart';
 export 'src/tests/questions.dart';
+export 'src/truth_table.dart';
