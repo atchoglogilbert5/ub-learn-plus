@@ -8,22 +8,19 @@ import 'usage.dart';
 /// A straight line through points with the least sum of squares (linear regression).
 class Regression {
   final double slope, intercept;
-  /// R²: how much of the differences the line explains, from 0 to 1.
-  final double fit;
-  const Regression._(this.slope, this.intercept, this.fit);
+  const Regression._(this.slope, this.intercept);
   /// Null with fewer than three points, or if all of them have the same x.
   static Regression? of(List<(double, double)> points) {
     final n = points.length;
     if (n < 3) return null;
     final x = points.fold(0.0, (sum, one) => sum + one.$1) / n, y = points.fold(0.0, (sum, one) => sum + one.$2) / n;
-    double xx = 0, xy = 0, yy = 0;
+    double xx = 0, xy = 0;
     for (final (a, b) in points) {
       xx += (a - x) * (a - x);
       xy += (a - x) * (b - y);
-      yy += (b - y) * (b - y);
     }
     if (xx < 1e-9) return null;
-    return Regression._(xy / xx, y - xy / xx * x, yy < 1e-9 ? 1 : xy * xy / (xx * yy));
+    return Regression._(xy / xx, y - xy / xx * x);
   }
   double at(double x) => slope * x + intercept;
 }
@@ -40,12 +37,16 @@ List<(double, double)> learningDays(List<DateTime> checked, Usage usage, Set<Str
 /// Many possible futures (Monte Carlo simulation). Every run draws some days of the past, recent ones more often, and goes
 /// on with random days of these until everything is checked. So the runs differ as much as the days so far did.
 class Futures {
-  static const runs = 1000, longest = 7300;
+  static const runs = 1000, longest = 7300, drawn = 40;
   /// The days that each run took, sorted.
   final List<int> days;
-  const Futures._(this.days);
+  /// The first [drawn] runs: what is checked after each day, from today on.
+  final List<List<double>> paths;
+  const Futures._(this.days, this.paths);
   /// This share of the runs was done after so many days.
   int at(double share) => days[(share * (days.length - 1)).round()];
+  /// The share of the runs that were done after so many days.
+  double doneBy(int day) => days.where((one) => one <= day).length / days.length;
 
   static (String, Futures?)? _last;
   /// Null before the third day.
@@ -74,14 +75,17 @@ class Futures {
       final at = bounds.indexWhere((bound) => pick < bound);
       return past[at < 0 ? length - 1 : at];
     }
+    final paths = <List<double>>[];
     final days = [for (var run = 0; run < runs; run++) () {
       final sample = [for (var i = 0; i < size; i++) draw()];
       if (sample.every((count) => count == 0)) return longest;
       var left = one.left.toDouble(), day = 0;
-      while (left > 1e-9 && day < longest) { left -= sample[random.nextInt(size)]; day++; }
+      final path = run < drawn ? [0.0] : null;
+      while (left > 1e-9 && day < longest) { left -= sample[random.nextInt(size)]; day++; path?.add(math.min(one.left.toDouble(), one.left - left)); }
+      if (path != null) paths.add(path);
       return day;
     }()];
-    return Futures._(days..sort());
+    return Futures._(days..sort(), paths);
   }
 
   /// The runs in columns, without the one percent at each end: the first day, the days in a column, and how many runs ended there.
@@ -92,29 +96,54 @@ class Futures {
   }
 }
 
-/// A small diagram with points or columns, and a line. All values lie between 0 and [right], and 0 and [top].
+/// A place on the line of a diagram with its text on the right, [above] the line or below it.
+typedef PlotPoint = ({double x, double y, String text, bool above});
+
+/// A small diagram with points, columns or lines. All values lie between 0 and [right], and 0 and [top].
 class Plot extends StatelessWidget {
+  final String name;
   final double right, top;
   final List<(double, double)> dots, columns, curve;
+  /// Many thin lines.
+  final List<List<(double, double)>> paths;
   /// The width of a column.
   final double wide;
+  /// The number above and the name below each column.
+  final List<(String, String)> labels;
+  final List<PlotPoint> points;
   /// A dashed line at this place, and a light area between two places.
   final double? mark;
   final (double, double)? area;
   /// The names of the highest value and of both ends.
   final String high, from, to;
-  const Plot({super.key, required this.right, required this.top, this.dots = const [], this.columns = const [], this.curve = const [],
-    this.wide = 0, this.mark, this.area, required this.high, required this.from, required this.to});
+  const Plot(this.name, {super.key, required this.right, required this.top, this.dots = const [], this.columns = const [], this.curve = const [], this.paths = const [],
+    this.wide = 0, this.labels = const [], this.points = const [], this.mark, this.area, this.high = '', this.from = '', this.to = ''});
+  static const height = 110.0;
   @override
   Widget build(BuildContext context) {
     final look = Look(context);
-    Widget label(String text) => Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text(text, softWrap: false, style: TextStyle(color: look.muted, fontSize: 12, height: 1.3))));
-    return ExcludeSemantics(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Row(children: [label(high)]),
-      const SizedBox(height: 4),
-      SizedBox(height: 110, child: CustomPaint(painter: _PlotPainter(this, look))),
+    Widget small(String text, [Color? color]) => FittedBox(fit: BoxFit.scaleDown, child: Text(text, softWrap: false,
+      style: TextStyle(color: color ?? look.muted, fontSize: 12, height: 1.3, fontWeight: color == null ? null : FontWeight.w600)));
+    return Semantics(label: [name, for (final one in points) one.text, for (final (value, below) in labels) '$below: $value'].join(', '), excludeSemantics: true, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+        Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text(name, softWrap: false, style: TextStyle(color: look.muted, fontSize: 14, height: 1.3)))),
+        if (high.isNotEmpty) ...[const SizedBox(width: 12), Flexible(child: small(high))],
+      ]),
+      SizedBox(height: labels.isEmpty ? 6 : 24),
+      SizedBox(height: height, child: LayoutBuilder(builder: (context, space) {
+        final width = space.maxWidth;
+        double left(double x) => width * x / right;
+        double down(double y) => height * (1 - y / top);
+        return Stack(clipBehavior: Clip.none, children: [
+          Positioned.fill(child: CustomPaint(painter: _PlotPainter(this, look))),
+          for (final (i, (value, _)) in labels.indexed) Positioned(left: left(columns[i].$1 - .5), width: left(1), top: down(columns[i].$2) - 20, height: 18, child: Center(child: small(value, look.ink))),
+          for (final one in points) Positioned(top: down(one.y) + (one.above ? -20 : 2), height: 18, left: left(one.x) + 10, right: 0,
+            child: Align(alignment: Alignment.centerLeft, child: small(one.text, look.ink))),
+        ]);
+      })),
       const SizedBox(height: 6),
-      Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [label(from), const SizedBox(width: 12), label(to)]),
+      if (labels.isNotEmpty) Row(children: [for (final (_, below) in labels) Expanded(child: Center(child: small(below)))])
+      else Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Flexible(child: small(from)), const SizedBox(width: 12), Flexible(child: small(to))]),
     ]));
   }
 }
@@ -136,6 +165,7 @@ class _PlotPainter extends CustomPainter {
       canvas.drawRRect(RRect.fromRectAndCorners(Rect.fromLTRB(box.left + gap, box.top, box.right - gap, box.bottom), topLeft: const Radius.circular(2), topRight: const Radius.circular(2)),
         Paint()..color = look.accent.withValues(alpha: .6));
     }
+    for (final path in plot.paths) { canvas.drawPath(Path()..addPolygon([for (final (x, y) in path) at(x, y)], false), line(look.accent.withValues(alpha: .28), 1)); }
     if (plot.curve.isNotEmpty) canvas.drawPath(Path()..addPolygon([for (final (x, y) in plot.curve) at(x, y)], false), line(look.done, 2.5));
     for (final (x, y) in plot.dots) { canvas.drawCircle(at(x, y), 4, Paint()..color = look.accent); }
     if (plot.mark case final place?) {
@@ -143,6 +173,12 @@ class _PlotPainter extends CustomPainter {
       for (var y = size.height; y > 0; y -= 8) { canvas.drawLine(Offset(x, y), Offset(x, math.max(0, y - 4)), line(look.done, 2)); }
     }
     canvas.restore();
+    for (final one in plot.points) {
+      final place = at(one.x, one.y);
+      for (var y = size.height; y > place.dy; y -= 8) { canvas.drawLine(Offset(place.dx, y), Offset(place.dx, math.max(place.dy, y - 4)), line(look.muted, 1)); }
+      canvas.drawCircle(place, 6.5, Paint()..color = look.background);
+      canvas.drawCircle(place, 4.5, Paint()..color = look.ink);
+    }
     canvas.drawLine(Offset(0, size.height), Offset(size.width, size.height), line(look.line, 1));
   }
   @override

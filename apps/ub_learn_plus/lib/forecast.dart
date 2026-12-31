@@ -138,7 +138,7 @@ class _ForecastPainter extends CustomPainter {
     for (final (i, count) in one.counts.indexed) { path.lineTo(now * (i + 1) / past, y(sum += count)); }
     canvas.drawPath(Path.from(path)..lineTo(now, size.height)..lineTo(0, size.height)..close(), Paint()..color = look.accent.withValues(alpha: .22));
     canvas.drawPath(path, line(look.accent, 2.5));
-    canvas.drawCircle(here, 6.5, Paint()..color = look.dark ? const Color(0xff15191e) : const Color(0xfff2f5f8));
+    canvas.drawCircle(here, 6.5, Paint()..color = look.background);
     canvas.drawCircle(here, 4.5, Paint()..color = look.ink);
     // The cap at the end of the way.
     const icon = Icons.school_rounded;

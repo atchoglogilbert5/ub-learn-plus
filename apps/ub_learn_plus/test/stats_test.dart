@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ub_content/ub_content.dart';
+import 'package:ub_learn_plus/bottom_nav.dart';
 import 'package:ub_learn_plus/forecast.dart';
 import 'package:ub_learn_plus/github_progress.dart';
 import 'package:ub_learn_plus/look.dart';
@@ -13,6 +14,7 @@ import 'package:ub_learn_plus/main.dart';
 import 'package:ub_learn_plus/points.dart';
 import 'package:ub_learn_plus/progress.dart';
 import 'package:ub_learn_plus/progress_store.dart';
+import 'package:ub_learn_plus/reader.dart';
 import 'package:ub_learn_plus/reminder.dart';
 import 'package:ub_learn_plus/stats.dart';
 import 'package:ub_learn_plus/unclear.dart';
@@ -119,8 +121,8 @@ void main() {
     expect(uneven.means.last, closeTo(uneven.pace, 1e-9));
     // Linear regression: 4 checks an hour and 2 more, without and with a point beside the line.
     final line = Regression.of([(1, 6), (2, 10), (3, 14)])!;
-    expect([line.slope, line.intercept, line.fit].map((one) => one.toStringAsFixed(6)), ['4.000000', '2.000000', '1.000000']);
-    expect(Regression.of([(1, 6), (2, 12), (3, 10), (4, 18)])!.fit, inExclusiveRange(.7, 1));
+    expect([line.slope, line.intercept, line.at(5)].map((one) => one.toStringAsFixed(6)), ['4.000000', '2.000000', '22.000000']);
+    expect(Regression.of([(1, 6), (2, 12), (3, 10), (4, 18)])!.slope.toStringAsFixed(6), '3.400000');
     expect(Regression.of([(1, 6), (2, 10)]), isNull);
     expect(Regression.of([(1, 6), (1, 10), (1, 8)]), isNull);
     // Monte Carlo simulation: equal days leave no doubt, and different days end around the pace.
@@ -130,6 +132,9 @@ void main() {
     expect(runs.at(.1), lessThan(expected));
     expect(runs.at(.9), greaterThan(expected));
     expect(runs.columns().counts.fold(0, (sum, one) => sum + one), inInclusiveRange(970, Futures.runs));
+    // The drawn ways start today and end when everything is checked, each one on the day of its run.
+    expect((runs.paths.length, runs.paths.every((path) => path.first == 0 && path.last == uneven.left && runs.days.contains(path.length - 1))), (Futures.drawn, true));
+    expect((runs.doneBy(runs.at(0) - 1), runs.doneBy(runs.at(1)), runs.doneBy(runs.at(.5)) >= .5), (0, 1, true));
     expect(Futures.of(of([5, 5], 900)), isNull);
     // Only days with learning are points, with the time of the courses that have checks.
     final usage = <String, Map<String, DayUse>>{
@@ -165,10 +170,35 @@ void main() {
       await tester.tapAt(place);
       await tester.pumpAndSettle();
       expect(find.byType(StatsPage), findsOneWidget);
-      await tester.tap(find.byType(BackButton));
+      await tester.tap(find.byKey(const ValueKey('nav-courses')));
       await tester.pumpAndSettle();
       expect(find.byType(StatsPage), findsNothing);
     }
+  });
+  testWidgets('the bar at the bottom leads to the courses, the last book and the statistics', (tester) async {
+    await home(tester);
+    // The word stands only at the page that is open.
+    bool selected(String key) => tester.widget<BottomNav>(find.byType(BottomNav)).page.name == key.substring(4)
+      && [for (final page in NavPage.values) if (find.descendant(of: find.byType(BottomNav), matching: find.text(page.title)).evaluate().isNotEmpty) 'nav-${page.name}'].join() == key;
+    Future<void> tap(String key) async { await tester.tap(find.byKey(ValueKey(key))); await tester.pumpAndSettle(); }
+    expect((selected('nav-courses'), find.text('Continue').evaluate().length, find.text('Start').evaluate().length), (true, 0, 0));
+    // The courses keep their place while the statistics are open.
+    await tester.ensureVisible(find.text('Made with'));
+    await tester.pumpAndSettle();
+    final place = tester.getCenter(find.text('Made with'));
+    await tap('nav-statistics');
+    expect((find.byType(StatsPage).evaluate().length, selected('nav-statistics'), find.byType(BackButton).evaluate().length), (1, true, 0));
+    // From a book the way back leads to the statistics again.
+    await tap('nav-read');
+    expect(find.byType(ReadingScreen), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.byType(StatsPage), findsOneWidget);
+    // The back key of the phone leads to the courses first and does not close the app.
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect((find.byType(StatsPage).evaluate().length, selected('nav-courses'), tester.getCenter(find.text('Made with'))), (0, true, place));
+    expect(tester.takeException(), isNull);
   });
   testWidgets('the app counts the time on the screen, by course', (tester) async {
     final plans = <int>[], plan = Reminders.plan;
@@ -246,9 +276,9 @@ void main() {
     expect(rate().style!.fontSize, 34);
     expect(tester.getTopLeft(find.byKey(const ValueKey('rate-day'))).dy, lessThan(tester.getTopLeft(find.byKey(const ValueKey('graduation'))).dy));
     for (final name in ['Exponential smoothing', 'Linear regression', 'Monte Carlo simulation']) { expect(find.text(name), findsOneWidget); }
-    // Two of them need more days.
-    expect((find.byType(Plot).evaluate().length, find.text('Starts after 3 days of learning').evaluate().length, find.text('Starts on day 3').evaluate().length), (1, 1, 1));
-    expect(find.text('${grouped(all - 20)} ÷ ${forecast.pace.round()} / day = ${forecast.days(forecast.pace)} days'), findsOneWidget);
+    // Two of them need more days. The first one has three diagrams.
+    expect((find.byType(Plot).evaluate().length, find.text('Starts after 3 days of learning').evaluate().length, find.text('Starts on day 3').evaluate().length), (3, 1, 1));
+    expect(find.text('${rate().data} / day = ${forecast.days(forecast.pace)} days'), findsOneWidget);
     final maths = conceptsOf(scripts['mathematik_1']!).length - 20;
     expect(find.descendant(of: find.byKey(const ValueKey('book-mathematik_1')), matching: find.text('${grouped(maths)} left')), findsOneWidget);
     expect(find.descendant(of: find.byKey(const ValueKey('book-mathematik_1')), matching: find.text('${forecast.days(forecast.pace, maths)} days')), findsOneWidget);
@@ -290,6 +320,26 @@ void main() {
     expect(UseCounter.today.value, lessThan(60));
     expect(find.byKey(const ValueKey('week-2027-01-01')), findsOneWidget);
   });
+  for (final (width, text) in const [(320.0, 2.0), (384.0, 1.0)]) {
+    testWidgets('every method shows its way and its result as diagrams on $width', (tester) async {
+      final store = await home(tester, size: Size(width, 700), text: text), ids = conceptsOf(scripts['mathematik_1']!).iterator;
+      const daily = [6, 9, 0, 14, 21, 8, 12];
+      await store.mergeUnclear(mathematik1, {for (final (day, count) in daily.indexed) for (var n = 0; n < count; n++)
+        if (ids.moveNext()) clearId(ids.current): (ranges: const [[0, 1]], text: '', updated: DateTime(2026, 12, 25 + day, 10).millisecondsSinceEpoch)});
+      await store.mergeUse(use({for (final (day, count) in daily.indexed) if (count > 0) '2026-12-${25 + day}': count * 3}, course: 'mathematik_1'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(TodayButton));
+      await tester.pumpAndSettle();
+      int plots(String key) => find.descendant(of: find.byKey(ValueKey(key)), matching: find.byType(Plot)).evaluate().length;
+      expect(['maths-smoothing', 'maths-regression', 'maths-simulation'].map(plots), [3, 2, 3]);
+      // Every text of a diagram stays on the screen.
+      for (final one in find.descendant(of: find.byKey(const ValueKey('maths')), matching: find.byType(Text)).evaluate()) {
+        final box = tester.getRect(find.byWidget(one.widget));
+        expect(box.left >= 0 && box.right <= width, isTrue, reason: '${one.widget}');
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
   for (final (size, text) in const [(Size(320, 568), 1.0), (Size(320, 568), 2.0), (Size(384, 832), 1.3), (Size(384, 832), 2.0), (Size(832, 384), 1.0)]) {
     testWidgets('it fits on ${size.width.round()} with text size $text', (tester) async {
       final store = await home(tester, size: size, text: text, brightness: Brightness.light);

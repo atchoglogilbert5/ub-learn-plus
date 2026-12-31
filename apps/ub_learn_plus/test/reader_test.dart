@@ -11,6 +11,7 @@ import 'package:ub_learn_plus/diagram_view.dart';
 import 'package:ub_learn_plus/figure_view.dart';
 import 'package:ub_learn_plus/look.dart';
 import 'package:ub_learn_plus/main.dart';
+import 'package:ub_learn_plus/bottom_nav.dart';
 import 'package:ub_learn_plus/more_button.dart';
 import 'package:ub_learn_plus/progress.dart';
 import 'package:ub_learn_plus/progress_circle.dart';
@@ -241,15 +242,24 @@ void main() {
     await tester.pumpAndSettle();
     expect(store.position(functionalProgramming), greaterThan(0));
     expect(store.position(mathematik1), isNull);
-    expect(find.text('Continue'), findsOneWidget);
-    // Afterwards the button follows the course that was opened last.
+    Future<void> read(String course) async {
+      await tester.tap(find.byKey(const ValueKey('nav-read')));
+      await tester.pumpAndSettle();
+      expect(tester.widget<ReadingScreen>(find.byType(ReadingScreen)).script.course.id, course);
+      // The book has the whole screen.
+      expect(find.byType(BottomNav), findsNothing);
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+    }
+    await read('functional_programming');
+    // Afterwards Read follows the course that was opened last.
     await tester.ensureVisible(find.textContaining('Mathematics I').first);
     await tester.pumpAndSettle();
     await tester.tap(find.textContaining('Mathematics I').first);
     await tester.pumpAndSettle();
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
-    expect(find.text('Start'), findsOneWidget);
+    await read('mathematik_1');
     expect(tester.takeException(), isNull);
   });
   testWidgets('a course that was read to the end stays read', (tester) async {
@@ -940,7 +950,7 @@ void main() {
     await tester.pumpWidget(const MathsReader());
     await tester.pumpAndSettle();
     expect(find.text('9%'), findsNothing);
-    await tester.tap(find.text('Start'));
+    await tester.tap(find.byKey(const ValueKey('nav-read')));
     await tester.pumpAndSettle();
     expect(find.text('9.5%'), findsNothing);
     await startReading(tester);
@@ -949,7 +959,6 @@ void main() {
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
     expect(find.text('9%'), findsOneWidget);
-    expect(find.text('Continue'), findsOneWidget);
   });
   testWidgets('one button at the top lets the search and the contents slide out in the bar', (tester) async {
     addTearDown(tester.view.reset);

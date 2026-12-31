@@ -115,8 +115,7 @@ void main() {
     expect(box('box-2-50'), findsOneWidget);
     expect(box('box-3-100'), findsOneWidget);
     expect(box('box-4-0'), findsOneWidget);
-    expect(find.text('Sheet 1 test: ${run.items.length ~/ 2} of ${run.items.length} done'), findsOneWidget);
-    // Once it is handed in, the bar names the place in the text again.
+    // Once it is handed in, no test is running any more.
     await run.finish(store, mathematik1);
     expect(CourseSteps(store, maths).running, isNull);
     expect(tester.takeException(), isNull);

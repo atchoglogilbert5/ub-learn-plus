@@ -17,9 +17,10 @@ import 'github_oauth.dart';
 import 'github_refresh.dart';
 import 'github_ui.dart';
 import 'look.dart';
+import 'bottom_nav.dart';
 
 /// The version in pubspec.yaml. A small fix raises the last number, a new feature the middle one.
-const appVersion = '2.10.2';
+const appVersion = '2.11.0';
 
 /// The version and the credit at the bottom of the home page. Names only: the logos need permission.
 class MadeWith extends StatelessWidget {
@@ -82,8 +83,8 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
-  // Reading position, what is done, finished steps and status by course id.
-  Map<String, double> _places = {}, _progress = {};
+  // What is done, finished steps and status by course id.
+  Map<String, double> _progress = {};
   Map<String, CourseSteps> _steps = {};
   Map<String, CourseStatus> _status = {};
   String? _last;
@@ -129,7 +130,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     await GithubProgressSync.instance.initialize(store);
     if (!mounted) return;
     setState(() {
-      _places = {for (final script in scripts.values) script.course.id: savedProgress(store, script.course)};
       _progress = {for (final script in scripts.values) script.course.id: courseShare(store, script)};
       _steps = {for (final script in scripts.values) script.course.id: CourseSteps(store, script)};
       _status = {for (final course in courses) course.id: statusOf(course, store)};
@@ -139,9 +139,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     });
   }
 
-  void _stats() {
-    if (_store case final store?) Navigator.push(context, MaterialPageRoute<void>(builder: (_) => StatsPage(store)));
-  }
+  // The statistics stand in the place of the courses, above the same bar.
+  // Read is only marked on the way to the book, which has the whole screen.
+  bool _showsStats = false, _reads = false;
+  void _show(bool stats) => setState(() => _showsStats = stats && _store != null);
   Future<void> _open(Course course) async {
     await Navigator.push(context, MaterialPageRoute<void>(builder: (_) => ReadingScreen(scripts[course.id]!)));
     await _refresh();
@@ -200,14 +201,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       statusFor(course) == CourseStatus.active || completed(course) ? _steps[course.id] : null;
     bool read(Course course) => steps(course)?.reading ?? false;
     double progressOf(Course course) => steps(course) == null ? 0 : _progress[course.id] ?? 0;
-    // The button continues the last opened course, or else suggests an active one.
+    // Read opens the last opened course, or else suggests an active one.
     final readable = courses.where((c) => c.hasContent);
     final current = readable.where((c) => c.id == _last).firstOrNull ??
         readable.where((c) => !read(c)).firstOrNull ?? readable.first;
-    final position = steps(current) == null ? 0.0 : _places[current.id] ?? 0;
-    final script = scripts[current.id]!;
-    final sheet = sheetAtProgress(script, position);
-    final test = steps(current)?.running;
 
     Widget heading(String text) => Padding(
       padding: const EdgeInsets.only(top: 28, bottom: 12),
@@ -343,9 +340,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       ),
     );
 
-    return Scaffold(
-      backgroundColor: background,
-      body: GithubRefresh(atStart: true, afterRefresh: _refresh, background: background, builder: (context, physics) => SafeArea(
+    final overview = GithubRefresh(atStart: true, afterRefresh: _refresh, background: background, builder: (context, physics) => SafeArea(
         bottom: false,
         child: SingleChildScrollView(
           physics: physics,
@@ -354,7 +349,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 960),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                HomeHeader(points: _points, onGithub: _github, onStats: _stats),
+                HomeHeader(points: _points, onGithub: _github, onStats: () => _show(true)),
                 // One group for each status; empty groups are hidden.
                 for (final (title, group) in [
                   for (final status in CourseStatus.values)
@@ -369,41 +364,26 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             ),
           ),
         ),
-      )),
-      bottomNavigationBar: Material(
-        color: panel,
-        elevation: 8,
-        child: SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-            child: Row(children: [
-              Expanded(child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(current.title, maxLines: 1, overflow: TextOverflow.ellipsis,
-                     style: TextStyle(color: ink, fontSize: 15, fontWeight: FontWeight.w600)),
-                  // A test that is not handed in yet is more important than the place in the text.
-                  Text(test == null ? '${script.label} ${script.numberOf(sheet)} · ${script.sheets[sheet].title}'
-                    : '${test.section == null ? 'Final test' : '${capitalized(sectionNoun(current))} ${test.section} test'}: ${test.answered} of ${test.count} done',
-                    maxLines: 1, overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: muted, fontSize: 13)),
-                ],
-              )),
-              const SizedBox(width: 12),
-              FilledButton(
-                onPressed: () => _open(current),
-                style: FilledButton.styleFrom(
-                  backgroundColor: accent,
-                  foregroundColor: dark ? Colors.black : Colors.white,
-                  minimumSize: const Size(112, 48),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                ),
-                child: Text(position > 0 && (position < 0.999999 || !read(current)) ? 'Continue' : read(current) ? 'Open' : 'Start'),
-              ),
-            ]),
-          ),
+      ));
+    // Back leads from the statistics to the courses first.
+    return PopScope(
+      canPop: !_showsStats,
+      onPopInvokedWithResult: (popped, _) { if (!popped) _show(false); },
+      child: Scaffold(
+        backgroundColor: background,
+        // The courses keep their place. The statistics are only built while they are shown.
+        body: IndexedStack(index: _showsStats ? 1 : 0, sizing: StackFit.expand, children: [
+          overview,
+          if (_store case final store? when _showsStats) StatsPage(store) else const SizedBox.shrink(),
+        ]),
+        bottomNavigationBar: BottomNav(
+          page: _reads ? NavPage.read : _showsStats ? NavPage.statistics : NavPage.courses,
+          onTap: (page) async {
+            if (page != NavPage.read) return _show(page == NavPage.statistics);
+            setState(() => _reads = true);
+            await _open(current);
+            if (mounted) setState(() => _reads = false);
+          },
         ),
       ),
     );
