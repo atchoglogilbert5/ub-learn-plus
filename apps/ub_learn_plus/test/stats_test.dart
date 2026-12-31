@@ -8,6 +8,7 @@ import 'package:ub_content/ub_content.dart';
 import 'package:ub_learn_plus/forecast.dart';
 import 'package:ub_learn_plus/github_progress.dart';
 import 'package:ub_learn_plus/look.dart';
+import 'package:ub_learn_plus/maths.dart';
 import 'package:ub_learn_plus/main.dart';
 import 'package:ub_learn_plus/points.dart';
 import 'package:ub_learn_plus/progress.dart';
@@ -108,6 +109,35 @@ void main() {
     expect((steady.hourly(100), steady.hourly(36000), steady.days(5, 0), steady.days(5, 12)), (null, 10, 0, 3));
     expect([0, 59, 60, 3540, 3600, 3661, 36000].map(shortTime), ['0 min', '0 min', '1 min', '59 min', '1:00 h', '1:01 h', '10:00 h']);
   });
+  test('the maths behind the forecast', () {
+    final evening = DateTime(2026, 12, 31, 22);
+    Forecast of(List<int> daily, int total) => Forecast.of([for (final (i, count) in daily.indexed) for (var n = 0; n < count; n++) DateTime(2026, 12, 31 - daily.length + 1 + i, 10)], total, evening)!;
+    // Exponential smoothing: after every day a mean, and the last one is the pace.
+    final uneven = of([6, 0, 14, 21, 3, 9], 900);
+    expect(uneven.means.length, 6);
+    expect(uneven.means.first, 6);
+    expect(uneven.means.last, closeTo(uneven.pace, 1e-9));
+    // Linear regression: 4 checks an hour and 2 more, without and with a point beside the line.
+    final line = Regression.of([(1, 6), (2, 10), (3, 14)])!;
+    expect([line.slope, line.intercept, line.fit].map((one) => one.toStringAsFixed(6)), ['4.000000', '2.000000', '1.000000']);
+    expect(Regression.of([(1, 6), (2, 12), (3, 10), (4, 18)])!.fit, inExclusiveRange(.7, 1));
+    expect(Regression.of([(1, 6), (2, 10)]), isNull);
+    expect(Regression.of([(1, 6), (1, 10), (1, 8)]), isNull);
+    // Monte Carlo simulation: equal days leave no doubt, and different days end around the pace.
+    final steady = Futures.of(of(List.filled(20, 5), 1100))!;
+    expect((steady.days.length, steady.at(0), steady.at(1)), (Futures.runs, 200, 200));
+    final runs = Futures.of(uneven)!, expected = uneven.days(uneven.pace)!;
+    expect(runs.at(.1), lessThan(expected));
+    expect(runs.at(.9), greaterThan(expected));
+    expect(runs.columns().counts.fold(0, (sum, one) => sum + one), inInclusiveRange(970, Futures.runs));
+    expect(Futures.of(of([5, 5], 900)), isNull);
+    // Only days with learning are points, with the time of the courses that have checks.
+    final usage = <String, Map<String, DayUse>>{
+      '2026-12-30': {'a': (hours: {10: 7200}, courses: {'mathematik_1': 3600, 'bwl': 3600}), 'b': (hours: {11: 1800}, courses: {'databases': 1800})},
+      '2026-12-31': {'a': (hours: {10: 600}, courses: {'bwl': 600})},
+    };
+    expect(learningDays([DateTime(2026, 12, 30, 9), DateTime(2026, 12, 30, 12), DateTime(2026, 12, 31, 9)], usage, {'mathematik_1', 'databases'}), [(1.5, 2.0)]);
+  });
   test('the time of a day, a week and a month', () {
     final stats = Stats(use({'2026-12-01': 50, '2026-12-02': 6, '2026-12-25': 4, '2026-12-30': 90, '2026-12-31': 5}), now);
     int minutes(int days) => stats.last(days).fold(0, (sum, day) => sum + day.$2) ~/ 60;
@@ -202,6 +232,8 @@ void main() {
     // The forecast begins with the first check.
     final all = [for (final script in scripts.values) ...conceptsOf(script)].length;
     expect(find.textContaining('Check your first concept'), findsOneWidget);
+    Text rate() => tester.widget<Text>(find.byKey(const ValueKey('rate-day')));
+    expect((rate().data, rate().style!.color, find.byKey(const ValueKey('maths')).evaluate().length), ('0', look.danger, 0));
     await store.mergeUnclear(mathematik1, {for (final (i, id) in conceptsOf(scripts['mathematik_1']!).take(20).indexed)
       clearId(id): (ranges: const [[0, 1]], text: '', updated: DateTime(2026, 12, i < 10 ? 30 : 31, 9).millisecondsSinceEpoch)});
     await tester.pumpAndSettle();
@@ -209,7 +241,13 @@ void main() {
     expect((forecast.done, forecast.total, '${forecast.counts}'), (20, all, '[10, 10]'));
     expect(find.descendant(of: find.byKey(const ValueKey('graduation')), matching: find.text(grouped(all - 20))), findsOneWidget);
     expect(tester.widget<Text>(find.byKey(const ValueKey('graduation-day'))).data, endsWith('2027'));
-    expect((high('checks-2026-12-30') > 60, high('checks-2026-12-29')), (true, 2));
+    // The rate stands at the top in large figures, and every method has its name.
+    expect((rate().data, rate().style!.color), (forecast.pace < 10 ? forecast.pace.toStringAsFixed(1) : '${forecast.pace.round()}', look.done));
+    expect(rate().style!.fontSize, 34);
+    expect(tester.getTopLeft(find.byKey(const ValueKey('rate-day'))).dy, lessThan(tester.getTopLeft(find.byKey(const ValueKey('graduation'))).dy));
+    for (final name in ['Exponential smoothing', 'Linear regression', 'Monte Carlo simulation']) { expect(find.text(name), findsOneWidget); }
+    // Two of them need more days.
+    expect((find.byType(Plot).evaluate().length, find.text('Starts after 3 days of learning').evaluate().length, find.text('Starts on day 3').evaluate().length), (1, 1, 1));
     expect(find.text('${grouped(all - 20)} ÷ ${forecast.pace.round()} a day = ${forecast.days(forecast.pace)} days'), findsOneWidget);
     final maths = conceptsOf(scripts['mathematik_1']!).length - 20;
     expect(find.descendant(of: find.byKey(const ValueKey('book-mathematik_1')), matching: find.text('${grouped(maths)} left')), findsOneWidget);

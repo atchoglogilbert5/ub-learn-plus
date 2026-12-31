@@ -106,7 +106,7 @@ List<({String from, String to, List<List<int>> ranges})> movedMarks(Script scrip
           (from: key, to: isClearId(key) ? clearId(id) : id, ranges: ranges),
 ];
 
-/// The titles with other titles below them, by their id, and the title that has their first text now. Before version 2.11
+/// The titles with other titles below them, by their id, and the title that has their first text now. Before version 2.10.1
 /// this text stood directly below them, so their marks count for it.
 final _parents = <String, Map<String, HeadingBlock>>{};
 Map<String, HeadingBlock> _parentsOf(Script script) => _parents[script.course.id] ??= {

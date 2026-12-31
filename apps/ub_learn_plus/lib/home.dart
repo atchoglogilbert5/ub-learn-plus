@@ -19,7 +19,7 @@ import 'github_ui.dart';
 import 'look.dart';
 
 /// The version in pubspec.yaml. A small fix raises the last number, a new feature the middle one.
-const appVersion = '2.11.0';
+const appVersion = '2.10.1';
 
 /// The version and the credit at the bottom of the home page. Names only: the logos need permission.
 class MadeWith extends StatelessWidget {
@@ -41,7 +41,7 @@ class MadeWith extends StatelessWidget {
         Padding(padding: const EdgeInsets.only(left: 3), child: Text('VERSION $appVersion', textAlign: TextAlign.center,
           semanticsLabel: 'Version $appVersion', style: TextStyle(color: look.muted, fontSize: 11, letterSpacing: 3))),
         const SizedBox(height: 8),
-        CustomPaint(size: const Size(104, 17), painter: PenLine(look.muted.withValues(alpha: .85))),
+        CustomPaint(size: const Size(236, 20), painter: PenLine(look.muted.withValues(alpha: .85))),
         const SizedBox(height: 12),
         Text('Made with', style: TextStyle(color: look.muted, fontSize: 12)),
         const SizedBox(height: 10),
@@ -52,34 +52,16 @@ class MadeWith extends StatelessWidget {
   }
 }
 
-/// A line as if drawn by hand: to the right, back, and a short stroke at the end.
+/// A zigzag as if drawn quickly by hand: to the right, back, and to the right again, everywhere equally thick.
 class PenLine extends CustomPainter {
   final Color color;
   const PenLine(this.color);
-  // In a field that is 300 wide and 50 high.
-  static const _points = [Offset(0, 28), Offset(150, 16), Offset(290, 5), Offset(299, 12), Offset(170, 31), Offset(100, 45), Offset(110, 48), Offset(220, 37)];
+  // As parts of the width and the height.
+  static const _points = [Offset(0, .42), Offset(1, .06), Offset(.17, .66), Offset(.8, .94)];
   @override
-  void paint(Canvas canvas, Size size) {
-    final pen = Paint()..color = color..strokeCap = StrokeCap.round..style = PaintingStyle.stroke;
-    Offset at(int i) => _points[i.clamp(0, _points.length - 1)];
-    const steps = 24;
-    final last = (_points.length - 1) * steps;
-    // A smooth curve through all points.
-    Offset point(int n) {
-      final i = n ~/ steps, t = n % steps / steps;
-      final a = at(i - 1), b = at(i), c = at(i + 1), d = at(i + 2);
-      final p = (b * 2 + (c - a) * t + (a * 2 - b * 5 + c * 4 - d) * (t * t) + (b * 3 - a - c * 3 + d) * (t * t * t)) * .5;
-      return Offset(p.dx * size.width / 300, p.dy * size.height / 50);
-    }
-    // One opaque layer, so that the round ends of the small pieces do not show.
-    canvas.saveLayer((Offset.zero & size).inflate(3), Paint()..color = Color.fromRGBO(0, 0, 0, color.a));
-    pen.color = color.withValues(alpha: 1);
-    for (var n = 0; n < last; n++) {
-      // The pen is light at the start and presses harder on the way back.
-      canvas.drawLine(point(n), point(n + 1), pen..strokeWidth = .8 + 1.5 * math.pow(math.sin(math.pi * math.pow(n / last, 1.7)), .9));
-    }
-    canvas.restore();
-  }
+  void paint(Canvas canvas, Size size) => canvas.drawPath(
+    Path()..addPolygon([for (final one in _points) Offset(one.dx * size.width, one.dy * size.height)], false),
+    Paint()..color = color..style = PaintingStyle.stroke..strokeWidth = 1.8..strokeCap = StrokeCap.round..strokeJoin = StrokeJoin.round);
   @override
   bool shouldRepaint(PenLine old) => old.color != color;
 }

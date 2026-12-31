@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ub_content/ub_content.dart';
+import 'package:ub_learn_plus/github_progress.dart';
 import 'package:ub_learn_plus/diagram_view.dart';
 import 'package:ub_learn_plus/figure_view.dart';
 import 'package:ub_learn_plus/look.dart';
@@ -89,7 +90,7 @@ void main() {
     expect(find.byType(LinearProgressIndicator), findsNothing);
     expect(find.text('0.0%'), findsOneWidget);
     expect(find.text('UB LEARN PLUS'), findsNothing);
-    expect(tester.widget<ProgressCircle>(bar).progress, 0);
+    expect(tester.widget<ProgressCircle>(find.byType(ProgressCircle)).progress, 0);
     final theory = find.byKey(const ValueKey('1.1:g0'));
     await tester.ensureVisible(theory);
     final paragraph = find.descendant(of: theory, matching: find.byType(RichText)).first;
@@ -113,6 +114,9 @@ void main() {
     final viewportWidth = tester.view.physicalSize.width / tester.view.devicePixelRatio;
     expect(tester.getSize(bar), const Size(64, 64));
     expect(tester.getCenter(bar).dx, closeTo(viewportWidth / 2, 1));
+    // The tests stand between the circle and the buttons.
+    final tests = tester.getRect(find.byType(TestStatus));
+    expect((tests.left > tester.getTopRight(bar).dx, tests.right <= tester.getTopLeft(find.byKey(const ValueKey('search-theory'))).dx), (true, true));
     expect(tester.getTopLeft(bar).dy, lessThan(20));
     // The titles are checked here, so the circle does not follow the place in the text.
     final store = await ProgressStore.open();
@@ -243,8 +247,7 @@ void main() {
   testWidgets('a course that was read to the end stays read', (tester) async {
     SharedPreferences.setMockInitialValues({startedKeyFor(bwl): true, progressKeyFor(bwl): 0.995});
     await openMaths(tester, 'bwl');
-    final circle = find.byType(ProgressCircle);
-    double value() => tester.widget<ProgressCircle>(circle).progress;
+    double value() => tester.widget<ProgressCircle>(find.byType(ProgressCircle)).progress;
     ScrollController controller() => tester.widget<CustomScrollView>(find.byType(CustomScrollView)).controller!;
     for (var i = 0; i < 40 && value() < 1; i++) {
       controller().jumpTo(controller().position.maxScrollExtent);
@@ -551,48 +554,57 @@ void main() {
     expect([for (final text in ['Concepts', '99%']) find.descendant(of: card, matching: find.text(text)).evaluate().length], [1, 1]);
     expect(tester.takeException(), isNull);
   });
-  testWidgets('the circle goes to the furthest marked concept or test, and shows what is not clear', (tester) async {
+  testWidgets('the circle goes to the furthest marked concept, the percentage counts what is clear, and the tests stand beside it', (tester) async {
     final script = scripts['mathematik_1']!, store = await ProgressStore.open();
     final sheets = [for (var i = 1; i <= 10; i++) conceptsIn(script, i)];
-    // Every sheet has its concepts and one test, and the final test is the last step.
-    final steps = conceptsOf(script).length + 11;
+    // Only the concepts count, no tests.
+    final steps = conceptsOf(script).length;
+    double number() => tester.widget<ProgressCircle>(find.byType(ProgressCircle)).progress;
     await openMaths(tester);
     ProgressCircle circle() => tester.widget<ProgressCircle>(find.byType(ProgressCircle));
-    expect(circle().progress, 0);
+    expect((number(), circle().covered), (0, 0));
     expect(circle().pieces, isEmpty);
     final dot = find.byKey(ValueKey('dot-${sheets[0].first}'));
     for (final good in [false, true]) {
       await tester.tap(dot);
       await tester.pumpAndSettle();
       expect(circle().covered, 1 / steps, reason: 'the ring goes to what is not clear like to what is clear');
-      expect(circle().progress, good ? 1 / steps : 0, reason: 'the number grows only with what is clear');
+      expect(number(), good ? 1 / steps : 0, reason: 'the number grows only with what is clear');
       expect(circle().pieces, [(from: 0.0, to: 1 / steps, good: good)]);
     }
     // What was skipped has no colour.
     await store.saveUnclear(mathematik1, sheets[1][9], const [[0, 1]], '');
     await tester.pumpAndSettle();
-    final red = sheets[0].length + 1 + 10;
-    expect((circle().covered, circle().progress), (red / steps, 1 / steps));
+    final red = sheets[0].length + 10;
+    expect((circle().covered, number()), (red / steps, 1 / steps));
     expect(circle().pieces, [(from: 0.0, to: 1 / steps, good: true), (from: (red - 1) / steps, to: red / steps, good: false)]);
     // The dot stands at the place on the screen, while the furthest place stays.
     expect(circle().here, lessThan(2 / steps));
     await openMenu(tester, '1');
-    expect(circle().here, closeTo((sheets[0].length + 1) / steps, 1.01 / steps));
+    expect(circle().here, closeTo(sheets[0].length / steps, 1.01 / steps));
     final before = circle().here!;
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -600));
     await tester.pump();
     await tester.pump();
     expect(circle().here, greaterThan(before), reason: 'it moves while the text moves');
     await openMenu(tester, 'test-4');
-    expect(circle().here, sheets.take(5).fold(4, (sum, one) => sum + one.length) / steps);
+    expect(circle().here, sheets.take(5).fold(0, (sum, one) => sum + one.length) / steps);
     expect(circle().covered, red / steps);
-    // A test that was taken reaches further than the concepts before it.
+    // Passed tests are counted beside the circle.
+    TestStatus tests() => tester.widget<TestStatus>(find.byType(TestStatus));
+    expect((tests().done, tests().count, tests().last), (0, 10, false));
     await store.saveBest(mathematik1, 2, 8);
-    expect(reachOf(store, script, marksOf(store.unclear(mathematik1))).share, (sheets[0].length + sheets[1].length + 2) / steps);
-    expect(reachOf(store, script, marksOf(store.unclear(mathematik1))).done, 2 / steps, reason: 'a passed test counts');
-    await store.saveBest(mathematik1, null, 3);
-    expect(reachOf(store, script, const {}).done, 1 / steps, reason: 'a test that was not passed does not');
-    expect(reachOf(store, script, const {}).pieces.last, (from: (steps - 1) / steps, to: 1.0, good: false));
+    await store.saveBest(mathematik1, 3, 1);
+    await store.saveBest(mathematik1, null, 20);
+    await tester.tap(find.byType(TestStatus));
+    await tester.pumpAndSettle();
+    expect(find.byType(ContentsPage), findsOneWidget);
+    await tester.tap(find.byType(BackButton).last);
+    // As after a test or a synchronization.
+    GithubProgressSync.instance.revision.value++;
+    await tester.pumpAndSettle();
+    expect((tests().done, tests().count, tests().last), (1, 10, true));
+    expect((number(), circle().covered), (1 / steps, red / steps));
     expect(tester.takeException(), isNull);
   });
   testWidgets('a held word turns red, and its two ends can be dragged', (tester) async {

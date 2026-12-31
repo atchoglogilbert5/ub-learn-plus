@@ -25,21 +25,13 @@ int clearConcepts(Script script, Map<String, Marks> marks) => conceptsOf(script)
 double courseShare(ProgressStore store, Script script) => conceptsOf(script).isEmpty ? savedProgress(store, script.course)
   : clearConcepts(script, marksOf(store.unclear(script.course))) / conceptsOf(script).length;
 
-/// How far an exercise course was worked on, for the circle of the reading page: up to the furthest concept that is marked,
-/// clear or not, or the furthest test that was taken. The steps are the concepts of a sheet, then its test, and the final test
-/// at the end. [pieces] are the marked steps, good (clear, passed) or not (not clear, not passed), as parts of the whole.
-/// [done] is the share of the good ones, the number in the middle of the circle.
+/// The concepts and worked examples of an exercise course, for the circle of the reading page. [done] is the number in the
+/// middle: the share of the clear ones. [share] goes up to the furthest one that is marked, and [pieces] are the marked
+/// ones, good (clear) or not (not clear), as parts of the whole. Tests do not count here.
 typedef Reach = ({double share, double done, List<ReachPiece> pieces});
 typedef ReachPiece = ({double from, double to, bool good});
-Reach reachOf(ProgressStore store, Script script, Map<String, Marks> marks) {
-  bool? test(int? section) => bestScore(store, script.course, section) == null ? null : testPassed(store, script.course, section);
-  final steps = <bool?>[
-    for (final (i, sheet) in script.sheets.indexed) ...[
-      for (final id in _titlesIn(sheet)) switch (clarityOf(marks[id])) { Clarity.clear => true, Clarity.unclear => false, Clarity.open => null },
-      test(script.numberOf(i)),
-    ],
-    test(null),
-  ];
+Reach reachOf(Script script, Map<String, Marks> marks) {
+  final steps = <bool?>[for (final id in conceptsOf(script)) switch (clarityOf(marks[id])) { Clarity.clear => true, Clarity.unclear => false, Clarity.open => null }];
   final pieces = <ReachPiece>[];
   for (var i = 0, from = 0; i < steps.length; i++) {
     if (i + 1 < steps.length && steps[i + 1] == steps[i]) continue;
@@ -48,6 +40,10 @@ Reach reachOf(ProgressStore store, Script script, Map<String, Marks> marks) {
   }
   return (share: pieces.lastOrNull?.to ?? 0, done: steps.where((step) => step ?? false).length / steps.length, pieces: pieces);
 }
+
+/// How many tests of the sheets, units or lectures are passed.
+int testsPassed(ProgressStore store, Script script) =>
+  [for (var i = 0; i < script.sheets.length; i++) if (testPassed(store, script.course, script.numberOf(i))) i].length;
 
 double savedProgress(ProgressStore store, Course course) =>
   (store.position(course) ?? 0).clamp(0.0, 1.0).toDouble();

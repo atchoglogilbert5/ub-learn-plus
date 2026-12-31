@@ -25,7 +25,7 @@ void main() {
   test('titles of former versions keep their marks, and every course its percentage', () {
     for (final id in ['mathematik_1', 'functional_programming', 'formal_logic', 'databases']) {
       final script = scripts[id]!, concepts = conceptsOf(script).toSet();
-      // Before version 2.11 every title had a mark of its own, also those with others below them.
+      // Before version 2.10.1 every title had a mark of its own, also those with others below them.
       final before = [for (final lesson in script.sheets.expand((sheet) => sheet.lessons)) ...[
         for (final title in lesson.general.whereType<HeadingBlock>()) if (!title.id.endsWith('i')) title.id, if (lesson.worked != null) workedId(lesson)]];
       expect(before.length, concepts.length, reason: id);

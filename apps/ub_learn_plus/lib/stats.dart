@@ -1,7 +1,9 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter_math_fork/flutter_math.dart' as tex;
 import 'forecast.dart';
 import 'look.dart';
+import 'maths.dart';
 import 'points.dart';
 import 'progress_store.dart';
 import 'usage.dart';
@@ -60,54 +62,49 @@ class _StatsPageState extends State<StatsPage> {
     if (chosen != null && mounted) _show(chosen);
   }
 
-  /// When everything will be checked, from the checks and the time so far, and below it how this is calculated.
-  Widget _graduation(Look look, Usage usage) {
-    final (:total, :checked, :left) = allChecks(widget.store);
-    final forecast = Forecast.of(checked, total, pointsClock());
-    final courses = {for (final course in left.keys) course.id};
-    final seconds = usage.values.expand((day) => day.values).expand((use) => use.courses.entries).fold(0, (sum, one) => courses.contains(one.key) ? sum + one.value : sum);
+  /// The checks a day and an hour in large figures.
+  Widget _rate(Look look, Forecast? forecast, double? hourly) {
+    Widget number(String key, String value, String name, Color color) => Expanded(child: Column(children: [
+      FittedBox(fit: BoxFit.scaleDown, child: Text(value, key: ValueKey(key), softWrap: false, style: TextStyle(color: color, fontSize: 34, height: 1.2, fontWeight: FontWeight.w700, fontFeatures: const [FontFeature.tabularFigures()]))),
+      FittedBox(fit: BoxFit.scaleDown, child: Text(name, softWrap: false, style: TextStyle(color: look.muted, fontSize: 14, height: 1.3))),
+    ]));
+    return Row(children: [
+      number('rate-day', forecast == null ? '0' : _pace(forecast.pace), 'checks a day', forecast == null ? look.danger : look.done),
+      if (hourly != null) const SizedBox(width: 12),
+      if (hourly != null) number('rate-hour', _pace(hourly), 'checks an hour', look.accent),
+    ]);
+  }
+
+  /// When everything will be checked, from the checks and the time so far.
+  Widget _graduation(Look look, Checks checks, Forecast? forecast, double? hourly) {
     final day = forecast?.date(forecast.pace), days = forecast?.days(forecast.pace);
     final result = forecast == null ? '' : forecast.left == 0 ? 'Done' : day == null ? 'In over 10 years' : _full(day);
+    // Early and late, from the simulation. In the first two days from a rough guess.
+    final runs = forecast == null ? null : Futures.of(forecast);
+    final early = runs?.at(.1) ?? forecast?.days(forecast.fast), late = runs?.at(.9) ?? forecast?.days(forecast.slow);
     Widget fact(String value, String name) => Expanded(child: Column(children: [
       FittedBox(fit: BoxFit.scaleDown, child: Text(value, softWrap: false, style: TextStyle(color: look.ink, fontSize: 17, height: 1.3, fontWeight: FontWeight.w700))),
       FittedBox(fit: BoxFit.scaleDown, child: Text(name, softWrap: false, style: TextStyle(color: look.muted, fontSize: 12, height: 1.3))),
     ]));
-    Widget note(String text) => Padding(padding: const EdgeInsets.only(top: 10), child: Text(text, textAlign: TextAlign.center, style: TextStyle(color: look.muted, fontSize: 13, height: 1.35)));
     return Column(key: const ValueKey('graduation'), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Text('Curriculum Completion (Graduation)', style: TextStyle(color: look.muted, fontSize: 16, height: 1.3, fontWeight: FontWeight.w600)),
       if (result.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 2), child: Text(result, key: const ValueKey('graduation-day'),
         style: TextStyle(color: look.done, fontSize: 26, height: 1.3, fontWeight: FontWeight.w700))),
       const SizedBox(height: 12),
-      if (forecast == null) Text('Check your first concept to see the day on which all ${grouped(total)} are green.', style: TextStyle(color: look.muted, fontSize: 14, height: 1.4))
+      if (forecast == null) Text('Check your first concept to see the day on which all ${grouped(checks.total)} are green.', style: TextStyle(color: look.muted, fontSize: 14, height: 1.4))
       else ...[
-        ForecastChart(forecast, _full),
+        ForecastChart(forecast, _full, early: early ?? 3650, late: late ?? Futures.longest),
         if (forecast.left > 0) ...[
           const SizedBox(height: 14),
           Row(children: [
             fact(grouped(forecast.left), 'to check'),
             if (days != null) fact(grouped(days), days == 1 ? 'day' : 'days'),
-            if (forecast.hourly(seconds) case final hourly?) ...[
-              fact(_pace(hourly), 'an hour'),
-              fact('${grouped(math.max(1, (forecast.left / hourly).round()))} h', 'of learning'),
-            ],
+            if (hourly != null) fact('${grouped(math.max(1, (forecast.left / hourly).round()))} h', 'of learning'),
           ]),
-          // Early and late, from the difference between the days.
-          if ((forecast.date(forecast.fast), forecast.date(forecast.slow)) case (final early?, final late))
-            note(late == null ? 'Not before ${_full(early)}' : '${_full(early)} – ${_full(late)}'),
-          Divider(height: 33, thickness: 1, color: look.line),
-          () {
-            // The last two weeks, at least seven days, and the mean as a line.
-            final shown = forecast.counts.length.clamp(7, 14), from = forecast.counts.length - shown, pace = _pace(forecast.pace);
-            final counts = [for (var i = from; i < forecast.counts.length; i++) i < 0 ? 0 : forecast.counts[i]];
-            return _Bars(key: const ValueKey('use-checks'), title: 'Checks a day', total: 'Ø $pace', now: counts.length - 1, full: math.max(counts.reduce(math.max), forecast.pace.ceil()),
-              lines: [(math.max(1, forecast.pace.round()), 'Ø $pace')], bars: [for (final (i, count) in counts.indexed) (key: 'checks-${dayKey(forecast.dayOf(from + i))}',
-                label: i == counts.length - 1 ? 'Today' : counts.length < 8 ? _weekdays[forecast.dayOf(from + i).weekday - 1] : i == 0 ? _date(forecast.dayOf(from + i)) : '', value: count,
-                says: '${_date(forecast.dayOf(from + i))}: $count ${count == 1 ? 'check' : 'checks'}', open: null)]);
-          }(),
-          if (days != null) note('${grouped(forecast.left)} ÷ ${_pace(forecast.pace)} a day = ${grouped(days)} ${days == 1 ? 'day' : 'days'}'),
+          if (early != null) _note(look, _range(forecast, early, late)),
           Divider(height: 33, thickness: 1, color: look.line),
           // Each book alone, with the same pace.
-          for (final MapEntry(key: course, value: count) in left.entries) Padding(key: ValueKey('book-${course.id}'), padding: const EdgeInsets.symmetric(vertical: 5), child: Row(children: [
+          for (final MapEntry(key: course, value: count) in checks.left.entries) Padding(key: ValueKey('book-${course.id}'), padding: const EdgeInsets.symmetric(vertical: 5), child: Row(children: [
             Expanded(flex: 4, child: Text(course.title, style: TextStyle(color: look.ink, fontSize: 14, height: 1.3))),
             Expanded(flex: 3, child: Text(count == 0 ? '' : '${grouped(count)} left', textAlign: TextAlign.end, style: TextStyle(color: look.muted, fontSize: 13, height: 1.3))),
             const SizedBox(width: 10),
@@ -116,6 +113,49 @@ class _StatsPageState extends State<StatsPage> {
           ])),
         ],
       ],
+    ]);
+  }
+  Widget _note(Look look, String text) => Padding(padding: const EdgeInsets.only(top: 10), child: Text(text, textAlign: TextAlign.center, style: TextStyle(color: look.muted, fontSize: 13, height: 1.35)));
+  /// From the early to the late day, both as days from today.
+  String _range(Forecast forecast, int early, int? late) => late == null || late > 3650 ? 'Not before ${_full(forecast.after(early))}' : '${_full(forecast.after(early))} – ${_full(forecast.after(late))}';
+
+  /// The methods behind the forecast, each one with its name, its diagram, its formula and its result.
+  Widget _maths(Look look, Forecast forecast, List<(double, double)> learned) {
+    Widget part(String key, String name, Widget? plot, String formula, String result) => Column(key: ValueKey(key), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Text(name, style: TextStyle(color: look.ink, fontSize: 16, height: 1.3, fontWeight: FontWeight.w700)),
+      if (plot != null) ...[
+        const SizedBox(height: 10),
+        plot,
+        const SizedBox(height: 12),
+        FittedBox(fit: BoxFit.scaleDown, child: tex.Math.tex(formula, textStyle: TextStyle(color: look.ink, fontSize: 16))),
+      ],
+      _note(look, result),
+    ]);
+    String number(double value) => value.abs() < 10 ? value.toStringAsFixed(1) : '${value.round()}';
+    final line = Regression.of(learned), runs = Futures.of(forecast), days = forecast.days(forecast.pace), means = forecast.means;
+    final hours = learned.fold(.1, (most, one) => math.max(most, one.$1)) * 1.06, most = learned.fold(1.0, (most, one) => math.max(most, one.$2));
+    final count = means.length, highest = math.max(1, forecast.counts.reduce(math.max));
+    final columns = runs?.columns(), tallest = columns?.counts.reduce(math.max) ?? 1;
+    return Column(key: const ValueKey('maths'), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Text('The maths', style: TextStyle(color: look.muted, fontSize: 16, height: 1.3, fontWeight: FontWeight.w600)),
+      const SizedBox(height: 14),
+      part('maths-smoothing', 'Exponential smoothing', Plot(right: count.toDouble(), top: highest * 1.08, wide: 1,
+        columns: [for (final (i, one) in forecast.counts.indexed) (i + .5, one.toDouble())], curve: [for (final (i, one) in means.indexed) (i + .5, one)],
+        high: '$highest ${highest == 1 ? 'check' : 'checks'}', from: count == 1 ? '' : _date(forecast.dayOf(0)), to: 'Today'),
+        r'\text{rate} = \frac{\sum w \cdot \text{checks}}{\sum w}, \quad w = 0.5^{\,\text{days ago} / ' '${Forecast.half}}',
+        days == null ? '${_pace(forecast.pace)} a day' : '${grouped(forecast.left)} ÷ ${_pace(forecast.pace)} a day = ${grouped(days)} ${days == 1 ? 'day' : 'days'}'),
+      Divider(height: 37, thickness: 1, color: look.line),
+      part('maths-regression', 'Linear regression', line == null ? null : Plot(right: hours, top: most * 1.12, dots: learned, curve: [(0, line.at(0)), (hours, line.at(hours))],
+        high: '${most.round()} ${most == 1 ? 'check' : 'checks'}', from: '0 h', to: '${hours.toStringAsFixed(1)} h'),
+        line == null ? '' : '\\text{checks} = ${number(line.slope)} \\cdot \\text{hours} ${line.intercept < 0 ? '-' : '+'} ${number(line.intercept.abs())}, \\quad R^2 = ${line.fit.toStringAsFixed(2)}',
+        line == null ? 'Starts after 3 days of learning' : line.slope > 0 ? '1 hour more a day = ${_pace(line.slope)} checks more' : 'More hours did not give more checks yet'),
+      Divider(height: 37, thickness: 1, color: look.line),
+      part('maths-simulation', 'Monte Carlo simulation', runs == null || columns == null ? null : Plot(right: (columns.counts.length * columns.wide).toDouble(), top: tallest * 1.08, wide: columns.wide.toDouble(),
+        columns: [for (final (i, one) in columns.counts.indexed) ((i + .5) * columns.wide, one.toDouble())],
+        area: (runs.at(.1) - columns.from + .0, runs.at(.9) - columns.from + 1.0), mark: runs.at(.5) - columns.from + .5,
+        high: '${grouped(Futures.runs)} random futures', from: _full(forecast.after(columns.from)), to: _full(forecast.after(columns.from + columns.counts.length * columns.wide - 1))),
+        runs == null ? '' : 'P(\\text{${_full(forecast.after(runs.at(.1)))} to ${runs.at(.9) > 3650 ? 'later' : _full(forecast.after(runs.at(.9)))}}) = 80\\,\\%',
+        runs == null ? forecast.counts.length < 3 ? 'Starts on day 3' : 'Too few checks a day' : 'Half of them end by ${_full(forecast.after(runs.at(.5)))}'),
     ]);
   }
   static String _pace(double pace) => pace < 10 ? pace.toStringAsFixed(1) : '${pace.round()}';
@@ -197,7 +237,17 @@ class _StatsPageState extends State<StatsPage> {
             int sum(List<(DateTime, int)> days) => days.fold(0, (sum, day) => sum + day.$2);
             return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               card(_points(look, points)),
-              card(ValueListenableBuilder(valueListenable: store.unclearRevision, builder: (_, _, _) => _graduation(look, usage))),
+              ValueListenableBuilder(valueListenable: store.unclearRevision, builder: (_, _, _) {
+                final checks = allChecks(store), forecast = Forecast.of(checks.checked, checks.total, stats.now);
+                // The time in the courses with checks.
+                final learned = learningDays(checks.checked, usage, {for (final course in checks.left.keys) course.id});
+                final hourly = forecast?.hourly((learned.fold(0.0, (sum, one) => sum + one.$1) * 3600).round());
+                return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  card(_rate(look, forecast, hourly)),
+                  card(_graduation(look, checks, forecast, hourly)),
+                  if (forecast != null && forecast.left > 0) card(_maths(look, forecast, learned)),
+                ]);
+              }),
               KeyedSubtree(key: _dayKey, child: card(_hours(look, stats))),
               card(_Bars(key: const ValueKey('use-week'), title: 'Week', total: spent(sum(week)), now: 6, values: _short,
                 bars: [for (final (i, (day, seconds)) in week.indexed) (key: 'week-${dayKey(day)}', label: i == 6 ? 'Today' : _weekdays[day.weekday - 1], value: seconds, says: '${_date(day)}: ${spent(seconds)}', open: () => _open(day))])),

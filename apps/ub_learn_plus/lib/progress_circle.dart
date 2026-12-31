@@ -76,7 +76,7 @@ class ProgressCircle extends StatelessWidget {
   final double progress;
   /// How far the ring is blue. Null if it is the same as [progress].
   final double? covered;
-  /// What is marked on the way there: green if it is clear, and a red line across the ring if it is not.
+  /// What is marked on the way there: green if it is clear, and red if it is not.
   /// Without pieces everything up to [progress] is covered.
   final List<ReachPiece> pieces;
   /// The place on the screen, which moves while reading. Null if it is the same as [progress].
@@ -124,6 +124,34 @@ class ProgressCircle extends StatelessWidget {
   }
 }
 
+/// How many sheet tests are passed, and whether the final test is.
+class TestStatus extends StatelessWidget {
+  final int done, count;
+  final bool last;
+  final VoidCallback onTap;
+  const TestStatus({super.key, required this.done, required this.count, required this.last, required this.onTap});
+  @override
+  Widget build(BuildContext context) {
+    final look = Look(context);
+    Widget line(String key, IconData icon, String text, bool good) {
+      final color = good ? look.done : look.muted;
+      return Row(key: ValueKey(key), mainAxisSize: MainAxisSize.min, children: [
+        Icon(icon, size: 15, color: color),
+        const SizedBox(width: 4),
+        Text(text, softWrap: false, style: TextStyle(color: color, fontSize: 13, height: 1.3, fontWeight: FontWeight.w700, fontFeatures: const [FontFeature.tabularFigures()])),
+      ]);
+    }
+    return Semantics(button: true, excludeSemantics: true, onTap: onTap, label: '$done of $count tests passed, final test ${last ? 'passed' : 'not passed'}',
+      child: GestureDetector(onTap: onTap, behavior: HitTestBehavior.opaque, child: Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Column(
+        mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          line('tests-done', Icons.assignment_turned_in_rounded, '$done/$count', done > 0),
+          const SizedBox(height: 5),
+          line('final-done', last ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded, 'Final', last),
+        ],
+      ))));
+  }
+}
+
 // Drawn on a field of 160 by 160.
 class _LookPainter extends CustomPainter {
   final ProgressLook look;
@@ -155,15 +183,15 @@ class _LookPainter extends CustomPainter {
     _colours(canvas, 0, 1, 0, 1, 10);
     _cursor(canvas, 10);
   }
-  // Where the reader is right now: a white line from the inner to the outer edge of the ring.
+  // Where the reader is right now: a white line, the only thing that is longer than the ring is wide.
   void _cursor(Canvas canvas, double width) {
-    final out = Offset.fromDirection(2 * math.pi * here - math.pi / 2), from = _middle + out * (68 - width / 2), to = _middle + out * (68 + width / 2);
-    // A small gap on both sides, also through a red line, which is wider than the ring.
-    canvas.drawLine(from - out * 5, to + out * 5, _line(Colors.black, 11)..blendMode = BlendMode.clear);
+    final out = Offset.fromDirection(2 * math.pi * here - math.pi / 2), from = _middle + out * (68 - width / 2 - 5), to = _middle + out * (68 + width / 2 + 5);
+    // A small gap on both sides.
+    canvas.drawLine(from, to, _line(Colors.black, 11)..blendMode = BlendMode.clear);
     canvas.drawLine(from, to, _line(ink, 5.5));
   }
-  // The marked steps between [from] and [to], on the arc that begins at [start]. Red lies on top as a line that is wider
-  // than the ring, and even one step can be seen.
+  // The marked steps between [from] and [to], on the arc that begins at [start]. Red lies on top, both stay
+  // inside the ring, and even one step can be seen.
   void _colours(Canvas canvas, double from, double to, double start, double length, double width) {
     double place(double step) => start + length * (step.clamp(from, to) - from) / (to - from);
     for (final colour in [true, false]) {
@@ -171,7 +199,7 @@ class _LookPainter extends CustomPainter {
         if (piece.good != colour || piece.to <= from || piece.from >= to) continue;
         final least = colour ? .008 : .016;
         final end = math.max(place(piece.to), start + math.min(least, length));
-        _arc(canvas, math.max(start, math.min(place(piece.from), end - least)), end, _line(colour ? good : bad, colour ? width : width + 9));
+        _arc(canvas, math.max(start, math.min(place(piece.from), end - least)), end, _line(colour ? good : bad, width));
       }
     }
   }

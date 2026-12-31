@@ -111,13 +111,13 @@ class _Index {
     }
     return result..add(1);
   }();
-  // The steps of the circle and where they stand in the text: the concepts and the worked examples, the tests of the sheets
-  // and the final test, as in reachOf.
+  // The steps of the ring and where they stand in the text: the concepts and the worked examples, as in reachOf.
   late final List<double> _steps = [
     for (final (i, part) in parts.indexed)
-      if (part.worked || part.kind == _Kind.test || entries[part.entry].lesson.concepts.contains(part.block)) partStarts[i],
+      if (_counts(part)) partStarts[i],
   ];
-  /// The place on the circle of an exercise course for this place in the text.
+  bool _counts(_Part part) => part.worked || entries[part.entry].lesson.concepts.contains(part.block);
+  /// The place on the ring of an exercise course for this place in the text.
   double placeAt(double progress) {
     var step = _steps.length - 1;
     while (step >= 0 && _steps[step] > progress) { step--; }
@@ -125,12 +125,12 @@ class _Index {
     final from = _steps[step], to = step + 1 < _steps.length ? _steps[step + 1] : 1.0;
     return (step + (to > from ? (progress - from) / (to - from) : 0)) / _steps.length;
   }
-  /// The place of a test on the circle.
+  /// The place of a test on the ring: behind the concepts of its sheet.
   double placeOfTest(int? section) {
     var step = 0;
     for (final part in parts) {
       if (part.kind == _Kind.test && part.section == section) break;
-      if (part.worked || part.kind == _Kind.test || entries[part.entry].lesson.concepts.contains(part.block)) step++;
+      if (_counts(part)) step++;
     }
     return step / _steps.length;
   }
@@ -553,10 +553,9 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
     final ink = dark ? const Color(0xffeeeeee) : const Color(0xff152332);
     final accent = dark ? blue : const Color(0xff0369a1);
     final screen = MediaQuery.sizeOf(context);
-    // In an exercise course the number grows with every green concept and passed test, and the ring goes to the furthest
-    // marked concept or test. In a lecture both are the place in the text.
-    final Reach? reach = conceptsOf(widget.script).isEmpty ? null : switch (_store) {
-      final store? => reachOf(store, widget.script, _marks), null => (share: 0.0, done: 0.0, pieces: const <ReachPiece>[])};
+    // In an exercise course the number grows with every green concept, and the ring goes to the furthest marked one.
+    // In a lecture both are the place in the text.
+    final reach = conceptsOf(widget.script).isEmpty ? null : reachOf(widget.script, _marks);
     return PopScope(
       // The home page shows this progress, so store it before leaving.
       onPopInvokedWithResult: (_, _) => _saveProgress(),
@@ -581,7 +580,7 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
       ),
       body: GithubRefresh(afterRefresh: () async => _refreshStatus(), background: background, builder: (context, physics) => SafeArea(
         child: Column(children: [
-          Stack(alignment: Alignment.center, children: [
+          SizedBox(width: double.infinity, height: 80, child: Stack(alignment: Alignment.center, children: [
           ValueListenableBuilder<double>(
             valueListenable: _progress,
             builder: (context, progress, _) {
@@ -589,26 +588,22 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
               final shown = reach?.done ?? (widget.review == null && !_tracking ? 0.0 : progress);
               // The place on the screen, in real time.
               final here = reach == null ? progress : switch (_skippedTo) { final test? => _index.placeOfTest(test.section), null => _index.placeAt(progress) };
-              return Padding(
-                padding: const EdgeInsets.only(top: 10, bottom: 6),
-                child: Center(
-                  heightFactor: 1,
-                  // Holding the circle changes its look.
-                  child: GestureDetector(
-                    onLongPress: () {
-                      unawaited(Feedback.forLongPress(context));
-                      unawaited(chooseProgressLook(context, shown, covered: reach?.share, pieces: reach?.pieces ?? const [], here: here));
-                    },
-                    child: ProgressCircle(shown, covered: reach?.share, pieces: reach?.pieces ?? const [], here: here),
-                  ),
-                ),
+              // Holding the circle changes its look.
+              return GestureDetector(
+                onLongPress: () {
+                  unawaited(Feedback.forLongPress(context));
+                  unawaited(chooseProgressLook(context, shown, covered: reach?.share, pieces: reach?.pieces ?? const [], here: here));
+                },
+                child: ProgressCircle(shown, covered: reach?.share, pieces: reach?.pieces ?? const [], here: here),
               );
             },
           ),
           if (Navigator.canPop(context))
             Positioned(left: 4, child: BackButton(color: ink)),
-          // The clock fits between the arrow and the circle.
+          // The clock fits between the arrow and the circle, and the tests between the circle and the buttons.
           Positioned(left: 54, width: math.max(0, screen.width / 2 - 54 - 32 - 8), child: const Align(alignment: Alignment.centerLeft, child: FittedBox(fit: BoxFit.scaleDown, child: LearnClock()))),
+          if (_store case final store?) Positioned(right: 88, width: math.max(0, screen.width / 2 - 88 - 32 - 20), child: Align(alignment: Alignment.centerRight, child: FittedBox(fit: BoxFit.scaleDown, child: TestStatus(
+            done: testsPassed(store, widget.script), count: widget.script.sheets.length, last: testPassed(store, widget.script.course, null), onTap: _openContents)))),
           Positioned(right: 4, child: Row(mainAxisSize: MainAxisSize.min, children: [
             IconButton(
               key: const ValueKey('search-theory'), icon: const Icon(Icons.search), color: ink, tooltip: 'Search a concept', visualDensity: VisualDensity.compact,
@@ -617,7 +612,7 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
             IconButton(key: const ValueKey('contents'), icon: const Icon(Icons.checklist_rounded, size: 27), color: ink, tooltip: 'Contents', visualDensity: VisualDensity.compact,
               onPressed: _openContents),
           ])),
-          ]),
+          ])),
           Expanded(
             child: NotificationListener<ScrollMetricsNotification>(
               onNotification: (_) { _scheduleUpdate(); return false; },
