@@ -19,9 +19,11 @@ class TestRules {
   final Duration time;
   const TestRules._(this.count, this.pass, this.time);
   /// 75 % of a section test and 70 % of the final test must be right. A task like one
-  /// on the sheet has 45 seconds, every other question 30.
+  /// on the sheet has 45 seconds, every other question 30. A program has its own minutes,
+  /// and [finalProgram] in the final test, so that every draw has the same time.
+  static const finalProgram = Duration(minutes: 8);
   factory TestRules.forQuestions(Iterable<Question> all, int? section) {
-    final seconds = all.fold(0, (sum, q) => sum + (q.likeSheet ? 45 : 30));
+    final seconds = all.fold(0, (sum, q) => sum + (q.program != null ? section == null ? finalProgram.inSeconds : q.program!.minutes * 60 : q.likeSheet ? 45 : 30));
     return TestRules._(all.length, (all.length * (section == null ? 70 : 75) / 100).ceil(), Duration(minutes: (seconds / 60).ceil()));
   }
   // Every draw of a test has the same number of questions of each kind.
@@ -98,8 +100,8 @@ class TestItem {
   String? answer;
   TestItem(this.question, this.options, [this.answer]);
   TestItem.shuffled(this.question, math.Random random) : options = [...question.options]..shuffle(random);
-  bool get answered => answer?.trim().isNotEmpty ?? false;
-  bool get correct => question.accepts(answer);
+  bool get answered => question.program != null ? question.program!.changed(answer) : answer?.trim().isNotEmpty ?? false;
+  bool get correct => answered && question.accepts(answer);
 }
 
 /// How well an exercise went in a test. The first one needs the most work.
@@ -139,7 +141,7 @@ class ExerciseResult {
 ///
 /// The test of a sheet has all its tasks, so whoever finishes it has practised every part
 /// of the sheet. The final test then has the same number of tasks from every Aufgabe of
-/// all sheets, and at least 40. A course without sheets asks up to three questions for
+/// all sheets, and at least 40, and one program to write from each sheet that has some. A course without sheets asks up to three questions for
 /// every lesson, and 30 in the final test, as evenly as possible from all sections.
 List<TestItem> drawTest(Script script, int? section, [math.Random? source]) {
   final random = source ?? math.Random();
@@ -163,7 +165,9 @@ List<TestItem> drawTest(Script script, int? section, [math.Random? source]) {
       for (final pool in pools) { drawn.addAll(sheets ? pool : pool.take(3)); }
     }
   } else if (sheets) {
-    for (final pool in byLesson.values) { drawn.addAll(pool.take((40 / byLesson.length).ceil())); }
+    for (final pool in byLesson.values) { drawn.addAll(pool.where((q) => q.program == null).take((40 / byLesson.length).ceil())); }
+    final programs = <int, Question>{for (final q in byLesson.values.expand((pool) => pool)) if (q.program != null) q.section: q};
+    drawn.addAll(programs.values);
   } else {
     final sections = [for (var i = 0; i < script.sheets.length; i++) script.numberOf(i)]..shuffle(random);
     final lessons = {for (final s in sections) s: byLesson.keys.where((lesson) => byLesson[lesson]!.first.section == s).toList()..shuffle(random)};

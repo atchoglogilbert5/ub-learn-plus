@@ -11,6 +11,7 @@ import 'progress.dart';
 import 'progress_store.dart';
 import 'status.dart';
 import 'unclear.dart';
+import 'usage.dart';
 
 typedef Json = Map<String, dynamic>;
 
@@ -64,7 +65,8 @@ Json progressSnapshot(ProgressStore store, {Json? previous}) {
       if (store.unclear(course) case final marks when marks.isNotEmpty) 'unclear': unclearToJson(marks),
     };
   }
-  return {'version': 1, 'courses': entries, 'points': pointsToJson(store.points.value)};
+  return {'version': 1, 'courses': entries, 'points': pointsToJson(store.points.value),
+    if (store.usage.value.isNotEmpty) 'usage': usageToJson(store.usage.value)};
 }
 
 /// Only well-formed data is applied. A malformed remote file is never overwritten.
@@ -75,6 +77,7 @@ Future<void> mergeProgress(ProgressStore store, Json cloud) async {
   final rows = cloud['courses'] as Json;
   // A file from before the points has none.
   final points = cloud['points'] == null ? null : pointsFromJson(cloud['points']);
+  final usage = cloud['usage'] == null ? null : usageFromJson(cloud['usage']);
   for (final course in courses) {
     final row = rows[course.id];
     if (row == null) continue;
@@ -110,6 +113,7 @@ Future<void> mergeProgress(ProgressStore store, Json cloud) async {
     }
   }
   if (points != null) await store.mergePoints(points);
+  if (usage != null) await store.mergeUse(usage);
   for (final course in courses) {
     final row = rows[course.id] as Json?;
     if (row == null) continue;

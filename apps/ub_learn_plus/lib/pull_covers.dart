@@ -1,10 +1,46 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
-import 'package:ub_ui/ub_ui.dart';
+import 'cover_drawings.dart';
 
 /// The covers behind the page. Each one shows computer science and business at the same
 /// time. One of them shows when the page is pulled down, and it fills up as the loading goes on.
-enum PullCover { bits, terminal, network, stock, sorting, decisions, market, circuit, coins, database, blockchain }
+enum PullCover {
+  bits('Growing sales', 'binary'),
+  sorting('Best sellers', 'selection sort'),
+  circuit('Paid order', 'logic gates'),
+  coins('Price in bits', 'binary number'),
+  queue('Checkout', 'queue: first in, first out', 0xff1a1030, drawQueue),
+  forecast('Sales forecast', 'regression', 0xff0b1526, drawForecast),
+  budget('Best budget', 'dynamic programming', 0xff0b1526, drawBudget),
+  plan('Best production', 'linear optimisation', 0xff0b1526, drawPlan),
+  prices('Price war', 'Nash equilibrium', 0xff150f28, drawPrices),
+  descent('Lowest cost', 'gradient descent', 0xff0b1526, drawDescent),
+  project('Project plan', 'critical path', 0xff0f1424, drawProject),
+  breakEven('Break-even', 'complexity', 0xff0b1526, drawBreakEven),
+  auction('Ad auction', 'second-price rule', 0xff1a1030, drawAuction),
+  ratings('Recommendations', 'matrix factorisation', 0xff0b1526, drawRatings),
+  groups('Customer groups', 'k-means', 0xff0b1526, drawGroups),
+  supply('Supply chain', 'maximum flow', 0xff0c1a1c, drawSupply),
+  option('Option price', 'binomial tree', 0xff0f1424, drawOption),
+  portfolio('Best portfolio', 'Monte Carlo', 0xff0b1526, drawPortfolio),
+  jobs('Job matching', 'Gale-Shapley', 0xff150f28, drawJobs),
+  loyalty('Loyal customers', 'Markov chain', 0xff0b1526, drawLoyalty),
+  fraud('Fraud check', 'Benford’s law', 0xff0f1424, drawFraud),
+  contract('Signed contract', 'RSA signature', 0xff0a1a1c, drawContract),
+  team('Limit of teamwork', 'Amdahl’s law', 0xff0b1526, drawTeam),
+  eighty('80/20 rule', 'cache', 0xff0f1424, drawEighty),
+  bullwhip('Bullwhip effect', 'feedback loop', 0xff0b1526, drawBullwhip),
+  loan('Loan decision', 'logistic regression', 0xff0f1424, drawLoan),
+  economy('Whole economy', 'matrix iteration', 0xff0c1a1c, drawEconomy),
+  offers('A/B test', 'statistics', 0xff150f28, drawOffers);
+
+  /// Its name in business, and the idea from computer science.
+  final String title, idea;
+  /// The colour behind the drawing. The first four covers fill the whole width on their own.
+  final int? background;
+  final void Function(CoverPen pen)? draw;
+  const PullCover(this.title, this.idea, [this.background, this.draw]);
+}
 
 /// What a cover shows at one moment. The first [part] of it is filled, between 0 and 1.
 /// [time] in seconds moves the small things.
@@ -16,8 +52,7 @@ class CoverMoment {
   static const pulled = .15;
 }
 
-const _yellow = Color(0xfffdc454), _blue = Color(0xff38bdf8), _green = Color(0xff4ade80), _red = Color(0xfff87171),
-  _violet = Color(0xffa78bfa), _white = Color(0xfff0f4f8);
+const _yellow = coverYellow, _blue = coverBlue, _green = coverGreen, _white = coverWhite;
 
 /// Paints a cover. Its content stays in the middle of the visible part, between the
 /// status bar of the height [top] and the page, which hides [hidden] pixels at the bottom.
@@ -30,20 +65,7 @@ class CoverPainter extends CustomPainter {
   @override
   bool shouldRepaint(CoverPainter old) => old.cover != cover || old.now != now || old.top != top || old.hidden != hidden;
 
-  // The same few texts are painted again and again, so they are laid out only once.
-  static final _texts = <(String, double, Color, bool), TextPainter>{};
-  static void _text(Canvas canvas, String text, Offset at, double size, Color color, {bool bold = true, bool center = false}) {
-    // Sizes are rounded, or every width of a window would fill the memory.
-    final rounded = (size * 4).round() / 4;
-    if (_texts.length > 600) _texts.clear();
-    final painter = _texts[(text, rounded, color, bold)] ??= TextPainter(
-      text: TextSpan(text: text, style: TextStyle(fontFamily: codeFont,
-        // The code font has no euro sign.
-        fontFamilyFallback: const ['Roboto'], fontSize: rounded, height: 1.2, color: color,
-        fontWeight: bold ? FontWeight.w700 : FontWeight.w400, fontFeatures: const [FontFeature.disable('liga'), FontFeature.disable('calt')])),
-      textDirection: TextDirection.ltr)..layout();
-    painter.paint(canvas, center ? at - Offset(painter.width / 2, painter.height / 2) : at);
-  }
+  static const _text = coverText;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -53,17 +75,24 @@ class CoverPainter extends CustomPainter {
     final scale = (size.width / 390).clamp(.7, 1.5), middle = (size.height - hidden + top) / 2;
     switch (cover) {
       case PullCover.bits: _bits(canvas, size, scale);
-      case PullCover.terminal: _terminal(canvas, size, scale, middle);
-      case PullCover.network: _network(canvas, size, scale, middle);
-      case PullCover.stock: _stock(canvas, size, scale, middle);
       case PullCover.sorting: _sorting(canvas, size, scale, middle);
-      case PullCover.decisions: _decisions(canvas, size, scale, middle);
-      case PullCover.market: _market(canvas, size, scale, middle);
       case PullCover.circuit: _circuit(canvas, size, scale, middle);
       case PullCover.coins: _coins(canvas, size, scale, middle);
-      case PullCover.database: _database(canvas, size, scale, middle);
-      case PullCover.blockchain: _blockchain(canvas, size, scale, middle);
+      case PullCover(:final background?, :final draw?):
+        _fill(canvas, size, Color(background));
+        canvas.translate(size.width / 2, middle);
+        canvas.scale(scale);
+        canvas.translate(-195, 11);
+        draw(CoverPen(canvas, now.part, now.time));
+        canvas.translate(195, -11);
+        canvas.scale(1 / scale);
+        canvas.translate(-size.width / 2, -middle);
+      default:
     }
+    // One small line above the drawing.
+    final left = size.width / 2 - 171 * scale, line = middle - 87 * scale;
+    _text(canvas, cover.title, Offset(left, line), 14 * scale, _white, align: 0);
+    _text(canvas, cover.idea, Offset(size.width - left, line), 11.5 * scale, const Color(0xff9fb3d1), align: 1);
     canvas.restore();
   }
 
@@ -113,89 +142,6 @@ class CoverPainter extends CustomPainter {
     canvas.drawCircle(end, dot * (1 + .12 * math.sin(now.time * 7)), Paint()..color = color);
   }
 
-  // A command that is typed while the page is pulled. Then it runs, and its bar grows like a profit.
-  void _terminal(Canvas canvas, Size size, double scale, double middle) {
-    _fill(canvas, size, const Color(0xff0a1018));
-    final left = 24 * scale, y = middle - 35 * scale, font = 13.5 * scale;
-    for (final (i, color) in const [Color(0xffff5f57), Color(0xfffebc2e), Color(0xff28c840)].indexed) {
-      canvas.drawCircle(Offset(left + (3.5 + i * 13) * scale, y + 4 * scale), 3.5 * scale, Paint()..color = color);
-    }
-    const command = 'git pull profit';
-    final letter = font * .6, text = Offset(left, y + 18 * scale);
-    final typed = (now.part / CoverMoment.pulled * command.length).floor().clamp(0, command.length);
-    final done = ((now.part - CoverMoment.pulled) / (1 - CoverMoment.pulled)).clamp(0.0, 1.0);
-    _text(canvas, r'$', text, font, _green);
-    _text(canvas, command.substring(0, typed), text + Offset(letter * 2, 0), font, _white, bold: false);
-    if (now.time * 1.6 % 1 < .6) {
-      final end = text + Offset(letter * (2 + typed) + 2 * scale, 1.5 * scale);
-      canvas.drawRect(end & Size(letter * .9, font * 1.05), Paint()..color = _white.withValues(alpha: .75));
-    }
-    const count = 24;
-    final ground = text.dy + 58 * scale, step = 11 * scale;
-    canvas.drawLine(Offset(left, ground + scale), Offset(left + count * step, ground + scale), Paint()..color = const Color(0xff33465a) ..strokeWidth = scale);
-    for (var i = 0; i < count; i++) {
-      final lit = (i + .5) / count <= done, high = (5 + 22 * i / count + (i * 7 % 5) * 1.4 + (lit ? 1.2 * math.sin(now.time * 5 + i) : 0)) * scale;
-      canvas.drawRect(Rect.fromLTRB(left + i * step, ground - high, left + i * step + 8 * scale, ground), Paint()..color = lit ? _blue : const Color(0xff1c2a38));
-    }
-    _text(canvas, '${(done * 100).floor()}%', Offset(left + count * step + 8 * scale, ground - 19 * scale), font,
-      done > 0 ? _yellow : const Color(0xff33465a));
-  }
-
-  // Code and money as one network, through which the data runs.
-  static const _nodes = [(.09, 17, '0', 12.5), (.24, -22, 'λ', 14.0), (.26, 31, '{}', 11.5), (.42, 4, '€', 15.0),
-    (.56, -25, '%', 13.5), (.59, 30, 'if', 12.0), (.76, 0, 'Σ', 14.5), (.92, 24, '1', 12.5)];
-  static const _edges = [(0, 1), (0, 2), (1, 3), (2, 3), (3, 4), (3, 5), (4, 6), (5, 6), (6, 7), (1, 4), (2, 5)];
-  void _network(Canvas canvas, Size size, double scale, double middle) {
-    _fill(canvas, size, const Color(0xff110c24));
-    final center = middle - 2 * scale;
-    Offset at(int i) => Offset(_nodes[i].$1 * size.width,
-      center + (_nodes[i].$2 + 2 * math.sin(now.time * 1.7 + i * 1.9)) * scale);
-    // The first node is lit from the start, the last one when the cover is full.
-    double place(int i) => (_nodes[i].$1 - _nodes.first.$1) / (_nodes.last.$1 - _nodes.first.$1);
-    for (final (i, (a, b)) in _edges.indexed) {
-      final from = at(a), to = at(b), start = place(a), length = place(b) - start;
-      canvas.drawLine(from, to, Paint()..color = const Color(0xff3a305c) ..strokeWidth = 1.5 * scale);
-      // Only the part that the light has reached.
-      final high = ((now.part - start) / length).clamp(0.0, 1.0);
-      if (high <= 0) continue;
-      canvas.drawLine(from, Offset.lerp(from, to, high)!, Paint()..color = _violet ..strokeWidth = 2 * scale ..strokeCap = StrokeCap.round);
-      final data = (now.time * .8 + i * .37) % 1;
-      if (now.time > 0 && data < high) canvas.drawCircle(Offset.lerp(from, to, data)!, 3 * scale, Paint()..color = _white);
-    }
-    for (final (i, node) in _nodes.indexed) {
-      final lit = _lit(place(i)), radius = 14.5 * scale;
-      canvas.drawCircle(at(i), radius, Paint()..color = lit ? _yellow : const Color(0xff261e42));
-      canvas.drawCircle(at(i), radius, Paint()..color = lit ? _yellow : _violet ..style = PaintingStyle.stroke ..strokeWidth = 1.5 * scale);
-      _text(canvas, node.$3, at(i), node.$4 * scale, lit ? const Color(0xff181028) : const Color(0xffbeb4dc), center: true);
-    }
-  }
-
-  // Candles of a stock that rises over a few lines of code.
-  static const _code = ['if (price > cost) {', '  profit = price - cost;', '  invest(profit);', '}'];
-  // Opening and closing price of every candle, from 0 to 1.
-  static const _prices = [.05, .1, .17, .3, .37, .44, .52, .45, .5, .6, .74, .68, .72, .66, .78, .85, .8, .97];
-  void _stock(Canvas canvas, Size size, double scale, double middle) {
-    _fill(canvas, size, const Color(0xff061628));
-    final grid = Paint()..color = const Color(0xff102c46) ..strokeWidth = 1;
-    for (var x = 0.0; x < size.width; x += 30 * scale) { canvas.drawLine(Offset(x, 0), Offset(x, size.height), grid); }
-    for (var y = size.height; y > 0; y -= 22 * scale) { canvas.drawLine(Offset(0, y), Offset(size.width, y), grid); }
-    for (final (i, line) in _code.indexed) {
-      _text(canvas, line, Offset(18 * scale, middle + (i * 17 - 40) * scale), 11 * scale, const Color(0xff3f6d92), bold: false);
-    }
-    final count = _prices.length - 1, step = (size.width - 40 * scale) / (count - 1);
-    double y(double price) => middle + (42 - price * 58) * scale;
-    for (var i = 0; i < count; i++) {
-      final lit = _lit(i / (count - 1)), x = 20 * scale + i * step;
-      // The newest candle still changes its price.
-      final last = lit && now.time > 0 && !_lit((i + 1) / (count - 1)) && now.part < 1;
-      final open = _prices[i], close = _prices[i + 1] + (last ? .05 * math.sin(now.time * 11) : 0);
-      final color = !lit ? const Color(0xff223e58) : close >= open ? _green : _red;
-      final high = math.min(y(open), y(close)), low = math.max(y(open), y(close));
-      canvas.drawLine(Offset(x, high - 6 * scale), Offset(x, low + 6 * scale), Paint()..color = color ..strokeWidth = 1.5 * scale);
-      canvas.drawRRect(RRect.fromLTRBR(x - 5 * scale, high - scale, x + 5 * scale, low + scale, Radius.circular(2 * scale)), Paint()..color = color);
-    }
-  }
-
   // Draws something twice: dark everywhere, and bright where the light is.
   void _twice(Canvas canvas, Size size, double start, double width, void Function(bool lit) draw) {
     draw(false);
@@ -239,79 +185,6 @@ class CoverPainter extends CustomPainter {
         if (moving == front) bar(from + (to - from) * part, value, moving ? _yellow : sorted ? _green : dark, moving ? _yellow : sorted ? _white : dim);
       }
     }
-  }
-
-  // A decision tree: a program tries every way and takes the one with the highest profit.
-  static const _ways = [
-    [(0.0, 0.0), (.32, -24.0)], [(0.0, 0.0), (.32, 24.0)], [(.32, -24.0), (.66, -38.0)], [(.32, -24.0), (.66, -13.0)],
-    [(.32, 24.0), (.66, 13.0)], [(.32, 24.0), (.66, 38.0)],
-  ];
-  static const _profits = [(-38.0, '€20'), (-13.0, '€90'), (13.0, '-€5'), (38.0, '€40')];
-  void _decisions(Canvas canvas, Size size, double scale, double middle) {
-    _fill(canvas, size, const Color(0xff140f26));
-    final start = 40 * scale, width = size.width - 74 * scale;
-    Offset at(double x, double y) => Offset(start + x * width, middle + y * scale);
-    final found = _lit(1);
-    bool best(int way) => found && (way == 0 || way == 3);
-    _twice(canvas, size, start, width, (lit) {
-      for (final (i, way) in _ways.indexed) {
-        canvas.drawLine(at(way[0].$1, way[0].$2), at(way[1].$1, way[1].$2), Paint()..color = !lit ? const Color(0xff3a305c) : best(i) ? _yellow : _violet
-          ..strokeWidth = (lit && best(i) ? 3 : 2) * scale ..strokeCap = StrokeCap.round);
-      }
-      for (final (y, _) in _profits) {
-        canvas.drawLine(at(.66, y), at(.88, y), Paint()..color = !lit ? const Color(0xff3a305c) : found && y == -13 ? _yellow : _violet ..strokeWidth = (lit && found && y == -13 ? 3 : 2) * scale);
-      }
-    });
-    // Every branch is a bit.
-    for (final (i, way) in _ways.indexed) {
-      final x = (way[0].$1 + way[1].$1) / 2, up = i.isEven;
-      _text(canvas, up ? '0' : '1', at(x, (way[0].$2 + way[1].$2) / 2) + Offset(0, (up ? -9 : 9) * scale), 10.5 * scale, _lit(x) ? _blue : const Color(0xff4d4278), center: true);
-    }
-    void node(double x, double y, double radius, String name) {
-      final lit = _lit(x);
-      canvas.drawCircle(at(x, y), radius * scale, Paint()..color = lit ? _violet : const Color(0xff2a2148));
-      _text(canvas, name, at(x, y), radius * 1.05 * scale, lit ? const Color(0xff140f26) : const Color(0xff8a7dc0), center: true);
-    }
-    node(0, 0, 14, 'if');
-    for (final y in const [-24.0, 24.0]) { node(.32, y, 11, 'if'); }
-    for (final (y, name) in _profits) {
-      canvas.drawCircle(at(.66, y), 4.5 * scale, Paint()..color = _lit(.66) ? _violet : const Color(0xff3a305c));
-      final winner = found && y == -13;
-      _text(canvas, name, at(.95, y), (winner ? 15 + .8 * math.sin(now.time * 7) : 12.5) * scale, winner ? _yellow : _lit(.95) ? _white : const Color(0xff5d5288), center: true);
-    }
-  }
-
-  // A loop raises the price until supply and demand meet.
-  static const _loop = ['while (demand > supply) {', '  price++;', '}'];
-  void _market(Canvas canvas, Size size, double scale, double middle) {
-    _fill(canvas, size, const Color(0xff101426));
-    final start = size.width * .56, width = size.width * .37, floor = middle + 42 * scale, height = 84 * scale;
-    // The price goes up in steps.
-    const steps = 7;
-    final raised = now.part * steps, step = math.min(raised.floor(), steps);
-    final smooth = step + Curves.easeOut.transform(((raised - step) * 2.5).clamp(0.0, 1.0)), done = now.part >= 1;
-    for (final (i, line) in _loop.indexed) {
-      final active = !done && now.part > 0 && (i == 1) == (raised % 1 < .55) && i < 2;
-      _text(canvas, line, Offset(18 * scale, middle + (i * 19 - 30) * scale), 11.5 * scale, active ? _white : const Color(0xff5a6ca0), bold: false);
-    }
-    Offset at(double quantity, double price) => Offset(start + quantity * width, floor - price * height);
-    final axis = Paint()..color = const Color(0xff4a5578) ..strokeWidth = 1.5 * scale ..strokeCap = StrokeCap.round;
-    canvas.drawLine(at(0, 0), at(0, 1.06), axis);
-    canvas.drawLine(at(0, 0), at(1.05, 0), axis);
-    canvas.drawLine(at(.04, .13), at(.94, .87), Paint()..color = _green ..strokeWidth = 2.4 * scale ..strokeCap = StrokeCap.round);
-    canvas.drawLine(at(.06, .87), at(.94, .13), Paint()..color = _blue ..strokeWidth = 2.4 * scale ..strokeCap = StrokeCap.round);
-    _text(canvas, 'S', at(.94, .87) + Offset(9 * scale, 0), 12 * scale, _green, center: true);
-    _text(canvas, 'D', at(.94, .13) + Offset(9 * scale, -2 * scale), 12 * scale, _blue, center: true);
-    // Supply is on the left and demand on the right of the gap at this price.
-    final price = .19 + (.5 - .19) * math.min(smooth, steps) / steps;
-    final supply = .04 + (price - .13) / .74 * .9, demand = .94 - (price - .13) / .74 * .88;
-    final dashes = Paint()..color = _yellow.withValues(alpha: .7) ..strokeWidth = 1.2 * scale;
-    for (var x = start; x < at(supply, 0).dx - scale; x += 7 * scale) {
-      canvas.drawLine(Offset(x, at(0, price).dy), Offset(math.min(x + 4 * scale, at(supply, 0).dx), at(0, price).dy), dashes);
-    }
-    if (done) { canvas.drawCircle(at(.5, .5), 5.5 * scale * (1 + .12 * math.sin(now.time * 7)), Paint()..color = _yellow); }
-    else { canvas.drawLine(at(supply, price), at(demand, price), Paint()..color = _red ..strokeWidth = 3.5 * scale ..strokeCap = StrokeCap.round); }
-    _text(canvas, '€', Offset(start - 11 * scale, at(0, price).dy), 13 * scale, _yellow, center: true);
   }
 
   // A sale as a circuit: an order and the goods, and cash or a card. Then the money comes.
@@ -378,65 +251,5 @@ class CoverPainter extends CustomPainter {
       _text(canvas, '${1 << (count - 1 - i)}', Offset(x, middle + 9 * scale), 10.5 * scale, lit && one ? _yellow : const Color(0xff7a6230), center: true);
     }
     _text(canvas, '= €$sum', Offset(size.width / 2, middle + 35 * scale), 18 * scale, sum > 0 ? _yellow : const Color(0xff4b3a18), center: true);
-  }
-
-  // A query adds up the orders of a shop, row by row.
-  static const _query = [('SELECT ', 'SUM(price)'), ('FROM ', 'orders;')];
-  static const _orderRows = [('book', 25), ('laptop', 640), ('desk', 180), ('pen', 5)];
-  void _database(Canvas canvas, Size size, double scale, double middle) {
-    _fill(canvas, size, const Color(0xff07151c));
-    final left = 18 * scale, font = 12.5 * scale;
-    for (final (i, (key, rest)) in _query.indexed) {
-      final at = Offset(left, middle + (i * 19 - 42) * scale);
-      _text(canvas, key, at, font, _blue);
-      _text(canvas, rest, at + Offset(font * .6 * key.length, 0), font, _white, bold: false);
-    }
-    final start = size.width * .54, width = size.width - start - 18 * scale, high = 19 * scale, up = middle - 47 * scale;
-    final frame = RRect.fromLTRBR(start, up, start + width, up + 5 * high, Radius.circular(5 * scale));
-    canvas.save();
-    canvas.clipRRect(frame);
-    canvas.drawRect(Rect.fromLTWH(start, up, width, high), Paint()..color = const Color(0xff12394a));
-    var sum = 0;
-    for (final (i, (name, price)) in _orderRows.indexed) {
-      final place = (i + .5) / _orderRows.length, lit = _lit(place), y = up + (i + 1) * high;
-      if (lit) sum += price;
-      // The row that is being read is brighter than the ones before.
-      final fresh = lit && now.part < 1 ? math.max(0.0, 1 - (now.part - place) * 4.5) : 0.0;
-      canvas.drawRect(Rect.fromLTWH(start, y, width, high), Paint()..color = Color.lerp(lit ? const Color(0xff0f3b33) : const Color(0xff0b1f29), _green, fresh * .55)!);
-      final color = lit ? _white : const Color(0xff4d7384);
-      _text(canvas, name, Offset(start + 9 * scale, y + 2.5 * scale), 11 * scale, color, bold: false);
-      _text(canvas, '€$price', Offset(start + width - (9 + 6.6 * ('$price'.length + 1)) * scale, y + 2.5 * scale), 11 * scale, lit ? _green : color);
-      canvas.drawLine(Offset(start, y), Offset(start + width, y), Paint()..color = const Color(0xff1d5367) ..strokeWidth = scale);
-    }
-    _text(canvas, 'item', Offset(start + 9 * scale, up + 2.5 * scale), 11 * scale, const Color(0xff8fc4d8));
-    _text(canvas, 'price', Offset(start + width - 42 * scale, up + 2.5 * scale), 11 * scale, const Color(0xff8fc4d8));
-    canvas.restore();
-    canvas.drawRRect(frame, Paint()..color = const Color(0xff1d5367) ..style = PaintingStyle.stroke ..strokeWidth = 1.3 * scale);
-    _text(canvas, '€$sum', Offset(left, middle + 12 * scale), 25 * scale, sum > 0 ? _yellow : const Color(0xff2b4552));
-  }
-
-  // Payments in a chain of blocks. Each block carries the hash of the one before.
-  static const _payments = [('9f2c', 20), ('41ad', 75), ('c07e', 12), ('5b83', 48), ('e61f', 95)];
-  void _blockchain(Canvas canvas, Size size, double scale, double middle) {
-    _fill(canvas, size, const Color(0xff0c1322));
-    final count = _payments.length, step = (size.width - 20 * scale) / count, wide = step - 17 * scale, high = 62 * scale;
-    double x(int i) => 10 * scale + (i + .5) * step;
-    double part(int i) => i / (count - 1);
-    for (var i = 0; i + 1 < count; i++) {
-      final from = x(i) + wide / 2 - 3 * scale, to = x(i + 1) - wide / 2 + 3 * scale, lit = _lit(part(i) + .5 / (count - 1));
-      final pen = Paint()..color = lit ? _yellow : const Color(0xff2f3f63) ..style = PaintingStyle.stroke ..strokeWidth = 2.6 * scale;
-      final link = (to - from) * .62;
-      for (final left in [from, to - link]) {
-        canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(left, middle - 4.5 * scale, link, 9 * scale), Radius.circular(4.5 * scale)), pen);
-      }
-    }
-    for (final (i, (hash, amount)) in _payments.indexed) {
-      final lit = _lit(part(i)), pop = lit ? math.max(0.0, 1 - (now.part - part(i)) * 6) : 0.0;
-      final box = RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(x(i), middle), width: wide + 5 * pop * scale, height: high + 7 * pop * scale), Radius.circular(7 * scale));
-      canvas.drawRRect(box, Paint()..color = lit ? const Color(0xff16305a) : const Color(0xff131d33));
-      canvas.drawRRect(box, Paint()..color = lit ? Color.lerp(_blue, _white, pop)! : const Color(0xff2f3f63) ..style = PaintingStyle.stroke ..strokeWidth = 1.8 * scale);
-      _text(canvas, '#$hash', Offset(x(i), middle - 13 * scale), 11 * scale, lit ? _blue : const Color(0xff44557c), center: true);
-      _text(canvas, '€$amount', Offset(x(i), middle + 10 * scale), 16 * scale, lit ? _yellow : const Color(0xff4f5f86), center: true);
-    }
   }
 }

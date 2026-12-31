@@ -101,8 +101,11 @@ void main() {
         // Every Aufgabe of every sheet comes up equally often.
         expect(last.length, greaterThanOrEqualTo(40));
         for (final lesson in lessons) {
-          expect(last.where((item) => item.question.lesson == lesson), hasLength(last.length ~/ lessons.length), reason: '${script.course.id} $lesson');
+          expect(last.where((item) => item.question.lesson == lesson && item.question.program == null), hasLength((40 / lessons.length).ceil()), reason: '${script.course.id} $lesson');
         }
+        // One program to write from every sheet that has some.
+        expect(last.map((item) => item.question).where((q) => q.program != null).map((q) => q.section),
+          {for (final q in questions[script.course.id]!) if (q.program != null) q.section});
         continue;
       }
       expect(last, hasLength(30));

@@ -22,6 +22,7 @@ class Look {
     Mastery.again => danger, Mastery.okay => okay, Mastery.clear => done, Mastery.open => muted,
   };
   Color get dangerBackground => dark ? const Color(0xff2a0a0a) : const Color(0xfffff0f0);
+  Color get doneBackground => dark ? const Color(0xff06210f) : const Color(0xfff0fdf4);
   Color get wrongBackground => dark ? const Color(0xff2a1505) : const Color(0xfffff3e6);
 }
 

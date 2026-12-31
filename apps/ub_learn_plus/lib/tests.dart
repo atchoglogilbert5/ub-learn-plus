@@ -2,6 +2,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:ub_content/ub_content.dart';
 import 'package:ub_ui/ub_ui.dart';
+import 'code_run.dart';
+import 'code_screen.dart';
 import 'diagram_view.dart';
 import 'figure_view.dart';
 import 'look.dart';
@@ -43,13 +45,20 @@ class _TestPanelState extends State<TestPanel> {
   bool get _isFinal => widget.section == null;
   final _explanation = GlobalKey(), _details = GlobalKey();
   Timer? _clock;
-  bool _finishing = false;
+  bool _finishing = false, _checking = false;
+  // The page with the editor, while it is open.
+  Route<void>? _editor;
 
   @override
   void initState() {
     super.initState();
     if (_state.run == null && _state.result == null) {
       _state.run = RunningTest.load(widget.store, _course, widget.section);
+    }
+    // The solution of a program was shown when the app was closed.
+    if (_state.run case final run? when run.checked && toCheck(run.items[run.at])) {
+      _checking = true;
+      unawaited(checkPrograms([run.items[run.at]]).then((_) { _checking = false; if (mounted) setState(() {}); }));
     }
     _watch();
   }
@@ -99,10 +108,16 @@ class _TestPanelState extends State<TestPanel> {
     _store();
     _show();
   }
-  void _check() {
+  Future<void> _check() async {
     final run = _state.run!;
-    if (run.checked || !run.items[run.at].answered) return;
+    if (_checking || run.checked || !run.items[run.at].answered) return;
     FocusScope.of(context).unfocus();
+    if (toCheck(run.items[run.at])) {
+      setState(() => _checking = true);
+      await checkPrograms([run.items[run.at]]);
+      _checking = false;
+      if (!mounted || _state.run != run) return;
+    }
     setState(run.check);
     _store();
     _show(_explanation);
@@ -113,6 +128,12 @@ class _TestPanelState extends State<TestPanel> {
     if (_finishing || run == null) return;
     _finishing = true;
     _clock?.cancel();
+    if (_editor case final route? when route.isActive) route.navigator?.removeRoute(route);
+    if (run.items.any(toCheck)) {
+      if (mounted) setState(() => _checking = true);
+      await checkPrograms(run.items);
+      _checking = false;
+    }
     await run.finish(widget.store, _course);
     _finishing = false;
     // Also right if the page was scrolled on or closed in the meantime.
@@ -123,6 +144,20 @@ class _TestPanelState extends State<TestPanel> {
     widget.onScore();
     if (!late) _show();
   }
+
+  void _write(RunningTest run, TestItem item) {
+    final lesson = placeOf(widget.script, item.question).lesson;
+    unawaited(Navigator.push(context, _editor = MaterialPageRoute<void>(builder: (_) => CodeScreen(
+      title: 'Program ${lesson.shown}', question: item.question, code: item.answer ?? item.question.program!.start,
+      clock: () => run.left == null ? null : _time(run.left!),
+      onChanged: (code) {
+        if (_state.run != run || run.checked) return;
+        item.answer = code;
+        if (mounted) setState(() {});
+        unawaited(run.save(widget.store, _course));
+      }))));
+  }
+  static String _time(Duration left) => left.isNegative ? '0:00' : '${left.inMinutes}:${(left.inSeconds % 60).toString().padLeft(2, '0')}';
 
   /// Asks before the test ends. With [early] it was ended by the red button, and not on its last question.
   Future<void> _handIn({bool early = false}) async {
@@ -246,7 +281,7 @@ class _TestPanelState extends State<TestPanel> {
         if (run.paused) Padding(padding: const EdgeInsets.only(right: 4),
           child: Icon(Icons.pause, size: 16, color: look.muted, semanticLabel: 'Clock stopped')),
         if (left != null) Text(
-          left.isNegative ? '0:00' : '${left.inMinutes}:${(left.inSeconds % 60).toString().padLeft(2, '0')}',
+          _time(left),
           semanticsLabel: '${left.inMinutes} minutes left',
           style: TextStyle(color: run.paused ? look.muted : left.inMinutes < 2 ? look.wrong : look.ink, fontSize: 16, fontWeight: FontWeight.w600,
             fontFeatures: const [FontFeature.tabularFigures()])),
@@ -261,17 +296,19 @@ class _TestPanelState extends State<TestPanel> {
       QuestionView(item, key: ValueKey('${identityHashCode(run)}:${run.at}'), checked: run.checked,
         pad: _state.pads.putIfAbsent(item, PadState.new),
         onSubmitted: _isFinal ? null : _check,
+        onWrite: _checking ? null : () => _write(run, item),
         onAnswer: (answer) {
           if (_state.run != run) return;
           setState(() => item.answer = answer);
           _store();
         }),
-      if (run.checked) ...[
+      if (run.checked && !toCheck(item)) ...[
         const SizedBox(height: 14),
         Semantics(liveRegion: true, child: MathText(
           item.correct ? 'Correct' : item.question.isTyped ? 'Not quite. The answer is ${item.question.solution}.' : 'Not quite',
           style: TextStyle(color: item.correct ? look.done : look.wrong, fontSize: 16, fontWeight: FontWeight.w600))),
         const SizedBox(height: 6),
+        if (item.question.program != null) ..._program(look, item),
         MathText(item.question.explanation, style: TextStyle(color: look.ink, fontSize: 16, height: 1.5)),
         _RereadLink(widget.script, item.question),
         if (_helpFor(run.items, run.at) case final figure?) ...[const SizedBox(height: 6), FigureView(figure)],
@@ -283,13 +320,23 @@ class _TestPanelState extends State<TestPanel> {
       ])
       else KeyedSubtree(key: _explanation, child: run.checked
         ? StudyButton(last ? 'See result' : 'Next question', last ? _finish : () => _goTo(run.at + 1))
-        : StudyButton('Check answer', item.answered ? _check : null)),
+        : StudyButton(_checking ? 'Checking…' : 'Check answer', item.answered && !_checking ? _check : null)),
       if (!last || !_isFinal && !run.checked) ...[
         const SizedBox(height: 12),
         StudyButton('End test', () => _handIn(early: true), color: look.danger),
       ],
     ];
   }
+
+  // How a program did, and one that is right.
+  List<Widget> _program(Look look, TestItem item) => [
+    const SizedBox(height: 6),
+    if (item.answered) CodeResultView(item.question.program!.check(item.answer!)),
+    Text(item.correct ? 'Another solution' : 'A right solution', style: TextStyle(color: look.done, fontSize: 15, fontWeight: FontWeight.w600)),
+    const SizedBox(height: 6),
+    CodeBox(item.question.solution),
+    const SizedBox(height: 10),
+  ];
 
   // The drawing for the answer of a question. The same one is not shown again for the next questions.
   Figure? _helpFor(List<TestItem> items, int at) {
@@ -319,10 +366,16 @@ class _TestPanelState extends State<TestPanel> {
         if (item.question.diagram case final diagram?) ...[const SizedBox(height: 8), DiagramView(diagram)],
         if (item.question.figure case final figure?) ...[const SizedBox(height: 8), FigureView(figure)],
         const SizedBox(height: 6),
-        MathText(item.answered ? 'You: ${item.answer}' : 'You: no answer', style: small.copyWith(color: look.wrong)),
-        const SizedBox(height: 2),
-        MathText('Answer: ${item.question.solution}', style: small.copyWith(color: look.done)),
-        const SizedBox(height: 6),
+        if (item.question.program != null) ...[
+          if (item.answered) ...[Text('You:', style: small.copyWith(color: look.wrong)), const SizedBox(height: 4), CodeBox(item.answer!), const SizedBox(height: 10)]
+          else Text('You: no answer', style: small.copyWith(color: look.wrong)),
+          ..._program(look, item),
+        ] else ...[
+          MathText(item.answered ? 'You: ${item.answer}' : 'You: no answer', style: small.copyWith(color: look.wrong)),
+          const SizedBox(height: 2),
+          MathText('Answer: ${item.question.solution}', style: small.copyWith(color: look.done)),
+          const SizedBox(height: 6),
+        ],
         MathText(item.question.explanation, style: small),
         _RereadLink(widget.script, item.question),
         if (_helpFor(wrong, i) case final figure?) ...[const SizedBox(height: 4), FigureView(figure)],
@@ -403,7 +456,9 @@ class QuestionView extends StatelessWidget {
   final ValueChanged<String> onAnswer;
   final VoidCallback? onSubmitted;
   final PadState pad;
-  const QuestionView(this.item, {super.key, required this.pad, this.checked = false, required this.onAnswer, this.onSubmitted});
+  /// Opens the editor of a program.
+  final VoidCallback? onWrite;
+  const QuestionView(this.item, {super.key, required this.pad, this.checked = false, required this.onAnswer, this.onSubmitted, this.onWrite});
 
   @override
   Widget build(BuildContext context) {
@@ -418,11 +473,20 @@ class QuestionView extends StatelessWidget {
       if (question.code case final code?) ...[const SizedBox(height: 14), CodeBox(code)],
       if (question.diagram case final diagram?) ...[const SizedBox(height: 14), DiagramView(diagram)],
       if (question.figure case final figure?) ...[const SizedBox(height: 14), FigureView(figure)],
+      if (question.program case final task?) ...[
+        const SizedBox(height: 4),
+        TaskDetails(task),
+        const SizedBox(height: 16),
+        Text(item.answered ? 'Your program' : 'The beginning is already there', style: TextStyle(color: look.muted)),
+        const SizedBox(height: 6),
+        CodeBox(item.answered ? item.answer! : task.start),
+        if (!checked) ...[const SizedBox(height: 12), StudyButton(item.answered ? 'Keep writing' : 'Write the program', onWrite, primary: !item.answered)],
+      ],
       const SizedBox(height: 10),
       if (TruthTable.of(question) case final table?) ...[TruthTablePad(table, pad, checked: checked), const SizedBox(height: 4)],
-      NotePad(pad),
-      const SizedBox(height: 10),
-      if (question.isTyped) ...[
+      if (question.program == null) ...[NotePad(pad), const SizedBox(height: 10)],
+      if (question.program != null) const SizedBox.shrink()
+      else if (question.isTyped) ...[
         Text('Your answer', style: TextStyle(color: look.muted)),
         const SizedBox(height: 6),
         TextFormField(

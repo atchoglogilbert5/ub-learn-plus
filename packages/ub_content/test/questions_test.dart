@@ -49,7 +49,7 @@ void main() {
       for (final q in all) {
         final reason = '$id ${q.lesson}: ${q.text}';
         expect(lessons, contains(q.lesson), reason: reason);
-        expect(q.options.toSet(), hasLength(q.isTyped ? 0 : 4), reason: reason);
+        expect(q.options.toSet(), hasLength(q.isTyped || q.program != null ? 0 : 4), reason: reason);
         expect(q.accepts(q.solution), isTrue, reason: reason);
         for (final wrong in q.options.skip(1)) { expect(q.accepts(wrong), isFalse, reason: reason); }
         for (final text in [q.text, q.explanation, ...q.options]) {

@@ -8,9 +8,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ub_content/ub_content.dart';
 import 'package:ub_learn_plus/diagram_view.dart';
 import 'package:ub_learn_plus/figure_view.dart';
+import 'package:ub_learn_plus/look.dart';
 import 'package:ub_learn_plus/main.dart';
 import 'package:ub_learn_plus/progress_circle.dart';
 import 'package:ub_learn_plus/progress_store.dart';
+import 'package:ub_learn_plus/code_screen.dart';
+import 'package:ub_learn_plus/highlight.dart';
 import 'package:ub_learn_plus/reader.dart';
 import 'package:ub_learn_plus/status.dart';
 import 'package:ub_learn_plus/tests.dart';
@@ -189,17 +192,14 @@ void main() {
     final covers = {for (final course in courses) tester.getSize(find.descendant(
       of: find.byKey(ValueKey('course-${course.id}')), matching: find.byType(Image))).height.round()};
     expect(covers, hasLength(1), reason: 'all pictures have the same height');
-    // A future course opens its blank script.
+    // A tap on an upcoming course does nothing.
     await tester.ensureVisible(find.textContaining('Object-Oriented Programming'));
     await tester.pumpAndSettle();
     await tester.tap(find.textContaining('Object-Oriented Programming'));
     await tester.pumpAndSettle();
     expect(find.byType(ReadingScreen), findsNothing);
-    expect(find.byType(BlankScriptScreen), findsOneWidget);
-    expect(find.textContaining('Object-Oriented Programming'), findsOneWidget);
-    expect(find.text('0.0%'), findsOneWidget);
-    await tester.tap(find.byType(BackButton));
-    await tester.pumpAndSettle();
+    expect(find.byType(BackButton), findsNothing);
+    expect(find.text('Hey Kossivi,', skipOffstage: false), findsOneWidget);
     // Looking into a course does not start it and stores no position.
     await tester.tap(find.text('Start'));
     await tester.pumpAndSettle();
@@ -426,8 +426,9 @@ void main() {
       final box = renderer.getBoxesForSelection(TextSelection(baseOffset: at, extentOffset: at + word.length)).first;
       await tester.longPressAt(renderer.localToGlobal(box.toRect().center));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Not clear'));
+      await tester.tap(find.text('Done'));
       await tester.pumpAndSettle();
+      expect(find.text('Done'), findsNothing);
       final stored = (await SharedPreferences.getInstance()).getString('reader.unclear.v3')!;
       final range = (jsonDecode(stored)[id]['ranges'] as List).single as List;
       expect(renderer.text.toPlainText(includePlaceholders: false).substring(range[0] as int, range[1] as int), word);
@@ -438,7 +439,7 @@ void main() {
     await mark('2.1:g0', 'collection');
     await mark('2.1:ms0', 'exactly');
   });
-  testWidgets('titles and text are marked as not clear, shown whenever the course opens, and undone', (tester) async {
+  testWidgets('titles and text are marked as not clear, listed in the menu, and undone', (tester) async {
     tester.view.physicalSize = const Size(400, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -449,13 +450,30 @@ void main() {
     final title = find.byKey(const ValueKey('switch-1.1:title'));
     await tester.tap(title);
     await tester.pumpAndSettle();
-    expect(find.descendant(of: title, matching: find.text('? Not clear')), findsOneWidget);
+    expect(find.descendant(of: title, matching: find.text('! Not clear')), findsOneWidget);
     expect(store.unclear(mathematik1)['1.1:title']!.text, scripts['mathematik_1']!.sheets.first.lessons.first.title);
-    // The same switch undoes it.
-    await tester.tap(title);
-    await tester.pumpAndSettle();
-    expect(store.unclear(mathematik1)['1.1:title']!.ranges, isEmpty);
-    await tester.tap(title);
+    // The arrow undoes it.
+    Future<void> undo() async { await tester.tap(find.descendant(of: title, matching: find.byKey(const ValueKey('undo')))); await tester.pumpAndSettle(); }
+    await undo();
+    expect(marksOf(store.unclear(mathematik1)), isEmpty);
+    expect(find.byKey(const ValueKey('undo')), findsNothing);
+    // A second tap makes it clear now, in green, and the next one not clear again.
+    Future<void> turn(String from, String to) async {
+      await tester.tap(find.descendant(of: title, matching: find.text(from)));
+      await tester.pumpAndSettle();
+      expect(find.descendant(of: title, matching: find.text(to)), findsOneWidget);
+    }
+    Color titleColor() => tester.widget<Text>(find.text(scripts['mathematik_1']!.sheets.first.lessons.first.title).first).style!.color!;
+    final look = Look(tester.element(title));
+    await turn('!', '! Not clear');
+    expect((titleColor(), clarityOf(marksOf(store.unclear(mathematik1))['1.1:title'])), (look.danger, Clarity.unclear));
+    await turn('! Not clear', 'Clear now');
+    expect((titleColor(), clarityOf(marksOf(store.unclear(mathematik1))['1.1:title'])), (look.done, Clarity.clear));
+    await turn('Clear now', '! Not clear');
+    await turn('! Not clear', 'Clear now');
+    await undo();
+    expect(marksOf(store.unclear(mathematik1)), isEmpty);
+    await turn('!', '! Not clear');
     final text = find.byKey(const ValueKey('1.1:g0'));
     await tester.scrollUntilVisible(text, 100, scrollable: find.byType(Scrollable).first);
     await tester.pumpAndSettle();
@@ -466,24 +484,32 @@ void main() {
       await tester.longPressAt(renderer.localToGlobal(box.toRect().center));
       await tester.pumpAndSettle();
     }
+    // Holding a word is enough. "Delete" undoes it.
     await hold();
-    await tester.tap(find.text('Not clear'));
-    await tester.pumpAndSettle();
     expect(store.unclear(mathematik1)['1.1:g0']!.text, 'sentence');
-    await tester.tap(find.text('Undo'));
+    await tester.tap(find.text('Delete'));
     await tester.pumpAndSettle();
     expect(store.unclear(mathematik1)['1.1:g0']!.ranges, isEmpty);
+    expect(find.text('Done'), findsNothing);
     await hold();
-    await tester.tap(find.text('Not clear'));
+    await tester.tap(find.text('Done'));
     await tester.pumpAndSettle();
-    // Every time the course opens, the list shows both.
+    // No window opens with the course. The marks stand in the text, and the menu has the list.
     await tester.pumpWidget(const SizedBox.shrink());
     await openMaths(tester);
+    expect(find.byKey(const ValueKey('unclear-title')), findsNothing);
+    expect(find.textContaining('Not clear yet'), findsNothing);
+    await openMenu(tester, 'unclear');
     expect(find.text('Not clear yet: 2'), findsOneWidget);
     expect(find.text('“sentence”'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('unclear-switch-1.1:title')));
-    await tester.pumpAndSettle();
-    expect(find.text('Not clear yet: 1'), findsOneWidget);
+    // In the list a title can also become clear, go back, and be undone.
+    final row = find.byKey(const ValueKey('unclear-switch-1.1:title'));
+    for (final (tap, open, clear) in [(find.text('! Not clear'), 1, 1), (find.text('Clear now'), 2, 0), (find.byKey(const ValueKey('undo')), 1, 0), (find.text('!'), 2, 0), (find.text('! Not clear'), 1, 1)]) {
+      await tester.tap(find.descendant(of: row, matching: tap));
+      await tester.pumpAndSettle();
+      expect(find.text('Not clear yet: $open'), findsOneWidget);
+      expect(find.text('Clear now: $clear'), clear == 0 ? findsNothing : findsOneWidget);
+    }
     // A line leads to its place.
     await tester.tap(find.byKey(const ValueKey('unclear-1.1:g0')));
     await tester.pumpAndSettle();
@@ -494,12 +520,241 @@ void main() {
     expect(find.text('Not clear yet: 1'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+  testWidgets('a held word turns red, and its two ends can be dragged', (tester) async {
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await openMaths(tester);
+    final store = await ProgressStore.open();
+    final text = find.byKey(const ValueKey('1.1:g0'));
+    await tester.scrollUntilVisible(text, 100, scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    RenderParagraph paragraph() => tester.renderObject<RenderParagraph>(find.descendant(of: text, matching: find.byType(RichText)).first);
+    final plain = paragraph().text.toPlainText(), words = RegExp(r'\w+').allMatches(plain).toList();
+    Offset middle(int word) => paragraph().localToGlobal(paragraph().getBoxesForSelection(
+      TextSelection(baseOffset: words[word].start, extentOffset: words[word].end)).first.toRect().center);
+    String marked() => store.unclear(mathematik1)['1.1:g0']!.text;
+    Color? colorOf(int word) {
+      Color? color;
+      var at = 0;
+      paragraph().text.visitChildren((span) {
+        final length = span.toPlainText().length;
+        if (at <= words[word].start && words[word].start < at + length) color = span.style?.backgroundColor;
+        at += length;
+        return true;
+      });
+      return color;
+    }
+    Future<void> drag(String handle, int word) async {
+      final from = tester.getCenter(find.byKey(ValueKey(handle)));
+      final edge = paragraph().localToGlobal(Offset.zero);
+      expect(edge, isNotNull);
+      final gesture = await tester.startGesture(from);
+      // The finger is below the line, as far as where it took the handle.
+      await gesture.moveBy(const Offset(0, 1));
+      final boxes = paragraph().getBoxesForSelection(TextSelection(baseOffset: words[word].start, extentOffset: words[word].end));
+      final start = handle == 'mark-start';
+      final goal = paragraph().localToGlobal(Offset(start ? boxes.first.left + 2 : boxes.last.right - 2, boxes.first.bottom)) + Offset(start ? -11 : 11, 11);
+      await gesture.moveTo(goal);
+      await tester.pump();
+      await gesture.up();
+      await tester.pumpAndSettle();
+    }
+    await tester.longPressAt(middle(4));
+    await tester.pumpAndSettle();
+    expect(marked(), words[4][0]);
+    expect(colorOf(4), heldColor(false));
+    expect(find.text('Copy'), findsNothing);
+    await drag('mark-end', 7);
+    expect(marked(), plain.substring(words[4].start, words[7].end));
+    await drag('mark-start', 2);
+    expect(marked(), plain.substring(words[2].start, words[7].end));
+    await drag('mark-end', 5);
+    expect(marked(), plain.substring(words[2].start, words[5].end));
+    // The ends never pass each other.
+    await drag('mark-start', 7);
+    expect(marked(), plain.substring(words[2].start, words[5].end));
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('mark-end')), findsNothing);
+    expect((colorOf(3), colorOf(6)), (unclearColor(false), null));
+    // A tap on the red words opens them again, and a tap elsewhere ends it.
+    await tester.tapAt(middle(3));
+    await tester.pumpAndSettle();
+    expect(find.text('Delete'), findsOneWidget);
+    await tester.tapAt(const Offset(4, 400));
+    await tester.pumpAndSettle();
+    expect(find.text('Delete'), findsNothing);
+    // Marked words can be clear now, in green, and not clear again.
+    Future<void> turn(String to) async {
+      await tester.tapAt(middle(3));
+      await tester.pumpAndSettle();
+      await tester.tap(find.descendant(of: find.byKey(const ValueKey('mark-turn')), matching: find.text(to)));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('mark-bar')), findsNothing);
+    }
+    await turn('Clear now');
+    expect((colorOf(3), colorOf(6)), (clearColor(false), null));
+    expect(store.unclear(mathematik1)['1.1:g0']!.ranges, isEmpty);
+    expect(store.unclear(mathematik1)[clearId('1.1:g0')]!.text, plain.substring(words[2].start, words[5].end));
+    await turn('! Not clear');
+    expect(colorOf(3), unclearColor(false));
+    expect(store.unclear(mathematik1)[clearId('1.1:g0')]!.ranges, isEmpty);
+    // Holding a green word makes it red again, and "Delete" takes any colour away.
+    await turn('Clear now');
+    await tester.longPressAt(middle(4));
+    await tester.pumpAndSettle();
+    expect((colorOf(3), marked()), (heldColor(false), plain.substring(words[2].start, words[5].end)));
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    await turn('Clear now');
+    await tester.tapAt(middle(3));
+    await tester.pumpAndSettle();
+    expect(colorOf(3), heldClearColor(false));
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+    expect(colorOf(3), null);
+    expect(marksOf(store.unclear(mathematik1)), isEmpty);
+    await tester.longPressAt(middle(2));
+    await tester.pumpAndSettle();
+    await drag('mark-end', 5);
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    // Holding and moving at once takes all words on the way, and a second mark stays apart.
+    final gesture = await tester.startGesture(middle(7));
+    await tester.pump(const Duration(milliseconds: 600));
+    await gesture.moveTo(middle(8));
+    await tester.pump();
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(store.unclear(mathematik1)['1.1:g0']!.ranges, hasLength(2));
+    expect(marked(), '${plain.substring(words[2].start, words[5].end)}\n${plain.substring(words[7].start, words[8].end)}');
+    // Scrolling leaves it open.
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -40));
+    await tester.pumpAndSettle();
+    expect(find.text('Delete'), findsOneWidget);
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+    expect(store.unclear(mathematik1)['1.1:g0']!.ranges, hasLength(1));
+    expect(tester.takeException(), isNull);
+  });
+  testWidgets('every text of every course can be marked by holding it', (tester) async {
+    for (final script in scripts.values) {
+      final blocks = [for (final lesson in script.sheets.expand((sheet) => sheet.lessons)) for (final block in lesson.blocks)
+        if (block is TextBlock && parseInline(block.text).any((piece) => piece is TexPiece)) block].take(120);
+      for (final block in blocks) {
+        Marks? marks;
+        await tester.pumpWidget(MaterialApp(home: Scaffold(body: Align(alignment: Alignment.topLeft, child: Highlighter(
+          key: ValueKey(block.id), marks: noMarks, onMarks: (all) => marks = all, strut: const StrutStyle(fontSize: 16, height: 1.65),
+          text: (_, _, _) => TextSpan(style: const TextStyle(fontSize: 16, height: 1.65), children: [
+            for (final piece in parseInline(block.text)) switch (piece) {
+              TextPiece(:final text) => TextSpan(text: text), TexPiece(:final tex) => texSpan(tex, size: 16, color: Colors.black),
+            },
+          ]))))));
+        final size = tester.getSize(find.byType(Highlighter));
+        for (final place in [const Offset(3, 14), Offset(size.width / 2, size.height / 2), Offset(size.width - 3, size.height - 14)]) {
+          marks = null;
+          await tester.longPressAt(place);
+          await tester.pump();
+          expect(tester.takeException(), isNull, reason: block.id);
+          expect(marks, isNotNull, reason: block.id);
+          expect(marks!.green, isEmpty);
+          expect(marks!.red.single[0], lessThan(marks!.red.single[1]), reason: block.id);
+          expect(unclearText(script.sheets.first.lessons.first, block, marks!.red).trim(), isNotEmpty, reason: '${block.id} $marks');
+          await tester.tap(find.text('Done'));
+          await tester.pump();
+        }
+      }
+    }
+  });
+  testWidgets('a program of the script opens in the editor and keeps its code', (tester) async {
+    final script = scripts['functional_programming']!;
+    final all = [for (final question in questions['functional_programming']!) if (question.program != null) question.lesson];
+    expect(all.length, 28);
+    final lesson = all.firstWhere((one) => all.where((other) => other == one).length == 1);
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(home: ReadingScreen(script, review: lesson)));
+    await tester.pumpAndSettle();
+    final button = find.byKey(ValueKey('program-$lesson'));
+    await tester.scrollUntilVisible(button, 500, scrollable: find.byType(Scrollable).first, maxScrolls: 200);
+    await tester.ensureVisible(button);
+    await tester.pumpAndSettle();
+    for (final text in [null, '-- mine']) {
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(find.byType(CodeScreen), findsOneWidget);
+      if (text == null) { await tester.enterText(find.byType(TextField).first, '-- mine'); await tester.pumpAndSettle(const Duration(seconds: 1)); }
+      else { expect(tester.widget<TextField>(find.byType(TextField).first).controller!.text, text); }
+      await tester.tap(find.byType(BackButton).last);
+      await tester.pumpAndSettle();
+    }
+    expect(tester.takeException(), isNull);
+  });
+  testWidgets('the reading progress stands still while a diagram scrolls by', (tester) async {
+    for (final id in ['functional_programming', 'bwl']) {
+      SharedPreferences.setMockInitialValues({startedKeyFor(scripts[id]!.course): true});
+      ProgressStore.useMemory();
+      await tester.pumpWidget(MaterialApp(key: UniqueKey(), home: ReadingScreen(scripts[id]!)));
+      await tester.pumpAndSettle();
+      final list = find.byType(CustomScrollView), top = tester.getTopLeft(list).dy;
+      double value() => tester.widget<ProgressCircle>(find.byType(ProgressCircle)).progress;
+      // The drawing that lies across the upper edge of the page, and is longer than one step.
+      Object? drawing() => [for (final one in find.byWidgetPredicate((w) => w is FigureView || w is DiagramView).evaluate())
+        if (one.renderObject case final RenderBox box) if (box.localToGlobal(Offset.zero).dy <= top && box.localToGlobal(Offset(0, box.size.height)).dy > top) one].firstOrNull;
+      var still = 0, moved = 0;
+      for (var i = 0; i < 260; i++) {
+        final before = drawing(), progress = value();
+        final controller = tester.widget<CustomScrollView>(list).controller!;
+        controller.jumpTo(controller.offset + 30);
+        await tester.pump();
+        await tester.pump();
+        if (before != null && identical(before, drawing())) { expect(value(), closeTo(progress, 1e-9)); still++; }
+        else { expect(value(), greaterThanOrEqualTo(progress - 1e-9)); if (value() > progress) moved++; }
+      }
+      expect(still, greaterThan(8), reason: id);
+      expect(moved, greaterThan(40), reason: id);
+      await tester.pumpWidget(const SizedBox.shrink());
+    }
+  });
+  testWidgets('the reading progress stands still while a test scrolls by', (tester) async {
+    SharedPreferences.setMockInitialValues(mathsStarted);
+    await openMaths(tester);
+    final list = find.byType(CustomScrollView), panel = find.byType(TestPanel);
+    double value() => tester.widget<ProgressCircle>(find.byType(ProgressCircle)).progress;
+    await openMenu(tester, 'test-0');
+    double top() => tester.getTopLeft(list).dy;
+    final controller = tester.widget<CustomScrollView>(list).controller!;
+    // From above the test to below it, while it is open.
+    controller.jumpTo(controller.offset - 900);
+    await tester.pumpAndSettle();
+    var still = 0;
+    double? before;
+    for (var i = 0; i < 200; i++) {
+      controller.jumpTo(controller.offset + 20);
+      await tester.pump();
+      await tester.pump();
+      if (panel.evaluate().isEmpty) continue;
+      final box = tester.getRect(panel.first);
+      if (box.top > top()) continue;
+      if (box.bottom <= top()) break;
+      before ??= value();
+      expect(value(), closeTo(before, 1e-9));
+      still++;
+    }
+    expect(still, greaterThan(4));
+    expect(before, closeTo(1 / 10, .06));
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
   testWidgets('a mark follows its words when a new version moves them', (tester) async {
     final lesson = scripts['mathematik_1']!.sheets.first.lessons.first;
     final word = lesson.theory.whereType<TextBlock>().firstWhere((block) => block.text.contains('sentence'));
     final marks = {'1.1:zz9': (ranges: [[0, 8]], text: 'sentence', updated: 5), '1.1:zz8': (ranges: [[0, 4]], text: 'qqqq', updated: 5)};
     final moved = movedMarks(scripts['mathematik_1']!, marks).single;
     expect((moved.from, moved.to), ('1.1:zz9', word.id));
+    final green = movedMarks(scripts['mathematik_1']!, {clearId('1.1:zz9'): marks['1.1:zz9']!}).single;
+    expect((green.from, green.to), (clearId('1.1:zz9'), clearId(word.id)));
     // Words that are gone still lead to their lesson.
     expect(unclearEntries(scripts['mathematik_1']!, marks).map((entry) => entry.number), everyElement('1.1'));
   });

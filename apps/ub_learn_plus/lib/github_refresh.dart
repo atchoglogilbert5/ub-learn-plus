@@ -55,7 +55,8 @@ class _GithubRefreshState extends State<GithubRefresh> with TickerProviderStateM
   static const _shortest = 1.8, _stay = .5;
   // Once the synchronization is done, the rest fills up faster.
   static const _ending = 1.15;
-  double get _open => MediaQuery.paddingOf(context).top + 126;
+  // High enough for a drawing, but on a low screen the page stays visible.
+  double get _open => MediaQuery.paddingOf(context).top + math.min(208.0, MediaQuery.sizeOf(context).height * .4);
 
   @override
   void initState() {

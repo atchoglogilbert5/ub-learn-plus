@@ -11,6 +11,7 @@ import 'package:ub_learn_plus/look.dart';
 import 'package:ub_learn_plus/main.dart';
 import 'package:ub_learn_plus/points.dart';
 import 'package:ub_learn_plus/progress_store.dart';
+import 'package:ub_learn_plus/stats.dart';
 
 void main() {
   // The widths are those of the phone only with its font.
@@ -130,7 +131,7 @@ void main() {
       for (final text in ['1,500', '/ 6,000', '+50 today']) { expect(find.text(text), findsOneWidget); }
       expect((ring(tester).share, ring(tester).color), (.25, look.accent));
       expect(TodayButton.label(store.points.value, look).style!.color, look.accent);
-      expect(TodayButton.label(noPoints, look).style!.color, look.muted);
+      expect(TodayButton.label(noPoints, look).style!.color, look.danger);
       final circle = tester.getRect(find.byType(PointsCircle)), button = tester.getRect(find.byType(TodayButton));
       expect(circle.size, const Size(72, 72));
       expect(circle.right, 384 - 16);
@@ -163,24 +164,8 @@ void main() {
       expect(circle.deflate(5).contains(number.topLeft) && circle.deflate(5).contains(number.bottomRight), isTrue);
       await tester.tap(find.byType(TodayButton));
       await tester.pumpAndSettle();
-      expect(find.byType(PointsPage), findsOneWidget);
+      expect(find.byType(StatsPage), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }
-
-  testWidgets('the page shows seven days and changes at midnight', (tester) async {
-    await home(tester);
-    await tester.tap(find.byType(TodayButton));
-    await tester.pumpAndSettle();
-    expect(find.text('0'), findsNWidgets(7));
-    expect(tester.getSize(find.byKey(const ValueKey('day-2026-12-31'))).height, 3);
-    await (await ProgressStore.open()).savePoints(points: 60, total: 100, days: {'2026-12-31': 40, '2026-12-30': 20, '2026-12-01': 9});
-    await tester.pumpAndSettle();
-    expect(tester.getSize(find.byKey(const ValueKey('day-2026-12-31'))).height, 160);
-    expect(tester.getSize(find.byKey(const ValueKey('day-2026-12-30'))).height, 80);
-    now = DateTime(2027, 1, 1, 0, 0, 1);
-    await tester.pump(const Duration(hours: 12, seconds: 2));
-    expect(find.byKey(const ValueKey('day-2027-01-01')), findsOneWidget);
-    expect(find.text('Today'), findsOneWidget);
-  });
 }

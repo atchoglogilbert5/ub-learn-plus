@@ -1,10 +1,12 @@
 import 'dart:convert';
+import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:ub_content/ub_content.dart';
 import 'points.dart';
 import 'unclear.dart';
+import 'usage.dart';
 
 typedef _Reading = ({double? position, bool started, bool read, int positionUpdated});
 // A running test, or the result of the last one, and when it was changed.
@@ -24,6 +26,10 @@ class ProgressStore {
   final unclearRevision = ValueNotifier<int>(0);
   final _points = ValueNotifier<Points>(noPoints);
   ValueListenable<Points> get points => _points;
+  // How long the app was used, by day and device.
+  final _usage = ValueNotifier<Usage>(const {});
+  ValueListenable<Usage> get usage => _usage;
+  late final String _device;
   String? _legacyPath;
   bool _migrationFinished = false;
   void Function()? onChanged;
@@ -49,6 +55,12 @@ class ProgressStore {
     try {
       if (prefs.getString(pointsKey) case final saved?) store._points.value = pointsFromJson(jsonDecode(saved));
     } catch (_) { /* The same holds for the points. */ }
+    try {
+      if (prefs.getString(usageKey) case final saved?) store._usage.value = usageFromJson(jsonDecode(saved));
+    } catch (_) { /* And for the time. */ }
+    var device = prefs.getString(deviceKey);
+    if (device == null) await prefs.setString(deviceKey, device = math.Random().nextInt(1 << 32).toRadixString(36));
+    store._device = device;
     if (!_inMemory) {
       final path = '${await getDatabasesPath()}/progress.db';
       if (await databaseExists(path)) {
@@ -172,6 +184,14 @@ class ProgressStore {
     await (await SharedPreferences.getInstance()).setString(pointsKey, jsonEncode(pointsToJson(value)));
   }
 
+  /// The time goes to GitHub together with the next change.
+  Future<void> addUse(DateTime from, DateTime to, String? course) => _setUsage(withUse(_usage.value, _device, from, to, course));
+  Future<void> mergeUse(Usage remote) => _setUsage(mergeUsage(_usage.value, remote));
+  Future<void> _setUsage(Usage value) async {
+    _usage.value = value;
+    await (await SharedPreferences.getInstance()).setString(usageKey, jsonEncode(usageToJson(value)));
+  }
+
   Future<void> mergeReading(Course course, {required double? position,
     required int updated, required bool started, required bool read}) async {
     final useRemote = position != null &&
@@ -198,6 +218,8 @@ class ProgressStore {
 
 // The copy of the points on the phone.
 const pointsKey = 'points.v1';
+// The copy of the time, and a random name of this phone.
+const usageKey = 'usage.v1', deviceKey = 'usage.device';
 // Legacy progress keys are read only for migration to GitHub.
 const readerProgressKey = 'reader.progress.v2';
 // Mathematics I keeps the key from the time when it was the only course.

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'home.dart';
+import 'usage.dart';
 
 void main() => runApp(const MathsReader());
 
@@ -13,12 +14,12 @@ class MathsReader extends StatelessWidget {
     scaffoldBackgroundColor: brightness == Brightness.dark ? Colors.black : Colors.white,
   );
   @override
-  Widget build(BuildContext context) => MaterialApp(
+  Widget build(BuildContext context) => UseCounter(child: MaterialApp(
     debugShowCheckedModeBanner: false,
     title: 'UB Read',
     theme: _theme(Brightness.light),
     darkTheme: _theme(Brightness.dark),
     themeMode: ThemeMode.system,
     home: const HomeScreen(),
-  );
+  ));
 }

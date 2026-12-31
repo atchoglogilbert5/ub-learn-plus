@@ -23,5 +23,6 @@ export 'src/formal_logic/matching_examples.dart';
 export 'src/formal_logic/sheets.dart';
 
 export 'src/economics/glossary.dart';
+export 'src/tests/code_task.dart';
 export 'src/tests/questions.dart';
 export 'src/truth_table.dart';

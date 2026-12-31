@@ -20,9 +20,11 @@ import '../diagram.dart';
 import '../figure.dart';
 import '../relational.dart';
 import '../script.dart';
+import 'code_task.dart';
 import 'databases_sheets.dart';
 import 'figures.dart';
 import 'formal_logic_practice.dart';
+import 'functional_programming_programs.dart';
 import 'functional_programming_sheets.dart';
 import 'mathematik_1_sheets.dart';
 
@@ -48,18 +50,20 @@ class Question {
   /// Every accepted answer to type. The first one is shown as the solution.
   final List<String> typed;
   final String explanation;
+  /// A program to write. Then there are no options, and the answer is its code.
+  final CodeTask? program;
   /// Whether it is a task like the one with the same number on the exercise sheet.
   final bool likeSheet;
   const Question({required this.lesson, this.part, this.sheetParts = const [], required this.text, this.code, this.diagram, this.figure, this.options = const [],
-    this.typed = const [], required this.explanation, this.likeSheet = false});
+    this.typed = const [], required this.explanation, this.program, this.likeSheet = false});
 
   bool get isTyped => typed.isNotEmpty;
-  String get solution => isTyped ? typed.first : options.first;
+  String get solution => program != null ? program!.solution : isTyped ? typed.first : options.first;
   /// The number of the sheet, unit or lecture.
   int get section => int.parse(lesson.split('.').first);
   /// The number of the lesson in its section, which is also the number of the Aufgabe.
   int get task => int.parse(lesson.split('.').last);
-  bool accepts(String? answer) => answer != null && (isTyped
+  bool accepts(String? answer) => answer != null && (program != null ? program!.check(answer).passed : isTyped
       ? typed.any((one) => _plain(one) == _plain(answer)) : answer == options.first);
 }
 
@@ -125,11 +129,22 @@ Question _parse(String block, bool likeSheet) {
     options: [...correct, ...wrong], typed: typed, explanation: explanation, likeSheet: likeSheet);
 }
 
+/// Puts each program behind the other questions of its Aufgabe.
+List<Question> _withPrograms(List<Question> all, String programs) {
+  final result = [...all];
+  for (final (:place, :title, :explanation, :task) in parseCodeTasks(programs)) {
+    final [lesson, ...parts] = place.split(' ');
+    final question = Question(lesson: lesson, sheetParts: parts.isEmpty ? const [] : parts.join(' ').split('; '), text: title, explanation: explanation, program: task, likeSheet: true);
+    result.insert(result.lastIndexWhere((q) => q.lesson == lesson) + 1, question);
+  }
+  return result;
+}
+
 /// The test questions of every course with content, by course id. Where a course has
 /// exercise sheets, they are only tasks like those: together all parts of all sheets.
 final Map<String, List<Question>> questions = {
   'mathematik_1': parseQuestions(mathematik1SheetQuestions, likeSheet: true),
-  'functional_programming': parseQuestions(functionalProgrammingSheetQuestions, likeSheet: true),
+  'functional_programming': _withPrograms(parseQuestions(functionalProgrammingSheetQuestions, likeSheet: true), functionalProgrammingPrograms),
   'formal_logic': parseQuestions(formalLogicPracticeQuestions, likeSheet: true),
   'bwl': parseQuestions([bwl1Questions, bwl2Questions, bwl3Questions, bwl4Questions, bwl5Questions, bwl6Questions, bwl7Questions, bwl8Questions, bwl9Questions].join('\n')),
   'vwl': parseQuestions([vwl1Questions, vwl2Questions, vwl3Questions, vwl4Questions, vwl5Questions, vwl6Questions, vwl7Questions, vwl8Questions, vwl10Questions].join('\n')),

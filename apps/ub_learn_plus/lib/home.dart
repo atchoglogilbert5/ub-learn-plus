@@ -9,6 +9,7 @@ import 'progress.dart';
 import 'progress_circle.dart';
 import 'progress_store.dart';
 import 'reader.dart';
+import 'stats.dart';
 import 'status.dart';
 import 'github_progress.dart';
 import 'github_sign_in.dart';
@@ -18,7 +19,7 @@ import 'github_ui.dart';
 import 'look.dart';
 
 /// The version in pubspec.yaml. A small fix raises the last number, a new feature the middle one.
-const appVersion = '2.7.0';
+const appVersion = '2.8.0';
 
 /// The version and the credit at the bottom of the home page. Names only: the logos need permission.
 class MadeWith extends StatelessWidget {
@@ -40,8 +41,8 @@ class MadeWith extends StatelessWidget {
         Padding(padding: const EdgeInsets.only(left: 3), child: Text('VERSION $appVersion', textAlign: TextAlign.center,
           semanticsLabel: 'Version $appVersion', style: TextStyle(color: look.muted, fontSize: 11, letterSpacing: 3))),
         const SizedBox(height: 8),
-        Container(width: 28, height: 2, decoration: BoxDecoration(color: look.muted.withValues(alpha: .5), borderRadius: BorderRadius.circular(2))),
-        const SizedBox(height: 14),
+        CustomPaint(size: const Size(104, 17), painter: PenLine(look.muted.withValues(alpha: .85))),
+        const SizedBox(height: 12),
         Text('Made with', style: TextStyle(color: look.muted, fontSize: 12)),
         const SizedBox(height: 10),
         Wrap(spacing: 8, runSpacing: 8, alignment: WrapAlignment.center,
@@ -49,6 +50,38 @@ class MadeWith extends StatelessWidget {
       ]),
     );
   }
+}
+
+/// A line as if drawn by hand: to the right, back, and a short stroke at the end.
+class PenLine extends CustomPainter {
+  final Color color;
+  const PenLine(this.color);
+  // In a field that is 300 wide and 50 high.
+  static const _points = [Offset(0, 28), Offset(150, 16), Offset(290, 5), Offset(299, 12), Offset(170, 31), Offset(100, 45), Offset(110, 48), Offset(220, 37)];
+  @override
+  void paint(Canvas canvas, Size size) {
+    final pen = Paint()..color = color..strokeCap = StrokeCap.round..style = PaintingStyle.stroke;
+    Offset at(int i) => _points[i.clamp(0, _points.length - 1)];
+    const steps = 24;
+    final last = (_points.length - 1) * steps;
+    // A smooth curve through all points.
+    Offset point(int n) {
+      final i = n ~/ steps, t = n % steps / steps;
+      final a = at(i - 1), b = at(i), c = at(i + 1), d = at(i + 2);
+      final p = (b * 2 + (c - a) * t + (a * 2 - b * 5 + c * 4 - d) * (t * t) + (b * 3 - a - c * 3 + d) * (t * t * t)) * .5;
+      return Offset(p.dx * size.width / 300, p.dy * size.height / 50);
+    }
+    // One opaque layer, so that the round ends of the small pieces do not show.
+    canvas.saveLayer((Offset.zero & size).inflate(3), Paint()..color = Color.fromRGBO(0, 0, 0, color.a));
+    pen.color = color.withValues(alpha: 1);
+    for (var n = 0; n < last; n++) {
+      // The pen is light at the start and presses harder on the way back.
+      canvas.drawLine(point(n), point(n + 1), pen..strokeWidth = .8 + 1.5 * math.pow(math.sin(math.pi * math.pow(n / last, 1.7)), .9));
+    }
+    canvas.restore();
+  }
+  @override
+  bool shouldRepaint(PenLine old) => old.color != color;
 }
 
 const _parts = ['Reading', 'Section tests', 'Final test'];
@@ -71,6 +104,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Map<String, CourseStatus> _status = {};
   String? _last;
   ValueListenable<Points> _points = ValueNotifier(noPoints);
+  ProgressStore? _store;
 
   @override
   void initState() {
@@ -115,14 +149,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       _steps = {for (final script in scripts.values) script.course.id: CourseSteps(store, script)};
       _status = {for (final course in courses) course.id: statusOf(course, store)};
       _points = store.points;
+      _store = store;
       _last = prefs.getString(lastCourseKey);
     });
   }
 
+  void _stats() {
+    if (_store case final store?) Navigator.push(context, MaterialPageRoute<void>(builder: (_) => StatsPage(store)));
+  }
   Future<void> _open(Course course) async {
-    final script = scripts[course.id];
-    await Navigator.push(context, MaterialPageRoute<void>(
-      builder: (_) => script == null ? BlankScriptScreen(course) : ReadingScreen(script)));
+    await Navigator.push(context, MaterialPageRoute<void>(builder: (_) => ReadingScreen(scripts[course.id]!)));
     await _refresh();
   }
 
@@ -293,7 +329,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       borderRadius: BorderRadius.circular(8),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () => _open(course),
+        // An upcoming course has nothing to open yet.
+        onTap: course.hasContent ? () => _open(course) : null,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           AspectRatio(
             aspectRatio: 16 / 9,
@@ -332,7 +369,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 960),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                HomeHeader(points: _points, onGithub: _github),
+                HomeHeader(points: _points, onGithub: _github, onStats: _stats),
                 // One group for each status; empty groups are hidden.
                 for (final (title, group) in [
                   for (final status in CourseStatus.values)

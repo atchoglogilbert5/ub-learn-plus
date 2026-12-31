@@ -23,8 +23,7 @@ Points pointsFromJson(Object? json) {
     days: {for (final MapEntry(:key, :value) in days.entries) key: number(value)}, updated: number(json['updatedAt']));
 }
 
-/// The time of the phone. Tests put their own clock here.
-@visibleForTesting
+/// The time of the phone. Only tests put their own clock here.
 DateTime Function() pointsClock = DateTime.now;
 
 String dayKey(DateTime day) => '${day.year.toString().padLeft(4, '0')}-${day.month.toString().padLeft(2, '0')}-${day.day.toString().padLeft(2, '0')}';
@@ -85,8 +84,8 @@ class _PointsBuilderState extends State<PointsBuilder> with WidgetsBindingObserv
 /// The top of the home page: the greeting on the left; GitHub, today and the circle on the right.
 class HomeHeader extends StatelessWidget {
   final ValueListenable<Points> points;
-  final VoidCallback onGithub;
-  const HomeHeader({super.key, required this.points, required this.onGithub});
+  final VoidCallback onGithub, onStats;
+  const HomeHeader({super.key, required this.points, required this.onGithub, required this.onStats});
 
   static const _gap = 24.0, _between = 10.0;
 
@@ -102,8 +101,7 @@ class HomeHeader extends StatelessWidget {
         painter.dispose();
         return result;
       }
-      final button = TodayButton(points: points, onPressed: () => Navigator.push(context,
-        MaterialPageRoute<void>(builder: (_) => PointsPage(this.points))));
+      final button = TodayButton(points: points, onPressed: onStats);
       // On a narrow phone or with large text the button stands below the greeting.
       final beside = width(greeting) + _gap + TodayButton.frame + width(TodayButton.label(points, look)) + _between + PointsCircle.size <= space.maxWidth;
       return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -117,8 +115,11 @@ class HomeHeader extends StatelessWidget {
         Row(children: [
           Expanded(child: Text.rich(greeting)),
           const SizedBox(width: _gap),
-          if (beside) ...[button, const SizedBox(width: _between)],
-          PointsCircle(points),
+          // The button, the circle and the space between them open the statistics.
+          GestureDetector(behavior: HitTestBehavior.opaque, excludeFromSemantics: true, onTap: onStats, child: Row(mainAxisSize: MainAxisSize.min, children: [
+            if (beside) ...[button, const SizedBox(width: _between)],
+            Material(type: MaterialType.transparency, child: InkWell(onTap: onStats, customBorder: const CircleBorder(), child: PointsCircle(points))),
+          ])),
         ]),
         if (!beside) Padding(padding: const EdgeInsets.only(top: 12), child: Align(alignment: Alignment.centerLeft, child: button)),
       ]);
@@ -126,7 +127,10 @@ class HomeHeader extends StatelessWidget {
   }
 }
 
-/// How many points were earned today. It opens the page with the last days.
+/// Whether today went badly. The button is red then.
+bool poorToday(Points points) => pointsToday(points) == 0;
+
+/// How many points were earned today. It opens the statistics.
 class TodayButton extends StatelessWidget {
   final Points points;
   final VoidCallback onPressed;
@@ -136,13 +140,13 @@ class TodayButton extends StatelessWidget {
   /// The width of everything but the text.
   static const frame = 2 * _side + _icon + _space;
   static TextSpan label(Points points, Look look) => TextSpan(text: '+${grouped(pointsToday(points))} today', style: TextStyle(
-    color: pointsToday(points) == 0 ? look.muted : look.accent, fontSize: 13, letterSpacing: 0, fontWeight: FontWeight.w600));
+    color: poorToday(points) ? look.danger : look.accent, fontSize: 13, letterSpacing: 0, fontWeight: FontWeight.w600));
 
   @override
   Widget build(BuildContext context) {
     final look = Look(context);
-    return Tooltip(message: 'Points of the last 7 days', child: Material(
-      color: look.selected,
+    return Tooltip(message: 'Statistics', child: Material(
+      color: poorToday(points) ? look.dangerBackground : look.selected,
       shape: const StadiumBorder(),
       clipBehavior: Clip.antiAlias,
       child: InkWell(onTap: onPressed, child: ConstrainedBox(
@@ -150,7 +154,7 @@ class TodayButton extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: _side),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(Icons.bar_chart_rounded, size: _icon, color: look.accent),
+            Icon(Icons.bar_chart_rounded, size: _icon, color: poorToday(points) ? look.danger : look.accent),
             const SizedBox(width: _space),
             Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text.rich(label(points, look), softWrap: false))),
           ]),
@@ -198,47 +202,4 @@ class PointsRing extends CustomPainter {
   }
   @override
   bool shouldRepaint(PointsRing old) => old.share != share || old.track != track || old.color != color;
-}
-
-/// The points of the last seven days.
-class PointsPage extends StatelessWidget {
-  final ValueListenable<Points> points;
-  const PointsPage(this.points, {super.key});
-  static const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-  static const _height = 160.0;
-
-  @override
-  Widget build(BuildContext context) {
-    final look = Look(context);
-    return Scaffold(
-      backgroundColor: look.background,
-      appBar: AppBar(title: const Text('Points'), backgroundColor: look.background, foregroundColor: look.ink, surfaceTintColor: Colors.transparent),
-      body: SafeArea(top: false, child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
-        child: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 560), child: PointsBuilder(points, (context, points) {
-          final week = lastWeek(points), most = week.map((day) => day.$2).reduce(math.max);
-          Widget text(String text, Color color, [FontWeight? weight]) => FittedBox(fit: BoxFit.scaleDown,
-            child: Text(text, softWrap: false, style: TextStyle(color: color, fontSize: 13, letterSpacing: 0, fontWeight: weight)));
-          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text('Last 7 days', style: TextStyle(color: look.ink, fontSize: 18, fontWeight: FontWeight.w600)),
-            const SizedBox(height: 24),
-            Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-              for (final (i, (day, earned)) in week.indexed) Expanded(child: Semantics(
-                label: '${i == 6 ? 'Today' : _weekdays[day.weekday - 1]}: ${grouped(earned)} points', excludeSemantics: true,
-                child: Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: Column(children: [
-                  text(grouped(earned), earned == 0 ? look.muted : look.ink, FontWeight.w600),
-                  const SizedBox(height: 6),
-                  // A day without points keeps a thin line.
-                  Container(key: ValueKey('day-${dayKey(day)}'), height: most == 0 ? 3 : math.max(3, _height * earned / most),
-                    decoration: BoxDecoration(color: earned == 0 ? look.line : look.accent, borderRadius: const BorderRadius.vertical(top: Radius.circular(4)))),
-                  const SizedBox(height: 8),
-                  text(i == 6 ? 'Today' : _weekdays[day.weekday - 1], i == 6 ? look.ink : look.muted, i == 6 ? FontWeight.w600 : null),
-                ])),
-              )),
-            ]),
-          ]);
-        }))),
-      )),
-    );
-  }
 }
