@@ -15,7 +15,9 @@ import 'package:ub_learn_plus/progress_circle.dart';
 import 'package:ub_learn_plus/progress_store.dart';
 import 'package:ub_learn_plus/code_screen.dart';
 import 'package:ub_learn_plus/highlight.dart';
+import 'package:ub_learn_plus/contents.dart';
 import 'package:ub_learn_plus/reader.dart';
+import 'package:ub_learn_plus/search.dart';
 import 'package:ub_learn_plus/status.dart';
 import 'package:ub_learn_plus/tests.dart';
 import 'package:ub_learn_plus/unclear.dart';
@@ -42,7 +44,7 @@ Future<void> startReading(WidgetTester tester) async {
 
 // Goes to a sheet or test through the menu, which a tap on the progress circle opens.
 Future<void> openMenu(WidgetTester tester, String entry) async {
-  await tester.tap(find.byType(ProgressCircle));
+  await tester.tap(find.byKey(const ValueKey('contents')));
   await tester.pumpAndSettle();
   final target = find.byKey(ValueKey('menu-$entry'));
   await tester.ensureVisible(target);
@@ -105,11 +107,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('search-theory')));
     await tester.pumpAndSettle();
-    expect(find.text('Technical definitions'), findsOneWidget);
-    await tester.enterText(find.byType(TextField), 'cardinality');
-    await tester.pumpAndSettle();
-    expect(find.text('cardinality'), findsWidgets);
-    await tester.tap(find.text('Close'));
+    expect(find.byType(SearchPage), findsOneWidget);
+    await tester.tap(find.byType(BackButton).last);
     await tester.pumpAndSettle();
     final viewportWidth = tester.view.physicalSize.width / tester.view.devicePixelRatio;
     expect(tester.getSize(bar), const Size(64, 64));
@@ -448,17 +447,20 @@ void main() {
     // Nothing is marked, so nothing opens.
     expect(find.byKey(const ValueKey('unclear-title')), findsNothing);
     final store = await ProgressStore.open();
-    final title = find.byKey(const ValueKey('dot-1.1:title'));
-    Color titleColor() => tester.widget<Text>(find.text(scripts['mathematik_1']!.sheets.first.lessons.first.title).first).style!.color!;
+    // The first concept. The title of the lesson above it has no mark.
+    final concept = scripts['mathematik_1']!.sheets.first.lessons.first.general.whereType<HeadingBlock>().first;
+    final title = find.byKey(ValueKey('dot-${concept.id}'));
+    expect(find.byKey(const ValueKey('dot-1.1:title')), findsNothing);
+    Color titleColor() => tester.widget<MathText>(find.descendant(of: find.byKey(ValueKey(concept.id)), matching: find.byType(MathText)).first).style.color!;
     final look = Look(tester.element(title)), open = titleColor();
-    (Color, Clarity) shown() => (titleColor(), clarityOf(marksOf(store.unclear(mathematik1))['1.1:title']));
+    (Color, Clarity) shown() => (titleColor(), clarityOf(marksOf(store.unclear(mathematik1))[concept.id]));
     // Every tap changes the mark: not clear, clear, and nothing again.
     for (final state in [(look.danger, Clarity.unclear), (look.done, Clarity.clear), (open, Clarity.open), (look.danger, Clarity.unclear)]) {
       await tester.tap(title);
       await tester.pumpAndSettle();
       expect(shown(), state);
     }
-    expect(store.unclear(mathematik1)['1.1:title']!.text, scripts['mathematik_1']!.sheets.first.lessons.first.title);
+    expect(store.unclear(mathematik1)[concept.id]!.text, concept.title);
     // Holding the dot shows the three to choose from. A tap beside them changes nothing.
     for (final (name, state) in [('Clear', (look.done, Clarity.clear)), ('Not marked', (open, Clarity.open)), (null, (open, Clarity.open)), ('Not clear', (look.danger, Clarity.unclear))]) {
       await tester.longPress(title);
@@ -497,7 +499,7 @@ void main() {
     expect(find.text('Not clear yet: 2'), findsOneWidget);
     expect(find.text('“sentence”'), findsOneWidget);
     // In the list the dot does the same.
-    final row = find.byKey(const ValueKey('unclear-dot-1.1:title'));
+    final row = find.byKey(ValueKey('unclear-dot-${concept.id}'));
     for (final (open, clear) in [(1, 1), (1, 0), (2, 0), (1, 1)]) {
       await tester.tap(row);
       await tester.pumpAndSettle();
@@ -523,8 +525,8 @@ void main() {
     for (var i = 1; i <= 10; i++) { await store.saveBest(mathematik1, i, 8); }
     await store.saveBest(mathematik1, null, 20);
     await openMaths(tester);
-    double value() => tester.widget<ProgressCircle>(find.byType(ProgressCircle)).progress;
-    final dot = find.byKey(const ValueKey('dot-1.1:title'));
+    double value() => courseShare(store, script);
+    final dot = find.byKey(ValueKey('dot-${all.first}'));
     await tester.tap(dot);
     await tester.pumpAndSettle();
     expect(value(), 0, reason: 'not clear is no progress');
@@ -534,12 +536,11 @@ void main() {
     for (final id in all.skip(2)) { await store.saveUnclear(mathematik1, clearId(id), const [[0, 1]], ''); }
     await tester.pumpAndSettle();
     expect(value(), (all.length - 1) / all.length);
-    expect(find.text('100.0%'), findsNothing);
     expect(statusOf(mathematik1, store), CourseStatus.active);
     // The last one completes the course, and undoing it opens the course again.
     await store.saveUnclear(mathematik1, clearId(all[1]), const [[0, 1]], '');
     await tester.pumpAndSettle();
-    expect(find.text('100.0%'), findsOneWidget);
+    expect(value(), 1);
     expect(statusOf(mathematik1, store), CourseStatus.completed);
     await tester.tap(dot);
     await tester.pumpAndSettle();
@@ -548,6 +549,35 @@ void main() {
     await tester.pumpAndSettle();
     final card = find.byKey(const ValueKey('course-mathematik_1'));
     expect([for (final text in ['Concepts', '99%']) find.descendant(of: card, matching: find.text(text)).evaluate().length], [1, 1]);
+    expect(tester.takeException(), isNull);
+  });
+  testWidgets('the circle goes to the furthest marked concept or test, and shows what is not clear', (tester) async {
+    final script = scripts['mathematik_1']!, store = await ProgressStore.open();
+    final sheets = [for (var i = 1; i <= 10; i++) conceptsIn(script, i)];
+    // Every sheet has its concepts and one test, and the final test is the last step.
+    final steps = conceptsOf(script).length + 11;
+    await openMaths(tester);
+    ProgressCircle circle() => tester.widget<ProgressCircle>(find.byType(ProgressCircle));
+    expect(circle().progress, 0);
+    expect(circle().pieces, isEmpty);
+    final dot = find.byKey(ValueKey('dot-${sheets[0].first}'));
+    for (final good in [false, true]) {
+      await tester.tap(dot);
+      await tester.pumpAndSettle();
+      expect(circle().progress, 1 / steps, reason: 'not clear counts like clear');
+      expect(circle().pieces, [(from: 0.0, to: 1 / steps, good: good)]);
+    }
+    // What was skipped has no colour.
+    await store.saveUnclear(mathematik1, sheets[1][9], const [[0, 1]], '');
+    await tester.pumpAndSettle();
+    final red = sheets[0].length + 1 + 10;
+    expect(circle().progress, red / steps);
+    expect(circle().pieces, [(from: 0.0, to: 1 / steps, good: true), (from: (red - 1) / steps, to: red / steps, good: false)]);
+    // A test that was taken reaches further than the concepts before it.
+    await store.saveBest(mathematik1, 2, 8);
+    expect(reachOf(store, script, marksOf(store.unclear(mathematik1))).share, (sheets[0].length + sheets[1].length + 2) / steps);
+    await store.saveBest(mathematik1, null, 3);
+    expect(reachOf(store, script, const {}).pieces.last, (from: (steps - 1) / steps, to: 1.0, good: false));
     expect(tester.takeException(), isNull);
   });
   testWidgets('a held word turns red, and its two ends can be dragged', (tester) async {
@@ -792,7 +822,7 @@ void main() {
     useHighScreen(tester);
     await openMaths(tester);
     final lesson = scripts['mathematik_1']!.sheets.first.lessons.first;
-    for (final (size, title) in [(23.0, lesson.title), (20.0, 'General theory')]) {
+    for (final (size, title) in [(23.0, lesson.title)]) {
       expect(tester.widget<Text>(find.text(title).first).style!.fontSize, size);
     }
     // Every blue word on the screen leads to the theory or has a definition.
@@ -814,27 +844,58 @@ void main() {
     expect(link, isNotNull);
     link!.onTap!();
     await tester.pumpAndSettle();
-    expect(find.text('All definitions'), findsOneWidget);
+    expect(find.descendant(of: find.byType(AlertDialog), matching: find.text('Search')), findsOneWidget);
     await tester.tap(find.text('Close'));
     await tester.pumpAndSettle();
     expect(find.byType(AlertDialog), findsNothing);
   });
-  testWidgets('the search button finds words, German names and methods in the theory', (tester) async {
+  testWidgets('the search suggests names while typing, and a tap opens the place', (tester) async {
     await openMaths(tester);
+    final script = scripts['mathematik_1']!, store = await ProgressStore.open(), place = store.position(mathematik1);
     await tester.tap(find.byKey(const ValueKey('search-theory')));
     await tester.pumpAndSettle();
-    final dialog = find.byType(AlertDialog);
-    Future<void> search(String word) async {
-      await tester.enterText(find.descendant(of: dialog, matching: find.byType(TextField)), word);
+    // Before the first letter stand the concepts of the lesson on the screen.
+    expect(find.text('In 1.1'), findsOneWidget);
+    expect(find.text('1.1.1'), findsOneWidget);
+    Finder name(String text) => find.descendant(of: find.byType(SearchPage), matching: find.text(text, findRichText: true));
+    Future<void> type(String word) async {
+      await tester.enterText(find.byType(TextField), word);
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
     }
-    await search('Reflexivität');
-    expect(find.descendant(of: dialog, matching: find.textContaining('eflexiv', findRichText: true)), findsWidgets);
-    await search('Restverfahren');
-    expect(find.descendant(of: dialog, matching: find.textContaining('6.6.', findRichText: true)), findsWidgets);
-    await search('qqqq');
-    expect(find.text('No matching term'), findsOneWidget);
+    await type('Reflexivität');
+    expect(name('Reflexivity'), findsOneWidget);
+    await type('qqqq');
+    expect(find.text('No concept found'), findsOneWidget);
+    await type('Potenzm');
+    expect([name('Power set').evaluate().length, name('Potenzmenge').evaluate().length], [1, 1]);
+    // Only names, no definitions.
+    expect(find.textContaining(script.glossary['power set']!.substring(0, 20), findRichText: true), findsNothing);
+    final concept = script.suggest('Potenzm').first.concept;
+    await tester.tap(name('Power set'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SearchPage), findsNothing);
+    final opened = tester.widget<ReadingScreen>(find.byType(ReadingScreen).last);
+    expect((opened.review, opened.reviewBlock), (concept.lesson.number, concept.block));
+    expect(tester.getTopLeft(find.byKey(ValueKey(concept.block!))).dy, inInclusiveRange(60, 300));
+    // Back leads to the text that was read before.
+    await tester.tap(find.byType(BackButton).last);
+    await tester.pumpAndSettle();
+    expect(tester.widget<ReadingScreen>(find.byType(ReadingScreen)).review, isNull);
+    expect(store.position(mathematik1), place);
+  });
+  testWidgets('a lecture can be searched too', (tester) async {
+    SharedPreferences.setMockInitialValues({startedKeyFor(vwl): true});
+    await tester.pumpWidget(MaterialApp(home: ReadingScreen(scripts['vwl']!)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('search-theory')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'price el');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pumpAndSettle();
+    expect(find.text('Price elasticity of demand'), findsWidgets);
+    expect(tester.widget<ReadingScreen>(find.byType(ReadingScreen).last).review, scripts['vwl']!.suggest('price el').first.concept.lesson.number);
+    expect(tester.takeException(), isNull);
   });
   testWidgets('a course opened before the Start reading button existed is not active but keeps its place', (tester) async {
     final key = progressKeyFor(vwl);
@@ -894,7 +955,7 @@ void main() {
       }
     }
   });
-  testWidgets('a lesson shows titles, then the task in English and German, then the practice', (tester) async {
+  testWidgets('a lesson shows its concepts, then the task in English and German, then the worked example', (tester) async {
     useHighScreen(tester);
     tester.view.physicalSize = const Size(800, 16000);
     await tester.pumpWidget(const MathsReader());
@@ -902,16 +963,17 @@ void main() {
     await openCard(tester, 'functional_programming');
     await tester.pumpAndSettle();
     final parts = [
-      find.text('General theory'), find.byKey(const ValueKey('1.1:gh1')), find.byKey(const ValueKey('1.1:g0')),
+      find.byKey(const ValueKey('1.1:gh1')), find.byKey(const ValueKey('1.1:g0')),
       find.byKey(const ValueKey('1.1:gh2')), find.text('Original worksheet · Aufgabe 1'), find.text('English'),
       find.byKey(const ValueKey('1.1:oe0')), find.text('German'), find.byKey(const ValueKey('1.1:o0')),
-      find.text('Practice'), find.byKey(const ValueKey('1.1:wpb0')),
+      find.text('Worked example'), find.byKey(const ValueKey('1.1:wpb0')),
     ];
     for (final text in ['Targeted theory', 'Approach']) { expect(find.text(text), findsNothing); }
     for (final title in tester.widgetList<Text>(find.byType(Text))) { expect(title.style?.decoration, isNot(TextDecoration.underline)); }
     final tops = [for (final part in parts) tester.getTopLeft(part.first).dy];
     expect(tops, [...tops]..sort());
-    expect(find.descendant(of: parts[1], matching: find.textContaining('1.1.1  Set', findRichText: true)), findsWidgets);
+    expect(find.text('General theory'), findsNothing);
+    expect(find.descendant(of: parts[0], matching: find.textContaining('1.1.1  Set', findRichText: true)), findsWidgets);
     expect(find.textContaining('counterexample', findRichText: true).evaluate().where((e) => e.widget is Text && (e.widget as Text).data != null), isEmpty);
     expect(tester.takeException(), isNull);
   });
@@ -964,7 +1026,7 @@ void main() {
     expect(find.text('100%'), findsOneWidget);
     expect(statusOf(vwl, store), CourseStatus.ready);
   });
-  testWidgets('the menu leads to every test without moving the reading position', (tester) async {
+  testWidgets('the contents lead to every lesson and test without moving the reading position', (tester) async {
     tester.view.physicalSize = const Size(1080, 2340);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -974,17 +1036,35 @@ void main() {
     await tester.pumpAndSettle();
     await startReading(tester);
     final store = await ProgressStore.open();
+    // The circle has no list of contents.
     await tester.tap(find.byType(ProgressCircle));
     await tester.pumpAndSettle();
-    final entries = tester.widgetList<PopupMenuItem<dynamic>>(find.byWidgetPredicate((w) => w is PopupMenuItem)).map((w) => (w.child! as Text).data!).toList();
-    expect(entries, hasLength(11));
-    expect(entries.take(3), ['Blatt 1 · Sets, lambdas and first functions', 'Test 1', 'Blatt 2 · Recursion and folds']);
-    expect(entries.last, 'Final test');
-    final menu = tester.getRect(find.ancestor(of: find.byKey(const ValueKey('menu-0')), matching: find.byType(SingleChildScrollView)).first);
-    expect(menu.top, greaterThanOrEqualTo(tester.getBottomLeft(find.byType(ProgressCircle)).dy));
-    expect(menu.center.dx, closeTo(180, 1));
-    await tester.tapAt(const Offset(5, 5));
+    expect(find.byType(ContentsPage), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('contents')));
     await tester.pumpAndSettle();
+    // Every sheet and its test, and the lessons of the sheet on the screen.
+    final script = scripts['functional_programming']!;
+    for (final (i, sheet) in script.sheets.indexed) {
+      expect(find.text(sheet.title), findsOneWidget);
+      expect(find.text('Sheet ${i + 1} test'), findsOneWidget);
+    }
+    expect(find.text('Final test'), findsOneWidget);
+    expect(find.text('0 of ${conceptsIn(script, 1).length}'), findsOneWidget);
+    expect(find.byKey(const ValueKey('menu-lesson-1.2')), findsOneWidget);
+    expect(find.byKey(const ValueKey('menu-lesson-3.2')), findsNothing);
+    final more = find.byKey(const ValueKey('menu-more-2'));
+    await tester.ensureVisible(more);
+    await tester.tap(more);
+    await tester.pumpAndSettle();
+    final lesson = find.byKey(const ValueKey('menu-lesson-3.2'));
+    await tester.ensureVisible(lesson);
+    await tester.tap(lesson);
+    await tester.pumpAndSettle();
+    expect(find.byType(ContentsPage), findsNothing);
+    expect(tester.getTopLeft(find.text(script.sheets[2].lessons[1].title).first).dy, inInclusiveRange(60, 300));
+    expect(tester.takeException(), isNull);
+    // The first sheet begins at the start again.
+    await openMenu(tester, '0');
     for (final (entry, title) in [('test-2', 'Sheet 3 test'), ('final', 'Final test'), ('test-0', 'Sheet 1 test')]) {
       await openMenu(tester, entry);
       final panel = find.ancestor(of: find.text(title), matching: find.byType(TestPanel));
@@ -992,7 +1072,7 @@ void main() {
       final top = tester.getTopLeft(panel).dy;
       // The script ends below the final test, so that one cannot move up as far.
       expect(top, inInclusiveRange(64, entry == 'final' ? 360 : 220), reason: title);
-      expect(find.text('Minimum to pass'), findsWidgets, reason: title);
+      expect(find.textContaining(' questions'), findsWidgets, reason: title);
       expect(tester.widget<ProgressCircle>(find.byType(ProgressCircle)).progress, 0, reason: title);
     }
     expect(store.position(functionalProgramming), 0);
@@ -1023,7 +1103,7 @@ void main() {
       await tester.tap(find.byType(BackButton).last);
       await tester.pumpAndSettle();
       expect(find.text('General theory'), findsNothing);
-      expect(find.text('Practice'), findsNothing);
+      expect(find.text('Worked example'), findsNothing);
       expect(find.textContaining('Original worksheet'), findsNothing);
       expect(tester.widget<ProgressCircle>(find.byType(ProgressCircle)).progress, 0);
       await openMenu(tester, '8');
@@ -1094,7 +1174,7 @@ void main() {
         return true;
       });
     expect(links['truth value'], const Color(0xff38bdf8));
-    final general = tester.widget<Text>(find.text('General theory').first);
+    final general = tester.widget<Text>(find.text(scripts[mathematik1.id]!.sheets.first.lessons.first.title).first);
     expect(general.style!.color, const Color(0xffeeeeee));
     expect(general.style!.decoration, isNull);
     final sheet = tester.widget<Text>(find.text(scripts[mathematik1.id]!.sheets.first.title).first);

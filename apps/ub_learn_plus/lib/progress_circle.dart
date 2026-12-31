@@ -1,7 +1,10 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'look.dart';
+import 'progress.dart';
 
 /// How the reading progress is drawn. Water and blocks show every 10 percent.
 enum ProgressLook {
@@ -19,7 +22,7 @@ void loadProgressLook(SharedPreferences prefs) =>
   progressLook.value = ProgressLook.values.asNameMap()[prefs.getString(progressLookKey)] ?? _defaultLook;
 
 /// Opens the popup in which the look is chosen.
-Future<void> chooseProgressLook(BuildContext context, double progress) async {
+Future<void> chooseProgressLook(BuildContext context, double progress, [List<ReachPiece> pieces = const []]) async {
   final look = await showDialog<ProgressLook>(context: context, builder: (context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final accent = _accent(dark);
@@ -49,7 +52,7 @@ Future<void> chooseProgressLook(BuildContext context, double progress) async {
                     border: Border.all(width: 2, color: look == progressLook.value ? accent : Colors.transparent),
                   ),
                   child: Column(children: [
-                    ProgressCircle(progress, look: look, size: 72),
+                    ProgressCircle(progress, pieces: pieces, look: look, size: 72),
                     const SizedBox(height: 9),
                     Text(look.label, maxLines: 1, style: const TextStyle(fontSize: 14)),
                   ]),
@@ -70,10 +73,13 @@ Color _accent(bool dark) => dark ? const Color(0xff38bdf8) : const Color(0xff036
 
 class ProgressCircle extends StatelessWidget {
   final double progress;
+  /// What is covered on the way there: blue, or red if it is not clear. The rest stays faded. The water has no place for it.
+  /// Without pieces everything up to [progress] is covered.
+  final List<ReachPiece> pieces;
   /// Null for the look that was chosen.
   final ProgressLook? look;
   final double size;
-  const ProgressCircle(this.progress, {super.key, this.look, this.size = 64});
+  const ProgressCircle(this.progress, {super.key, this.pieces = const [], this.look, this.size = 64});
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
@@ -90,7 +96,7 @@ class ProgressCircle extends StatelessWidget {
           builder: (context, chosen, _) {
             final shown = look ?? chosen;
             return CustomPaint(
-              painter: _LookPainter(shown, progress.clamp(0.0, 1.0), _accent(dark), ink, dark,
+              painter: _LookPainter(shown, progress.clamp(0.0, 1.0), _accent(dark), ink, dark, pieces, Look(context).danger,
                 // Beside the small pictures of the popup there is no room for it.
                 target: look == null ? DefaultTextStyle.of(context).style : null),
               child: Padding(
@@ -119,14 +125,16 @@ class _LookPainter extends CustomPainter {
   final double progress;
   final Color accent, ink;
   final bool dark;
+  final List<ReachPiece> pieces;
+  final Color bad;
   /// The style of the percentage beside the flag. Null leaves it out.
   final TextStyle? target;
-  const _LookPainter(this.look, this.progress, this.accent, this.ink, this.dark, {this.target});
+  const _LookPainter(this.look, this.progress, this.accent, this.ink, this.dark, this.pieces, this.bad, {this.target});
 
   static const _middle = Offset(80, 80);
   // A tiny tolerance, so that exactly 30 percent counts as passed.
   int get _passed => (progress * 10 + 1e-9).floor();
-  Color get _track => accent.withValues(alpha: .18);
+  Color get _track => accent.withValues(alpha: .26);
   Color get _open => accent.withValues(alpha: .4);
   static Offset _at(double part, [double radius = 68]) => _middle + Offset.fromDirection(2 * math.pi * part - math.pi / 2, radius);
   static Paint _line(Color color, double width, [StrokeCap cap = StrokeCap.butt]) => Paint()
@@ -137,14 +145,28 @@ class _LookPainter extends CustomPainter {
   }
   void _ring(Canvas canvas) {
     _arc(canvas, 0, 1, _line(_track, 10));
-    _arc(canvas, 0, progress, _line(accent, 10));
+    if (pieces.isEmpty) _arc(canvas, 0, progress, _line(accent, 10));
+    _colours(canvas, 0, 1, 0, 1, 10);
+  }
+  // The covered steps between [from] and [to], on the arc that begins at [start]. Red lies on top, and even one step can be seen.
+  void _colours(Canvas canvas, double from, double to, double start, double length, double width) {
+    const least = .008;
+    double place(double step) => start + length * (step.clamp(from, to) - from) / (to - from);
+    for (final colour in [true, false]) {
+      for (final piece in pieces) {
+        if (piece.good != colour || piece.to <= from || piece.from >= to) continue;
+        final end = math.max(place(piece.to), start + math.min(least, length));
+        _arc(canvas, math.max(start, math.min(place(piece.from), end - least)), end, _line(colour ? accent : bad, width));
+      }
+    }
   }
   // Ten pieces; the one being read is filled in part.
   void _pieces(Canvas canvas, double width, double gap) {
     for (var i = 0; i < 10; i++) {
       final from = i / 10 + gap, length = .1 - 2 * gap, part = (progress * 10 - i).clamp(0.0, 1.0);
       _arc(canvas, from, from + length, _line(_track, width));
-      if (part > .004) _arc(canvas, from, from + length * part, _line(accent, width));
+      if (pieces.isEmpty && part > .004) _arc(canvas, from, from + length * part, _line(accent, width));
+      _colours(canvas, i / 10, (i + 1) / 10, from, length, width);
     }
   }
   void _hole(Canvas canvas, Offset center, double radius) => canvas.drawCircle(center, radius, Paint()..blendMode = BlendMode.clear);
@@ -213,5 +235,5 @@ class _LookPainter extends CustomPainter {
     canvas.restore();
   }
   @override
-  bool shouldRepaint(_LookPainter old) => old.look != look || old.progress != progress || old.dark != dark || old.target != target;
+  bool shouldRepaint(_LookPainter old) => old.look != look || old.progress != progress || old.dark != dark || old.target != target || !listEquals(old.pieces, pieces);
 }

@@ -4,11 +4,18 @@ import 'package:ub_content/ub_content.dart';
 import 'progress_store.dart';
 import 'unclear.dart';
 
-/// The titles that are checked in an exercise course, by the id of their mark. All of them together are 100 percent.
+/// The titles and worked examples that are checked in an exercise course, by the id of their mark. All of them together are 100 percent.
 /// A lecture has none: there the place in the text counts.
 final _concepts = <String, List<String>>{};
 List<String> conceptsOf(Script script) => _concepts[script.course.id] ??= script.theoryParts.isEmpty ? const [] : [
-  for (final lesson in script.sheets.expand((sheet) => sheet.lessons)) ...[titleId(lesson), for (final block in lesson.blocks) if (block is HeadingBlock) block.id],
+  for (final sheet in script.sheets) ..._titlesIn(sheet),
+];
+Iterable<String> _titlesIn(ScriptSheet sheet) => sheet.lessons.expand(_titlesOf);
+Iterable<String> _titlesOf(Lesson lesson) => [for (final block in lesson.blocks) if (block is HeadingBlock) block.id, if (lesson.worked != null) workedId(lesson)];
+Iterable<String> conceptsOfLesson(Script script, Lesson lesson) => conceptsOf(script).isEmpty ? const [] : _titlesOf(lesson);
+/// The titles and worked examples of one sheet. All of them must be clear before its test can start. A lecture has none.
+List<String> conceptsIn(Script script, int section) => conceptsOf(script).isEmpty ? const [] : [
+  for (final (i, sheet) in script.sheets.indexed) if (script.numberOf(i) == section) ..._titlesIn(sheet),
 ];
 /// How many of them are clear.
 int clearConcepts(Script script, Map<String, Marks> marks) => conceptsOf(script).where((id) => clarityOf(marks[id]) == Clarity.clear).length;
@@ -16,6 +23,29 @@ int clearConcepts(Script script, Map<String, Marks> marks) => conceptsOf(script)
 /// How much of a course is done, from 0 to 1.
 double courseShare(ProgressStore store, Script script) => conceptsOf(script).isEmpty ? savedProgress(store, script.course)
   : clearConcepts(script, marksOf(store.unclear(script.course))) / conceptsOf(script).length;
+
+/// How far an exercise course was worked on, for the circle of the reading page: up to the furthest concept that is marked,
+/// clear or not, or the furthest test that was taken. The steps are the concepts of a sheet, then its test, and the final test
+/// at the end. [pieces] are the covered steps, good (clear, passed) or not (not clear, not passed), as parts of the whole.
+typedef Reach = ({double share, List<ReachPiece> pieces});
+typedef ReachPiece = ({double from, double to, bool good});
+Reach reachOf(ProgressStore store, Script script, Map<String, Marks> marks) {
+  bool? test(int? section) => bestScore(store, script.course, section) == null ? null : testPassed(store, script.course, section);
+  final steps = <bool?>[
+    for (final (i, sheet) in script.sheets.indexed) ...[
+      for (final id in _titlesIn(sheet)) switch (clarityOf(marks[id])) { Clarity.clear => true, Clarity.unclear => false, Clarity.open => null },
+      test(script.numberOf(i)),
+    ],
+    test(null),
+  ];
+  final pieces = <ReachPiece>[];
+  for (var i = 0, from = 0; i < steps.length; i++) {
+    if (i + 1 < steps.length && steps[i + 1] == steps[i]) continue;
+    if (steps[i] case final good?) pieces.add((from: from / steps.length, to: (i + 1) / steps.length, good: good));
+    from = i + 1;
+  }
+  return (share: pieces.lastOrNull?.to ?? 0, pieces: pieces);
+}
 
 double savedProgress(ProgressStore store, Course course) =>
   (store.position(course) ?? 0).clamp(0.0, 1.0).toDouble();
@@ -35,13 +65,13 @@ class TestRules {
   static const finalProgram = Duration(minutes: 8);
   factory TestRules.forQuestions(Iterable<Question> all, int? section) {
     final seconds = all.fold(0, (sum, q) => sum + (q.program != null ? section == null ? finalProgram.inSeconds : q.program!.minutes * 60 : q.likeSheet ? 45 : 30));
-    return TestRules._(all.length, (all.length * (section == null ? 70 : 75) / 100).ceil(), Duration(minutes: (seconds / 60).ceil()));
+    return TestRules._(all.length, passOf(all.length, section), Duration(minutes: (seconds / 60).ceil()));
   }
+  static int passOf(int count, int? section) => (count * (section == null ? 70 : 75) / 100).ceil();
   // Every draw of a test has the same number of questions of each kind.
   static final _known = <(String, int?), TestRules>{};
   static TestRules of(Script script, int? section) => _known[(script.course.id, section)] ??=
     TestRules.forQuestions([for (final item in drawTest(script, section, math.Random(1))) item.question], section);
-  String get passText => '$pass of $count (${pass * 100 ~/ count}%)';
 }
 
 // The best result is stored as if every section test had 8 questions and the final
@@ -115,22 +145,12 @@ class TestItem {
   bool get correct => answered && question.accepts(answer);
 }
 
-/// How well an exercise went in a test. The first one needs the most work.
-enum Mastery {
-  again('Must be visited again'), okay('Okay'), clear('Clear mastery'), open('Not answered');
-  final String label;
-  const Mastery(this.label);
-}
-
 /// The questions of one exercise in a test that has ended.
 class ExerciseResult {
   /// The number of its lesson in the course.
   final String lesson;
   final int right, answered, count;
   const ExerciseResult(this.lesson, this.right, this.answered, this.count);
-  /// From 90 % right answers it is mastered, and from 60 % it is okay. Open questions count as wrong.
-  Mastery get mastery => answered == 0 ? Mastery.open : right * 10 >= count * 9 ? Mastery.clear : right * 10 >= count * 6 ? Mastery.okay : Mastery.again;
-
   static List<ExerciseResult> of(Iterable<TestItem> items) {
     final byLesson = <String, List<TestItem>>{};
     for (final item in items) { byLesson.putIfAbsent(item.question.lesson, () => []).add(item); }

@@ -203,7 +203,7 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
     expect(find.byType(CodeScreen), findsNothing);
-    expect(find.textContaining('Time is up. 1 of 2 correct.'), findsOneWidget);
+    expect(find.text('Time is up. 1 of 2 correct'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 

@@ -167,18 +167,40 @@ class TheoryPart {
   final HeadingBlock heading;
   final List<Block> blocks;
   TheoryPart(this.lesson, this.heading, this.blocks);
-  late final String _title = searchable(heading.title);
-  // The words behind which the German name stands in brackets, and these names.
-  late final String _text = searchable([for (final block in blocks) switch (block) {
-    TextBlock(:final text) => text,
-    TableBlock(:final rows) => rows.expand((row) => row).join(' '),
-    CodeBlock(:final code) => code,
-    _ => '',
-  }].join('\n'));
-  late final String _names = _inBrackets(_text);
+  late final String _text = _textOf(blocks);
+  late final String _plainTitle = _plain(heading.title);
 }
+String _plain(String text) => searchable(text).replaceAll('’', "'").replaceAll(RegExp(r' \(.*\)$'), '').trim();
+String _textOf(Iterable<Block> blocks) => searchable([for (final block in blocks) switch (block) {
+  TextBlock(:final text) => text,
+  TableBlock(:final rows) => rows.expand((row) => row).join(' '),
+  CodeBlock(:final code) => code,
+  _ => '',
+}].join('\n'));
 
-String _inBrackets(String text) => [for (final match in RegExp(r'\(([^()]+)\)').allMatches(text)) match[1]!].join('\n');
+/// A concept that the search suggests: a title of the script or a technical word, with the place it leads to.
+class Concept {
+  final String name;
+  /// The number of its place, such as 1.1.2.1.
+  final String number;
+  final Lesson lesson;
+  /// The title or the text it leads to. Null for the beginning of the lesson.
+  final String? block;
+  /// Its German names.
+  final Set<String> german;
+  final Iterable<Block> _blocks;
+  Concept(this.name, this.number, this.lesson, {this.block, this.german = const {}, Iterable<Block> blocks = const []}) : _blocks = blocks;
+  late final String _name = searchable(name);
+  late final Map<String, String> _german = {for (final one in german) one: searchable(one)};
+  late final String _text = _textOf(_blocks);
+}
+typedef Suggestion = ({Concept concept, String? german});
+
+// The German names stand in brackets behind the English ones. Formulas and remarks in brackets are no names.
+final _german = RegExp(r'\((?!for |see |that |then |also |or |and |a |an |the |with |without |if |in |not |here |so |as |only )([A-Za-zÄÖÜäöüß][A-Za-zÄÖÜäöüß ,’\-]{2,})\)');
+Set<String> _germanIn(Iterable<String> texts) => {for (final text in texts) for (final match in _german.allMatches(text)) for (final name in match[1]!.split(', ')) if (name.length > 2) name.trim()};
+Iterable<String> _wordsOf(Iterable<Block> blocks) => blocks.expand((block) => switch (block) {
+  TextBlock(:final text) => [text], TableBlock(:final rows) => rows.expand((row) => row), _ => const <String>[] });
 
 /// Capital letters, umlauts and hyphens make no difference in a search.
 String searchable(String text) => text.toLowerCase().replaceAll('ä', 'a').replaceAll('ö', 'o').replaceAll('ü', 'u').replaceAll('ß', 'ss').replaceAll(RegExp('[-–]'), ' ');
@@ -204,37 +226,75 @@ class Script {
       for (final (i, block) in lesson.general.indexed) if (block is HeadingBlock)
         TheoryPart(lesson, block, lesson.general.skip(i + 1).takeWhile((next) => next is! HeadingBlock).toList()),
   ];
-  final Map<String, String> _names = {};
-  String _germanNames(String term) => _names.putIfAbsent(term, () => _inBrackets(searchable(glossary[term]!)));
-  /// The definitions and the parts of the theory in which an English or a German word stands, the best ones first.
-  /// Another ending of the word is found too: Reflexivität leads to reflexiv.
-  ({List<String> terms, List<TheoryPart> parts}) search(String words) {
-    final whole = searchable(words).trim();
+  /// Everything the search can suggest. A technical word that is a title too stands here only once.
+  late final List<Concept> concepts = () {
+    final titles = [
+      for (final lesson in sheets.expand((sheet) => sheet.lessons)) ...[
+        if (lesson.topic case (final number, final title)?) Concept(title, number, lesson),
+        Concept(lesson.title, lesson.shown, lesson, blocks: theoryParts.isEmpty ? lesson.blocks : const []),
+      ],
+      for (final part in theoryParts) Concept(part.heading.title, '${part.lesson.number}.${part.heading.position}', part.lesson,
+        block: part.heading.id, german: _germanIn(_wordsOf(part.blocks)), blocks: part.blocks),
+    ];
+    final known = {for (final title in titles) title._name};
+    final texts = [for (final lesson in sheets.expand((sheet) => sheet.lessons)) for (final block in lesson.general) if (block is TextBlock) (lesson, block, block.text.replaceAll(RegExp(r'\$[^$]*\$'), ' ').toLowerCase())];
+    return [
+      for (final MapEntry(key: term, value: definition) in glossary.entries)
+        if (!known.contains(searchable(term)) && !known.contains('${searchable(term)}s'))
+          if (partFor(term) case final part?) _word(term, definition, part.lesson, part)
+          else if (texts.where((one) => one.$3.contains(term.toLowerCase()) && matchers[term]!.hasMatch(one.$3)).firstOrNull case (final lesson, final block, _)?)
+            _word(term, definition, lesson, partOf(block), block),
+      ...titles,
+    ];
+  }();
+  Concept _word(String term, String definition, Lesson lesson, TheoryPart? part, [Block? block]) => Concept(
+    term[0].toUpperCase() + term.substring(1), part == null ? lesson.number : '${lesson.number}.${part.heading.position}', lesson,
+    block: block?.id ?? part?.heading.id,
+    german: _germanIn([definition, for (final text in _wordsOf(part?.blocks ?? const []))
+      for (final match in RegExp('${matchers[term]!.pattern} (\\([^()]+\\))', caseSensitive: false).allMatches(text)) match[1]!]));
+
+  /// The concepts for the first letters of an English or a German word, the best ones first.
+  /// Another ending of the word is found too: Reflexivität leads to reflexiv. A word that is in no name leads to the titles that use it.
+  List<Suggestion> suggest(String typed) {
+    final whole = searchable(typed).trim();
     for (var length = whole.length; length > 0 && (length == whole.length || length >= 5 && length * 5 > whole.length * 2); length--) {
-      final query = whole.substring(0, length).trim();
-      final start = RegExp(r'(?<![a-z])' + RegExp.escape(query));
-      int rank(TheoryPart part) => start.hasMatch(part._title) ? 0 : start.hasMatch(part._names) ? 1 : part._title.contains(query) || part._names.contains(query) ? 2
-        : part._text.contains(query) ? 3 : 4;
-      final terms = [for (final term in glossary.keys) if (searchable(term).contains(query) || _germanNames(term).contains(query)) term]..sort();
-      final ranked = [for (final part in theoryParts) if (rank(part) case final value when value < 4) (value, part)];
-      final parts = [for (var value = 0; value < 4; value++) for (final (own, part) in ranked) if (own == value) part];
-      if (terms.isNotEmpty || parts.isNotEmpty) return (terms: terms, parts: parts);
+      final query = whole.substring(0, length).trim(), word = RegExp(r'(?<![a-z])' + RegExp.escape(query));
+      final found = <(int, int, Suggestion)>[];
+      for (final concept in concepts) {
+        String? german(bool Function(String) fits) => concept._german.entries.where((one) => fits(one.value)).firstOrNull?.key;
+        void add(int rank, [String? name]) => found.add((rank, concept.name.length, (concept: concept, german: name)));
+        if (concept._name.startsWith(query)) { add(0); }
+        else if (german((name) => name.startsWith(query)) case final name?) { add(1, name); }
+        else if (word.hasMatch(concept._name)) { add(2); }
+        else if (german(word.hasMatch) case final name?) { add(3, name); }
+        else if (query.length > 2 && concept._name.contains(query)) { add(4); }
+        else if (query.length > 2) { if (german((name) => name.contains(query)) case final name?) add(5, name); }
+      }
+      if (found.isEmpty && query.length > 2) {
+        for (final concept in concepts) { if (concept._text.contains(query)) found.add((6, 0, (concept: concept, german: null))); }
+      }
+      if (found.isEmpty) continue;
+      // The same German name leads to one place only.
+      final names = <String>{}, order = [for (final (i, one) in found.indexed) (one.$1, one.$2, i, one.$3)]
+        ..sort((a, b) => a.$1 != b.$1 ? a.$1 - b.$1 : a.$2 != b.$2 && a.$1 != 1 ? a.$2 - b.$2 : a.$3 - b.$3);
+      return [for (final (_, _, _, one) in order) if (one.german == null || names.add(one.german!)) one];
     }
-    return (terms: const [], parts: const []);
+    return const [];
   }
   final Map<String, TheoryPart?> _parts = {};
   /// The part of the theory that explains a [term] of the glossary, or null if none does: the part with this title,
   /// else the first one that names the term together with its German name, else one with the term in its title.
   TheoryPart? partFor(String term) => _parts.putIfAbsent(term, () {
     if (termPlaces[course.id]?[term] case final place?) return theoryParts.where((part) => '${part.lesson.number}:${part.heading.position}' == place).firstOrNull;
-    String plain(String text) => searchable(text).replaceAll('’', "'").replaceAll(RegExp(r' \(.*\)$'), '').trim();
-    final word = plain(term), forms = {word, '${word}s', '${word}es', if (word.endsWith('s')) word.substring(0, word.length - 1),
+    final word = _plain(term), forms = {word, '${word}s', '${word}es', if (word.endsWith('s')) word.substring(0, word.length - 1),
       if (word.endsWith('y')) '${word.substring(0, word.length - 1)}ies', if (word.endsWith('ies')) '${word.substring(0, word.length - 3)}y'};
+    // A quick look for the letters that all forms have in common comes before the slow patterns.
+    final core = word.replaceAll(RegExp(r'(ies|es|s|y)$'), '');
     final some = '(?:${[for (final form in forms) RegExp.escape(form)].join('|')})';
     final named = RegExp('(?<![a-z])$some \\((?!for |see |that |then |also |or |and |a |the )[a-z][^()]*\\)'), within = RegExp('(?<![a-z])$some(?![a-z])');
-    return theoryParts.where((part) => forms.contains(plain(part.heading.title))).firstOrNull
-      ?? theoryParts.where((part) => named.hasMatch(part._text)).firstOrNull
-      ?? theoryParts.where((part) => within.hasMatch(plain(part.heading.title))).firstOrNull;
+    return theoryParts.where((part) => forms.contains(part._plainTitle)).firstOrNull
+      ?? theoryParts.where((part) => part._text.contains(core) && named.hasMatch(part._text)).firstOrNull
+      ?? theoryParts.where((part) => part._plainTitle.contains(core) && within.hasMatch(part._plainTitle)).firstOrNull;
   });
   late final Map<String, TheoryPart> _partOf = {for (final part in theoryParts) for (final block in part.blocks) block.id: part};
   /// The part of the theory in which a block stands.

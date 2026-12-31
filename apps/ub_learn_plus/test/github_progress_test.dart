@@ -78,7 +78,7 @@ void main() {
     expect(tablet.unclear(mathematik1)['1.1:g0']!.ranges, [[2, 5]]);
     expect(jsonEncode(progressSnapshot(tablet)), jsonEncode(first));
     // A clear concept comes back too, and with it the progress.
-    await tablet.saveUnclear(mathematik1, clearId('1.2:title'), const [[0, 1]], 'Other');
+    await tablet.saveUnclear(mathematik1, clearId('1.2:gh1'), const [[0, 1]], 'Implication');
     await mergeProgress(phone, jsonDecode(jsonEncode(progressSnapshot(tablet, previous: first))) as Json);
     expect(courseShare(phone, scripts['mathematik_1']!), 1 / conceptsOf(scripts['mathematik_1']!).length);
     await tablet.saveUnclear(mathematik1, '1.1:g0', const [], 'abc');

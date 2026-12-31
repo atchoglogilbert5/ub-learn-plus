@@ -29,8 +29,13 @@ Clarity clarityOf(Marks? marks) => marks == null ? Clarity.open : marks.red.isNo
 /// Everything that was not clear in this place is clear now.
 Marks clearNow(Marks marks) => (red: const [], green: joinRanges([...marks.green, ...marks.red]));
 
+/// Only the pages of a lecture are marked by their title. In an exercise course the concepts below it are marked.
 String titleId(Lesson lesson) => '${lesson.number}:title';
-bool isTitleId(String id) => id.endsWith(':title');
+const workedTitle = 'Worked example';
+/// The worked example of a lesson is marked as a whole.
+String workedId(Lesson lesson) => '${lesson.number}:worked';
+bool isWorkedId(String id) => id.endsWith(':worked');
+bool isTitleId(String id) => id.endsWith(':title') || isWorkedId(id);
 String lessonOfMark(String id) => id.split(':').first;
 
 /// Reads the marks of a course. Former versions stored only the ranges. Throws if the data is malformed.
@@ -108,7 +113,7 @@ typedef UnclearEntry = ({String id, String number, String text, bool title, bool
 /// Everything that is not clear, in the order of the course.
 List<UnclearEntry> unclearEntries(Script script, Map<String, Unclear> marks) => [
   for (final lesson in script.sheets.expand((sheet) => sheet.lessons)) ...[
-    if (marks[titleId(lesson)]?.ranges.isNotEmpty ?? false) (id: titleId(lesson), number: lesson.shown, text: lesson.title, title: true, math: false, words: false),
+    if (lesson.page != null && (marks[titleId(lesson)]?.ranges.isNotEmpty ?? false)) (id: titleId(lesson), number: lesson.shown, text: lesson.title, title: true, math: false, words: false),
     ...() {
       final entries = <UnclearEntry>[], found = <String>{};
       var number = lesson.shown;
@@ -122,6 +127,7 @@ List<UnclearEntry> unclearEntries(Script script, Map<String, Unclear> marks) => 
         entries.add((id: block.id, number: number, title: block is HeadingBlock, math: block is MathBlock, words: block is CodeBlock || block is TextBlock && _plain(block.text).trim().isNotEmpty,
           text: block is CodeBlock ? text.trim().split('\n').first : text.replaceAll('\n', ' … ')));
       }
+      if (marks[workedId(lesson)]?.ranges.isNotEmpty ?? false) entries.add((id: workedId(lesson), number: lesson.shown, text: workedTitle, title: true, math: false, words: false));
       // Its text is no longer in the lesson. The mark still leads to the lesson.
       for (final MapEntry(:key, :value) in marks.entries) {
         if (value.ranges.isNotEmpty && !isTitleId(key) && lessonOfMark(key) == lesson.number && !found.contains(key)) {

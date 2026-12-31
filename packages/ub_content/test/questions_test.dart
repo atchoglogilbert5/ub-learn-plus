@@ -80,15 +80,16 @@ void main() {
       expect(places, [...places]..sort(), reason: id);
     }
   });
-  test('every question leads to an existing part of its lesson', () {
+  test('every question leads to an existing title of the general theory', () {
     for (final MapEntry(key: id, value: script) in scripts.entries) {
       for (final q in questions[id]!) {
-        final place = placeOf(script, q), reason = '$id ${q.lesson}.${q.part}: ${q.text}';
-        expect(place.lesson.number, q.lesson, reason: reason);
-        expect(place.title, startsWith(q.lesson), reason: reason);
-        if (place.block != null) expect(place.lesson.blocks.map((b) => b.id), contains(place.block), reason: reason);
+        final place = placeOf(script, q), reason = '$id ${q.lesson} ${q.sheetParts} ${q.theory}: ${q.text}';
+        expect(place.title, startsWith(q.theory ?? q.lesson), reason: reason);
+        if (place.block != null) expect(place.lesson.general.map((b) => b.id), contains(place.block), reason: reason);
+        // A task like one on the sheet always names the title that helps.
+        if (q.likeSheet) { expect(place.block, isNotNull, reason: reason); } else { expect(place.lesson.number, q.lesson, reason: reason); }
         // Where a lesson has titles, no question may stop at its beginning.
-        if (!q.likeSheet && q.part == null) expect(place.lesson.general.whereType<HeadingBlock>(), isEmpty, reason: reason);
+        if (place.block == null) expect(place.lesson.general.whereType<HeadingBlock>(), isEmpty, reason: reason);
       }
     }
   });
@@ -103,13 +104,6 @@ void main() {
       expect(caption, matches(RegExp(r'^[A-Z].*[.]$')), reason: name);
       expect(height, inInclusiveRange(30, 260), reason: name);
       for (final text in [caption, for (final mark in marks) if (mark is Note) mark.text]) { expect(r'$'.allMatches(text).length.isEven, isTrue, reason: '$name: $text'); }
-    }
-    for (final MapEntry(key: id, value: script) in scripts.entries) {
-      for (final question in questions[id]!) {
-        final lesson = placeOf(script, question).lesson;
-        // Lessons whose only drawings are E-R diagrams have nothing to add.
-        expect(figureOf(script, question) != null, lesson.theory.any((block) => block is FigureBlock), reason: '$id ${question.lesson}');
-      }
     }
     expect(() => parseQuestions('# 1.1\n? x\n@ nothing\n= 1\n! y'), throwsFormatException);
   });

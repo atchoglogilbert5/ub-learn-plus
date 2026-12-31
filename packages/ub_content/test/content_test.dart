@@ -340,15 +340,24 @@ void main() {
     final missing = <String>[];
     for (final script in scripts.values) {
       for (final word in (words[script.course.id] ?? '').split(' ').where((word) => word.isNotEmpty)) {
-        final found = script.search(word);
-        if (found.terms.isEmpty && found.parts.isEmpty) missing.add('${script.course.id}: $word');
+        if (script.suggest(word).isEmpty) missing.add('${script.course.id}: $word');
       }
-      if (script.glossary.isEmpty) continue;
-      // Each title of the theory can be found too, and it stands among the first results.
-      for (final part in script.theoryParts) {
-        if (!script.search(part.heading.title).parts.contains(part)) missing.add('${script.course.id}: ${part.lesson.number} ${part.heading.title}');
+      // Each title of the script can be found too, and every suggestion leads to an existing place.
+      for (final concept in script.concepts) {
+        final reason = '${script.course.id}: ${concept.number} ${concept.name}';
+        if (!script.suggest(concept.name).any((one) => one.concept == concept)) missing.add(reason);
+        if (concept.block != null) expect(concept.lesson.general.map((block) => block.id), contains(concept.block), reason: reason);
       }
+      expect(script.concepts.length, greaterThan(100), reason: script.course.id);
     }
+    String first(String course, String typed) { final (:concept, :german) = scripts[course]!.suggest(typed).first; return '${concept.name} ${german ?? ''}'.trim(); }
+    expect(first('mathematik_1', 'Menge'), 'Set Menge');
+    expect(first('mathematik_1', 'power s'), 'Power set');
+    expect(first('mathematik_1', 'Reflexivität'), 'Reflexivity');
+    expect(first('databases', 'Fremdschl'), 'Foreign key Fremdschlüssel');
+    expect(first('vwl', 'price el'), 'Price elasticity of demand');
+    expect(scripts['mathematik_1']!.suggest('qqqq'), isEmpty);
+    expect(scripts['mathematik_1']!.suggest(' '), isEmpty);
     expect(words.keys.where((id) => !scripts.containsKey(id)), isEmpty);
     expect(missing, isEmpty);
   });

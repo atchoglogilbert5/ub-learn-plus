@@ -73,7 +73,7 @@ class CodeTask {
 
 /// Reads programs, each with the place that a question has too:
 ///
-///     # 1.4 b); c) | 4        the Aufgabe, its parts, and the minutes for it
+///     # 1.4 b); c) > 1.4.4 | 4   the Aufgabe, its parts, the title of the theory that helps, and the minutes for it
 ///     ? title                 one sentence
 ///     . detail                as many as needed
 ///     ```given, ```start and ```solution hold code, up to ```

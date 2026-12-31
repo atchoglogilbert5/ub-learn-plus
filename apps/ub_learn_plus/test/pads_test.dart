@@ -46,8 +46,8 @@ void main() {
     await tap(0, 0);
     await tap(7, 3);
     expect(state.pads.values.single.cells, {(0, 0): true, (7, 3): true});
-    // The help is one tap away, before and after the check.
-    expect(find.byIcon(Icons.menu_book_outlined), findsOneWidget);
+    // The help is one tap away.
+    expect(find.text('Theory that helps'), findsOneWidget);
     run.items.single.answer = question.solution;
     run.check();
     await tester.pumpWidget(MaterialApp(home: Scaffold(body: SingleChildScrollView(child: TestPanel(maths, 1, store, state, key: UniqueKey(), started: true, onScore: () {})))));

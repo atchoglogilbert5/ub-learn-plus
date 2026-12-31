@@ -38,40 +38,34 @@ void main() {
     return RunningTest(1, DateTime.now().add(const Duration(minutes: 20)), items, at: items.indexWhere((item) => !item.answered));
   }
 
-  test('an exercise is green from 90 % right answers, yellow from 60 %, and red below', () {
-    Mastery of(int right, int answered, int count) => ExerciseResult('1.1', right, answered, count).mastery;
-    expect([of(5, 5, 5), of(9, 10, 10), of(1, 1, 1)], everyElement(Mastery.clear));
-    expect([of(4, 5, 5), of(3, 5, 5), of(2, 3, 3)], everyElement(Mastery.okay));
-    expect([of(2, 5, 5), of(1, 2, 2), of(0, 1, 1), of(1, 1, 6)], everyElement(Mastery.again));
-    expect(of(0, 0, 4), Mastery.open);
-  });
-
   test('the result of a test is kept and synced, and the newer one wins', () async {
     final store = await ProgressStore.open();
     final run = halfDone();
     await run.finish(store, mathematik1);
     final results = ExerciseResult.last(store, maths, 1);
-    expect({for (final one in results) one.lesson: one.mastery}, {'1.1': Mastery.clear, '1.2': Mastery.okay, '1.3': Mastery.again,
-      '1.4': Mastery.open, '1.5': Mastery.open, '1.6': Mastery.open});
+    Object scores(List<ExerciseResult> all) => [for (final one in all) (one.lesson, one.right, one.answered, one.count)];
+    int asked(String lesson) => run.items.where((item) => item.question.lesson == lesson).length;
+    expect(scores(results), [('1.1', asked('1.1'), asked('1.1'), asked('1.1')), ('1.2', asked('1.2') - 1, asked('1.2'), asked('1.2')),
+      ('1.3', 0, asked('1.3'), asked('1.3')), for (final open in ['1.4', '1.5', '1.6']) (open, 0, 0, asked(open))]);
     expect(results.fold(0, (sum, one) => sum + one.count), run.items.length);
     final cloud = progressSnapshot(store), time = store.resultUpdated(mathematik1, 1);
     ProgressStore.useMemory();
     final phone = await ProgressStore.open();
     expect(ExerciseResult.last(phone, maths, 1), isEmpty);
     await mergeProgress(phone, cloud);
-    expect(ExerciseResult.last(phone, maths, 1).first.mastery, Mastery.clear);
+    expect(scores(ExerciseResult.last(phone, maths, 1)), scores(results));
     expect((phone.result(mathematik1, 1), phone.resultUpdated(mathematik1, 1)), (store.result(mathematik1, 1), time));
     await phone.saveResult(mathematik1, 1, '{"1.1":[0,1,5],"77.1":[1,1,1]}');
     await mergeProgress(phone, cloud);
     // Exercises that the course does not have are left out.
-    expect([for (final one in ExerciseResult.last(phone, maths, 1)) (one.lesson, one.mastery)], [('1.1', Mastery.again)]);
+    expect(scores(ExerciseResult.last(phone, maths, 1)), [('1.1', 0, 1, 5)]);
     // Files from before this feature have no results.
     for (final row in (cloud['courses'] as Map).values) { (row as Map).remove('results'); }
     await mergeProgress(phone, cloud);
     expect(phone.result(mathematik1, 1), startsWith('{"1.1":[0'));
   });
 
-  testWidgets('the red button ends a test, the score counts and every exercise gets its colour', (tester) async {
+  testWidgets('the red button ends a test, the score counts and the last attempt is shown', (tester) async {
     tester.view.physicalSize = const Size(1080, 2340);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -88,18 +82,36 @@ void main() {
     expect(state.run, isNull);
     expect(store.running(mathematik1, 1), isNull);
     expect(bestScore(store, mathematik1, 1), right * storedSection ~/ items.length);
-    expect(find.text('$right of ${items.length} correct. You need ${TestRules.of(maths, 1).pass} to pass.'), findsOneWidget);
-    for (final title in ['Must be visited again (1)', 'Okay (1)', 'Clear mastery (1)', 'Not answered (3)']) { expect(find.text(title), findsOneWidget); }
-    // The one that needs the most work comes first.
-    expect(tester.getTopLeft(find.text('Must be visited again (1)')).dy, lessThan(tester.getTopLeft(find.text('Okay (1)')).dy));
-    await press(tester, find.text('1.3  ${lessonOf(maths, '1.3').title}'));
-    expect(find.byType(ReadingScreen), findsOneWidget);
-    expect(find.text('Must be visited again'), findsOneWidget);
-    await press(tester, find.byType(BackButton));
+    expect(find.text('$right of ${items.length} correct'), findsOneWidget);
+    expect(find.text('$right right'), findsOneWidget);
+    expect(find.text('${TestRules.of(maths, 1).pass} to pass'), findsOneWidget);
     await press(tester, find.text('Close test'));
     await press(tester, find.text('Sheet 1 test'));
-    expect(find.text('Your last result: $right of ${items.length} correct'), findsOneWidget);
-    expect(find.text('Must be visited again (1)'), findsOneWidget);
+    expect(find.text('Last attempt: $right of ${items.length}'), findsOneWidget);
+    // The script shows the last attempt of every exercise beside its number.
+    for (final one in ExerciseResult.last(store, maths, 1).where((one) => one.lesson == '1.3' || one.lesson == '1.4')) {
+      await tester.pumpWidget(MaterialApp(home: ReadingScreen(maths, review: one.lesson)));
+      await tester.pumpAndSettle();
+      expect(find.text('Last attempt: ${one.right} of ${one.count}'), one.answered == 0 ? findsNothing : findsOneWidget, reason: one.lesson);
+      await tester.pumpWidget(const SizedBox.shrink());
+    }
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a test that ends far down on the page shows its score', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final store = await ProgressStore.open();
+    await halfDone().save(store, mathematik1);
+    await tester.pumpWidget(MaterialApp(home: ReadingScreen(maths)));
+    await tester.pumpAndSettle();
+    await press(tester, find.byKey(const ValueKey('contents')));
+    await press(tester, find.byKey(const ValueKey('menu-test-0')));
+    await press(tester, find.text('End test'));
+    await press(tester, find.widgetWithText(TextButton, 'End test'));
+    expect(tester.getTopLeft(find.textContaining(' to pass')).dy, inInclusiveRange(60, 700));
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
   });
 }

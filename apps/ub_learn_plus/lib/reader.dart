@@ -8,12 +8,14 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:ub_content/ub_content.dart';
 import 'package:ub_ui/ub_ui.dart';
 import 'code_screen.dart';
+import 'contents.dart';
 import 'diagram_view.dart';
 import 'figure_view.dart';
 import 'look.dart';
 import 'progress.dart';
 import 'progress_circle.dart';
 import 'progress_store.dart';
+import 'search.dart';
 import 'github_progress.dart';
 import 'github_refresh.dart';
 import 'highlight.dart';
@@ -119,8 +121,8 @@ class _Index {
   String wordsOf(String mark, List<List<int>> ranges) {
     final id = placeOfMark(mark);
     if (_blocks[id] case (final lesson, final block)?) return unclearText(lesson, block, ranges);
-    final lesson = entries.where((entry) => titleId(entry.lesson) == id).firstOrNull?.lesson;
-    return lesson == null ? '' : unclearText(lesson, null, ranges);
+    final lesson = entries.where((entry) => titleId(entry.lesson) == id || workedId(entry.lesson) == id).firstOrNull?.lesson;
+    return lesson == null ? '' : isWorkedId(id) ? workedTitle : unclearText(lesson, null, ranges);
   }
 
   // A plain substring check rules out most terms before running their slower regex.
@@ -162,7 +164,7 @@ int sheetAtProgress(Script script, double progress) {
 }
 
 // Where the menu leads: to a sheet, to the test of a sheet, without a sheet to the final test, or to what is not clear.
-typedef _Target = ({int? sheet, bool test, bool unclear});
+
 
 class ReadingScreen extends StatefulWidget {
   final Script script;
@@ -202,10 +204,10 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
   // Null until loaded. Until "Start reading" is pressed, looking around stores no progress.
   CourseStatus? _status;
   // How each exercise went in the last test of its sheet.
-  Map<String, Mastery> _mastery = const {};
-  void _loadMastery(ProgressStore store) => _mastery = {
+  Map<String, ExerciseResult> _attempts = const {};
+  void _loadAttempts(ProgressStore store) => _attempts = {
     if (store.started(_course)) for (var i = 0; i < widget.script.sheets.length; i++)
-      for (final one in ExerciseResult.last(store, widget.script, widget.script.numberOf(i))) one.lesson: one.mastery,
+      for (final one in ExerciseResult.last(store, widget.script, widget.script.numberOf(i))) one.lesson: one,
   };
   bool get _tracking => widget.review == null && (_status == CourseStatus.active || _status == CourseStatus.completed);
 
@@ -229,7 +231,7 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
     loadProgressLook(prefs);
     _store = store;
     _status = statusOf(_course, store);
-    _loadMastery(store);
+    _loadAttempts(store);
     for (final (:from, :to, :ranges) in movedMarks(widget.script, store.unclear(_course))) {
       unawaited(store.saveUnclear(_course, from, const [], ''));
       unawaited(store.saveUnclear(_course, to, ranges, _index.wordsOf(to, ranges)));
@@ -257,7 +259,7 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
     if (_store case final store? when mounted) {
       setState(() {
         _status = statusOf(_course, store);
-        _loadMastery(store);
+        _loadAttempts(store);
       });
     }
   }
@@ -304,7 +306,8 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
       onChanged: (id, clarity) => _setMarks(id, switch (clarity) { Clarity.open => noMarks, Clarity.unclear => before[id]!, Clarity.clear => clearNow(before[id]!) }),
       // The page below keeps its place, so that Back leads there again.
       onOpen: (entry) => Navigator.of(context).push(MaterialPageRoute<void>(
-        builder: (_) => ReadingScreen(widget.script, review: lessonOfMark(entry.id), reviewBlock: entry.id))),
+        builder: (_) => ReadingScreen(widget.script, review: lessonOfMark(entry.id),
+          reviewBlock: isWorkedId(entry.id) ? lessonOf(widget.script, lessonOfMark(entry.id)).worked?.problem.first.id : entry.id))),
     ));
   }
   @override
@@ -427,35 +430,22 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
       _scheduleUpdate();
     });
   }
-  void _select(_Target target) {
-    final sheet = target.sheet;
-    if (target.unclear) {
+  Future<void> _openContents() async {
+    final store = _store;
+    if (store == null) return;
+    final target = await Navigator.of(context).push(MaterialPageRoute<ContentsTarget>(builder: (_) => ContentsPage(widget.script, store, _marks,
+      _entries[_parts[_near].entry].lesson, started: _tracking, tests: widget.review == null)));
+    if (!mounted || target == null) return;
+    final (:sheet, :lesson, :test, :unclear) = target;
+    if (unclear) {
       _showUnclear();
-    } else if (target.test) {
+    } else if (test) {
       _goToTest(sheet == null ? null : widget.script.numberOf(sheet));
     } else if (sheet != null) {
       _skippedTo = null;
-      _jump(sheet);
+      _goTo(_starts[_entries.indexWhere((entry) => entry.sheet == sheet && (lesson == null || entry.lesson.number == lesson))]);
     }
   }
-  // One list: every sheet, followed by its test, and the final test at the end.
-  List<PopupMenuEntry<_Target>> _menu(Color ink, Color accent) {
-    final script = widget.script;
-    PopupMenuItem<_Target> item(String key, String text, _Target target) => PopupMenuItem(
-      key: ValueKey('menu-$key'), value: target, height: 44,
-      padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
-      child: Text(text, style: TextStyle(color: target.unclear ? Look(context).danger : target.test ? accent : ink, fontSize: 15, height: 1.3, fontWeight: FontWeight.w500)),
-    );
-    return [
-      if (_marks.values.where((marks) => marks.red.isNotEmpty).length case final count when count > 0) item('unclear', 'Not clear yet: $count', (sheet: null, test: false, unclear: true)),
-      for (final (i, sheet) in script.sheets.indexed) ...[
-        item('$i', '${script.label} ${script.numberOf(i)} · ${sheet.title}', (sheet: i, test: false, unclear: false)),
-        if (widget.review == null) item('test-$i', 'Test ${script.numberOf(i)}', (sheet: i, test: true, unclear: false)),
-      ],
-      if (widget.review == null) item('final', 'Final test', (sheet: null, test: true, unclear: false)),
-    ];
-  }
-  void _jump(int sheet) => _goTo(_starts[_entries.indexWhere((e) => e.sheet == sheet)]);
   // Formulas, tables and code are marked as a whole: not clear, then clear now, then nothing again.
   void _toggleMark(String id) => _setMarks(id, switch (clarityOf(_marks[id])) {
     Clarity.open => (red: const [[0, 1]], green: const []), Clarity.unclear => clearNow(_marks[id]!), Clarity.clear => noMarks,
@@ -509,7 +499,7 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
           constraints: const BoxConstraints(maxWidth: 760),
           child: SizedBox(width: double.infinity, child: Align(alignment: Alignment.topLeft, heightFactor: 1,
             child: _LessonView(index: _index, entry: _entries[part.entry], part: part,
-              mastery: _mastery[_entries[part.entry].lesson.number], marks: _marks, onMark: _setMarks, onToggle: _toggleMark))),
+              attempt: _attempts[_entries[part.entry].lesson.number], marks: _marks, onMark: _setMarks, onToggle: _toggleMark))),
         )),
       ),
     });
@@ -521,11 +511,10 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
     final background = dark ? Colors.black : Colors.white;
     final ink = dark ? const Color(0xffeeeeee) : const Color(0xff152332);
     final accent = dark ? blue : const Color(0xff0369a1);
-    final screen = MediaQuery.sizeOf(context), edges = MediaQuery.paddingOf(context);
-    final menuWidth = math.min(screen.width - 32, 400.0);
-    final menuHeight = math.max(200.0, screen.height - edges.vertical - 92);
-    // In an exercise course the clear titles count, and in a lecture the place in the text.
-    final all = conceptsOf(widget.script).length, checked = all == 0 ? null : clearConcepts(widget.script, _marks) / all;
+    final screen = MediaQuery.sizeOf(context);
+    // In an exercise course the furthest marked concept or test counts, and in a lecture the place in the text.
+    final Reach? reach = conceptsOf(widget.script).isEmpty ? null : switch (_store) {
+      final store? => reachOf(store, widget.script, _marks), null => (share: 0.0, pieces: const <ReachPiece>[])};
     return PopScope(
       // The home page shows this progress, so store it before leaving.
       onPopInvokedWithResult: (_, _) => _saveProgress(),
@@ -555,31 +544,19 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
             valueListenable: _progress,
             builder: (context, progress, _) {
               // Looking around in a lecture that was not started is no progress.
-              final shown = checked ?? (widget.review == null && !_tracking ? 0.0 : progress);
+              final shown = reach?.share ?? (widget.review == null && !_tracking ? 0.0 : progress);
               return Padding(
                 padding: const EdgeInsets.only(top: 10, bottom: 6),
                 child: Center(
                   heightFactor: 1,
-                  // Holding the circle changes its look, so the menu's hint must not open then.
-                  child: TooltipVisibility(visible: false, child: PopupMenuButton<_Target>(
-                    tooltip: 'Jump to a section or test',
-                    onSelected: _select,
-                    itemBuilder: (_) => _menu(ink, accent),
-                    // Opens right below the circle, in the middle of the screen.
-                    position: PopupMenuPosition.under,
-                    offset: Offset((64 - menuWidth) / 2, 4),
-                    constraints: BoxConstraints(minWidth: menuWidth, maxWidth: menuWidth, maxHeight: menuHeight),
-                    color: dark ? const Color(0xff15191e) : Colors.white,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                    borderRadius: BorderRadius.circular(32),
-                    child: GestureDetector(
-                      onLongPress: () {
-                        unawaited(Feedback.forLongPress(context));
-                        unawaited(chooseProgressLook(context, shown));
-                      },
-                      child: ProgressCircle(shown),
-                    ),
-                  )),
+                  // Holding the circle changes its look.
+                  child: GestureDetector(
+                    onLongPress: () {
+                      unawaited(Feedback.forLongPress(context));
+                      unawaited(chooseProgressLook(context, shown, reach?.pieces ?? const []));
+                    },
+                    child: ProgressCircle(shown, pieces: reach?.pieces ?? const []),
+                  ),
                 ),
               );
             },
@@ -588,15 +565,14 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
             Positioned(left: 4, child: BackButton(color: ink)),
           // The clock fits between the arrow and the circle.
           Positioned(left: 54, width: math.max(0, screen.width / 2 - 54 - 32 - 8), child: const Align(alignment: Alignment.centerLeft, child: FittedBox(fit: BoxFit.scaleDown, child: LearnClock()))),
-          if (widget.script.glossary.isNotEmpty)
-            Positioned(right: 4, child: IconButton(
-              key: const ValueKey('search-theory'), icon: const Icon(Icons.search), color: ink, tooltip: 'Search the theory',
-              onPressed: () {
-                final entry = _entries[_index.entryAt(_progress.value)];
-                _LessonView(index: _index, entry: entry, part: _parts.first, mastery: null, marks: _marks, onMark: _setMarks, onToggle: _toggleMark)
-                  ._showDefinitions(context, _index.termsOf(entry.lesson));
-              },
-            )),
+          Positioned(right: 4, child: Row(mainAxisSize: MainAxisSize.min, children: [
+            IconButton(
+              key: const ValueKey('search-theory'), icon: const Icon(Icons.search), color: ink, tooltip: 'Search a concept', visualDensity: VisualDensity.compact,
+              onPressed: () => openSearch(context, widget.script, _entries[_index.entryAt(_progress.value)].lesson),
+            ),
+            IconButton(key: const ValueKey('contents'), icon: const Icon(Icons.toc_rounded, size: 28), color: ink, tooltip: 'Contents', visualDensity: VisualDensity.compact,
+              onPressed: _openContents),
+          ])),
           ]),
           Expanded(
             child: NotificationListener<ScrollMetricsNotification>(
@@ -635,11 +611,11 @@ class _LessonView extends StatelessWidget {
   final _Index index;
   final _Entry entry;
   final _Part part;
-  final Mastery? mastery;
+  final ExerciseResult? attempt;
   final Map<String, Marks> marks;
   final MarkCallback onMark;
   final void Function(String) onToggle;
-  const _LessonView({required this.index, required this.entry, required this.part, required this.mastery, required this.marks, required this.onMark, required this.onToggle});
+  const _LessonView({required this.index, required this.entry, required this.part, required this.attempt, required this.marks, required this.onMark, required this.onToggle});
   Lesson get lesson => entry.lesson;
 
   /// The parts of a lesson in the order of the page.
@@ -689,7 +665,8 @@ class _LessonView extends StatelessWidget {
     }
     if (lesson.worksheetUrl case final url?) add((_, _, _, _) => _SheetLink(url));
     if (lesson.worked case final worked?) {
-      title('Practice');
+      add((context, view, ink, _) => Padding(padding: const EdgeInsets.only(top: 24, bottom: 10), child: view._marked(context, workedId(lesson), ink,
+        (color) => Semantics(header: true, child: Text(workedTitle, style: TextStyle(color: color, fontSize: 20, height: 1.3, fontWeight: FontWeight.w800))))));
       task(worked);
     }
     for (final question in _programs[lesson]) add((_, _, _, _) => _ProgramPractice(question));
@@ -707,72 +684,22 @@ class _LessonView extends StatelessWidget {
   /// Leads to the part of the theory about this term, or shows its definition if there is none.
   void _explain(BuildContext context, List<String> terms, String term) {
     final part = index.script.partFor(term);
-    if (part == null) return _showDefinitions(context, terms, single: term);
+    if (part == null) return _define(context, term);
     // The page below keeps its place, so that Back leads there again.
     Navigator.of(context).push(MaterialPageRoute<void>(
       builder: (_) => ReadingScreen(index.script, review: part.lesson.number, reviewBlock: part.heading.id)));
   }
 
-  // Without a [single] term: a search through all definitions and the whole theory of the course.
-  void _showDefinitions(BuildContext context, List<String> terms, {String? single}) {
-    final script = index.script, glossary = script.glossary;
-    final thisContext = context;
-    final dark = Theme.of(context).brightness == Brightness.dark, ink = dark ? const Color(0xffeeeeee) : const Color(0xff152332);
-    String query = '';
-    Widget definition(String term) => SelectionArea(child: MathText(glossary[term]!, style: const TextStyle(fontSize: _textSize, height: 1.5)));
-    showDialog<void>(
-      context: context,
-      builder: (context) => StatefulBuilder(builder: (context, update) {
-        final found = query.trim().isEmpty ? (terms: terms, parts: const <TheoryPart>[]) : script.search(query);
-        return AlertDialog(
-          title: Text(single ?? 'Technical definitions'),
-          content: SizedBox(
-            width: 360,
-            child: single != null
-                ? SingleChildScrollView(child: definition(single))
-                : SizedBox(height: 400, child: Column(children: [
-                    TextField(
-                      onChanged: (value) => update(() {query = value;}),
-                      decoration: const InputDecoration(prefixIcon: Icon(Icons.search),
-                        hintText: 'Word, method or property', isDense: true),
-                    ),
-                    const SizedBox(height: 10),
-                    Expanded(child: found.terms.isEmpty && found.parts.isEmpty
-                      ? Center(child: Text(query.trim().isEmpty ? 'Search in English or German' : 'No matching term'))
-                      : ListView.separated(
-                        // A new search starts at its best result.
-                        key: ValueKey(query),
-                        itemCount: found.terms.length + found.parts.length,
-                        separatorBuilder: (_, _) => const Divider(),
-                        itemBuilder: (context, i) => Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 10),
-                          child: i < found.terms.length ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text(found.terms[i], style: const TextStyle(fontWeight: FontWeight.bold)),
-                            const SizedBox(height: 5),
-                            definition(found.terms[i]),
-                          ]) : _found(thisContext, found.parts[i - found.terms.length], ink, dark),
-                        ),
-                      )),
-                  ])),
-          ),
-          actions: [
-            if (single != null) TextButton(onPressed: () {
-              Navigator.pop(context);
-              _showDefinitions(thisContext, terms);
-            }, child: const Text('All definitions')),
-            TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close')),
-          ],
-        );
-      }),
-    );
-  }
-
-  /// A part of the theory as a result of the search.
-  Widget _found(BuildContext context, TheoryPart found, Color ink, bool dark) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-    _Heading(found.lesson.number, found.heading, ink, dark),
-    const SizedBox(height: 5),
-    for (final (i, block) in found.blocks.indexed) _block(context, block, ink, dark, links: false, next: found.blocks.elementAtOrNull(i + 1)),
-  ]);
+  // The definition of a word that has no place of its own in the theory.
+  void _define(BuildContext context, String term) => showDialog<void>(context: context, builder: (dialog) => AlertDialog(
+    title: Text(term),
+    content: SizedBox(width: 360, child: SingleChildScrollView(
+      child: SelectionArea(child: MathText(index.script.glossary[term]!, style: const TextStyle(fontSize: _textSize, height: 1.5))))),
+    actions: [
+      TextButton(onPressed: () { Navigator.pop(dialog); openSearch(context, index.script, lesson); }, child: const Text('Search')),
+      TextButton(onPressed: () => Navigator.pop(dialog), child: const Text('Close')),
+    ],
+  ));
 
   // The sizes of the titles, from the largest to the smallest: sheet 27, lesson 23, the three parts of a lesson 20,
   // titles of the theory 18, 17 and 16, and the leads 17 or, inside an example, 14. The text has 16.
@@ -799,6 +726,8 @@ class _LessonView extends StatelessWidget {
 
   Widget _header(BuildContext context, Color ink, bool dark) {
     final accent = dark ? _ReadingScreenState.blue : const Color(0xff0369a1);
+    Widget title(Color color) => Text(lesson.title,
+      style: TextStyle(fontSize: _depth > 2 ? 20 : 23, height: 1.25, fontWeight: FontWeight.w800, color: color));
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       if (entry.first && lesson.place == null) _unit(ink, accent),
       // The topic that begins with this page of a lecture.
@@ -809,16 +738,13 @@ class _LessonView extends StatelessWidget {
       SizedBox(height: lesson.topic == null ? 23 : 16),
       Row(spacing: 7, children: [
         Text(lesson.shown, style: TextStyle(color: ink, fontWeight: FontWeight.w700, letterSpacing: 1.0)),
-        if (mastery case final one? when one != Mastery.open) ...[
-          Container(width: 10, height: 10, margin: const EdgeInsets.only(left: 6), decoration: BoxDecoration(color: Look(context).of(one), shape: BoxShape.circle)),
-          Expanded(child: Text(one.label, style: TextStyle(color: Look(context).of(one), fontSize: 13, fontWeight: FontWeight.w600))),
-        ],
+        if (attempt case final one? when one.answered > 0) Expanded(child: Text('Last attempt: ${one.right} of ${one.count}', textAlign: TextAlign.end,
+          style: TextStyle(color: Look(context).muted, fontSize: 13, fontWeight: FontWeight.w600))),
       ]),
       const SizedBox(height: 5),
-      _marked(context, titleId(lesson), ink, (color) => Text(lesson.title,
-        style: TextStyle(fontSize: _depth > 2 ? 20 : 23, height: 1.25, fontWeight: FontWeight.w800, color: color))),
-      SizedBox(height: lesson.page == null ? 18 : 10),
-      if (lesson.page == null) _title('General theory', ink),
+      // In an exercise course only the concepts below it and the worked example are marked.
+      if (lesson.page == null) title(ink) else _marked(context, titleId(lesson), ink, title),
+      const SizedBox(height: 10),
     ]);
   }
 
@@ -1137,7 +1063,7 @@ class _ProgramPractice extends StatelessWidget {
         key: ValueKey('program-${question.lesson}'), icon: const Icon(Icons.code_rounded, size: 20), label: const Text('Write the program'),
         style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48), foregroundColor: look.accent),
         onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => CodeScreen(
-          title: '${question.lesson} Practice', question: question, code: _written[task] ?? task.start, practice: true, onChanged: (code) => _written[task] = code))),
+          title: '${question.lesson} Program', question: question, code: _written[task] ?? task.start, practice: true, onChanged: (code) => _written[task] = code))),
       ),
     ]));
   }

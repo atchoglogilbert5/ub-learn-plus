@@ -4,11 +4,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ub_content/ub_content.dart';
 import 'package:ub_learn_plus/figure_view.dart';
+import 'package:ub_learn_plus/look.dart';
 import 'package:ub_learn_plus/main.dart';
 import 'package:ub_learn_plus/pads.dart';
 import 'package:ub_learn_plus/progress.dart';
 import 'package:ub_learn_plus/progress_store.dart';
-import 'package:ub_learn_plus/progress_circle.dart';
 import 'package:ub_learn_plus/reader.dart';
 import 'package:ub_learn_plus/status.dart';
 import 'package:ub_learn_plus/tests.dart';
@@ -58,9 +58,10 @@ Future<void> takeSheetTest(WidgetTester tester, {required int count, required in
   for (var i = 0; i < count; i++) {
     expect(find.text('Question ${i + 1} of $count'), findsOneWidget);
     await answer(tester, right: i < right);
+    // The theory helps before the answer, and is gone after it.
+    expect(find.text('Theory that helps'), findsOneWidget);
     await press(tester, find.text('Check answer'));
-    // The help is linked above the question and below the explanation.
-    expect(find.byIcon(Icons.menu_book_outlined), findsNWidgets(2));
+    expect(find.text('Theory that helps'), findsNothing);
     expect(find.byIcon(Icons.pause), findsOneWidget);
     await press(tester, find.text(i < count - 1 ? 'Next question' : 'See result'));
     expect(tester.takeException(), isNull);
@@ -83,6 +84,11 @@ Future<double?> position(Course course) async => (await ProgressStore.open()).po
 // Checks every title of an exercise course.
 Future<void> checkAll(ProgressStore store, Script script) async {
   for (final id in conceptsOf(script)) { await store.saveUnclear(script.course, clearId(id), const [[0, 1]], ''); }
+}
+/// Marks the concepts of a sheet as clear, which opens its test.
+Future<void> checkSheet(Script script, int section) async {
+  final store = await ProgressStore.open();
+  for (final id in conceptsIn(script, section)) { await store.saveUnclear(script.course, clearId(id), const [[0, 1]], ''); }
 }
 
 void main() {
@@ -234,29 +240,31 @@ void main() {
 
   testWidgets('a course opens as its script, with a test in the text after each sheet', (tester) async {
     phone(tester);
+    await checkSheet(maths, 1);
     await openCourse(tester, 'mathematik_1');
     expect(find.byType(ReadingScreen), findsOneWidget);
     expect(await passedTests(maths), 0);
     await tapTest(tester, 'Sheet 1 test');
     final count = sheetRules.count, pass = sheetRules.pass;
-    expect(find.text(sheetRules.passText), findsOneWidget);
-    expect(find.text('$count, all parts of the sheet'), findsOneWidget);
-    expect(find.text('${sheetRules.time.inMinutes} minutes'), findsOneWidget);
+    expect(find.text('$pass to pass'), findsOneWidget);
+    expect(find.text('$count questions  ·  ${sheetRules.time.inMinutes} minutes'), findsOneWidget);
+    expect(find.textContaining('Last attempt'), findsNothing);
     await press(tester, find.text('Start test'));
     final first = shown(tester).question;
     expect(first.sheetParts, isNotEmpty);
-    expect(find.text('Like Aufgabe ${first.task} (1) · ${first.lesson} Practice', findRichText: true), findsOneWidget);
-    expect(find.byIcon(Icons.menu_book_outlined), findsOneWidget);
+    expect(find.text('Like Aufgabe ${first.task} (1)'), findsOneWidget);
+    expect(find.text(placeOf(maths, first).title, findRichText: true), findsOneWidget);
     await takeSheetTest(tester, count: count, right: pass - 1);
     expect(find.text('Not passed yet'), findsWidgets);
-    expect(find.textContaining('Answer: '), findsNWidgets(count - pass + 1));
-    // Every question has its link, also those with a right answer.
-    expect(find.byIcon(Icons.menu_book_outlined), findsNWidgets(count));
+    // Nothing stands behind the score but the two buttons.
+    expect(find.text('${pass - 1} of $count correct'), findsOneWidget);
+    expect(find.descendant(of: find.byType(TestPanel), matching: find.byType(StudyButton)), findsNWidgets(2));
+    expect(find.textContaining('Answer: '), findsNothing);
     expect(await passedTests(maths), 0);
     await press(tester, find.text('Try again'));
     await takeSheetTest(tester, count: count, right: pass);
     expect(find.text('Passed'), findsWidgets);
-    expect(find.text('$pass of $count correct. You need $pass to pass.'), findsOneWidget);
+    expect(find.text('$pass of $count correct'), findsOneWidget);
     expect(await passedTests(maths), 1);
     await press(tester, find.text('Close test'));
     expect(find.text('Passed'), findsWidgets);
@@ -270,19 +278,19 @@ void main() {
   testWidgets('a sheet test survives scrolling and leaving, and links to the right lesson', (tester) async {
     phone(tester);
     SharedPreferences.setMockInitialValues({startedKeyFor(functionalProgramming): true});
+    await checkSheet(scripts['functional_programming']!, 1);
     await openCourse(tester, 'functional_programming');
     await tapTest(tester, 'Sheet 1 test');
     await press(tester, find.text('Start test'));
     expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Check answer')).onPressed, isNull);
     await answer(tester, right: false);
-    await press(tester, find.text('Check answer'));
     final question = shown(tester).question;
-    final link = find.byIcon(Icons.menu_book_outlined).last;
+    final link = find.text('Theory that helps');
     await tester.ensureVisible(link);
     await tester.pumpAndSettle();
     final before = await position(functionalProgramming);
     await press(tester, link);
-    // The exercise itself stands at the top. The title of its lesson can be far above it.
+    // The title itself stands at the top. The beginning of its lesson can be far above it.
     final block = placeOf(scripts['functional_programming']!, question).block!;
     expect(tester.getTopLeft(find.byKey(ValueKey(block))).dy, inInclusiveRange(60, 200));
     expect(find.text('Start reading'), findsNothing);
@@ -298,10 +306,11 @@ void main() {
     controller.jumpTo(offset);
     await tester.pumpAndSettle();
     expect(shown(tester).question, question);
+    await press(tester, find.text('Check answer'));
     await press(tester, find.byType(BackButton));
     await press(tester, find.byKey(const ValueKey('course-functional_programming')));
     // A started course opens where reading stopped, so the menu leads back to the test.
-    await press(tester, find.byType(ProgressCircle));
+    await press(tester, find.byKey(const ValueKey('contents')));
     await press(tester, find.byKey(const ValueKey('menu-test-0')));
     expect(shown(tester).question, question);
     expect(find.text('Next question'), findsOneWidget);
@@ -309,8 +318,52 @@ void main() {
     expect(store.running(functionalProgramming, 1), isNotNull);
   });
 
+  test('every sheet of an exercise course has concepts for its test, and a lecture has none', () {
+    for (final script in scripts.values) {
+      final sheets = [for (var i = 0; i < script.sheets.length; i++) conceptsIn(script, script.numberOf(i))];
+      expect(sheets.expand((one) => one), conceptsOf(script), reason: script.course.id);
+      expect(sheets, everyElement(isTheoryOnly(script.course) ? isEmpty : isNotEmpty), reason: script.course.id);
+    }
+  });
+
+  testWidgets('the test of a sheet opens when all its concepts and worked examples are green', (tester) async {
+    phone(tester);
+    final store = await ProgressStore.open(), concepts = conceptsIn(maths, 1), last = concepts.last;
+    for (final id in concepts) { if (id != last) await store.saveUnclear(mathematik1, clearId(id), const [[0, 1]], ''); }
+    await openCourse(tester, 'mathematik_1');
+    await tapTest(tester, 'Sheet 1 test');
+    VoidCallback? start() => tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Start test')).onPressed;
+    expect(find.text('Opens when all concepts and examples are green'), findsOneWidget);
+    expect(find.text('${concepts.length - 1} of ${concepts.length} are green'), findsOneWidget);
+    expect(start(), isNull);
+    // The last one is a worked example. Marked as not clear, it still keeps the test closed.
+    expect(last, workedId(maths.sheets.first.lessons.last));
+    await store.saveUnclear(mathematik1, last, const [[0, 1]], '');
+    await tester.pumpAndSettle();
+    expect(start(), isNull);
+    final dot = find.byKey(ValueKey('dot-$last'));
+    await tester.scrollUntilVisible(dot, -300, scrollable: find.byType(Scrollable).first);
+    await press(tester, dot);
+    expect(clarityOf(marksOf(store.unclear(mathematik1))[last]), Clarity.clear);
+    await tester.scrollUntilVisible(find.text('Start test'), 300, scrollable: find.byType(Scrollable).first);
+    expect(find.textContaining('are green'), findsNothing);
+    expect(start(), isNotNull);
+    await press(tester, find.text('Start test'));
+    expect(find.text('Question 1 of ${sheetRules.count}'), findsOneWidget);
+    // A test that is running goes on.
+    await store.saveUnclear(mathematik1, clearId(last), const [], '');
+    await tester.pumpAndSettle();
+    expect(find.text('Question 1 of ${sheetRules.count}'), findsOneWidget);
+    await press(tester, find.text('End test'));
+    await press(tester, find.widgetWithText(TextButton, 'End test'));
+    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Try again')).onPressed, isNull);
+    expect(find.text('${concepts.length - 1} of ${concepts.length} are green'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('a course that was not started can be read, but stores nothing and has no open test', (tester) async {
     phone(tester);
+    await checkSheet(scripts['functional_programming']!, 1);
     final store = await ProgressStore.open();
     await openCourse(tester, 'functional_programming');
     await tapTest(tester, 'Sheet 1 test');
@@ -349,7 +402,7 @@ void main() {
     expect(await passedTests(maths), 10);
     await tapTest(tester, 'Final test');
     final count = finalRules.count, pass = finalRules.pass;
-    expect(find.text(finalRules.passText), findsOneWidget);
+    expect(find.text('${finalRules.pass} to pass'), findsOneWidget);
     await press(tester, find.text('Start final test'));
     final first = shown(tester).question.text;
     for (var i = 0; i < 5; i++) {
@@ -377,7 +430,7 @@ void main() {
     }
     await press(tester, find.text('Hand in'));
     await press(tester, find.widgetWithText(TextButton, 'Hand in'));
-    expect(find.text('${pass + 2} of $count correct. You need $pass to pass.'), findsOneWidget);
+    expect(find.text('${pass + 2} of $count correct'), findsOneWidget);
     final store = await ProgressStore.open();
     expect(store.running(mathematik1, null), isNull);
     await press(tester, find.byType(BackButton));
@@ -394,8 +447,7 @@ void main() {
     await run.save(store, mathematik1);
     await openCourse(tester, 'mathematik_1');
     await tester.scrollUntilVisible(find.textContaining('Time is up.'), 300, scrollable: find.byType(Scrollable).first);
-    expect(find.text('Time is up. 4 of ${finalRules.count} correct. You need ${finalRules.pass} to pass.'), findsOneWidget);
-    expect(find.textContaining('You: no answer'), findsNWidgets(finalRules.count - 4));
+    expect(find.text('Time is up. 4 of ${finalRules.count} correct'), findsOneWidget);
     expect(bestScore(store, mathematik1, null), 4 * storedFinal ~/ finalRules.count);
   });
 
@@ -409,31 +461,29 @@ void main() {
       await run.save(store, mathematik1);
       await openCourse(tester, 'mathematik_1');
       await tester.scrollUntilVisible(find.textContaining('Time is up.'), 400, scrollable: find.byType(Scrollable).first, maxScrolls: 200);
-      expect(find.text('Time is up. $right of ${sheetRules.count} correct. You need ${sheetRules.pass} to pass.'), findsOneWidget);
+      expect(find.text('Time is up. $right of ${sheetRules.count} correct'), findsOneWidget);
       expect(find.text(title), findsWidgets);
       expect(store.running(mathematik1, 1), isNull);
       expect(testPassed(store, mathematik1, 1), right == sheetRules.pass);
     });
   }
 
-  testWidgets('a question shows its drawing, and the one for the answer only after the check and only once', (tester) async {
+  testWidgets('after the check stands only the explanation, without another drawing', (tester) async {
     phone(tester);
-    final script = maths, store = await ProgressStore.open();
-    final games = questions['mathematik_1']!.where((q) => q.lesson == '1.4').toList();
-    final asked = games.firstWhere((q) => q.figure != null), help = figureOf(script, asked)!;
-    final run = RunningTest(asked.section, DateTime.now().add(const Duration(minutes: 20)), [
-      for (final question in [asked, games.firstWhere((q) => q.figure == null)]) TestItem(question, question.options, question.solution)]);
+    final store = await ProgressStore.open(), asked = questions['mathematik_1']!.firstWhere((q) => q.figure != null);
+    final run = RunningTest(asked.section, DateTime.now().add(const Duration(minutes: 20)), [TestItem(asked, asked.options, asked.solution)]);
     final state = TestState()..open = true..run = run;
-    Future<List<Figure>> drawings() async {
-      await tester.pumpWidget(MaterialApp(home: Scaffold(body: SingleChildScrollView(child: TestPanel(script, asked.section, store, state, key: UniqueKey(), started: true, onScore: () {})))));
-      return [for (final view in tester.widgetList<FigureView>(find.byType(FigureView))) view.figure];
-    }
-    expect(await drawings(), [asked.figure]);
+    Future<void> show() => tester.pumpWidget(MaterialApp(home: Scaffold(body: SingleChildScrollView(
+      child: TestPanel(maths, asked.section, store, state, key: UniqueKey(), started: true, onScore: () {})))));
+    List<Figure> drawings() => [for (final view in tester.widgetList<FigureView>(find.byType(FigureView))) view.figure];
+    await show();
+    expect(drawings(), [asked.figure]);
+    expect(find.text(placeOf(maths, asked).title, findRichText: true), findsOneWidget);
     run.check();
-    expect(await drawings(), [asked.figure, help]);
-    run..goTo(1)..check();
-    expect(figureOf(script, run.items[1].question), help);
-    expect(await drawings(), isEmpty);
+    await show();
+    expect(drawings(), [asked.figure]);
+    expect(find.text('Correct'), findsWidgets);
+    expect(find.text('Theory that helps'), findsNothing);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
@@ -445,7 +495,7 @@ void main() {
       for (final lesson in ['1.1', '7.1', '10.6']) (maths, all.lastWhere((q) => q.lesson == lesson)),
     ]) {
       final place = placeOf(script, question);
-      await tester.pumpWidget(MaterialApp(home: ReadingScreen(script, review: question.lesson, reviewBlock: place.block)));
+      await tester.pumpWidget(MaterialApp(home: ReadingScreen(script, review: place.lesson.number, reviewBlock: place.block)));
       await tester.pumpAndSettle();
       if (place.block == null) {
         expect(tester.getBottomLeft(find.text(place.lesson.page!)).dy,

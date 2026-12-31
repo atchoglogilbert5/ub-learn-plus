@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:ub_ui/ub_ui.dart';
-import 'progress.dart';
 
 /// Colours of the tests.
 class Look {
@@ -16,11 +15,7 @@ class Look {
   Color get selected => dark ? const Color(0xff06222f) : const Color(0xffe0f2fe);
   Color get done => dark ? const Color(0xff4ade80) : const Color(0xff15803d);
   Color get wrong => dark ? const Color(0xfffdba74) : const Color(0xffb45309);
-  Color get okay => dark ? const Color(0xfffacc15) : const Color(0xff8f5f00);
   Color get danger => dark ? const Color(0xfff87171) : const Color(0xffc81e1e);
-  Color of(Mastery mastery) => switch (mastery) {
-    Mastery.again => danger, Mastery.okay => okay, Mastery.clear => done, Mastery.open => muted,
-  };
   Color get dangerBackground => dark ? const Color(0xff2a0a0a) : const Color(0xfffff0f0);
   Color get doneBackground => dark ? const Color(0xff06210f) : const Color(0xfff0fdf4);
   Color get wrongBackground => dark ? const Color(0xff2a1505) : const Color(0xfffff3e6);
