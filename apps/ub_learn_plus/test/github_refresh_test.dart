@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ub_content/ub_content.dart';
 import 'package:ub_learn_plus/github_progress.dart';
 import 'package:ub_learn_plus/github_refresh.dart';
+import 'package:ub_learn_plus/github_ui.dart';
 import 'package:ub_learn_plus/main.dart';
 import 'package:ub_learn_plus/progress_store.dart';
 import 'package:ub_learn_plus/pull_covers.dart';
@@ -242,6 +243,38 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  testWidgets('the GitHub button shows the check at the moment the cover is full', (tester) async {
+    phone(tester);
+    final sync = useSlowSync();
+    await tester.pumpWidget(const MathsReader());
+    await tester.pumpAndSettle();
+    final check = find.byTooltip('GitHub progress: synced'), icon = find.descendant(of: find.byType(GithubButton), matching: find.byIcon(Icons.check_circle));
+    expect(check, findsOneWidget);
+    await (await pull(tester, 240)).up();
+    await frames(tester, 1.5);
+    sync.end.complete(true);
+    var full = 0;
+    for (var i = 0; i < 120 && full < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      if (cover.evaluate().isEmpty) break;
+      if (part(tester) < 1) {
+        expect((check.evaluate().length, icon.evaluate().length), (0, 0), reason: 'still filling');
+      } else if (++full > 1) {
+        expect(check, findsOneWidget);
+        expect(icon, findsOneWidget);
+      }
+    }
+    expect(full, 6);
+    // The full cover stands still.
+    double time() => (tester.widget<CustomPaint>(cover).painter! as CoverPainter).now.time;
+    final still = time();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(time(), still);
+    await frames(tester, 1.2);
+    expect(cover, findsNothing);
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('a quick synchronization still fills the whole cover', (tester) async {
     phone(tester);
     final sync = useSlowSync();
@@ -251,7 +284,7 @@ void main() {
     await (await pull(tester, 240)).up();
     await frames(tester, .5);
     expect(part(tester), inInclusiveRange(.2, .6));
-    await frames(tester, 1.5);
+    await frames(tester, 0.9);
     expect(part(tester), 1);
     await frames(tester, 1.5);
     expect(cover, findsNothing);

@@ -1,3 +1,4 @@
+import '../extra_figures.dart';
 import '../figure.dart';
 import '../figure_kinds.dart';
 import 'more_figures.dart';
@@ -35,6 +36,7 @@ List<Mark> _trips(List<(String, double, double)> trips, {double? latest}) {
 /// The drawings of Database and Information Systems, by the block behind which they stand.
 final Map<String, Figure> databasesFigures = {
   ...moreDatabaseFigures,
+  ...extraDatabaseFigures,
 
   '1.1:t0': Figure('Programs never touch the stored data themselves. They always ask the DBMS.', 128, graphMarks(const {
     'a': Node('program 1', 52, 18, look: Look.box, width: 92, tint: Tint.blue, fill: .12), 'b': Node('program 2', 52, 64, look: Look.box, width: 92, tint: Tint.blue, fill: .12), 'c': Node('program 3', 52, 110, look: Look.box, width: 92, tint: Tint.blue, fill: .12),

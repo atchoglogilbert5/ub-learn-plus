@@ -1,3 +1,4 @@
+import '../extra_figures.dart';
 import '../figure.dart';
 import '../figure_kinds.dart';
 import 'more_figures.dart';
@@ -14,6 +15,7 @@ List<Mark> _step(String code, List<String> from, List<(int, int)> arrows, List<S
 /// The drawings of Functional Programming, by the block behind which they stand.
 final Map<String, Figure> haskellFigures = {
   ...moreHaskellFigures,
+  ...extraHaskellFigures,
 
   '1.1:transitive': Figure('Two steps lead from x over y to z. Transitive means that the direct step (green) exists too.', 92, graphMarks(const {
     'x': Node(r'$x$', 50, 64, tint: Tint.blue, fill: .14), 'y': Node(r'$y$', 175, 64, tint: Tint.blue, fill: .14), 'z': Node(r'$z$', 300, 64, tint: Tint.blue, fill: .14)},

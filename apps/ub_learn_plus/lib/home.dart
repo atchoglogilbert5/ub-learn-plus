@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ub_content/ub_content.dart';
+import 'points.dart';
 import 'progress.dart';
 import 'progress_circle.dart';
 import 'progress_store.dart';
@@ -16,7 +18,7 @@ import 'github_ui.dart';
 import 'look.dart';
 
 /// The version in pubspec.yaml. A small fix raises the last number, a new feature the middle one.
-const appVersion = '2.6.0';
+const appVersion = '2.7.0';
 
 /// The version and the credit at the bottom of the home page. Names only: the logos need permission.
 class MadeWith extends StatelessWidget {
@@ -34,16 +36,11 @@ class MadeWith extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(top: 32),
       child: Column(children: [
-        LayoutBuilder(builder: (context, box) => Row(children: [
-          Expanded(child: Divider(color: look.line, height: 1)),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            // With very large text it shrinks, so that the lines stay visible.
-            child: ConstrainedBox(constraints: BoxConstraints(maxWidth: box.maxWidth - 60), child: FittedBox(fit: BoxFit.scaleDown,
-              child: Text('UB Read $appVersion', style: TextStyle(color: look.ink, fontSize: 23, fontWeight: FontWeight.w700)))),
-          ),
-          Expanded(child: Divider(color: look.line, height: 1)),
-        ])),
+        // The space behind the last letter would push the text to the left.
+        Padding(padding: const EdgeInsets.only(left: 3), child: Text('VERSION $appVersion', textAlign: TextAlign.center,
+          semanticsLabel: 'Version $appVersion', style: TextStyle(color: look.muted, fontSize: 11, letterSpacing: 3))),
+        const SizedBox(height: 8),
+        Container(width: 28, height: 2, decoration: BoxDecoration(color: look.muted.withValues(alpha: .5), borderRadius: BorderRadius.circular(2))),
         const SizedBox(height: 14),
         Text('Made with', style: TextStyle(color: look.muted, fontSize: 12)),
         const SizedBox(height: 10),
@@ -73,6 +70,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Map<String, CourseSteps> _steps = {};
   Map<String, CourseStatus> _status = {};
   String? _last;
+  ValueListenable<Points> _points = ValueNotifier(noPoints);
 
   @override
   void initState() {
@@ -116,6 +114,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       _progress = {for (final script in scripts.values) script.course.id: savedProgress(store, script.course)};
       _steps = {for (final script in scripts.values) script.course.id: CourseSteps(store, script)};
       _status = {for (final course in courses) course.id: statusOf(course, store)};
+      _points = store.points;
       _last = prefs.getString(lastCourseKey);
     });
   }
@@ -333,12 +332,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 960),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Row(children: [
-                  Expanded(child: Text('Hey Kossivi,', style: TextStyle(color: ink, fontSize: 28, fontWeight: FontWeight.w500))),
-                  GithubButton(onPressed: _github),
-                ]),
-                const SizedBox(height: 4),
-                Text('here is an overview of your courses.', style: TextStyle(color: muted, fontSize: 15)),
+                HomeHeader(points: _points, onGithub: _github),
                 // One group for each status; empty groups are hidden.
                 for (final (title, group) in [
                   for (final status in CourseStatus.values)

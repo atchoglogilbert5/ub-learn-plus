@@ -4,6 +4,8 @@ const databasesTheory = <String, String>{
 ## Database
 A database (Datenbank) is a collection of related, structured data. The data are stored permanently (dauerhaft): they are still there after a program ends or the computer is switched off.
 
+@ stays
+
 ### Database management system
 The database management system (DBMS, Datenbankmanagementsystem) is the software between the programs and the data. It stores data, answers queries, checks rules and protects the data. The database is the data, the DBMS is the program that manages them.
 
@@ -11,6 +13,8 @@ The database management system (DBMS, Datenbankmanagementsystem) is the software
 
 ### Access control
 Users never open the stored data directly. The DBMS checks access rights (Zugriffsrechte) for every request, so each user sees and changes only what is allowed. A view (Sicht) shows a chosen part of the data, for example a staff list without salaries.
+
+@ rights
 
 ## File system
 In a file system (Dateisystem) every program manages its own files. The same fact is then often stored several times. The main problems are:
@@ -26,8 +30,12 @@ A database avoids these problems, because all programs use one common structure.
 ## Data model
 A data model (Datenmodell) says which structures are possible and how they are described. It is chosen before any table is designed.
 
+@ first
+
 ### Relational model
 The relational model (relationales Modell) organises all data as tables, called relations (Relationen). A row (Tupel) is one record. A column (Attribut) is one property.
+
+@ parts
 
 ### Schema and instance
 The schema (Schema) is the structure: tables, attributes and rules. The instance (Instanz, Ausprägung) is the content at one moment. The schema changes rarely, the instance changes with every inserted row.
@@ -36,6 +44,8 @@ The schema (Schema) is the structure: tables, attributes and rules. The instance
 
 ### Domain of an attribute
 The domain (Wertebereich) is the set of values that an attribute may have, for example whole numbers or texts with at most 30 characters. It is part of the schema.
+
+@ domain
 
 ## Database languages
 A DBMS understands two kinds of commands. The question is always: does the command change the structure or the content?
@@ -59,6 +69,8 @@ The E-R model (Entity-Relationship-Modell) is the tool of the conceptual phase. 
 
 ## Transaction
 A transaction (Transaktion) is a group of operations that belong together, for example taking money from one account and adding it to another. It is part of running a database, not of designing it.
+
+@ together
 
 ### ACID properties
 The DBMS guarantees four properties for every transaction.
@@ -84,6 +96,8 @@ A true-or-false task always mixes a term with a property. Separate the two.
 ## Database language
 A database language (Datenbanksprache) is the language in which users and programs talk to the DBMS. SQL contains both parts, the DDL and the DML.
 
+@ sqlparts
+
 ### Data definition language
 The DDL (Datendefinitionssprache) describes the structure. Its functions are:
 
@@ -94,6 +108,8 @@ The DDL (Datendefinitionssprache) describes the structure. Its functions are:
 ```sql-text
 CREATE TABLE Room (number INTEGER PRIMARY KEY);
 ```
+
+@ box
 
 ### Data manipulation language
 The DML (Datenmanipulationssprache) works with the content. Its functions are:
@@ -106,6 +122,8 @@ The DML (Datenmanipulationssprache) works with the content. Its functions are:
 ```sql-text
 INSERT INTO Room VALUES (101);
 ```
+
+@ fourverbs
 
 ### Connection between DDL and DML
 The DDL comes first, because a row needs a table. Afterwards every DML command must respect the structure and the rules that the DDL has defined. If a value has the wrong domain, the DBMS refuses it.
@@ -125,11 +143,17 @@ A query is declarative (deklarativ): it says which data are wanted, not how the 
 ## Referential integrity
 Tables refer to each other by values. This only works if the value really exists on the other side.
 
+@ dangling
+
 ### Primary key
 The primary key (Primärschlüssel) identifies each row of a table. No two rows have the same value, and it is never empty.
 
+@ unique
+
 ### Foreign key
 A foreign key (Fremdschlüssel) is an attribute whose values are primary key values of another table. It is the link between two tables.
+
+@ link
 
 ### Rule of referential integrity
 Referential integrity (referentielle Integrität) means: every value of a foreign key exists as a key in the table it refers to. The value `NULL` means "no reference" and is allowed, unless it is forbidden.
@@ -162,8 +186,12 @@ An E-R diagram (Entity-Relationship-Diagramm) describes a part of the real world
 ### Entity and entity set
 An entity (Entität) is one thing that can be told apart from others, such as one certain student. An entity set (Entitätsmenge) contains all things of the same kind. It is drawn as a rectangle.
 
+@ one
+
 ### Attribute
 An attribute (Attribut) is a property that every entity of the set has. It is drawn as an ellipse and joined to its owner by a line.
+
+@ ellipse
 
 ### Relationship and relationship set
 A relationship (Beziehung) connects single entities, for example one student with one course. A relationship set (Beziehungsmenge) contains all relationships of the same kind. It is drawn as a diamond (Raute) between the rectangles.
@@ -206,6 +234,8 @@ Two entities with the same values in all attributes look exactly the same in the
 ### Key
 A key (Schlüssel) is a set of attributes whose values never occur twice. It must also be minimal (minimal): without one of its attributes it would no longer be unique.
 
+@ minimal
+
 ### Primary key in the diagram
 The chosen key is the primary key (Primärschlüssel). Its attributes are underlined. If no attribute of an entity set is underlined, its entities cannot be identified.
 
@@ -213,6 +243,8 @@ The chosen key is the primary key (Primärschlüssel). Its attributes are underl
 
 ### Unsuitable keys
 A name, a title or a price is usually no key, because two different things can share it. An artificial number, such as a matriculation number, is safe.
+
+@ samename
 
 ## Reading a diagram
 Describe first the parts and then the content.
@@ -229,6 +261,8 @@ In the initial design phase (initiale Designphase, Anforderungsanalyse) the desi
 
 The result is a description of the requirements (Anforderungen) in plain language. It contains no symbols and no tables.
 
+@ questions
+
 ### Good requirements
 Useful requirements name four things:
 
@@ -238,6 +272,8 @@ Useful requirements name four things:
 - the rules, such as "every tour has exactly one guide"
 
 A wish like "the database should be modern" says nothing about the data.
+
+@ fourthings
 
 ## Conceptual design phase
 In the conceptual design phase (konzeptuelle Designphase) the requirements are translated into a model. The usual tool is the E-R model. The result is an E-R diagram.
@@ -315,11 +351,17 @@ Seminar [5..30] -- attends
 ## Specialisation
 A specialisation (Spezialisierung) divides an entity set into special kinds. It is drawn as a triangle with the word ISA: a cat is a pet.
 
+@ kinds
+
 ### Inheritance
 A special entity set inherits (erbt) all attributes and all relationships of the general one. If pets have an owner, cats have one too. The reverse is not true: a relationship of cats says nothing about other pets.
 
+@ inherit
+
 ### Disjoint and overlapping
 A d in the triangle means disjoint (disjunkt): no entity belongs to two special sets. Without the d the sets may overlap (überlappend), so one entity can belong to several.
+
+@ overlap
 
 ### Total and partial
 A double line means total (total): every general entity belongs to at least one special set. A single line means partial (partiell): some may belong to none.
@@ -337,12 +379,16 @@ Many questions are answered by reading one range. The first noun of the sentence
 ## Ranges for a group
 A group of $n$ entities has more partners than one entity, but partners can be shared.
 
+@ shared
+
 ### Maximum of a group
 The group reaches the most partners when nobody shares one. Multiply:
 
 $$! \text{maximum}=n\cdot(\text{maximum of one entity}) $$
 
 If the single maximum is a star, the group maximum is a star too.
+
+@ nobodyshares
 
 ### Minimum of a group
 The group needs the fewest partners when they are shared as much as possible. The range on the other side says how many members one partner can serve.
@@ -370,8 +416,12 @@ Some sentences pass through two relationship sets, such as all persons who touch
 ## Special attributes
 Not every attribute is one simple value. The E-R model has a symbol for each case.
 
+@ symbols
+
 ### Composite attribute
 A composite attribute (zusammengesetztes Attribut) consists of named parts. An address consists of postcode, street and number. The parts are ellipses attached to the main ellipse.
+
+@ parts
 
 ### Multivalued attribute
 A multivalued attribute (mehrwertiges Attribut) can have several values for one entity, for example several phone numbers. It is drawn as a double ellipse. Words like "some", "several" or "various" in the text are a hint.
@@ -399,6 +449,8 @@ It is drawn as a double rectangle. The connection to the owner is a double diamo
 
 ### Discriminator
 The discriminator (Diskriminator) is the attribute that tells apart the weak entities of the same owner. It is underlined with a dotted line.
+
+@ rooms
 
 ### Key of a weak entity set
 The full key consists of the complete key of the owner and the discriminator.
@@ -463,6 +515,8 @@ The relation is written as a relation schema (Relationenschema). Key attributes 
 
 $$ ⟦Hall(‹name›, floor)⟧ $$
 
+@ schema
+
 ## Weak entity set as a relation
 The relation of a weak entity set also contains the primary key of its owner. Without it, two weak entities of different owners could look the same.
 
@@ -478,14 +532,20 @@ Here `Seat.name` refers to `Hall.name`.
 ### Identifying relationship set
 The double diamond needs no relation of its own. The foreign key in the weak relation already stores which owner belongs to it.
 
+@ notable
+
 ## Guaranteeing the ranges
 A translation is only complete if the tables also keep the ranges of the diagram.
 
 ### Exactly one owner
 The range `[1..1]` at the weak side is guaranteed automatically. The owner's key is part of the primary key, so it cannot be empty, and one row can hold only one owner.
 
+@ owner
+
 ### Lower bound 0
 The range `[0..*]` at the owner allows an owner without weak entities. Two relations are enough: the owner simply does not appear in the second one.
+
+@ noseats
 
 ### Lower bound 1
 The range `[1..*]` demands at least one weak entity for every owner. The foreign key does not check this. It only looks from the weak row to the owner, never back.
@@ -522,8 +582,12 @@ Compare the finished tables with both lower bounds.
 ## Relational algebra
 Relational algebra (relationale Algebra) is a calculation with tables. Every operation takes one or two relations and gives a new relation. So the result of one operation can be the input of the next one.
 
+@ nestedops
+
 ### Relations as sets
 A relation is a set of rows. Two equal rows count only once, and the rows have no order.
+
+@ onlyonce
 
 ## Operations on one relation
 These operations change the rows, the columns or the names of a single table.
@@ -534,6 +598,8 @@ The selection (Selektion) $\sigma$ keeps the rows that fulfil a condition. All c
 $$ ⟦σ[minutes ≥ 90](Film)⟧ $$
 
 Conditions can be combined with $\land$ (and) and $\lor$ (or).
+
+@ rows
 
 ### Projection
 The projection (Projektion) $\pi$ keeps the named columns. Rows that become equal are merged into one.
@@ -547,8 +613,12 @@ The renaming (Umbenennung) $\rho$ gives a relation and its columns new names. Th
 
 $$ ⟦ρ[D(personID, films)](π[director, filmID](Film))⟧ $$
 
+@ names
+
 ## Operations on two relations
 Two tables can be connected through their columns or compared row by row.
+
+@ joincompare
 
 ### Cartesian product
 The Cartesian product (kartesisches Produkt) $\times$ puts every row of the first table next to every row of the second. With 4 and 6 rows it has 24 rows. Most of them do not belong together, so a selection usually follows.
@@ -566,6 +636,8 @@ $$ ⟦Film ⋈ Rating⟧ $$
 A join by columns with different names is written as a product and a selection. The condition says which rows belong together.
 
 $$ ⟦σ[personID = director](Person × Film)⟧ $$
+
+@ pairsfirst
 
 ### Set operations
 Union (Vereinigung) $\cup$, intersection (Schnitt) $\cap$ and difference (Differenz) $-$ need two tables with the same columns.
@@ -593,10 +665,14 @@ This gives the persons who have rated all films.
 ## Aggregation
 An aggregation (Aggregation) $\mathcal{G}$ calculates one value from many rows. The functions are count, sum, min, max and avg.
 
+@ onevalue
+
 ### Aggregation over the whole table
 Without an index on the left there is one result row for the whole table.
 
 $$ ⟦𝒢[max(minutes)](Film)⟧ $$
+
+@ onerow
 
 ### Aggregation by groups
 An attribute on the left of $\mathcal{G}$ forms groups. Each different value gives one row with its own result.
@@ -607,6 +683,8 @@ $$ ⟦[director]𝒢[count(filmID)](Film)⟧ $$
 
 ### Comparing with an aggregate
 The result of an aggregation is a table too. To compare it with single rows, put it next to them with a product and select the rows where both values agree. So you find the row to which a maximum belongs.
+
+@ nextto
 
 ## Reading an expression
 An expression is read from the inside to the outside.
@@ -637,6 +715,8 @@ Carry the key until the end. Two persons can have the same name, and a projectio
 
 ## Extreme values
 Questions with "longest", "shortest" or "most" look for rows with an extreme value (Extremwert). Several rows can share it, and all of them belong to the result.
+
+@ tie
 
 ### Maximum without aggregation
 A row has the largest value if no other row is larger. So find all losers and take them away.
@@ -674,8 +754,12 @@ An aggregation gives only the value, not the row to which it belongs. So the val
 
 $$ ⟦π[filmID](Film) − π[filmID](Rating)⟧ $$
 
+@ minus
+
 ## Values for each group
 "For each director" means a grouping. The group attribute stands on the left of $\mathcal{G}$, the function on the right.
+
+@ pergroup
 
 ### Filter before the aggregation
 If only some rows may count, remove the others first. A sum over films without ratings must not see the rated films.
@@ -684,6 +768,8 @@ If only some rows may count, remove the others first. A sum over films without r
 
 ### Set effect in sums and averages
 A relation contains no equal rows. If you project on director and minutes before the sum, two films of the same length become one row. Keep the key of the film in the table until the aggregation is done.
+
+@ lost
 
 ## Extremum inside a selection
 "The best rating of the shortest film" contains two extreme values. They must be found one after the other.
@@ -726,6 +812,8 @@ If both maxima are larger than 1 (viele-zu-viele), the relationship set becomes 
 
 $$ ⟦attends(‹matrNr›, ‹courseID›, grade)⟧ $$
 
+@ many
+
 ### One-to-many relationship
 If one entity has at most one partner (eins-zu-viele), its relation can store this partner as a foreign key. A relation of its own would only need the key of this side.
 
@@ -733,11 +821,17 @@ $$ ⟦Room(‹roomID›, buildingID)⟧ $$
 
 With minimum 1 the foreign key must not be empty. With minimum 0 it may be `NULL`.
 
+@ store
+
 ### One-to-one relationship
 If both maxima are 1 (eins-zu-eins), one foreign key is enough. It must also be unique, or two rows could share the same partner. If both ranges are `[1..1]`, both entity sets can even become one common relation.
 
+@ unique
+
 ### Relationship set with a weak entity set
 A weak entity set takes part with its complete key. All columns of this key are copied together and form one common foreign key.
+
+@ wholekey
 
 ## Specialisation as relations
 Each special entity set becomes a relation with the key of the general one and its own attributes. This key is also a foreign key.
@@ -755,6 +849,8 @@ A key must be unique and minimal.
 
 ### Candidate key
 A candidate key (Schlüsselkandidat) is any set of attributes that is unique and minimal. One of them is chosen as the primary key. In a one-to-one relation both partner keys are candidates.
+
+@ choose
 
 ### List of foreign keys
 A foreign key is always named with its target, for example `Cat.petID` refers to `Pet.petID`. If the target key has several columns, all of them belong to the same foreign key.
@@ -804,14 +900,22 @@ FROM Person, Film
 WHERE Person.personID = Film.director;
 ```
 
+@ joined
+
 ## Grouping
 `GROUP BY` collects all rows with the same value in one group (Gruppe). The result has one row for each group.
+
+@ groups
 
 ### Aggregate functions
 `COUNT`, `SUM`, `AVG`, `MIN` and `MAX` calculate one value for each group. `COUNT(*)` counts the rows. Without `GROUP BY` the whole table is one group.
 
+@ fivefunctions
+
 ### Columns after SELECT
 A group has many rows but gives only one. So `SELECT` may contain only group columns and aggregate functions. If you want the name, add it to `GROUP BY` next to the key.
+
+@ whichname
 
 ### Condition for groups
 `WHERE` tests single rows before the groups are formed. It cannot see a count. `HAVING` tests the finished groups.
@@ -827,6 +931,8 @@ HAVING COUNT(*) = 2;
 
 ## Rows without a counterpart
 "Persons who are no directors" asks for a missing partner. A normal join cannot find it, because it only shows existing pairs.
+
+@ alone
 
 ### Subquery with NOT IN
 A subquery (Unterabfrage) is a query in brackets. `NOT IN` keeps a row if its value does not occur in the list of the subquery.
@@ -852,6 +958,8 @@ WHERE NOT EXISTS
 ```
 
 If the list can contain `NULL`, prefer `NOT EXISTS`. `NOT IN` never gives true then.
+
+@ nofilm
 
 ## From the question to the query
 Translate the question from the back to the front.
@@ -894,8 +1002,12 @@ Most rules concern the values of a single column.
 ### NULL and NOT NULL
 `NULL` means unknown or missing (unbekannt). It is allowed by default. `NOT NULL` forbids it. The phrase "if known" in a text means that `NULL` stays allowed.
 
+@ unknown
+
 ### UNIQUE
 `UNIQUE` forbids equal values in different rows. A column can be `UNIQUE` without being the primary key. "Every ferry has a route, and no two have the same" needs both `NOT NULL` and `UNIQUE`.
+
+@ twokinds
 
 ### CHECK
 `CHECK` contains a condition that every row must fulfil.
@@ -913,6 +1025,8 @@ Two tools check the form of a text.
 
 ### Length of a text
 `LENGTH(name)` gives the number of characters. It is compared like a number.
+
+@ count
 
 ### Pattern with LIKE
 `LIKE` compares a text with a pattern (Muster).
@@ -940,8 +1054,12 @@ One of the two letters alone is still allowed. `NOT LIKE '%X%' AND NOT LIKE '%Y%
 ## Foreign keys
 `FOREIGN KEY (hall) REFERENCES Hall(hall)` allows only values that exist in the other table. Two columns may refer to the same table, for example a start and a destination. Each one needs its own line.
 
+@ twoways
+
 ### Order of creation
 A table can only refer to a table that exists. Create the tables without foreign keys first.
+
+@ first
 
 ### Referential actions
 A referential action (referentielle Aktion) says what happens to the referring rows when the referenced row is deleted or its key is changed. It stands behind the foreign key, in the table that refers.
@@ -970,6 +1088,8 @@ Translate each sentence into exactly one rule.
 ## Joining several tables
 The answer often lies in one table and the condition in another. The way between them follows the foreign keys.
 
+@ way
+
 ### JOIN with ON
 `JOIN ... ON` names the columns that belong together. Several joins follow each other.
 
@@ -984,6 +1104,8 @@ FROM Timetable
 ### Alias
 An alias (Alias) is a short name for a table, for example `Timetable t`. It is necessary when the same table is used twice.
 
+@ shortname
+
 ### Conditions with AND and OR
 `AND` is evaluated before `OR`. Put brackets around alternatives when another condition follows. A harbour that fulfils both alternatives, or is visited several times, appears several times. `DISTINCT` removes the repetitions.
 
@@ -991,6 +1113,8 @@ An alias (Alias) is a short name for a table, for example `Timetable t`. It is n
 
 ## Counting in groups
 `GROUP BY` forms one group for each value, as in 3.4.
+
+@ groupcount
 
 ### COUNT with DISTINCT
 `COUNT(harbour)` counts all visits. `COUNT(DISTINCT harbour)` counts every harbour once, even if two ships of the line call there.
@@ -1006,6 +1130,8 @@ GROUP BY line;
 
 ## Queries with "all"
 SQL has no word for "for all". The sentence must be turned around with a double negation (doppelte Verneinung).
+
+@ turnaround
 
 ### Double NOT EXISTS
 "The line calls at all harbours" means: there is no harbour at which the line does not call.
@@ -1024,6 +1150,8 @@ WHERE NOT EXISTS (
       AND p.required = r.required));
 ```
 
+@ missing
+
 ### Comparing two counts
 The same question can be answered by counting. A candidate has all partners if its number of different partners equals the number of all partners. Here `DISTINCT` is essential.
 
@@ -1031,6 +1159,8 @@ The same question can be answered by counting. A candidate has all partners if i
 
 ## Comparing with an average
 A value can be compared with the result of a subquery (Unterabfrage) that gives one number.
+
+@ above
 
 ### Average of counts
 The average number of visits is an average of counts. Aggregate functions cannot stand inside each other, so there are two steps.
@@ -1046,6 +1176,8 @@ A harbour without any visit does not appear in the timetable. Decide whether it 
 ## Sorting
 `ORDER BY` stands at the end and sorts the result. `ASC` means ascending (aufsteigend) and is the default. `DESC` means descending (absteigend).
 
+@ sorted
+
 ## From the question to the SQL query
 Look for the signal words first.
 
@@ -1060,6 +1192,8 @@ Look for the signal words first.
   '4.3': r'''
 ## Changing the content
 The DML changes the rows of a table. The table itself stays as it is. A condition after `WHERE` chooses the rows. Without `WHERE` all rows are changed.
+
+@ where
 
 ### Deleting rows
 `DELETE FROM` removes all rows for which the condition is true.
@@ -1094,6 +1228,8 @@ WHERE ship IN (SELECT ship FROM Timetable
                WHERE harbour = 'Wedel');
 ```
 
+@ subquery
+
 ### Two conditions for one thing
 "Calls at Altona and at Wedel" cannot be tested in one row. One row contains only one harbour, so `harbour = 'Altona' AND harbour = 'Wedel'` is never true. Each condition needs its own subquery, and both are joined with `AND`.
 
@@ -1101,6 +1237,8 @@ WHERE ship IN (SELECT ship FROM Timetable
 
 ## Changing the structure
 The DDL changes the table itself.
+
+@ newcolumn
 
 ### Adding and removing a column
 `ALTER TABLE` changes an existing table (Schemaänderung). A new column is empty at first: all old rows have `NULL` there.
@@ -1120,6 +1258,8 @@ ALTER TABLE Ferry ADD CHECK (line >= 1);
 ```
 
 A sensible rule describes a limit from reality. A minute, for example, lies in a fixed range.
+
+@ oldrows
 
 ### Removing a table
 `DROP TABLE` removes the rows and the structure. Afterwards the table no longer exists. If a foreign key of another table refers to it, the DBMS refuses. First remove the references, or use `CASCADE` if the system knows it.
@@ -1143,6 +1283,8 @@ Two questions lead to the right command.
 ## Self-join
 A self-join (Selbstverbund) connects a table with itself. It is needed when two rows of the same table belong together, for example a departure and an arrival in one timetable.
 
+@ twocopies
+
 ### Two roles
 The table is listed twice, and each copy gets an alias. The alias names the role (Rolle): one copy for the start, one for the destination. Think of two identical printed timetables side by side.
 
@@ -1164,8 +1306,12 @@ The condition must say which two rows belong to the same trip.
 
 If one of these conditions is missing, the result contains connections that need a change or go the wrong way.
 
+@ samerip
+
 ## Direct connection
 A direct connection (Direktverbindung) is a pair of stops of the same vehicle, first the start and then the destination.
+
+@ direct
 
 ### Order in time
 The arrival must be later than the departure. The traveller must be ready before the departure.
@@ -1181,11 +1327,15 @@ At the start, equality is allowed: whoever is ready in minute 5 catches the ship
 ### Places as conditions
 The names of the start and the destination are fixed values. Each one belongs to its own copy: the start to `a.harbour`, the destination to `b.harbour`.
 
+@ fixedplaces
+
 ## Shaping the result
 The result table has given column names and a given order.
 
 ### Renaming output columns
 `AS` gives an output column a new name. So `a.minute` and `b.minute` can become Departure and Arrival. Constant values can also be selected.
+
+@ newnames
 
 ### Adding a third table
 If the line is stored in another table, join it by its key. All conditions can stand in one `WHERE` clause, joined by `AND`.
@@ -1194,6 +1344,8 @@ If the line is stored in another table, join it by its key. All conditions can s
 
 ### Sorting by arrival
 `ORDER BY` accepts the new column name. Ascending order puts the earliest arrival first.
+
+@ earliest
 
 ## Building the query
 Every part of the question gives one line.

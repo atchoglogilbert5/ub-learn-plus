@@ -354,7 +354,7 @@ void main() {
     await tester.pumpAndSettle();
     final prefs = await SharedPreferences.getInstance();
     expect((jsonDecode(prefs.getString('reader.unclear.v3.functional_programming')!) as Map)['1.2:es1']['ranges'], [[0, 1]]);
-    for (var i = 0; i < 400 && value() < 1; i++) {
+    for (var i = 0; i < 1000 && value() < 1; i++) {
       controller.jumpTo(math.min(controller.offset + 600, controller.position.maxScrollExtent));
       await tester.pump();
       await tester.pump();

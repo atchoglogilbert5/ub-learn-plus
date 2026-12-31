@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import '../extra_figures.dart';
 import '../figure.dart';
 import '../figure_kinds.dart';
 import 'more_figures.dart';
@@ -24,6 +25,7 @@ List<Mark> world(double x, List<(String, double, double)> objects, String holds)
 /// The drawings of Formal Logic, by the block behind which they stand.
 final Map<String, Figure> logicFigures = {
   ...moreLogicFigures,
+  ...extraLogicFigures,
   '1.1:generalExample': tree('Each node is the root of one subformula: four nodes, four subformulas.',
     const Branch(r'$\land$', [_p, Branch(r'$\neg$', [_q])])),
   '1.3:t0': Figure(r'$F\oplus G$ is true where exactly one of the two holds, so not in the middle.', 92, const [

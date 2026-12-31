@@ -28,9 +28,10 @@ class GithubButton extends StatelessWidget {
   final VoidCallback onPressed;
   const GithubButton({super.key, required this.onPressed});
   @override
-  Widget build(BuildContext context) => ValueListenableBuilder(
-    valueListenable: GithubProgressSync.instance.state,
-    builder: (context, state, _) {
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: Listenable.merge([GithubProgressSync.instance.state, coverFilling]),
+    builder: (context, _) {
+      final state = coverFilling.value ? SyncState.syncing : GithubProgressSync.instance.state.value;
       final (icon, color, label) = _badge(state, Look(context));
       return IconButton(
         onPressed: onPressed,
@@ -44,7 +45,7 @@ class GithubButton extends StatelessWidget {
     });
 }
 
-/// A ring that turns while progress is saved or loaded. It always ends its turn, so that a quick sync can be seen too;
+/// A ring that turns while progress is saved or loaded. It turns at least once, so that a quick sync can be seen too;
 /// then the [child] with the result grows in its place.
 class SyncBadge extends StatefulWidget {
   final bool turning;
@@ -71,6 +72,9 @@ class _SyncBadgeState extends State<SyncBadge> with SingleTickerProviderStateMix
     if (widget.turning) {
       _ring = true;
       _turn.repeat();
+    } else if ((_turn.lastElapsedDuration ?? Duration.zero) >= _turn.duration!) {
+      _turn.stop();
+      _ring = false;
     } else {
       _turn.forward().then((_) { if (mounted && !widget.turning) setState(() => _ring = false); });
     }

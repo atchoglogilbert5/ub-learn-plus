@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import '../figure.dart';
 import '../figure_kinds.dart';
+import 'extra_figures.dart';
 import 'bwl_figures.dart' show stackMarks;
 
 // Drawings for the pages of VWL. `3.7:d` stands at the end of page 3.7, `7.7:s1` behind the block with this id.
@@ -63,6 +64,7 @@ Figure _selection(String caption, double border) => plot(caption, [
 ], maxX: 10, maxY: 10, x: '1', y: '€', height: 190);
 
 final vwlPageFigures = <String, Figure>{
+  ...extraVwlFigures,
   // ---- 1
   '1.5:d': Figure('Needs are larger than the resources, so three questions must be answered.', 150, [
     const Box(1, 4, 348, 26, tint: Tint.orange, fill: .18), const Note('needs', 175, 17, bold: true), const Box(1, 36, 170, 26, tint: Tint.blue, fill: .18), const Note('resources', 86, 49, bold: true), const Note('scarcity', 260, 49, size: 12.5), const Box(175, 36, 174, 26, tint: Tint.soft),

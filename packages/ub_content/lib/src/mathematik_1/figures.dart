@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import '../extra_figures.dart';
 import '../figure.dart';
 import '../figure_kinds.dart';
 import 'more_figures.dart';
@@ -36,6 +37,7 @@ Figure coordinateSquare(String caption, List<String> corners, String map, String
 /// The drawings of Mathematics I, by the block behind which they stand.
 final Map<String, Figure> mathsFigures = {
   ...moreMathsFigures,
+  ...extraMathsFigures,
   '7.1:t0': complexPlane,
   '9.4:inversion': grid('The diagonal entries swap places. The other two change sign.', [
     ['a   b', 'd   −b'], ['c   d', '−c   a'],

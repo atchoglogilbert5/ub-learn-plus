@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import '../figure.dart';
 import '../figure_kinds.dart';
+import 'extra_figures.dart';
 import 'bwl_2.dart';
 
 // Drawings for the pages of BWL. `4.7:d` stands at the end of page 4.7, `4.7:s2` behind the block with this id.
@@ -558,4 +559,5 @@ final bwlPageFigures = <String, Figure>{
     const Stroke([(85, 20), (85, 140)], tint: Tint.soft, dashed: true, width: 1), const Stroke([(349, 20), (349, 140)], tint: Tint.soft, dashed: true, width: 1), const Note('today', 85, 10, side: Side.right, size: 12, gap: 0), const Note('deadline', 349, 10, side: Side.left, size: 12, gap: 0),
   ]),
   '9.23:d': bars('The numbers of the bicycle company.', const [('Capacity', 200, '200'), ('Demand', 150, '150'), ('Stock', 30, '30')], names: 66, tints: const [Tint.soft, Tint.blue, Tint.teal]),
+  ...extraBwlFigures,
 };

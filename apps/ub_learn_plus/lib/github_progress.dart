@@ -6,6 +6,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:ub_content/ub_content.dart';
 import 'github_oauth.dart';
+import 'points.dart';
 import 'progress.dart';
 import 'progress_store.dart';
 import 'status.dart';
@@ -63,7 +64,7 @@ Json progressSnapshot(ProgressStore store, {Json? previous}) {
       if (store.unclear(course) case final marks when marks.isNotEmpty) 'unclear': unclearToJson(marks),
     };
   }
-  return {'version': 1, 'courses': entries};
+  return {'version': 1, 'courses': entries, 'points': pointsToJson(store.points.value)};
 }
 
 /// Only well-formed data is applied. A malformed remote file is never overwritten.
@@ -72,6 +73,8 @@ Future<void> mergeProgress(ProgressStore store, Json cloud) async {
     throw const FormatException('Unsupported progress data');
   }
   final rows = cloud['courses'] as Json;
+  // A file from before the points has none.
+  final points = cloud['points'] == null ? null : pointsFromJson(cloud['points']);
   for (final course in courses) {
     final row = rows[course.id];
     if (row == null) continue;
@@ -106,6 +109,7 @@ Future<void> mergeProgress(ProgressStore store, Json cloud) async {
       throw const FormatException('Invalid final score');
     }
   }
+  if (points != null) await store.mergePoints(points);
   for (final course in courses) {
     final row = rows[course.id] as Json?;
     if (row == null) continue;
@@ -193,6 +197,9 @@ class GithubProgressApi {
 
 /// What the GitHub button and popup show.
 enum SyncState { signedOut, syncing, synced, problem }
+
+/// Whether the cover behind the page still fills up. Until then the GitHub button does not show the result, so both end together.
+final coverFilling = ValueNotifier<bool>(false);
 
 /// Remote-only persistence; the session remains readable while offline.
 class GithubProgressSync {

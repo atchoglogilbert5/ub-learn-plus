@@ -29,7 +29,7 @@ void main() {
     expect(find.text('ChatGPT (Codex)'), findsOneWidget);
     // The version stands above the credit and is the one the app is built with.
     expect(File('pubspec.yaml').readAsStringSync(), contains('version: $appVersion+'));
-    expect(tester.getTopLeft(find.text('UB Read $appVersion')).dy, lessThan(tester.getTopLeft(find.text('Made with')).dy));
+    expect(tester.getTopLeft(find.text('VERSION $appVersion')).dy, lessThan(tester.getTopLeft(find.text('Made with')).dy));
     expect(find.text('Claude (Code)'), findsOneWidget);
     expect(tester.getTopLeft(find.byType(MadeWith)).dy,
       greaterThanOrEqualTo(tester.getBottomLeft(find.byKey(const ValueKey('course-artificial_intelligence'))).dy));

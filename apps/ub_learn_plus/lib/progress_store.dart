@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:ub_content/ub_content.dart';
+import 'points.dart';
 import 'unclear.dart';
 
 typedef _Reading = ({double? position, bool started, bool read, int positionUpdated});
@@ -12,7 +13,7 @@ typedef _Test = ({int? best, _Dated running, _Dated result});
 const _Dated _never = (data: null, updated: 0);
 
 /// A session-only view of the GitHub data. No new progress is written to SQLite
-/// or preferences, only the marks of what is not clear. The former local database is read once for a safe migration.
+/// or preferences, only the points and the marks of what is not clear. The former local database is read once for a safe migration.
 class ProgressStore {
   ProgressStore._(this.live);
   final bool live;
@@ -21,6 +22,8 @@ class ProgressStore {
   // What is not clear, by course and block. A copy on the phone also keeps it without a connection to GitHub.
   final _unclear = <String, Map<String, Unclear>>{};
   final unclearRevision = ValueNotifier<int>(0);
+  final _points = ValueNotifier<Points>(noPoints);
+  ValueListenable<Points> get points => _points;
   String? _legacyPath;
   bool _migrationFinished = false;
   void Function()? onChanged;
@@ -43,6 +46,9 @@ class ProgressStore {
         store._unclear[script.course.id] = unclearFromJson(jsonDecode(prefs.getString(marksKeyFor(script.course)) ?? '{}'));
       } catch (_) { /* A damaged copy is no reason to stay closed. */ }
     }
+    try {
+      if (prefs.getString(pointsKey) case final saved?) store._points.value = pointsFromJson(jsonDecode(saved));
+    } catch (_) { /* The same holds for the points. */ }
     if (!_inMemory) {
       final path = '${await getDatabasesPath()}/progress.db';
       if (await databaseExists(path)) {
@@ -153,6 +159,19 @@ class ProgressStore {
     await (await SharedPreferences.getInstance()).setString(marksKeyFor(course), jsonEncode(unclearToJson(marks)));
   }
 
+  Future<void> savePoints({required int points, required int total, required Map<String, int> days}) async {
+    await _setPoints((points: points, total: total, days: {...days}, updated: _nextTime(_points.value.updated)));
+    onChanged?.call();
+  }
+  /// The newer state wins as a whole.
+  Future<void> mergePoints(Points remote) async {
+    if (remote.updated > _points.value.updated) await _setPoints(remote);
+  }
+  Future<void> _setPoints(Points value) async {
+    _points.value = value;
+    await (await SharedPreferences.getInstance()).setString(pointsKey, jsonEncode(pointsToJson(value)));
+  }
+
   Future<void> mergeReading(Course course, {required double? position,
     required int updated, required bool started, required bool read}) async {
     final useRemote = position != null &&
@@ -177,6 +196,8 @@ class ProgressStore {
   }
 }
 
+// The copy of the points on the phone.
+const pointsKey = 'points.v1';
 // Legacy progress keys are read only for migration to GitHub.
 const readerProgressKey = 'reader.progress.v2';
 // Mathematics I keeps the key from the time when it was the only course.

@@ -52,7 +52,9 @@ class _GithubRefreshState extends State<GithubRefresh> with TickerProviderStateM
   double _filled = 0, _speed = 0;
 
   // Seconds in which a cover fills up at most this fast, and how long it stays afterwards.
-  static const _shortest = 1.8, _stay = .8;
+  static const _shortest = 1.8, _stay = .5;
+  // Once the synchronization is done, the rest fills up faster.
+  static const _ending = 1.15;
   double get _open => MediaQuery.paddingOf(context).top + 126;
 
   @override
@@ -63,6 +65,8 @@ class _GithubRefreshState extends State<GithubRefresh> with TickerProviderStateM
 
   @override
   void dispose() {
+    // Other pages cannot be built again while this one is taken away.
+    if (_phase == _Phase.load) scheduleMicrotask(() => coverFilling.value = false);
     GithubProgressSync.instance.state.removeListener(_started);
     _ticker.dispose();
     _sheet.dispose();
@@ -87,13 +91,17 @@ class _GithubRefreshState extends State<GithubRefresh> with TickerProviderStateM
       if (_phase == _Phase.pull) _filled = math.min(_sheet.value / _open, 1.0) * CoverMoment.pulled;
     } else if (_ticker.isActive) {
       _ticker.stop();
+      coverFilling.value = false;
       _pushedBack = false;
       // A synchronization that still runs must end before the next one.
       if (_phase != _Phase.load || _synced) _phase = _Phase.idle;
     }
   }
 
-  void _enter(_Phase phase) => setState(() { _phase = phase; _since = _time.value; });
+  void _enter(_Phase phase) {
+    setState(() { _phase = phase; _since = _time.value; });
+    coverFilling.value = phase == _Phase.load;
+  }
 
   void _tick(Duration elapsed) {
     final before = _time.value;
@@ -112,7 +120,7 @@ class _GithubRefreshState extends State<GithubRefresh> with TickerProviderStateM
   // goes on more and more slowly, so it never stands still and is only full at the very end.
   void _fill(double seconds) {
     final ready = _synced && _success, done = ready ? 1.0 : GithubProgressSync.instance.progress;
-    final wanted = _filled < done ? 1 / _shortest : math.max(0.0, math.min(done + .28, .95) - _filled) * .8;
+    final wanted = ready ? 1 / _ending : _filled < done ? 1 / _shortest : math.max(0.0, math.min(done + .28, .95) - _filled) * .8;
     _speed += (wanted - _speed) * math.min(1, seconds * 12);
     _filled = math.min(ready ? 1.0 : .95, _filled + _speed * seconds);
   }
@@ -135,7 +143,10 @@ class _GithubRefreshState extends State<GithubRefresh> with TickerProviderStateM
     }
     if (_sheet.value <= 0) return offset;
     // Pushing the page up closes the cover first. The synchronization goes on.
-    if (_phase == _Phase.load || _phase == _Phase.done) _pushedBack = true;
+    if (_phase == _Phase.load || _phase == _Phase.done) {
+      _pushedBack = true;
+      coverFilling.value = false;
+    }
     final used = math.min(-offset, _sheet.value / .75);
     _sheet.value = math.max(0, _sheet.value - used * .75);
     return offset + used;
@@ -164,7 +175,10 @@ class _GithubRefreshState extends State<GithubRefresh> with TickerProviderStateM
     }
     if (!mounted) return;
     // At the start the page may not have moved yet when a synchronization fails at once.
-    if (_sheet.value <= 0 && !_sheet.isAnimating) _phase = _Phase.idle;
+    if (_sheet.value <= 0 && !_sheet.isAnimating) {
+      _phase = _Phase.idle;
+      coverFilling.value = false;
+    }
     // At the start the GitHub button shows a problem.
     if (!_success && !atStart) {
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(
@@ -173,8 +187,9 @@ class _GithubRefreshState extends State<GithubRefresh> with TickerProviderStateM
     }
   }
 
-  // On phones without animations only the filling moves.
-  CoverMoment _moment() => CoverMoment(_filled, time: MediaQuery.disableAnimationsOf(context) ? 0 : _time.value);
+  // On phones without animations only the filling moves. A full cover stands still: the work is done.
+  CoverMoment _moment() => CoverMoment(_filled, time: MediaQuery.disableAnimationsOf(context) ? 0
+    : _phase == _Phase.done && _success ? _since : _time.value);
 
   @override
   Widget build(BuildContext context) {
