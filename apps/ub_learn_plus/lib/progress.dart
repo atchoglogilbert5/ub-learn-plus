@@ -19,9 +19,9 @@ class TestRules {
   final Duration time;
   const TestRules._(this.count, this.pass, this.time);
   /// 75 % of a section test and 70 % of the final test must be right. A task like one
-  /// on the sheet has 90 seconds, every other question 45.
+  /// on the sheet has 45 seconds, every other question 30.
   factory TestRules.forQuestions(Iterable<Question> all, int? section) {
-    final seconds = all.fold(0, (sum, q) => sum + (q.likeSheet ? 90 : 45));
+    final seconds = all.fold(0, (sum, q) => sum + (q.likeSheet ? 45 : 30));
     return TestRules._(all.length, (all.length * (section == null ? 70 : 75) / 100).ceil(), Duration(minutes: (seconds / 60).ceil()));
   }
   // Every draw of a test has the same number of questions of each kind.
@@ -48,11 +48,30 @@ class CourseSteps {
   final bool reading, finalTest;
   /// Whether the test of each section is passed, by the number of the section.
   final Map<int, bool> sectionTests;
-  CourseSteps(ProgressStore store, Script script) :
+  /// How far each test is, from 0 to 1: the answered part while it is running, or else its best result.
+  final Map<int, double> shares;
+  /// The test that was worked on last and is not handed in yet. The section is null for the final test.
+  final ({int? section, int answered, int count})? running;
+  CourseSteps(ProgressStore store, Script script) : this._(store, script, _runningTests(store, script));
+  CourseSteps._(ProgressStore store, Script script, Map<int?, ({int answered, int count})> open) :
     reading = readingDone(store, script.course),
     finalTest = testPassed(store, script.course, null),
     sectionTests = {for (var i = 0; i < script.sheets.length; i++)
-      script.numberOf(i): testPassed(store, script.course, script.numberOf(i))};
+      script.numberOf(i): testPassed(store, script.course, script.numberOf(i))},
+    shares = {for (var i = 0; i < script.sheets.length; i++) script.numberOf(i): switch (open[script.numberOf(i)]) {
+      (:final answered, :final count) => answered / count,
+      null => (bestScore(store, script.course, script.numberOf(i)) ?? 0) / storedSection,
+    }},
+    running = open.isEmpty ? null : (section: open.keys.first, answered: open.values.first.answered, count: open.values.first.count);
+  // The last one comes first.
+  static Map<int?, ({int answered, int count})> _runningTests(ProgressStore store, Script script) {
+    final course = script.course;
+    final sections = [null, for (var i = 0; i < script.sheets.length; i++) script.numberOf(i)].where((one) => store.running(course, one) != null).toList()
+      ..sort((a, b) => store.runningUpdated(course, b) - store.runningUpdated(course, a));
+    return {for (final section in sections)
+      if (RunningTest.load(store, course, section) case final run?)
+        section: (answered: run.items.where((item) => item.answered).length, count: run.items.length)};
+  }
   int get passed => sectionTests.values.where((passed) => passed).length;
   int get sections => sectionTests.length;
   bool get tests => passed == sections;

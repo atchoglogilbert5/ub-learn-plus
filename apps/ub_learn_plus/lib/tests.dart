@@ -5,6 +5,7 @@ import 'package:ub_ui/ub_ui.dart';
 import 'diagram_view.dart';
 import 'figure_view.dart';
 import 'look.dart';
+import 'pads.dart';
 import 'progress.dart';
 import 'progress_store.dart';
 import 'reader.dart';
@@ -16,6 +17,8 @@ class TestState {
   RunningTest? run;
   // The answers of the attempt that was just finished.
   List<TestItem>? result;
+  // What was written for each question. It lasts as long as the course is open.
+  final pads = <TestItem, PadState>{};
 }
 
 /// A test inside the script: at the end of each sheet, and the final test at the
@@ -84,6 +87,7 @@ class _TestPanelState extends State<TestPanel> {
   void _start() {
     setState(() {
       _state..result = null ..late = false ..run = RunningTest.start(widget.store, widget.script, widget.section);
+      _state.pads.clear();
     });
     _watch();
     _show();
@@ -237,12 +241,12 @@ class _TestPanelState extends State<TestPanel> {
       const SizedBox(height: 8),
       LinearProgressIndicator(value: (run.at + 1) / run.items.length, minHeight: 4,
         backgroundColor: look.accent.withValues(alpha: .18), valueColor: AlwaysStoppedAnimation(look.accent)),
-      // Shows which task on the paper sheet can be solved in the same way.
-      if (!_isFinal && item.question.likeSheet) Padding(padding: const EdgeInsets.only(top: 10),
-        child: Text(likeText(placeOf(widget.script, item.question).lesson.worksheetLabel, item.question.sheetParts),
-          style: TextStyle(color: look.accent, fontSize: 14, fontWeight: FontWeight.w600))),
-      const SizedBox(height: 18),
+      const SizedBox(height: 4),
+      // Leads to the part of the script that helps, after the name of the task on the paper sheet that is solved in the same way.
+      _RereadLink(widget.script, item.question, like: !_isFinal && item.question.likeSheet),
+      const SizedBox(height: 6),
       QuestionView(item, key: ValueKey('${identityHashCode(run)}:${run.at}'), checked: run.checked,
+        pad: _state.pads.putIfAbsent(item, PadState.new),
         onSubmitted: _isFinal ? null : _check,
         onAnswer: (answer) {
           if (_state.run != run) return;
@@ -332,7 +336,8 @@ class QuestionView extends StatelessWidget {
   final bool checked;
   final ValueChanged<String> onAnswer;
   final VoidCallback? onSubmitted;
-  const QuestionView(this.item, {super.key, this.checked = false, required this.onAnswer, this.onSubmitted});
+  final PadState pad;
+  const QuestionView(this.item, {super.key, required this.pad, this.checked = false, required this.onAnswer, this.onSubmitted});
 
   @override
   Widget build(BuildContext context) {
@@ -347,7 +352,10 @@ class QuestionView extends StatelessWidget {
       if (question.code case final code?) ...[const SizedBox(height: 14), CodeBox(code)],
       if (question.diagram case final diagram?) ...[const SizedBox(height: 14), DiagramView(diagram)],
       if (question.figure case final figure?) ...[const SizedBox(height: 14), FigureView(figure)],
-      const SizedBox(height: 20),
+      const SizedBox(height: 10),
+      if (TruthTable.of(question) case final table?) ...[TruthTablePad(table, pad, checked: checked), const SizedBox(height: 4)],
+      NotePad(pad),
+      const SizedBox(height: 10),
       if (question.isTyped) ...[
         Text('Your answer', style: TextStyle(color: look.muted)),
         const SizedBox(height: 6),
@@ -399,7 +407,8 @@ class QuestionView extends StatelessWidget {
 class _RereadLink extends StatelessWidget {
   final Script script;
   final Question question;
-  const _RereadLink(this.script, this.question);
+  final bool like;
+  const _RereadLink(this.script, this.question, {this.like = false});
   @override
   Widget build(BuildContext context) {
     final accent = Look(context).accent;
@@ -410,7 +419,7 @@ class _RereadLink extends StatelessWidget {
       style: TextButton.styleFrom(foregroundColor: accent, padding: EdgeInsets.zero, minimumSize: const Size(48, 48)),
       child: Row(mainAxisSize: MainAxisSize.min, spacing: 8, children: [
         Icon(Icons.menu_book_outlined, size: 18, color: accent),
-        Flexible(child: MathText(title, style: TextStyle(color: accent, fontSize: 15, height: 1.35, fontWeight: FontWeight.w600))),
+        Flexible(child: MathText(like ? '${likeText(lesson.worksheetLabel, question.sheetParts)} · $title' : title, style: TextStyle(color: accent, fontSize: 15, height: 1.35, fontWeight: FontWeight.w600))),
       ]),
     ));
   }

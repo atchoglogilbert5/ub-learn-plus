@@ -16,7 +16,7 @@ import 'github_ui.dart';
 import 'look.dart';
 
 /// The version in pubspec.yaml. A small fix raises the last number, a new feature the middle one.
-const appVersion = '2.1.0';
+const appVersion = '2.2.0';
 
 /// The version and the credit at the bottom of the home page. Names only: the logos need permission.
 class MadeWith extends StatelessWidget {
@@ -178,6 +178,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final position = progressOf(current);
     final script = scripts[current.id]!;
     final sheet = sheetAtProgress(script, position);
+    final test = steps(current)?.running;
 
     Widget heading(String text) => Padding(
       padding: const EdgeInsets.only(top: 28, bottom: 12),
@@ -199,7 +200,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         final below = text.width * .85 + 4 + value.width > inner;
         return (height: math.max(18.0, below ? height + value.height : math.max(text.height, value.height)), below: below);
       }
-      final parts = [sizeOf(_parts[0], '100%'), sizeOf(_parts[1], '$most/$most'), sizeOf(_parts[2])];
+      final parts = [sizeOf(_parts[0], '100%'), sizeOf(_parts[1], '$most/$most'), sizeOf(_parts[2], '99/99')];
       final perRow = math.max(1, ((inner + _boxGap) / (box.width + _boxGap)).floor());
       final rows = (most / perRow).ceil();
       final sizes = (textWidth: width - 24, title: title, parts: parts,
@@ -235,25 +236,31 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         ],
       ]));
     }
-    // One box for each section test: its number, or a check once it is passed.
+    // One box for each section test: its number, or a check once it is passed. On the way
+    // there it fills up, with the answered questions or with the best result so far.
     Widget boxes(CourseSteps steps) {
       final color = steps.tests ? done : accent;
       return ExcludeSemantics(
         child: Wrap(spacing: _boxGap, runSpacing: _boxGap, children: [
-          for (final MapEntry(key: number, value: passed) in steps.sectionTests.entries) Container(
-            width: box.width, height: box.height, alignment: Alignment.center,
-            decoration: BoxDecoration(color: passed ? color : null, borderRadius: BorderRadius.circular(4),
-              border: Border.all(color: passed ? color : line)),
-            child: passed ? Icon(Icons.check, size: boxScaler.scale(12), color: dark ? Colors.black : Colors.white)
-              : Text('$number', textScaler: boxScaler, strutStyle: StrutStyle.disabled,
-                style: TextStyle(color: muted, fontSize: 10, height: 1, fontWeight: FontWeight.w600)),
-          ),
+          for (final MapEntry(key: number, value: passed) in steps.sectionTests.entries)
+            if ((passed ? 1.0 : steps.shares[number]!, steps.running?.section == number) case (final share, final running)) Container(
+              key: ValueKey('box-$number-${(share * 100).round()}'),
+              width: box.width, height: box.height, alignment: Alignment.center,
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(4), color: passed ? color : null,
+                gradient: passed || share == 0 ? null : LinearGradient(begin: Alignment.bottomCenter, end: Alignment.topCenter,
+                  colors: [accent.withValues(alpha: .5), accent.withValues(alpha: .5), Colors.transparent, Colors.transparent], stops: [0, share, share, 1]),
+                border: Border.all(color: passed ? color : share > 0 || running ? accent : line)),
+              child: passed ? Icon(Icons.check, size: boxScaler.scale(12), color: dark ? Colors.black : Colors.white)
+                : Text('$number', textScaler: boxScaler, strutStyle: StrutStyle.disabled,
+                  style: TextStyle(color: share > 0 || running ? ink : muted, fontSize: 10, height: 1, fontWeight: FontWeight.w600)),
+            ),
         ]),
       );
     }
     // Reading and the section tests are blue on the way and green once they are done.
     List<Widget> started(Course course, CourseSteps steps, _CardSizes sizes) {
       final value = steps.reading ? 1.0 : progressOf(course);
+      final last = steps.running?.section == null ? steps.running : null;
       final color = value >= 1 ? done : accent;
       Widget under(Widget child) => Padding(padding: const EdgeInsets.only(left: 26, top: _under, bottom: _between), child: child);
       return [
@@ -266,7 +273,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           steps.tests ? done : accent, '${steps.passed} of ${steps.sections} passed')),
         under(boxes(steps)),
         // Only the final test is faded until it is passed, never the card or cover.
-        Opacity(opacity: steps.finalTest ? 1 : .50, child: part(_parts[2], steps.finalTest, sizes.parts[2])),
+        Opacity(opacity: steps.finalTest || last != null ? 1 : .50, child: part(_parts[2], steps.finalTest, sizes.parts[2],
+          last == null ? null : _value('${last.answered}/${last.count}', accent, '${last.answered} of ${last.count} answered'))),
       ];
     }
     Widget Function(_CardSizes) card(Course course) => (sizes) => Material(
@@ -351,7 +359,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 children: [
                   Text(current.title, maxLines: 1, overflow: TextOverflow.ellipsis,
                      style: TextStyle(color: ink, fontSize: 15, fontWeight: FontWeight.w600)),
-                  Text('${script.label} ${script.numberOf(sheet)} · ${script.sheets[sheet].title}', maxLines: 1, overflow: TextOverflow.ellipsis,
+                  // A test that is not handed in yet is more important than the place in the text.
+                  Text(test == null ? '${script.label} ${script.numberOf(sheet)} · ${script.sheets[sheet].title}'
+                    : '${test.section == null ? 'Final test' : '${capitalized(sectionNoun(current))} ${test.section} test'}: ${test.answered} of ${test.count} done',
+                    maxLines: 1, overflow: TextOverflow.ellipsis,
                     style: TextStyle(color: muted, fontSize: 13)),
                 ],
               )),
