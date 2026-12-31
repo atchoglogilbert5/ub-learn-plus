@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ub_content/ub_content.dart';
+import 'package:ub_learn_plus/github_progress.dart';
 import 'package:ub_learn_plus/github_refresh.dart';
 import 'package:ub_learn_plus/main.dart';
 import 'package:ub_learn_plus/progress_store.dart';
@@ -141,6 +142,33 @@ void main() {
       }
       expect(seen, unorderedEquals(PullCover.values));
     }
+  });
+
+  testWidgets('the synchronization at the start of the app shows a cover, a later one does not', (tester) async {
+    phone(tester);
+    final sync = GithubProgressSync.instance;
+    addTearDown(() { sync.starting = false; sync.state.value = SyncState.signedOut; });
+    await tester.pumpWidget(const MathsReader());
+    await tester.pumpAndSettle();
+    sync.state.value = SyncState.syncing;
+    await frames(tester, .6);
+    expect(cover, findsNothing);
+    sync.state.value = SyncState.signedOut;
+    sync.starting = true;
+    sync.state.value = SyncState.syncing;
+    await frames(tester, .6);
+    expect(cover, findsOneWidget);
+    expect(tester.getTopLeft(find.byType(CustomScrollView).evaluate().isEmpty ? find.byType(SingleChildScrollView).first : find.byType(CustomScrollView)).dy, greaterThan(100));
+    await frames(tester, 5);
+    expect(cover, findsNothing);
+    // The GitHub button shows a problem, so nothing pops up.
+    expect(find.byType(SnackBar), findsNothing);
+    // The page can still be pulled, and pushed up while the start is synchronized.
+    await (await pull(tester, 240)).up();
+    await frames(tester, .5);
+    expect(cover, findsOneWidget);
+    await frames(tester, 5);
+    await tester.pumpAndSettle();
   });
 
   testWidgets('every cover can be drawn at any moment and in any size', (tester) async {

@@ -194,6 +194,8 @@ class GithubProgressSync {
   GithubOAuthSession? _session;
   Timer? _timer;
   bool _pending = false;
+  /// Whether the running synchronization belongs to the start of the app.
+  bool starting = false;
   Future<void>? _initialization;
   Future<bool>? _running;
   bool get connected => _session != null;
@@ -210,6 +212,7 @@ class GithubProgressSync {
         final session = GithubOAuthSession.fromJson(jsonDecode(saved) as Json);
         if (session.clientId == buildGithubClientId) {
           _session = session;
+          starting = true;
           await syncNow();
         }
       }
@@ -290,6 +293,7 @@ class GithubProgressSync {
     } finally {
       client.close();
       _running = null;
+      starting = false;
       if (_pending) schedule();
     }
   }

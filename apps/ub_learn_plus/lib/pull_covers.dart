@@ -4,9 +4,7 @@ import 'package:ub_ui/ub_ui.dart';
 
 /// The covers behind the page: computer science and business. One of them shows
 /// when the page is pulled down, and its animation is the only sign of loading.
-enum PullCover {
-  bits, terminal, network, stock
-}
+enum PullCover { bits, terminal, network, stock, sorting, branches, market, circuit, coins, snake }
 
 /// What a cover shows at one moment. The part from [from] to [to] is lit, both
 /// between 0 and 1; [time] in seconds moves the small things.
@@ -66,6 +64,12 @@ class CoverPainter extends CustomPainter {
       case PullCover.terminal: _terminal(canvas, size, scale, middle);
       case PullCover.network: _network(canvas, size, scale, middle);
       case PullCover.stock: _stock(canvas, size, scale, middle);
+      case PullCover.sorting: _sorting(canvas, size, scale, middle);
+      case PullCover.branches: _branches(canvas, size, scale, middle);
+      case PullCover.market: _market(canvas, size, scale, middle);
+      case PullCover.circuit: _circuit(canvas, size, scale, middle);
+      case PullCover.coins: _coins(canvas, size, scale, middle);
+      case PullCover.snake: _snake(canvas, size, scale, middle);
     }
     canvas.restore();
   }
@@ -201,6 +205,213 @@ class CoverPainter extends CustomPainter {
       final high = math.min(y(open), y(close)), low = math.max(y(open), y(close));
       canvas.drawLine(Offset(x, high - 6 * scale), Offset(x, low + 6 * scale), Paint()..color = color ..strokeWidth = 1.5 * scale);
       canvas.drawRRect(RRect.fromLTRBR(x - 5 * scale, high - scale, x + 5 * scale, low + scale, Radius.circular(2 * scale)), Paint()..color = color);
+    }
+  }
+
+  // Draws something twice: dark everywhere, and bright where the light is.
+  void _twice(Canvas canvas, Size size, double start, double width, void Function(bool lit) draw) {
+    draw(false);
+    if (now.to <= now.from) return;
+    canvas.save();
+    // At both ends the light also reaches what stands beside the first and the last point.
+    canvas.clipRect(Rect.fromLTRB(now.from <= 0 ? 0 : start + now.from * width, 0, now.to >= 1 ? size.width : start + now.to * width, size.height));
+    draw(true);
+    canvas.restore();
+  }
+
+  // Bars that a selection sort puts in order, one after the other.
+  static const _bars = [7, 15, 3, 11, 18, 5, 13, 1, 16, 9, 20, 4, 12, 17, 2, 14, 6, 19, 10, 8];
+  // The order at the start and after every step.
+  static final _orders = () {
+    final orders = [[..._bars]];
+    for (var i = 0; i < _bars.length; i++) {
+      final next = [...orders.last], least = next.indexOf(i + 1);
+      next[least] = next[i];
+      next[i] = i + 1;
+      orders.add(next);
+    }
+    return orders;
+  }();
+  void _sorting(Canvas canvas, Size size, double scale, double middle) {
+    _fill(canvas, size, const Color(0xff0b1020));
+    final count = _bars.length, step = (size.width - 40 * scale) / count, ground = middle + 44 * scale;
+    void bar(double place, double value, Color color) {
+      final x = 20 * scale + (place + .5) * step;
+      canvas.drawRRect(RRect.fromLTRBR(x - step * .36, ground - (6 + value / count * 78) * scale, x + step * .36, ground, Radius.circular(2.5 * scale)),
+        Paint()..color = color);
+    }
+    const dark = Color(0xff2a3654);
+    if (now.from > 0) {
+      // The bars fall back into their old order behind the light.
+      for (var i = 0; i < count; i++) {
+        final old = (now.from * count - i).clamp(0.0, 1.0);
+        bar(i.toDouble(), i + 1 + (_bars[i] - i - 1) * old, Color.lerp(_green, dark, old)!);
+      }
+      return;
+    }
+    final done = now.to * count, at = math.min(done.floor(), count - 1), part = Curves.easeInOut.transform((done - at).clamp(0.0, 1.0));
+    for (var value = 1; value <= count; value++) {
+      final from = _orders[at].indexOf(value), to = _orders[at + 1].indexOf(value);
+      final moving = from != to && part > 0 && part < 1;
+      bar(from + (to - from) * part, value.toDouble(), moving ? _yellow : value <= at || part == 1 && value == at + 1 ? _green : dark);
+    }
+  }
+
+  // The history of a program: two branches leave the main line and are merged again.
+  static const _lanes = [
+    (0.0, 1.0, 0.0, _blue, [0.0, .15, .3, .46, .64, .82, 1.0]),
+    (.15, .64, -29.0, _violet, [.3, .46]),
+    (.3, 1.0, 29.0, _green, [.46, .62, .78]),
+  ];
+  void _branches(Canvas canvas, Size size, double scale, double middle) {
+    _fill(canvas, size, const Color(0xff0d1117));
+    final start = 34 * scale, width = size.width - 2 * start;
+    double x(double part) => start + part * width;
+    _twice(canvas, size, start, width, (lit) {
+      for (final (from, to, lane, color, _) in _lanes.reversed) {
+        final y = middle + lane * scale, bend = .13 * width;
+        final path = Path()..moveTo(x(from), middle);
+        if (lane != 0) {
+          path..cubicTo(x(from) + bend * .6, middle, x(from) + bend * .4, y, x(from) + bend, y) ..lineTo(x(to) - bend, y)
+            ..cubicTo(x(to) - bend * .4, y, x(to) - bend * .6, middle, x(to), middle);
+        } else { path.lineTo(x(to), middle); }
+        canvas.drawPath(path, Paint()..color = lit ? color : const Color(0xff26303c) ..style = PaintingStyle.stroke ..strokeWidth = 3 * scale);
+      }
+    });
+    for (final (_, _, lane, color, commits) in _lanes) {
+      for (final commit in commits) {
+        final lit = _lit(commit), at = Offset(x(commit), middle + lane * scale);
+        // A commit pops up when the light reaches it.
+        final pop = lit && now.from <= 0 ? math.max(0.0, 1 - (now.to - commit) * 9) : 0.0;
+        canvas.drawCircle(at, (6.5 + 4 * pop) * scale, Paint()..color = const Color(0xff0d1117));
+        canvas.drawCircle(at, (5 + 4 * pop) * scale, Paint()..color = lit ? Color.lerp(color, _white, pop)! : const Color(0xff33404e));
+      }
+    }
+    _text(canvas, 'main', Offset(x(0) - 12 * scale, middle - 25 * scale), 11 * scale, const Color(0xff6b7f93), bold: false);
+    _text(canvas, 'merge', Offset(x(1) - 22 * scale, middle - 25 * scale), 11 * scale, _lit(1) ? _yellow : const Color(0xff33404e), bold: false);
+  }
+
+  // Supply and demand. The demand moves, and with it the price where both meet.
+  void _market(Canvas canvas, Size size, double scale, double middle) {
+    _fill(canvas, size, const Color(0xff101426));
+    final start = 46 * scale, width = size.width - 2 * start, floor = middle + 40 * scale, height = 84 * scale;
+    Offset at(double quantity, double price) => Offset(start + quantity * width, floor - price * height);
+    final axis = Paint()..color = const Color(0xff4a5578) ..strokeWidth = 1.5 * scale ..strokeCap = StrokeCap.round;
+    canvas.drawLine(at(0, 0), at(0, 1.05), axis);
+    canvas.drawLine(at(0, 0), at(1.04, 0), axis);
+    final shift = now.time > 0 ? .1 * math.sin(now.time * 1.9) : 0.0;
+    double supply(double quantity) => .1 + .8 * quantity;
+    double demand(double quantity) => .92 - .8 * quantity + shift;
+    _twice(canvas, size, start, width, (lit) {
+      Paint pen(Color color) => Paint()..color = lit ? color : const Color(0xff2b3454) ..strokeWidth = 2.5 * scale ..strokeCap = StrokeCap.round;
+      canvas.drawLine(at(.04, supply(.04)), at(.96, supply(.96)), pen(_green));
+      canvas.drawLine(at(.06, demand(.06)), at(.94, demand(.94)), pen(_blue));
+    });
+    final quantity = (.82 + shift) / 1.6, meet = at(quantity, supply(quantity));
+    if (_lit(quantity)) {
+      final dashes = Paint()..color = _yellow.withValues(alpha: .7) ..strokeWidth = 1.2 * scale;
+      for (var x = start; x < meet.dx; x += 7 * scale) { canvas.drawLine(Offset(x, meet.dy), Offset(math.min(x + 4 * scale, meet.dx), meet.dy), dashes); }
+      for (var y = meet.dy; y < floor; y += 7 * scale) { canvas.drawLine(Offset(meet.dx, y), Offset(meet.dx, math.min(y + 4 * scale, floor)), dashes); }
+      canvas.drawCircle(meet, 5.5 * scale * (1 + .12 * math.sin(now.time * 7)), Paint()..color = _yellow);
+      _text(canvas, 'P', Offset(start - 12 * scale, meet.dy), 12 * scale, _yellow, center: true);
+      _text(canvas, 'Q', Offset(meet.dx, floor + 10 * scale), 12 * scale, _yellow, center: true);
+    }
+    _text(canvas, 'S', at(.96, supply(.96)) + Offset(11 * scale, 0), 13 * scale, _lit(.96) ? _green : const Color(0xff4a5578), center: true);
+    _text(canvas, 'D', at(.94, demand(.94)) + Offset(12 * scale, 0), 13 * scale, _lit(.94) ? _blue : const Color(0xff4a5578), center: true);
+  }
+
+  // Bits run through three logic gates and switch on a lamp.
+  static const _wires = [
+    [(0.0, -36.0), (.3, -36.0)], [(0.0, -14.0), (.3, -14.0)], [(0.0, 14.0), (.3, 14.0)], [(0.0, 36.0), (.3, 36.0)],
+    [(.3, -25.0), (.5, -25.0), (.5, -9.0), (.66, -9.0)], [(.3, 25.0), (.5, 25.0), (.5, 9.0), (.66, 9.0)], [(.66, 0.0), (1.0, 0.0)],
+  ];
+  static const _gates = [(.3, -25.0, '&'), (.3, 25.0, '≥1'), (.66, 0.0, '=1')];
+  void _circuit(Canvas canvas, Size size, double scale, double middle) {
+    _fill(canvas, size, const Color(0xff04150f));
+    final start = 38 * scale, width = size.width - 2 * start;
+    Offset at((double, double) point) => Offset(start + point.$1 * width, middle + point.$2 * scale);
+    _twice(canvas, size, start, width, (lit) {
+      for (final wire in _wires) {
+        final path = Path()..moveTo(at(wire.first).dx, at(wire.first).dy);
+        for (final point in wire.skip(1)) { path.lineTo(at(point).dx, at(point).dy); }
+        canvas.drawPath(path, Paint()..color = lit ? _green : const Color(0xff12402f) ..style = PaintingStyle.stroke ..strokeWidth = 2 * scale);
+      }
+    });
+    // The signals on their way through the wires.
+    if (now.time > 0) {
+      for (final (i, wire) in _wires.indexed) {
+        final points = [for (final point in wire) at(point)];
+        final lengths = [for (var k = 1; k < points.length; k++) (points[k] - points[k - 1]).distance];
+        var rest = (now.time * .7 + i * .29) % 1 * lengths.fold(0.0, (sum, length) => sum + length), k = 0;
+        while (k < lengths.length - 1 && rest > lengths[k]) { rest -= lengths[k++]; }
+        final place = Offset.lerp(points[k], points[k + 1], rest / lengths[k])!;
+        if (_lit((place.dx - start) / width)) canvas.drawCircle(place, 3 * scale, Paint()..color = _white);
+      }
+    }
+    for (final (x, y, name) in _gates) {
+      final lit = _lit(x), box = RRect.fromRectAndRadius(Rect.fromCenter(center: at((x, y)), width: 40 * scale, height: 36 * scale), Radius.circular(5 * scale));
+      canvas.drawRRect(box, Paint()..color = lit ? const Color(0xff0f3d2c) : const Color(0xff08241a));
+      canvas.drawRRect(box, Paint()..color = lit ? _green : const Color(0xff1a5a42) ..style = PaintingStyle.stroke ..strokeWidth = 1.6 * scale);
+      _text(canvas, name, at((x, y)), 14 * scale, lit ? _white : const Color(0xff3f8469), center: true);
+    }
+    for (var i = 0; i < 4; i++) {
+      final bit = (i * 5 + (now.time * 1.3 + i * .23).floor() * 3) % 4 < 2 ? '1' : '0';
+      _text(canvas, bit, at((0, _wires[i].first.$2)) - Offset(11 * scale, 0), 14 * scale, _lit(0) ? _blue : const Color(0xff2b5f78), center: true);
+    }
+    final lamp = at((1, 0)), on = _lit(1);
+    if (on) canvas.drawCircle(lamp, (17 + 2 * math.sin(now.time * 7)) * scale, Paint()..color = _yellow.withValues(alpha: .25));
+    canvas.drawCircle(lamp, 10 * scale, Paint()..color = on ? _yellow : const Color(0xff2f3a20));
+  }
+
+  // Stacks of coins that grow like savings with interest.
+  static const _stacks = [1, 2, 2, 3, 3, 4, 5, 5, 6, 8, 9, 11];
+  void _coins(Canvas canvas, Size size, double scale, double middle) {
+    _fill(canvas, size, const Color(0xff1a1206));
+    final step = (size.width - 36 * scale) / _stacks.length, ground = middle + 44 * scale, thick = 7 * scale;
+    canvas.drawLine(Offset(12 * scale, ground + 2 * scale), Offset(size.width - 12 * scale, ground + 2 * scale), Paint()..color = const Color(0xff4b3a18) ..strokeWidth = 1.5 * scale);
+    for (final (i, count) in _stacks.indexed) {
+      final x = 18 * scale + (i + .5) * step, wide = math.min(step * .84, 27 * scale);
+      final full = (now.to * _stacks.length - i).clamp(0.0, 1.0) * count, gone = (now.from * _stacks.length - i).clamp(0.0, 1.0) * count;
+      void coin(double level, bool lit) {
+        final box = RRect.fromRectAndRadius(Rect.fromLTWH(x - wide / 2, ground - (level + 1) * thick, wide, thick - 1.2 * scale), Radius.circular(2.6 * scale));
+        canvas.drawRRect(box, Paint()..color = lit ? _yellow : const Color(0xff33280f));
+        if (lit) canvas.drawLine(Offset(x - wide / 2 + 4 * scale, box.top + 1.6 * scale), Offset(x + wide / 2 - 4 * scale, box.top + 1.6 * scale), Paint()..color = const Color(0xffffe7ae) ..strokeWidth = scale);
+      }
+      for (var level = 0; level < count; level++) { coin(level.toDouble(), level < full.floor() && level < count - gone.floor()); }
+      // The next coin still falls onto its stack.
+      if (full > 0 && full < count) coin(full.floor() + (1 - full % 1) * 3, true);
+    }
+    if (_lit(1)) _text(canvas, '€', Offset(28 * scale, middle - 22 * scale), 26 * scale, _yellow, center: true);
+  }
+
+  // The old phone game: the snake is the bar, and it eats coins on its way.
+  void _snake(Canvas canvas, Size size, double scale, double middle) {
+    _fill(canvas, size, const Color(0xff07140d));
+    final cell = 13 * scale, columns = math.max(9, ((size.width - 12 * scale) / cell).floor()), left = (size.width - columns * cell) / 2;
+    Offset at(int column, int row) => Offset(left + (column + .5) * cell, middle + (row - 3) * cell);
+    for (var column = 0; column < columns; column++) {
+      for (var row = 0; row < 7; row++) { canvas.drawCircle(at(column, row), .9 * scale, Paint()..color = const Color(0xff17402a)); }
+    }
+    // The way goes up and down in wide steps from the left to the right.
+    final way = <(int, int)>[];
+    var row = 5;
+    for (var column = 0; column < columns; column++) {
+      way.add((column, row));
+      if (column % 4 == 2 && column < columns - 2) {
+        final next = row == 5 ? 1 : 5, step = (next - row).sign;
+        while (row != next) { row += step; way.add((column, row)); }
+      }
+    }
+    final head = (now.to * way.length).ceil() - 1, tail = (now.from * way.length).floor();
+    for (var i = 7; i < way.length - 1; i += 9) {
+      if (i > head) _text(canvas, '€', at(way[i].$1, way[i].$2), 13 * scale, _yellow, center: true);
+    }
+    for (var i = tail; i <= head; i++) {
+      final place = at(way[i].$1, way[i].$2), last = i == head;
+      final color = last ? _white : Color.lerp(const Color(0xff15803d), _green, (i - tail + 1) / (head - tail + 1))!;
+      canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: place, width: cell - (last ? 0 : 1.6 * scale), height: cell - (last ? 0 : 1.6 * scale)),
+        Radius.circular((last ? 5 : 3) * scale)), Paint()..color = color);
+      if (last) canvas.drawCircle(place + Offset(2 * scale, -2 * scale), 1.7 * scale, Paint()..color = const Color(0xff07140d));
     }
   }
 }
