@@ -1,8 +1,6 @@
 import 'models.dart';
 import 'mathematik_1/sheets.dart' as maths;
 import 'formal_logic/sheets.dart';
-import 'economics/bwl.dart';
-import 'economics/vwl.dart';
 
 // Pass this as `package` when loading a course image.
 const contentPackage = 'ub_content';
@@ -35,8 +33,6 @@ const List<Course> courses = [
 List<Sheet> sheetsForCourse(Course course) => switch (course.id) {
   'mathematik_1' => maths.sheets,
   'formal_logic' => formalLogicSheets,
-  'bwl' => bwlSheets,
-  'vwl' => vwlSheets,
   _ => const [],
 };
 

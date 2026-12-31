@@ -548,6 +548,15 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
           ),
           if (Navigator.canPop(context))
             Positioned(left: 4, child: BackButton(color: ink)),
+          if (widget.script.glossary.isNotEmpty)
+            Positioned(right: 4, child: IconButton(
+              key: const ValueKey('search-theory'), icon: const Icon(Icons.search), color: ink, tooltip: 'Search the theory',
+              onPressed: () {
+                final entry = _entries[_index.entryAt(_progress.value)];
+                _LessonView(index: _index, entry: entry, part: _parts.first, mastery: null, marks: _marks, onMark: _editMark, onFormula: _toggleFormula)
+                  ._showDefinitions(context, _index.termsOf(entry.lesson));
+              },
+            )),
           ]),
           Expanded(
             child: NotificationListener<ScrollMetricsNotification>(
@@ -670,42 +679,44 @@ class _LessonView extends StatelessWidget {
     return part.build!(context, this, dark ? const Color(0xffeeeeee) : const Color(0xff152332), dark);
   }
 
+  // Without a [single] term: a search through all definitions and the whole theory of the course.
   void _showDefinitions(BuildContext context, List<String> terms, {String? single}) {
-    final glossary = index.script.glossary;
+    final script = index.script, glossary = script.glossary;
     final thisContext = context;
+    final dark = Theme.of(context).brightness == Brightness.dark, ink = dark ? const Color(0xffeeeeee) : const Color(0xff152332);
     String query = '';
+    Widget definition(String term) => SelectionArea(child: MathText(glossary[term]!, style: const TextStyle(fontSize: _textSize, height: 1.5)));
     showDialog<void>(
       context: context,
       builder: (context) => StatefulBuilder(builder: (context, update) {
-        final entries = single != null ? <String>[single]
-            : query.trim().isEmpty ? terms
-            : (glossary.keys.where((term) => term.toLowerCase().contains(query.trim().toLowerCase())).toList()..sort());
+        final found = query.trim().isEmpty ? (terms: terms, parts: const <TheoryPart>[]) : script.search(query);
         return AlertDialog(
           title: Text(single ?? 'Technical definitions'),
           content: SizedBox(
             width: 360,
             child: single != null
-                ? SingleChildScrollView(child: SelectionArea(child: MathText(glossary[single]!, style: const TextStyle(fontSize: _textSize, height: 1.5))))
+                ? SingleChildScrollView(child: definition(single))
                 : SizedBox(height: 400, child: Column(children: [
                     TextField(
                       onChanged: (value) => update(() {query = value;}),
                       decoration: const InputDecoration(prefixIcon: Icon(Icons.search),
-                        hintText: 'Search all definitions', isDense: true),
+                        hintText: 'Word, method or property', isDense: true),
                     ),
                     const SizedBox(height: 10),
-                    Expanded(child: entries.isEmpty
-                      ? const Center(child: Text('No matching term'))
+                    Expanded(child: found.terms.isEmpty && found.parts.isEmpty
+                      ? Center(child: Text(query.trim().isEmpty ? 'Search in English or German' : 'No matching term'))
                       : ListView.separated(
-                        itemCount: entries.length,
+                        // A new search starts at its best result.
+                        key: ValueKey(query),
+                        itemCount: found.terms.length + found.parts.length,
                         separatorBuilder: (_, _) => const Divider(),
-                        itemBuilder: (_, i) => Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 6),
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text(entries[i], style: TextStyle(
-                              fontWeight: FontWeight.bold)),
+                        itemBuilder: (context, i) => Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          child: i < found.terms.length ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text(found.terms[i], style: const TextStyle(fontWeight: FontWeight.bold)),
                             const SizedBox(height: 5),
-                            SelectionArea(child: MathText(glossary[entries[i]]!, style: const TextStyle(fontSize: _textSize, height: 1.5))),
-                          ]),
+                            definition(found.terms[i]),
+                          ]) : _found(thisContext, found.parts[i - found.terms.length], ink, dark),
                         ),
                       )),
                   ])),
@@ -721,6 +732,13 @@ class _LessonView extends StatelessWidget {
       }),
     );
   }
+
+  /// A part of the theory as a result of the search.
+  Widget _found(BuildContext context, TheoryPart found, Color ink, bool dark) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    _Heading(found.lesson.number, found.heading, ink, dark),
+    const SizedBox(height: 5),
+    for (final (i, block) in found.blocks.indexed) _block(context, block, ink, dark, links: false, next: found.blocks.elementAtOrNull(i + 1)),
+  ]);
 
   Widget _title(String text, Color ink) => Padding(
     padding: const EdgeInsets.only(bottom: 10),

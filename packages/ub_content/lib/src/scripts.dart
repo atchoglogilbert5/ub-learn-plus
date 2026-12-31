@@ -1,16 +1,24 @@
-import 'courses.dart';
-import 'databases/script.dart';
-import 'economics/bwl.dart';
 import 'economics/bwl_1.dart';
 import 'economics/bwl_2.dart';
 import 'economics/bwl_3.dart';
 import 'economics/bwl_4.dart';
 import 'economics/bwl_5.dart';
-import 'economics/bwl_figures.dart';
-import 'economics/glossary.dart';
-import 'economics/titles.dart';
-import 'economics/vwl.dart';
-import 'economics/vwl_figures.dart';
+import 'economics/bwl_6.dart';
+import 'economics/bwl_7.dart';
+import 'economics/bwl_8.dart';
+import 'economics/bwl_9.dart';
+import 'economics/vwl_1.dart';
+import 'economics/vwl_2.dart';
+import 'economics/vwl_3.dart';
+import 'economics/vwl_4.dart';
+import 'economics/vwl_5.dart';
+import 'economics/vwl_6.dart';
+import 'economics/vwl_7.dart';
+import 'economics/vwl_8.dart';
+import 'economics/vwl_10.dart';
+import 'economics/lectures.dart';
+import 'courses.dart';
+import 'databases/script.dart';
 import 'figure.dart';
 import 'formal_logic/figures.dart';
 import 'formal_logic/practice_figures.dart';
@@ -29,9 +37,8 @@ final Map<String, Script> scripts = {
     mathematik1Script,
     functionalProgrammingScript,
     _fromTopics(formalLogic, formalLogicSheets, glossary, {...logicFigures, ...logicPracticeFigures}),
-    Script(bwl, [bwl1, bwl2, bwl3, bwl4, bwl5, ..._oldSheets(bwlSheets.skip(5), bwlTitles)], economicsGlossary, label: 'Einheit', heading: 'Einheit',
-      figures: {...bwl1Figures, ...bwl2Figures, ...bwl3Figures, ...bwl4Figures, ...bwl5Figures, ...bwlFigures}),
-    _fromTopics(vwl, vwlSheets, economicsGlossary, vwlFigures, vwlTitles),
+    Script(bwl, slidesOnly([bwl1, bwl2, bwl3, bwl4, bwl5, bwl6, bwl7, bwl8, bwl9]), const {}, label: 'Einheit', heading: 'Einheit', figures: bwlFigures),
+    Script(vwl, slidesOnly([vwl1, vwl2, vwl3, vwl4, vwl5, vwl6, vwl7, vwl8, vwl10]), const {}, label: 'Termin', heading: 'Termin', figures: vwlFigures),
     databasesScript,
   ]) script.course.id: script,
 };
@@ -47,10 +54,6 @@ Script _fromTopics(Course course, List<Sheet> sheets, Map<String, String> glossa
     ]),
 ], glossary, label: sectionLabel(course), heading: isTheoryOnly(course) ? sectionLabel(course) : 'Übungsblatt', figures: figures);
 
-List<ScriptSheet> _oldSheets(Iterable<Sheet> sheets, Map<String, List<String>> titles) => [
-  for (final sheet in sheets) ScriptSheet(sheet.title, number: sheet.number, [for (final (j, topic) in sheet.topics.indexed) _lesson('${sheet.number}.${j + 1}', topic, titles)]),
-];
-
 Lesson _lesson(String number, Topic topic, Map<String, List<String>> titles) {
   Example example(String id, String problem, String solution) =>
     Example([TextBlock('$number:$id:problem', problem)], [TextBlock('$number:$id', solution)]);
@@ -60,7 +63,7 @@ Lesson _lesson(String number, Topic topic, Map<String, List<String>> titles) {
     final matching = formalLogicExamples[number]!;
     return Lesson(
       number: number, title: topic.title,
-      general: parseBlocks('$number:t', logicTheory[number]!),
+      general: parseBlocks('$number:g', logicTheory[number]!),
       examples: [
         ('Example', example('generalExample', topic.generalProblem, topic.generalAnswer)),
         ('Example', example('workedExample', topic.workedProblem, topic.workedAnswer)),

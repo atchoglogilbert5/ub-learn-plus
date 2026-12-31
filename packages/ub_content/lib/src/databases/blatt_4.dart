@@ -1,4 +1,5 @@
 import '../script.dart';
+import 'theory.dart';
 
 // The material of the sheet, once with the names of the sheet and a text in each language.
 const _tables = r'''
@@ -59,26 +60,7 @@ A ship of a line calls at a harbour at a certain minute of every hour. The direc
 ''';
 
 final databasesBlatt4 = ScriptSheet('SQL', [
-  lesson('4.1', 'Creating tables with rules', general: r'''
-## Table definition
-`CREATE TABLE` declares names, data types (Datentypen), primary keys and references. Create referenced tables before dependent ones.
-
-## Null value
-`NULL` means unknown (unbekannt). `NOT NULL` makes a value mandatory. `UNIQUE` prevents repeated known values.
-
-## Check constraint
-A `CHECK` condition (Prüfbedingung) rejects false results. An unknown result can pass. Use a Boolean column when true, false and unknown are allowed.
-
-## Text pattern
-With `LIKE`, an underscore matches one character and a percent sign any sequence. `LENGTH` checks text length. Forbid a pair of letters by negating their joint occurrence.
-
-## Referential action
-`CASCADE` propagates an update or deletion. `SET NULL` clears the referencing value and requires a nullable column (Fremdschlüsselaktion).
-
-#1. Identify each primary key and all four references. Treat station and direction as separate roles.
-#2. Translate each required value, range, uniqueness rule and text pattern individually.
-#3. Attach the required action to each reference for update or deletion. Test boundaries and nulls.
-''', example: (r'''
+  lesson('4.1', 'Creating tables with rules', general: databasesTheory['4.1']!, example: (r'''
 Create a table for tickets. The code is the key and has the form T-XXX. Each ticket has a holder. The hall refers to `Hall`; when a hall is deleted, its tickets are deleted.
 ''', r'''
 ```sql
@@ -200,24 +182,7 @@ d) Das Attribut Fahrzeug hat die Form FN-XX-XX, wobei X beliebige Zeichen darste
 Hinweis: `https://sqlize.online`
 ''')),
 
-  lesson('4.2', 'Queries with groups and subqueries', general: '''
-## Explicit join
-`JOIN ... ON` names the connecting columns (Verbundbedingung). A table used under two roles needs distinct aliases.
-
-## Distinct count
-`COUNT(DISTINCT column)` counts different known values (verschiedene Werte) within each group.
-
-## Universal query
-A query about every line (Allquantifizierung) asks whether any required line lacks a matching visit.
-
-## Comparison with a mean
-A subquery (Unterabfrage) computes one reference value for the outer comparison.
-
-#1. Join stations, schedules and vehicles through their keys. Group alternatives with parentheses.
-#2. Count distinct partners for each requested group.
-#3. For every line reject stations where a required line has no visit.
-#4. Compute service counts per station before averaging them. Compare counts to that mean and sort as requested.
-''', example: (r'''
+  lesson('4.2', 'Queries with groups and subqueries', general: databasesTheory['4.2']!, example: (r'''
 How many ships does each line have? Lines without a ship should appear with 0.
 ''', r'''
 A normal join would drop the lines without a ship. `LEFT JOIN` keeps every row of the left table and fills the missing columns with `NULL`. `COUNT(ship)` does not count `NULL`.
@@ -400,23 +365,7 @@ d) Bestimmen Sie alle Stationen, welche von allen Linien bedient werden.
 e) Bestimmen Sie alle Stationen, die überdurchschnittlich häufig bedient werden (pro Stunde). Sortieren Sie die Ergebnisse absteigend nach Stationsnamen.
 ''')),
 
-  lesson('4.3', 'Changing data and tables', general: '''
-## Deletion
-`DELETE` removes rows (Datensätze) satisfying a condition. Test two required stops with separate existence checks linked to the same vehicle.
-
-## Update
-`UPDATE ... SET` changes selected values (Änderung). Arithmetic on a null value normally leaves it unknown.
-
-## Schema change
-`ALTER TABLE` changes a table definition (Schemaänderung). Use it to add or remove a column or add a constraint.
-
-## Table removal
-`DROP TABLE` removes the whole table (Tabellenlöschung), including its definition. Dependent references must be handled.
-
-#1. Preview affected keys with a query and check both stops for each vehicle.
-#2. Apply the deletion and update with their conditions. Verify the affected rows.
-#3. Review existing values before adding constraints. Identify dependent foreign keys before dropping a column or table.
-''', example: (r'''
+  lesson('4.3', 'Changing data and tables', general: databasesTheory['4.3']!, example: (r'''
 All ships whose name begins with MS-K now belong to line 3. Write the statement.
 ''', r'''
 ```sql
@@ -530,18 +479,7 @@ f) Löschen Sie die Tabelle Bahnstation.
 Hinweis: `ALTER TABLE r ADD CHECK (P);`
 ''')),
 
-  lesson('4.4', 'Joining a table with itself', general: '''
-## Self-join
-A self-join (Selbstverbund) uses two aliases for the same table. Each candidate pair describes one departure and one arrival.
-
-## Time window
-The allowed window (Zeitfenster) includes readiness at departure. Arrival must be later in the same hour.
-
-#1. Give the timetable one alias for the start and one for the destination.
-#2. Match the same trip using its vehicle, line and direction as defined in the schema. Filter both stops.
-#3. Require readiness at or before departure and departure before arrival.
-#4. Select the six requested columns with clear aliases and order by arrival ascending.
-''', example: (r'''
+  lesson('4.4', 'Joining a table with itself', general: databasesTheory['4.4']!, example: (r'''
 Find all pairs of different ships that belong to the same line. Each pair should appear once.
 ''', r'''
 The table `Ship` is needed twice. The condition `a.ship < b.ship` prevents a pair of a ship with itself and the same pair in reversed order.

@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 import '../figure.dart';
 import '../figure_kinds.dart';
 import '../script.dart';
@@ -9,21 +8,25 @@ final bwl2 = lecture(2, 'Industrial revolutions and digital transformation', r''
 How many years passed from the idea to a product that is ready for the market (Marktfähigkeit)?
 - Electric motor: 65 years (1821 to 1886).
 - Polystyrene (Polystyrol): 96 years (1840 to 1936).
+- Vacuum tube (Vakuumröhre): 1882 to 1915.
+- Radio (Rundfunk): 1887 to 1922.
+- X-rays (Röntgenstrahlen): 1895 to 1913.
 - Nylon: 10 years (1930 to 1940).
+- Nuclear reactor (Nuklearreaktor): 1932 to 1942.
+- Polyethylene (Polyethylen): 1933 to 1939.
+- Radar: 1935 to 1940.
+- Atomic bomb (Atombombe): 1938 to 1945.
 - Transistor: 3 years (1948 to 1951).
 - Solar battery: 2 years (1953 to 1955).
-- The later the idea, the shorter the way to the market.
 ---
-This is what technology dynamics (Technologiedynamik) means: new technology arrives faster and faster. A company has less and less time to react, because a competitor can bring an idea to the market within a few years.
+Read each bar from its starting year to its end year. The difference is the time to market. Many later bars are shorter, but there are exceptions. Polystyrene took longer than the earlier electric motor.
 
 = 4 | Technology as the basis of change | Veränderung
 - Technological progress (technologischer Fortschritt) is the basis of change in the economy and in society.
 - It can lead to radical, "disruptive" changes.
 - Baumol (2002): almost all economic growth since the 18th century goes back to innovation.
 ---
-Economic growth means that a country makes more goods and services than before. More workers or more hours also give more output, but only up to a limit. Better ideas have no such limit: the same worker makes far more shirts with a machine than by hand.
-
-A change is disruptive if the new solution does not improve the old one a little but replaces it. The digital camera did this to film.
+The slide links technical progress to two kinds of change. It can affect how an economy works and how people live. Baumol’s statement is about the part innovation plays in long-term economic growth.
 
 = 5 | Schumpeter: basic innovations | Veränderung
 - Schumpeter (1939): technical innovations are the basis of upheavals that come in cycles.
@@ -31,7 +34,7 @@ A change is disruptive if the new solution does not improve the old one a little
 - What counts is not the invention (Invention), a discovery at one point in time. What counts is its adoption (Adoption) by the broad mass of people.
 - Creative destruction (schöpferische Zerstörung).
 ---
-An idea in a laboratory changes nothing yet. The electric motor existed for decades before factories used it everywhere. Only then did work, prices and cities change.
+Separate the moment of invention from widespread use. Schumpeter’s point concerns what happens when many people adopt a technology. A basic innovation can then change much more than one product.
 --- example
 A laboratory invents a battery in 2020. A company sells it from 2025 on. In 2035 most buses drive with it. When does it change the economy?
 --- solution
@@ -39,45 +42,45 @@ A laboratory invents a battery in 2020. A company sells it from 2025 on. In 2035
 
 = 6 | What an industrial revolution is | Industrielle Revolution
 - The transition from an agrarian society (Agrargesellschaft) to an industrial society (Industriegesellschaft).
-- It also reshapes the social order and the order of work (Sozial- und Arbeitsordnung).
+- The result is a reshaping of, among other things, the social order and the order of work (Sozial- und Arbeitsordnung): economic and social change.
 - It starts with technical inventions: the steam engine (Dampfmaschine) and ways to make iron and steel.
 - The term goes back to Friedrich Engels and Adolphe Jérôme Blanqui.
 - Today it is often divided into three industrial revolutions. Is a fourth one going on now?
 ---
-In an agrarian society most people work on farms and make many things at home. In an industrial society many people work in factories for a wage and buy what they need.
+The shift from agriculture to industry changes both how goods are made and how work is organised. The steam engine illustrates the technology side of this wider change.
 
 = 7 | Definition of the industrial revolution | Industrielle Revolution
 - The expression appeared in the early 19th century, by analogy with "political revolution".
 - It means a rapid change of production techniques (rascher Wandel von Produktionstechniken), and therefore of economic and social structures.
 - Originally it meant the time when new power machines and machine tools were introduced and the factory industry began in England at the end of the 18th century.
 ---
-The word was chosen on purpose. A political revolution replaces a government within a short time. An industrial revolution replaces the way of producing, and then much of daily life has to follow.
+The word “revolution” emphasises the speed and reach of the change. The original use referred to new machinery and factories in England. The broader definition also includes the changes in the economy and society that follow.
 
 = 8 | First industrial revolution: steam | 1. Industrielle Revolution
-- Time: about 1760 to 1880.
+- Time: about 1760 to 1880 (or the end of the 18th century).
 - Origin: first Great Britain, also north-western Europe.
 - Source of energy (Energieträger): coal.
 - Work by machines that are driven by water and steam.
-- Technical triggers (technologische Auslöser): steam engine, mechanical loom (mechanischer Webstuhl), iron processing (Eisenverarbeitung).
+- Technical triggers (technologische Auslöser): steam engine, mechanical loom (mechanischer Webstuhl, textile technologies), iron processing (Eisenverarbeitung).
 ---
-Before that, work depended on muscles, wind and water. A steam engine runs day and night, wherever there is coal. A mechanical loom weaves faster than any weaver, and with iron you can build machines, bridges and railways.
+Keep the period, place, fuel and machinery separate. Coal is the energy source. The steam engine is a technology that uses energy to do mechanical work.
 
 = 9 (10) | Steam power: the first engine | 1. Industrielle Revolution – Dampfkraft
 - Inventor: Thomas Newcomen (1712, Great Britain).
 - First use of the pump: in mining, to bring ground water to the surface.
 - So mines, above all coal mines, could now be much deeper than just below the surface.
 ---
-Here you can see how one technology drives the next. The pump makes deeper coal mines possible, more coal feeds more steam engines, and more engines need more coal.
+Groundwater limited how deep a mine could go. A pump could bring that water to the surface, allowing work farther underground.
 
 = 10 (11) | Steam power: Watt's improvement | 1. Industrielle Revolution – Dampfkraft
-- Watt developed it further (1769, Great Britain).
+- Steam turbine (Dampfturbine): Watt's further development (1769, Great Britain).
 - Above all he improved its efficiency (Wirkungsgrad).
 - It is the basis of electrification (Elektrifizierung) until today.
 - For almost 200 years steam power shaped technical, economic and social life.
 ---
-Efficiency (Wirkungsgrad) says how much of the energy that you put in comes out as useful work. Watt's engine needed far less coal for the same work, so it paid off in factories too and not only next to a coal mine.
+Compare the contributions. Newcomen’s example concerns pumping water from mines. Watt’s improvement concerns how efficiently the engine works.
 
-Most power stations still work with steam: heat makes steam, the steam turns a turbine and the turbine drives a generator.
+The slide connects steam power with electrification and describes its continuing influence on technology, business and society for almost two centuries.
 
 = 11 (12) | First industrial revolution: effects | 1. Industrielle Revolution – Auswirkungen
 Effects (Auswirkungen):
@@ -90,9 +93,7 @@ Social change (gesellschaftlicher Wandel):
 - the constitutional state (Rechtsstaat)
 - transition to a civil society (bürgerliche Gesellschaft)
 ---
-The factory owners had the machines, and the workers had only their labour. One worker alone could not demand higher wages, but all together could. That is the idea of a trade union.
-
-Freedom of trade means that everybody may open a business. Before that, guilds (Zünfte) decided who was allowed to be a baker or a smith.
+Population growth describes a change in numbers. The widening gap refers to the relative positions of workers and owners. The slide then lists changes in rights, organisation and government.
 
 = 12 (13) | Why it began in Great Britain | 1. Industrielle Revolution – Umfeld: Situation Großbritannien
 - Long periods of peace.
@@ -103,36 +104,30 @@ Freedom of trade means that everybody may open a business. Before that, guilds (
 - One customs area (einheitliches Zollgebiet).
 - A world empire secured raw materials (Rohstoffe) and sales markets (Absatzmärkte).
 ---
-A new machine alone is not enough. It also needs workers, energy, material, customers and people who dare to invest. Great Britain had all of this at the same time.
-
-One customs area means that goods can cross the whole country without duties. So the market is large, and an expensive machine pays off sooner.
+Group the conditions by what they supplied. Land ownership and agricultural productivity affected the availability of workers. Coal supported metal production. Trade connections provided raw materials and markets.
 
 = 13 (14) | Second industrial revolution: electricity | 2. Industrielle Revolution
-- Time: about 1880 to 1950.
+- Time: about 1880 to 1950, or the early 20th century.
 - Origin: Europe, above all France and Germany, and the USA.
 - Sources of energy: coal and oil.
 - Assembly lines (Fließbänder) and mass production (Massenfertigung).
 - Technical triggers: combustion engine (Verbrennungsmotor), electricity and electronics, plastics (Kunststoffe), assembly line.
 ---
-Electric power is easy to move: a cable is enough. And a machine that makes thousands of equal parts makes each single part cheap. Both together turn expensive products into goods for everybody.
+The period combines new sources of power, new materials and changes in production. Electricity powered equipment. The assembly line organised work for mass production.
 
 = 14 (15) | Electricity in the factory | 2. Industrielle Revolution – Elektrizität
 - Generators (Stromgeneratoren) made it possible.
 - Inventor: Thomas Alva Edison (USA).
 - Machines could now stand anywhere in a factory (variable Verortung von Industrieanlagen).
 ---
-With steam, one large engine turned a long shaft under the ceiling, and every machine had to stand below this shaft. With electricity each machine has its own motor. So machines can stand in the order in which the work is done. That was the condition for the assembly line.
+The key word is flexibility. Electricity made it possible to choose where to put equipment within the factory. The illustration compares a fixed arrangement with a more flexible one.
 
 = 15 (16) | The assembly line | 2. Industrielle Revolution – Fließband
 - It made mass production with division of labour possible (arbeitsteilige Massenproduktion).
 - It is a process innovation (Prozessinnovation): higher productivity and efficiency give a cost advantage (Kostenvorteil).
 - Examples: slaughterhouse (1862) and Ford (1913).
 ---
-A product innovation is a new product. A process innovation is a new way to make a product. Ford's car was not new in 1913, but the way it was built was. The work came to the worker, and everybody did only one small step again and again.
---- example
-At Ford the assembly of one car took about 12.5 hours before the line and about 1.5 hours with it. A worker's hour costs 30 cents. How much does the labour for one car cost before and after?
---- solution
-Before: 12.5 × 30 = 375 cents. After: 1.5 × 30 = 45 cents. The labour for this step costs less than an eighth. This is the cost advantage (Kostenvorteil) of a process innovation. The hours are the known values for Ford, the wage is only an example.
+Division of labour means splitting production into steps. On an assembly line, different workers carry out different steps. The slide classifies the change as a process innovation because the method of production changes.
 
 = 16 (17) | Second industrial revolution: effects | 2. Industrielle Revolution – Auswirkungen
 Effects (Auswirkungen):
@@ -145,26 +140,26 @@ Social change (gesellschaftlicher Wandel):
 - parliamentary democracy (parlamentarische Demokratie)
 - welfare states (Sozialstaaten)
 ---
-Lower costs mean lower prices, and at the same time people earn more. So normal families could buy things that only rich people had before. Workers were now also many voters. They wanted a vote in parliament and protection against illness, accidents and poverty in old age.
+Lower production costs and higher incomes describe the economic effects. The social changes concern mass production, mass society and forms of government and social provision.
 
 = 17 (18) | Germany in the second industrial revolution | 2. Industrielle Revolution – Umfeld: Situation Deutschland
 - In the 19th century Germany was an innovator. It had studied the example of Great Britain.
 - Two things made it successful in manufacturing (verarbeitendes Gewerbe): qualified workers with a sound education, and an understanding of industry.
 - Before the First World War the German chemical industry made 80% of world production.
 ---
-Germany started later, so it could learn from others and use the newest methods right away. The chemical industry shows why education was so important: new dyes and medicines come from trained chemists, not from chance.
+The slide gives two reasons for Germany’s position in manufacturing. Workers had a strong educational background, and there was an understanding of industry. The chemical industry illustrates the scale reached before the First World War.
 
-= 18-19 (19-20) | Third industrial revolution: electronics | 3. Industrielle Revolution
+= 18 (19) | Third industrial revolution: electronics | 3. Industrielle Revolution
 - Time: about 1950 to 1990 (or from the early 1970s on).
 - The scientific lead moved from Western Europe to the USA.
 - Sources of energy: coal, nuclear power (Kernkraft) and perhaps oil.
 - IT is used to automate production.
-- Technical triggers: microelectronics (Mikroelektronik), information and communication technology, automation of production.
+- Technical triggers: microelectronics (Mikroelektronik), information and communication technology, automation of production by electronics and IT.
+
+= 19 (20) | Precondition for mass distribution | 3. Industrielle Revolution
 - Precondition (Voraussetzung): the assembly line made mass production and the spread of information technology possible.
 ---
-The first revolution replaced muscles, the third one also replaces simple decisions. A controlled machine measures, compares and corrects itself. Before that, a worker had to stand next to it.
-
-The precondition shows that the revolutions build on each other. Without mass production, computers would have stayed too expensive for most people.
+The assembly line links the second and third revolutions. Mass production made information technology more widely available. Electronics and IT could then be used to automate production.
 
 = 20 (21) | Third industrial revolution: effects | 3. Industrielle Revolution – Auswirkungen
 Effects (Auswirkungen):
@@ -176,7 +171,7 @@ Social change (gesellschaftlicher Wandel):
 - civil society (Zivilgesellschaft)
 - the change is not finished yet
 ---
-Globalisation means that countries are connected more and more by trade, money, people and information. A shirt is designed in one country, sewn in another one and sold in a third one. Cheap communication makes this possible.
+Networking connects people across borders. The slide also identifies changes in energy use. It describes the wider social change as still in progress.
 
 = 21 (22) | The three revolutions: innovations | Ausmaß der Innovationen
 First revolution:
@@ -196,7 +191,7 @@ Third revolution:
 - Machines replace more and more human work.
 - World Wide Web.
 ---
-Notice the new rules for companies in the first revolution. An innovation can also be a new institution. A company with limited liability can collect money from many people, and only then can it pay for a railway.
+Follow the changing focus across the three columns. The first includes raw materials and early transport. The second includes changes in products and processes. The third brings electronics, software and connected computing.
 
 = 22 (23) | The three revolutions: effects | Einige Auswirkungen der ersten drei industriellen Revolutionen
 Technological:
@@ -215,7 +210,7 @@ Social:
 - women in paid work (Frauen in der Erwerbsarbeit)
 - constant growth of the gross domestic product (BIP) and more prosperity
 ---
-In an exam answer you can use the same three groups: technological, economic, social. Name one example for each and one downside, such as lost jobs or the gap between workers and owners.
+Use the question to choose the column. How is production carried out? That is technological. Which jobs and businesses emerge? That is economic. How do work, education and living standards change? That is social.
 --- exam
 Which technological developments and social changes shaped the four industrial revolutions, and how do they influence the world of work today? (4 points)
 --- solution
@@ -233,25 +228,27 @@ Work today: machines do simple and repeated tasks. More people work with compute
 - An average person in Great Britain was 15 times better off in the year 2000 than their ancestors around 1700.
 - This is measured by real income (Realeinkommen), food, clothing, housing and education (Maddison, 2001).
 ---
-Real income (Realeinkommen) is income without the effect of higher prices. If your wage doubles and all prices double too, your real income stays the same.
+The comparison combines income with food, clothing, housing and education. It concerns an average person in Britain at two points in time.
 
-Fifteen times sounds like a huge jump, but it took 300 years. A growth of only about 0.9% per year is enough, because each year grows on top of all the years before.
+Use 1 for the earlier level. The later level is 15 on the same scale. The slide does not give a separate multiplier for each category.
 
-= 25-26 (26-27) | Is there a fourth industrial revolution? | 4. Industrielle Revolution?
-- Time: 2000 until today.
+= 25 (26) | Is there a fourth industrial revolution? | 4. Industrielle Revolution?
 - Networking (Vernetzung): digitisation and the Internet of Things (IoT).
+
+= 26 (27) | Digital networks in industry | 4. Industrielle Revolution?
+- Time: 2000 until today.
 - New players in the whole world, for example China.
 - Industrial products become digital and are connected in an intelligent way.
 - Social change: welfare states (Wohlfahrtsstaaten) and globalised market economies.
 ---
-Internet of Things means that not only people but also things exchange data. A machine reports that a part is worn out and orders a new one before it breaks. In Germany this is also called Industrie 4.0.
+The question mark matters. The slides describe a possible fourth phase in which industrial products are digitally connected. They leave open whether the change is large enough to call a separate revolution.
 
 = 27 (28) | Definition of the fourth industrial revolution | 4. Industrielle Revolution?
 - Technological innovation changes the structures of society and the economy.
 - This happens especially through digital technologies: Internet of Things, mobile computers and cloud computing.
 - The stages of value creation (Wertschöpfungsstufen) are controlled in real time (Echtzeitsteuerung).
 ---
-Real time means without delay. If a customer orders a blue bicycle, the paint shop, the store and the supplier know it in the same second. Cloud computing means that programs and data are on computers in the internet, so a small firm can use them without buying a server.
+Think of the listed technologies as ways of linking stages of value creation. A change at one stage can be communicated to the other stages as it happens.
 --- exam
 What does sustainability mean for the fourth industrial revolution? How do technological innovations influence economic, ecological and social aspects? (4 points)
 --- solution
@@ -268,10 +265,10 @@ So technology does not make the economy sustainable by itself. It depends on how
 = 28 (29) | Criticism: is the term scientific? | 4. Industrielle Revolution? – Kritik
 - Many people see the term critically. It cannot be proved scientifically (nicht wissenschaftlich belegbar).
 - It was shaped more by popular science: World Economic Forum in Davos, 2016.
-- In the EU, the USA and elsewhere, digitisation counts as a part of the third industrial revolution.
+- In the EU, the USA and elsewhere, the trend of digitisation counts as a part of the third industrial revolution.
 - Other models to explain it: perpetual disruption (perpetuelle Disruption) and Kondratiev cycles (Kondratjew-Zyklen).
 ---
-Perpetual disruption means that there are no separate revolutions, only change that never stops. Kondratiev cycles are long waves of about 40 to 60 years. Each wave begins with a basic innovation, such as the steam engine, the railway or the computer.
+The disagreement is about the label. Some accounts treat digitisation as part of the third revolution. The slide also names alternative ways of describing the change.
 
 = 29 (32) | Criticism: two arguments | 4. Industrielle Revolution? – Kritik
 First: for the first time a revolution was announced before it took place.
@@ -283,13 +280,13 @@ Second: there are doubts that it is a fundamental leap (Entwicklungssprung).
 - It gives no real novelty, only new fields of application (Anwendungsgebiete).
 - The prosperity of society has not improved, unlike in the first three revolutions.
 ---
-Compare it with the steam engine. Nobody announced a revolution in 1760, historians gave it this name much later. Whether today's change deserves the same name can only be judged when its results are visible.
+The first objection concerns timing and the continued use of microelectronics. The second concerns evidence. Critics ask whether productivity and prosperity have risen enough to show a fundamental break.
 
 = 30 (33) | Digitisation | Digitalisierung
 - A mathematical process that converts information about real objects from a physical form into a digital format that computers can read.
 - This makes it possible to transmit the information digitally (Reinhardt, 2020).
 ---
-A photo on paper is physical. A scanner divides it into small squares and writes a number for the brightness of each square. These numbers can be stored, copied and sent, and at the other end a screen turns them back into a picture.
+The same information can be represented physically or digitally. For example, a picture can be written as a grid of numbers that a computer can store and send.
 
 = 31 (34) | Product as a service | Product as a service
 - A business model that combines physical and digital content.
@@ -297,7 +294,7 @@ A photo on paper is physical. A scanner divides it into small squares and writes
 - Example homie: washing machines for a fixed monthly amount or pay-per-use. Its app collects data about the washing habits.
 - The slide asks: is this an example of digital transformation?
 ---
-Yes, because more changes than the technology. The company sells clean clothes instead of machines, and it stays in contact with its customers. It also earns more if the machine lasts long, so it has a reason to build a good one.
+The customer uses a physical machine but pays for access. Compare a fixed monthly payment with a payment for each wash. The app supplies the digital part of the example.
 --- example
 A washing machine costs €480 and lasts 8 years. With pay-per-use one wash costs €1.50. Up to how many washes per year is pay-per-use cheaper?
 --- solution
@@ -310,7 +307,7 @@ With fewer than 40 washes a year pay-per-use is cheaper, with more than 40 buyin
 - It is caused by the use (Verwendung) of digital technologies and by their effects (Auswirkungen).
 - In the narrow sense it means changes in companies and industries, in three dimensions: how a service is created (Leistungserstellung), what is offered (Leistungsangebot) and how customers are met (Kundeninteraktion).
 ---
-Digitisation is about data, digital transformation is about people and companies. A bank that scans its paper forms digitises. A bank that closes its counters, offers an app and advises by video transforms itself.
+Separate three questions about a business. How is the service produced? What does the customer receive? How does the business communicate with the customer?
 --- example
 A bookshop starts to print books only when somebody orders them, sells e-books and answers questions in a chat. Which dimension is each change?
 --- solution
@@ -323,7 +320,7 @@ Printing on demand changes how the service is created (Leistungserstellung). E-b
 - What is transformed (Gegenstand): companies, business models, processes, relationships, products and more.
 - Goal (Ziel): more performance (Leistung) and reach (Reichweite) of the organisation.
 ---
-Data and information are not the same. "31, 28, 35" are data. "Sales rise every Friday" is information, because you can decide something with it: more staff on Fridays.
+Data must first be collected and exchanged. After analysis they can help a firm compare choices, decide and act. The intended result is better performance and greater reach.
 
 = 34 (37) | Digital transformation: what is different? | Digitale Transformation: anders?
 - The basis for changes in all areas of society is the appearance of various digital technologies.
@@ -333,57 +330,70 @@ Data and information are not the same. "31, 28, 35" are data. "Sales rise every 
 - Communality (Gemeinschaftlichkeit): flexible cooperation across existing borders is possible.
 - Algorithmicity (Algorithmizität): machines filter and sort.
 ---
-Convergence means growing together. A pacemaker is a device (physical), it sends data (digital) and it works in a body (biological).
-
-The three long words are easy to remember with one video platform. Everybody can copy and change a video, a community works together on it, and an algorithm decides who gets to see it.
+The three terms describe different features. Content can be copied at low cost, people can work together across boundaries, and machines can filter and sort information.
 
 = 35 (38) | More than technology | Digitale Transformation: anders?
 - Digital transformation is not only the technical side of digitisation.
 - More important is how structures and behaviour change: thinking, acting, behaving (Denken, Handeln und Verhalten).
-- Almost all areas of society are affected: communication, political opinions (through social networks), work and working relationships, the supply of products.
+- Almost all areas of society are affected: communication (not only since COVID-19), political opinions (through social networks), work and working relationships, the supply of products.
 ---
-This is a common mistake in companies: they buy new software, but everybody goes on working as before. Then the old way of working only becomes a digital one. The gain comes when people change how they work.
+Look at what changes for people. Communication, political opinions, working relationships and the supply of products can all be affected. The focus is how people think, act and organise their activities.
 
 = 36 (39) | Is "transformation" the wrong word? | Digitale Transformation: anders?
 - In general, transformation means going from one equilibrium to the next one (Lemke et al., 2017).
 - But this process is never finished (Veuve, 2015).
 - It is rather a constant process of learning (ständiger Lernprozess).
 - It fits Schumpeter's creative destruction (schöpferische Zerstörung).
-- The lecture wants to look at tensions in the economy and society, but also at the chances.
+- The lecture looks at “economic and social tensions and distortions (Spannungen und Verwerfungen)”, but also at the chances (Reinhardt, 2020).
 ---
-The word suggests a start and an end, like a caterpillar that becomes a butterfly. Digital change has no such end. When a company has got used to one technology, the next one is already there.
+A move between two stable states suggests a clear finish. A continuous learning process has no such endpoint. This explains the question about the term “transformation”.
 
 = 37 (40) | Evolution or revolution? | Evolution vs. Revolution
 Evolution:
 - A slow, progressive development without radical change.
-- It builds on what exists (Weiterentwicklung), gradually in the course of history.
+- Further developments (Weiterentwicklungen).
+- Large-scale connections (großräumige Zusammenhänge).
+- Gradual further development in the course of history.
 - In the long run something completely new can arise.
 
 Revolution:
 - From Latin revolutio (rolling back, turning): a fundamental and lasting change in the structure of one or more systems.
 - A political, social, technical, economic or scientific upheaval (Umbruch).
-- The structure changes fast.
-- A group of people carries it.
+- Structural change (Strukturwandel): fast development.
+- Technological change (technologischer Wandel): change of society (ideology).
+- A group of people carries it (positive or negative).
 - A new technology or solution prevails.
 ---
-Ask two questions about any change. Is it fast? And does it change the structure or only improve what exists? A phone with a better camera each year is evolution. The step from the letter to the e-mail was a revolution.
+Evolution builds on earlier changes. A revolution changes the structure fundamentally and lastingly. A large difference between two dates alone does not tell you how the change happened.
 
 = 38 (41) | Three kinds of change | Evolution vs. Revolution: Arten von Wandel
 | Change (Wandel) | Environment | Response | Knowledge |
 | certain (sicher) | calm | reactive | facts |
 | foreseeable (abschätzbar) | changing | proactive | behaviour |
 | open (offen) | turbulent | creative | structure |
----
-In German the three kinds of knowledge are Faktenwissen, Verhaltenswissen and Strukturwissen. Reactive means that you act after something has happened. Proactive means that you act before it happens.
 
-An ice cream shop shows all three. Summer comes every year: this is certain, and it is enough to know the facts. A second shop opens in the street: this can be foreseen, and it helps to know how customers behave. Nobody knows whether people will still pay in shops in twenty years: this is open and needs new ideas.
+---
+Read across each row. Begin with the environment, then find the response and the knowledge associated with it. For example, a turbulent environment goes with a creative response and structural knowledge.
 
 = 39 (42) | Germany in numbers | Relevanz für Deutschland
 - Patent applications for Industrie 4.0, January 2013 to April 2015: China 2,500, USA 1,065, Germany 441.
-- "Made in China 2025" is a strategy of the Chinese state. Countries with a large share of industry are especially vulnerable (verwundbar).
-- Germany belongs to the countries that are strongly endangered (stark gefährdet).
+- Effects of the "Made in China 2025" strategy: economies with a large share of industry are especially vulnerable (besonders verwundbar).
+- The second chart shows two values for each country: the share of high-tech in industrial value added (Bedeutung des Hightech-Sektors) and the share of industrial value added in GDP (Abhängigkeit von der Industrie).
+- Low values mean little endangered (wenig gefährdet), high values strongly endangered (stark gefährdet).
+
+| Country, read from the chart | High-tech share | Industry in GDP |
+| South Korea | about 67% | about 31% |
+| Germany | about 68% | about 23% |
+| Czech Republic | about 59% | about 25% |
+| USA | about 54% | about 13% |
+| France | about 53% | about 12% |
+| Bulgaria | about 38% | about 23% |
+| Luxembourg | about 26% | about 5% |
+| Malta | about 4% | about 15% |
+
+- Germany stands in the strongly endangered corner. An arrow on the slide points at it.
 ---
-China wants to make high-tech products itself instead of buying them. This hits countries that live from selling such products. Germany earns a large part of its income with industry, above all with cars and machines, so it has more to lose than a country that lives from tourism.
+The first chart compares patent applications over the same period. The second compares exposure to the industrial strategy. Patent counts and exposure are two different measures.
 
 = 41 (44) | Why this matters for Germany | Relevanz für Deutschland
 - Being a player (Akteur) in this development can have extreme effects on the economy.
@@ -391,7 +401,7 @@ China wants to make high-tech products itself instead of buying them. This hits 
 - Billions of people are connected by mobile devices with more computing and storage power than ever, and they have access to knowledge.
 - Breakthroughs multiply the possibilities: artificial intelligence, robotics, Internet of Things, autonomous vehicles, 3D printing, nanotechnology and biotechnology, new materials, energy storage and quantum computing.
 ---
-A player develops and sells the new technology. A country that only watches has to buy it from others. Then profits, jobs and know-how arise somewhere else.
+Speed describes how quickly change happens. Reach describes how many people it can involve. System effects describe how connections between technologies can extend the impact.
 ''');
 
 /// The four revolutions on one line of time. The one with the number [now] is coloured.
@@ -403,7 +413,7 @@ Figure _phases(String caption, int now) => Figure(caption, 86, [
 ]);
 
 final bwl2Figures = <String, Figure>{
-  '2.3:s6': Figure('Each bar goes from the idea to the product on the market.', 232, [
+  '2.3:s12': Figure('Each bar goes from the idea to the product on the market.', 232, [
     for (final (i, (from, to, name)) in const [(1821, 1886, 'Electric motor'), (1840, 1936, 'Polystyrene'), (1882, 1915, 'Vacuum tube'), (1887, 1922, 'Radio'), (1895, 1913, 'X-rays'), (1930, 1940, 'Nylon'),
       (1932, 1942, 'Nuclear reactor'), (1933, 1939, 'Polyethylene'), (1935, 1940, 'Radar'), (1938, 1945, 'Atomic bomb'), (1948, 1951, 'Transistor'), (1953, 1955, 'Solar battery')].indexed) ...[
       Note(name, 96, 10 + i * 16.6, side: Side.left, size: 11.5), Area([(108 + (from - 1820) * 1.7, 5 + i * 16.6), (108 + (to - 1820) * 1.7, 5 + i * 16.6), (108 + (to - 1820) * 1.7, 15 + i * 16.6), (108 + (from - 1820) * 1.7, 15 + i * 16.6)], fill: .75)],
@@ -414,8 +424,6 @@ final bwl2Figures = <String, Figure>{
   '2.6:x0': chain('What changes when an agrarian society becomes an industrial society.', const [
     ('Agrarian society', 'farm work,\nmany things made at home'), ('Industrial society', 'factory work for a wage,\ngoods are bought')], tints: [Tint.soft, Tint.blue]),
   '2.8:x0': _phases('The first revolution lasts longest. Its power is steam.', 1),
-  '2.9:x0': cycle('Steam and coal push each other.', const ['Pump', 'Deeper mines', 'More coal', 'More engines'], height: 150, rx: 110, tints: const [Tint.orange, Tint.soft, Tint.soft, Tint.orange]),
-  '2.10:x1': chain('How a power station makes electricity from steam.', const [('Heat', 'coal, gas or\nuranium'), ('Steam', 'high\npressure'), ('Turbine', 'turns'), ('Generator', 'electricity')], tints: [Tint.orange, Tint.soft, Tint.blue, Tint.teal]),
   '2.13:x0': _phases('The second revolution: electricity and the assembly line.', 2),
   '2.14:x0': Figure('Left: one steam engine and one shaft for all machines. Right: every machine has its own motor.', 128, [
     const Box(4, 50, 46, 34, tint: Tint.orange, fill: .2), const Note('steam', 27, 67, size: 11.5), const Stroke([(27, 50), (27, 24), (160, 24)], width: 3),
@@ -424,12 +432,8 @@ final bwl2Figures = <String, Figure>{
     for (final (x, y) in const [(206.0, 34.0), (262.0, 22.0), (318.0, 40.0), (226.0, 78.0), (294.0, 80.0)]) ...[Box(x - 13, y - 11, 26, 22, tint: Tint.blue, fill: .16), Oval(x, y, 5, 5, tint: Tint.teal, fill: 1, line: false)],
     const Note('machines anywhere', 262, 104, side: Side.below, size: 11.5),
   ]),
-  '2.15:x0': bars('Hours to assemble one car at Ford.', const [('Before the line', 12.5, 'about 12.5'), ('With the line', 1.5, 'about 1.5')], tints: const [Tint.soft, Tint.teal], names: 104),
   '2.18:x0': _phases('The third revolution: microelectronics and IT.', 3),
-  '2.23:x1': plot('Growth of 0.9% per year. After 300 years there is 15 times as much.', [
-    curve((year) => math.pow(15, (year - 1700) / 300).toDouble(), 1700, 2000), guide(2000, 15, onX: '2000', onY: '15', fromX: 1700), dot(2000, 15), dot(1700, 1),
-    words('1', 1700, 1, side: Side.left, size: 12), words('1700', 1700, 0, side: Side.below, size: 12),
-  ], minX: 1700, maxX: 2040, maxY: 17, x: 'Year', y: 'How well off', height: 180),
+  '2.23:x1': bars('The later level is fifteen times the earlier one.', const [('Around 1700', 1, '1'), ('2000', 15, '15')], names: 100),
   '2.25:x0': _phases('The fourth revolution, if it is one: everything is connected.', 4),
   '2.30:x0': Figure('A picture becomes numbers: 0 is white and 9 is black.', 116, [
     for (final (r, row) in const [[0, 5, 0], [5, 9, 5], [0, 5, 0]].indexed) for (final (c, value) in row.indexed) Box(28.0 + c * 30, 6.0 + r * 30, 30, 30, tint: Tint.text, fill: value / 10, radius: 0),
@@ -437,7 +441,7 @@ final bwl2Figures = <String, Figure>{
     ...matrixMarks(const [['0', '5', '0'], ['5', '9', '5'], ['0', '5', '0']], 212, 51),
   ]),
   '2.31:e0s1': plot('The lines cross at 40 washes a year.', [
-    path([(0, 60), (80, 60)], label: 'buy', side: Side.above), path([(0, 0), (70, 105)], tint: Tint.orange, label: 'pay-per-use', side: Side.left),
+    path([(0, 60), (80, 60)]), path([(0, 0), (70, 105)], tint: Tint.orange), words('buy', 73, 46), words('pay-per-use', 24, 88),
     guide(40, 60, onX: '40', onY: '€60'), dot(40, 60)], maxX: 92, maxY: 118, x: 'Washes per year', y: 'Cost', left: 44, height: 180),
   '2.32:x0': ladder('The same bank, two different steps.', const [('Digitisation', 'paper forms are scanned'), ('Transformation', 'an app and video advice replace\nthe counter')], tints: [Tint.soft, Tint.teal]),
   '2.33:x0': chain('From data to action.', const [('Data', 'number of\nsales'), ('Information', 'Fridays are\nbusy'), ('Decision', 'two more\npeople'), ('Action', 'new staff\nplan')], tints: [Tint.soft, Tint.blue, Tint.orange, Tint.teal], size: 11.5),
@@ -450,12 +454,12 @@ final bwl2Figures = <String, Figure>{
 
 const bwl2Questions = r'''
 # 2.3
-? What does the slide about technology dynamics (Technologiedynamik) show?
-+ The time from the idea to the market becomes shorter and shorter
-- The time from the idea to the market becomes longer and longer
-- Every technology needs about 50 years
-- New ideas become rarer
-! Polystyrene needed 96 years, the solar battery only 2.
+? Which technology is shown with the period 1953 to 1955?
++ Solar battery
+- Nylon
+- Electric motor
+- Transistor
+! The chart gives 1953 and 1955 for the solar battery.
 
 # 2.3
 ? How long did the electric motor (1821 to 1886) need from the idea to the market?
@@ -465,6 +469,19 @@ const bwl2Questions = r'''
 - 3 years
 ! 1886 − 1821 = 65.
 
+# 2.3
+? In which year did the radio interval end on the technology chart?
+= 1922
+! Radio (Rundfunk): 1887 to 1922.
+
+# 2.3
+? Which development interval runs from 1935 to 1940?
++ Radar
+- Nylon
+- Radio
+- Transistor
+! Radar: 1935 to 1940.
+
 # 2.4
 ? What is almost all economic growth since the 18th century based on, according to Baumol (2002)?
 + Innovation
@@ -472,6 +489,14 @@ const bwl2Questions = r'''
 - A larger population
 - Lower taxes
 ! Technological progress is the basis of change in the economy and in society.
+
+# 2.4
+? Which two areas does technological progress change?
++ Economy and society
+- Only product prices
+- Only physical equipment
+- Only wages
+! The slide names economic (ökonomisch) and social (gesellschaftlich) change.
 
 # 2.5
 ? What counts most for Schumpeter's upheavals?
@@ -503,7 +528,7 @@ const bwl2Questions = r'''
 - James Watt and Thomas Newcomen
 - Joseph Schumpeter and Frank Knight
 - Henry Ford and Thomas Alva Edison
-! Engels and Blanqui wrote about it in the 19th century.
+! The slide says that the term was originally shaped by Friedrich Engels and Adolphe Jérôme Blanqui.
 
 # 2.7
 ? What was the model for the expression "industrial revolution"?
@@ -512,6 +537,14 @@ const bwl2Questions = r'''
 - The movement of the planets
 - The expression "digital revolution"
 ! It appeared in the early 19th century, by analogy with the political revolution.
+
+# 2.7
+? In which country did the factory industry in the original definition begin?
++ England
+- France
+- Germany
+- Italy
+! Originally it meant the time when new power machines and machine tools were introduced and the factory industry began in England at the end of the 18th century.
 
 # 2.8
 ? Which source of energy (Energieträger) belongs to the first industrial revolution?
@@ -529,6 +562,14 @@ const bwl2Questions = r'''
 - Microelectronics
 ! The steam engine and iron processing also belong to it.
 
+# 2.8
+? In which country did the first revolution begin?
++ Great Britain
+- USA
+- France
+- Germany
+! Origin: first Great Britain, also north-western Europe.
+
 # 2.9
 ? What was Newcomen's steam engine of 1712 first used for?
 + To pump ground water out of mines
@@ -537,6 +578,19 @@ const bwl2Questions = r'''
 - To drive looms
 ! So coal could be mined much deeper below the surface.
 
+# 2.9
+? Which inventor is associated with the mining pump of 1712?
++ Thomas Newcomen
+- James Watt
+- Thomas Edison
+- Henry Ford
+! Inventor: Thomas Newcomen (1712, Great Britain).
+
+# 2.9
+? In which year does the slide date Newcomen’s pump?
+= 1712
+! The slide gives 1712 and Great Britain for his invention.
+
 # 2.10
 ? What did Watt improve above all in 1769?
 + The efficiency (Wirkungsgrad)
@@ -544,6 +598,19 @@ const bwl2Questions = r'''
 - The size of the mines
 - The assembly line
 ! His engine is the basis of electrification until today.
+
+# 2.10
+? In which year did Watt develop the engine further?
+= 1769
+! The slide dates Watt's further development to 1769 in Great Britain, 57 years after Newcomen.
+
+# 2.10
+? Which wider technical development does the slide connect to steam power?
++ Electrification
+- Microelectronics
+- Digitisation
+- Internet of Things
+! It is the basis of electrification (Elektrifizierung) until today.
 
 # 2.11
 ? Which effect of the first industrial revolution does the lecture name?
@@ -560,6 +627,14 @@ const bwl2Questions = r'''
 - Globalisation
 - Mass society (Massengesellschaft)
 ! Trade unions, the constitutional state and civil society also belong to it.
+
+# 2.11
+? What happened to population during the first revolution?
++ Sudden growth
+- No change
+- Continuous decline
+- It disappeared
+! The slide names a sudden growth of the population (schlagartiges Bevölkerungswachstum) as an effect.
 
 # 2.12
 ? Which of these helped the first industrial revolution to begin in Great Britain?
@@ -593,6 +668,14 @@ const bwl2Questions = r'''
 - Internet of Things and cloud computing
 ! Coal and oil were its sources of energy.
 
+# 2.13
+? Which energy sources are named for the second revolution?
++ Coal and oil
+- Only coal
+- Only water
+- Only nuclear power
+! Sources of energy: coal and oil.
+
 # 2.14
 ? What did electricity make possible in factories?
 + Machines could stand anywhere
@@ -600,6 +683,14 @@ const bwl2Questions = r'''
 - All machines hung on one shaft
 - No machines were needed
 ! In German: variable Verortung von Industrieanlagen.
+
+# 2.14
+? Which equipment enabled the use of electricity in factories?
++ Generators
+- Mechanical looms
+- Assembly lines
+- Computers
+! Generators (Stromgeneratoren) made it possible.
 
 # 2.15
 ? What kind of innovation is the assembly line (Fließband)?
@@ -616,6 +707,11 @@ const bwl2Questions = r'''
 - Siemens (1847) and Edison (1880)
 - Genoa (1340) and Augsburg (1511)
 ! The slaughterhouse came first, 51 years before Ford.
+
+# 2.15
+? In which year does the slide place Ford’s assembly line?
+= 1913
+! Examples: slaughterhouse (1862) and Ford (1913).
 
 # 2.16
 ? Which economic effects of the second industrial revolution does the lecture name?
@@ -649,6 +745,14 @@ const bwl2Questions = r'''
 - 50%
 ! This shows how strong German industry was at that time.
 
+# 2.17
+? Which country did Germany study as a manufacturing example?
++ Great Britain
+- China
+- Italy
+- Japan
+! It had studied the example of Great Britain.
+
 # 2.18
 ? What triggered the third industrial revolution?
 + Microelectronics, information technology and automation
@@ -665,13 +769,21 @@ const bwl2Questions = r'''
 - From the USA to Western Europe
 ! The time was about 1950 to 1990.
 
-# 2.18
+# 2.19
 ? What was the precondition (Voraussetzung) for the third industrial revolution?
 + The assembly line, which made the mass production of information technology possible
 - The end of all coal mines
 - The Internet of Things
 - The commercial colleges
 ! Each revolution builds on the one before.
+
+# 2.19
+? What became possible through mass production on assembly lines in the third revolution?
++ Wider spread of information technology
+- The first use of coal
+- The discovery of steam
+- The first mining pump
+! The assembly line made the mass production and spread of information technologies possible.
 
 # 2.20
 ? Which effect of the third industrial revolution does the lecture name?
@@ -680,6 +792,14 @@ const bwl2Questions = r'''
 - A return to farming
 - The founding of the first trade unions
 ! Renewable energy and energy efficiency are named as well.
+
+# 2.20
+? Which energy topics appear among the third revolution’s effects?
++ Renewables and energy efficiency
+- Only coal mining
+- Oil extraction alone
+- Only steam pressure
+! Renewable energy (erneuerbare Energien) and energy efficiency (Energieeffizienz) are listed as effects.
 
 # 2.21
 ? To which revolution do electric light instead of gas light and the move to the cities belong?
@@ -696,6 +816,14 @@ const bwl2Questions = r'''
 - Computers for the home
 - Electric light
 ! In German: institutionelle Innovationen des Gesellschaftsrechts und der Finanzierung.
+
+# 2.21
+? Which revolution introduced the shift from farms to factories as workplaces?
++ Second
+- First
+- Third
+- Fourth
+! In the second revolution, the factory replaces the farm as the main place of work, and people move to the cities.
 
 # 2.22
 ? "Women in paid work" is an effect of the first three revolutions. Which group is it in?
@@ -718,6 +846,14 @@ const bwl2Questions = r'''
 = 15 | 15 times | 15x
 ! This covers real income, food, clothing, housing and education (Maddison, 2001).
 
+# 2.23
+? Which country is used to compare living standards around 1700 and 2000?
++ Great Britain
+- France
+- Germany
+- USA
+! An average person in Great Britain was 15 times better off in the year 2000 than their ancestors around 1700.
+
 # 2.25
 ? What is the key word for the fourth industrial revolution?
 + Networking (Vernetzung)
@@ -727,12 +863,25 @@ const bwl2Questions = r'''
 ! It is about digitisation and the Internet of Things.
 
 # 2.25
+? Which pair identifies the networking phase?
++ Digitisation and the Internet of Things
+- Steam and water
+- Oil and plastics
+- Microelectronics and the assembly line
+! Networking (Vernetzung): digitisation and the Internet of Things (IoT).
+
+# 2.26
 ? Which new player does the lecture name for the time since 2000?
 + China
 - Great Britain
 - France
 - The USA
 ! There are new players in the whole world.
+
+# 2.26
+? Which year begins the period shown for the possible fourth revolution?
+= 2000
+! Time: 2000 until today.
 
 # 2.27
 ? What is controlled in real time (Echtzeitsteuerung) in the definition of the fourth industrial revolution?
@@ -741,6 +890,14 @@ const bwl2Questions = r'''
 - The working hours of all people
 - The taxes of the state
 ! Digital technologies such as Internet of Things and cloud computing make it possible.
+
+# 2.27
+? Which computing technology is listed with mobile computers and the Internet of Things?
++ Cloud computing
+- A mechanical loom
+- A steam pump
+- A combustion engine
+! This happens especially through digital technologies: Internet of Things, mobile computers and cloud computing.
 
 # 2.28
 ? Why is the term "fourth industrial revolution" criticised?
@@ -758,6 +915,14 @@ const bwl2Questions = r'''
 - The thermostat
 ! Perpetual disruption is another one.
 
+# 2.28
+? Which event is connected with the popular use of the fourth revolution label?
++ World Economic Forum in Davos
+- The first assembly line
+- The introduction of steam power
+- The first German commercial code
+! It was shaped more by popular science: World Economic Forum in Davos, 2016.
+
 # 2.29
 ? What is new about the way the fourth industrial revolution got its name?
 + It was announced before it took place
@@ -774,6 +939,14 @@ const bwl2Questions = r'''
 - It cannot rise any more
 ! They see only new fields of application, not a real novelty.
 
+# 2.29
+? Which technology do critics see as common to the third and proposed fourth revolutions?
++ Microelectronics
+- Steam power
+- Mechanical weaving
+- Iron processing
+! Its technical basis is microelectronics, the same as in the third revolution.
+
 # 2.30
 ? What is digitisation (Digitalisierung) according to the definition in the lecture?
 + The conversion of physical information into a digital format that computers can read
@@ -781,6 +954,14 @@ const bwl2Questions = r'''
 - The sale of products on the internet
 - The replacement of people by robots
 ! It makes digital transmission of information possible.
+
+# 2.30
+? What does conversion into a computer-readable format enable?
++ Digital transmission of information
+- Steam production
+- Physical transport only
+- Removal of all information
+! The definition says that the digital format makes digital transmission of information possible.
 
 # 2.31
 ? What do customers of "product as a service" do?
@@ -797,6 +978,14 @@ const bwl2Questions = r'''
 - Clothes on loan
 - Video films as a subscription
 ! Its app collects data about the washing habits.
+
+# 2.31
+? Which data does the washing machine app collect?
++ Washing behaviour
+- Stock market prices
+- Electric motor patent dates
+- Oil supply
+! The homie app collects data about the customer's own washing behaviour (Waschverhalten).
 
 # 2.32
 ? Which three dimensions does digital transformation change in companies?
@@ -862,6 +1051,14 @@ const bwl2Questions = r'''
 - How cheap the software is
 ! In German: Denken, Handeln und Verhalten.
 
+# 2.35
+? Which example concerns political opinion formation?
++ Influence of social networks
+- The use of steam engines
+- Factory layout
+- Iron processing
+! The slide lists political opinion formation with the influence of social networks (Beeinflussung durch soziale Netzwerke).
+
 # 2.36
 ? Why could "transformation" be the wrong word?
 + The process is never finished
@@ -869,6 +1066,14 @@ const bwl2Questions = r'''
 - Nothing changes
 - It only happens in nature
 ! It is rather a constant process of learning (ständiger Lernprozess).
+
+# 2.36
+? Which description replaces a completed move between two equilibria?
++ Continuous learning
+- An immediate final equilibrium
+- A single transaction
+- A fixed production schedule
+! The slide speaks of a constant process of learning (ständiger Lernprozess), not of a finished move to a new equilibrium.
 
 # 2.37
 ? Which of these belongs to an evolution?
@@ -926,6 +1131,24 @@ const bwl2Questions = r'''
 - Small islands
 ! Germany belongs to the strongly endangered countries.
 
+# 2.39
+? How many German Industry 4.0 patent applications appear in the comparison?
+= 441
+! Patent applications for Industrie 4.0, January 2013 to April 2015: China 2,500, USA 1,065, Germany 441.
+
+# 2.39
+? How many Chinese Industry 4.0 patent applications appear in the chart?
+= 2500
+! The bar for China shows 2,500 patent applications, ahead of the USA with 1,065 and Germany with 441.
+
+# 2.39
+? Which two values place a country on the “Made in China 2025” chart?
++ High-tech share and share of industry in GDP
+- Number of patents and population
+- Wages and working hours
+- Exports and public debt
+! The axes show the importance of the high-tech sector and the dependence on industry, both in percent.
+
 # 2.41
 ? What can have extreme effects on the economy, according to the lecture?
 + Being a player (Akteur) in the development
@@ -933,4 +1156,12 @@ const bwl2Questions = r'''
 - Printing more money
 - Closing the borders
 ! Breakthroughs such as artificial intelligence and robotics multiply the possibilities.
+
+# 2.41
+? What does mobile connectivity give billions of people access to?
++ Knowledge
+- A guaranteed income
+- Free mobile devices
+- Personal industrial equipment
+! Billions of people are connected by mobile devices with more computing and storage power than ever, and they have access to knowledge.
 ''';

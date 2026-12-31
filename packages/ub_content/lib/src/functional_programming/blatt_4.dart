@@ -1,107 +1,8 @@
 import '../script.dart';
+import 'theory.dart';
 
 final blatt4 = ScriptSheet('Countdown and sorting', [
-  lesson('4.1', 'The countdown problem', general: r'''
-## Expression tree
-An expression tree (Ausdrucksbaum) stores numbers in leaves and arithmetic operations in internal nodes.
-
-## Permutation
-A permutation (Permutation) reorders the complete input. Two equal numbers still occupy two positions.
-
-## Validity check
-The legality test (Gültigkeitsprüfung) rejects invalid operand combinations before evaluation.
-
-## Exponentiation
-A power (Potenz) here requires a base above one and an exponent from two through four.
-
-#1. Generate complete permutations, split each into nonempty sides and build subexpressions recursively.
-#2. Combine legal subresults. Keep trees that reach the target and use every input exactly once.
-#3. Add the power constructor to the operation list, display rule, validity test and arithmetic evaluation.
-#4. Test both boundary exponents and an invalid base.
-
-```hs
-data Op = Add | Sub | Mul | Div
-
-instance Show Op where
-  show Add = "+"
-  show Sub = "-"
-  show Mul = "*"
-  show Div = "/"
-
-data Expr = Val Int | App Op Expr Expr
-
-instance Show Expr where
-  show (Val n)     = show n
-  show (App o l r) =
-    "(" ++ show l ++ show o ++ show r ++ ")"
-```
-
-```hs
-valid :: Op -> Int -> Int -> Bool
-valid Add _ _ = True
-valid Sub x y = x > y
-valid Mul _ _ = True
-valid Div x y = x `mod` y == 0
-
-apply :: Op -> Int -> Int -> Int
-apply Add x y = x + y
-apply Sub x y = x - y
-apply Mul x y = x * y
-apply Div x y = x `div` y
-```
-
-```hs
-eval :: Expr -> [Int]
-eval (Val n) = [n | n > 0]
-eval (App o l r) =
-  [apply o x y | x <- eval l, y <- eval r,
-                 valid o x y]
-```
-
-```hs
-subs :: [a] -> [[a]]
-subs []     = [[]]
-subs (x:xs) = yss ++ map (x:) yss
-  where yss = subs xs
-
-interleave :: a -> [a] -> [[a]]
-interleave x []     = [[x]]
-interleave x (y:ys) =
-  (x:y:ys) : map (y:) (interleave x ys)
-
-perms :: [a] -> [[a]]
-perms []     = [[]]
-perms (x:xs) =
-  concat (map (interleave x) (perms xs))
-
-choices :: [a] -> [[a]]
-choices = concat . map perms . subs
-
-split :: [a] -> [([a],[a])]
-split []     = []
-split [_]    = []
-split (x:xs) =
-  ([x], xs) : [(x:ls, rs) | (ls, rs) <- split xs]
-```
-
-```hs
-exprs :: [Int] -> [Expr]
-exprs []  = []
-exprs [n] = [Val n]
-exprs ns  = [e | (ls, rs) <- split ns,
-                 l <- exprs ls, r <- exprs rs,
-                 e <- combine l r]
-
-combine :: Expr -> Expr -> [Expr]
-combine l r =
-  [App o l r | o <- [Add, Sub, Mul, Div]]
-
-solutions :: [Int] -> Int -> [Expr]
-solutions ns n =
-  [e | ns' <- choices ns, e <- exprs ns',
-       eval e == [n]]
-```
-''', example: (r'''
+  lesson('4.1', 'The countdown problem', general: functionalTheory['4.1']!, example: (r'''
 Evaluate the expressions for $2+3$ and $2-3$.
 ''', r'''
 ```ghci
@@ -220,27 +121,7 @@ solutions [2,3] 8  -- [(2^3)]
 ```
 ''')),
 
-  lesson('4.2', 'Understanding sorting algorithms', general: r'''
-## Insertion sort
-Insertion sort (Sortieren durch Einfügen) grows a sorted prefix one input at a time.
-
-#1. Begin with an empty sorted list.
-#2. Insert the next value at its ordered position, keeping all other values.
-#3. Record the list after every insertion and count the comparisons.
-
-## Quicksort
-Quicksort (Schnellsortieren) partitions around a pivot (Pivotelement).
-
-#1. Remove the chosen pivot once.
-#2. Divide the rest into two sides. Assign ties consistently to one side.
-#3. Sort both sides recursively and place the pivot between them.
-
-## Comparison cost
-Effort (Aufwand) depends on where insertion begins and how balanced the partitions are. A first pivot on sorted distinct data leaves one empty side every time.
-
-#1. Count how far each insertion scans from its starting end.
-#2. Compare the sizes of both partitions at each recursive call. Repeated one-sided splits give quadratic work.
-''', example: (r'''
+  lesson('4.2', 'Understanding sorting algorithms', general: functionalTheory['4.2']!, example: (r'''
 Carry out one step of quicksort for `[4,7,1,9]` with the first element as pivot.
 ''', r'''
 The pivot is 4. Going through the rest from left to right, 1 is smaller, 7 and 9 are not.
@@ -315,30 +196,7 @@ b) Sortieren Sie die Liste `[4,1,6,2,5,3]` mit Quicksort. Verwenden Sie stets da
 c) Betrachten Sie die Listen `[1,2,3,4,5]`, `[5,4,3,2,1]` und `[3,1,5,2,4]`. Welche dieser Listen ist für Insertion-Sort besonders günstig bzw. ungünstig? Begründen Sie Ihre Antwort. Weshalb sind bereits sortierte Listen für Quicksort mit dem jeweils ersten Element als Pivot ungünstig?
 ''')),
 
-  lesson('4.3', 'Implementing sorting algorithms', general: r'''
-## Descending order
-Descending order (absteigende Reihenfolge) places larger elements first.
-
-## Last pivot
-A last pivot (letztes Pivotelement) uses the final element of a nonempty list once.
-
-#1. For descending insertion reverse the comparison and keep duplicates.
-#2. For the last pivot handle the empty list first. Separate the last value from its prefix.
-#3. Partition only the prefix. Reuse 4.2 to combine the sorted parts.
-
-```hs
-insert :: Ord a => a -> [a] -> [a]
-insert x [] = [x]
-insert x (y:ys)
-  | x <= y    = x : y : ys
-  | otherwise = y : insert x ys
-
-insertionSort :: Ord a => [a] -> [a]
-insertionSort []     = []
-insertionSort (x:xs) =
-  insert x (insertionSort xs)
-```
-''', example: (r'''
+  lesson('4.3', 'Implementing sorting algorithms', general: functionalTheory['4.3']!, example: (r'''
 Follow `insert 3 [1,2,4]` step by step.
 ''', r'''
 ```eval
@@ -445,14 +303,7 @@ quickSortLastPivot [4,2,5,1,3]
 ```
 ''')),
 
-  lesson('4.4', 'Tree sort', general: r'''
-## Tree sort
-Tree sort (Baumsortierung) stores all values in a search tree before reading them in order. The sheet requires repeated values to survive.
-
-#1. Create a node at an empty position.
-#2. Descend left for smaller values and right otherwise, keeping equal values as separate entries.
-#3. Use a right fold with the empty tree and the insertion function. Apply the in-order traversal from 3.2.
-''', example: (r'''
+  lesson('4.4', 'Tree sort', general: functionalTheory['4.4']!, example: (r'''
 Insert 5, 2, 8 and 6 in this order into an empty search tree.
 ''', r'''
 5 becomes the root, 2 goes to the left, 8 to the right. 6 is larger than 5 and smaller than 8, so it becomes the left child of 8.

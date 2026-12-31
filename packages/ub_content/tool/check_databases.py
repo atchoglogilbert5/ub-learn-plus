@@ -137,6 +137,8 @@ def expand(source):
     """The text of a lesson as the app sees it: without Dart around the formulas, with its shared parts."""
     source = re.sub(r"\$\{r'(.*?)'\}", r'\1', source)
     parts = {name: text for name, text in re.findall(r"^const (_\w+) = r?'''\n(.*?)'''", source, re.M | re.S)}
+    theory = dict(re.findall(r"'([\d.]+)': r'''\n(.*?)'''", (folder / 'theory.dart').read_text(encoding='utf8'), re.S))
+    source = re.sub(r"databasesTheory\['([\d.]+)'\]!", lambda m: '\n' + theory[m[1]], source)
     for _ in range(2): source = re.sub(r'^\$(_\w+)$', lambda m: parts[m[1]].strip() if m[1] in parts else m[0], source, flags=re.M)
     return source
 

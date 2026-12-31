@@ -1,24 +1,8 @@
 import '../script.dart';
+import 'theory.dart';
 
 final blatt3 = ScriptSheet('Data types, trees and list comprehensions', [
-  lesson('3.1', 'Own data types', general: r'''
-## Type alias
-A type alias (Typsynonym) introduced by `type` gives an existing type another name.
-
-## Algebraic data type
-A `data` declaration introduces a new type (Datentyp) with one alternative per variant.
-
-## Value constructor
-A constructor (Datenkonstruktor) names the variant and carries its fields in a fixed order.
-
-## Derived display
-`deriving (Show)` gives values a printable representation (Textdarstellung).
-
-#1. Choose the identifier alias and list the fields for each medium.
-#2. Write one constructor per variant. Match its fields in declaration order.
-#3. Define the length test separately for each variant and use the correct unit.
-#4. Walk the list as in 2.2 and retain every passing medium.
-''', example: (r'''
+  lesson('3.1', 'Own data types', general: functionalTheory['3.1']!, example: (r'''
 Define a type for traffic lights and a function that returns the next colour.
 ''', r'''
 The constructors need no stored values here.
@@ -129,31 +113,7 @@ Verwenden Sie für die Buch-ID den Typ `BookId`, für die Film-ID und die Laufze
 5. Implementieren Sie eine Funktion `filterLang`, die aus einer Liste von Medien nur die langen Medien zurückgibt. Verwenden Sie Rekursion und nicht die vordefinierte Funktion `filter`.
 ''')),
 
-  lesson('3.2', 'Binary search trees', general: r'''
-## Binary tree
-A binary tree (Binärbaum) is empty or has a left tree, a value and a right tree.
-
-## Binary search tree
-A search tree (Suchbaum) here requires every left value to be smaller than its root and every right value larger.
-
-## In-order traversal
-In-order traversal (Inorder-Durchlauf) visits the left subtree, the node and the right subtree.
-
-## Function composition
-Composition (Verkettung) connects two functions. In `f . g`, `g` runs first.
-
-#1. Translate empty children and nodes from the leaves upwards.
-#2. Return an empty list for an empty tree. At a node join the left result, the value and the right result.
-#3. Compare adjacent values for strict increase. Empty and one-element lists pass.
-#4. Compose the order check with the traversal using `(.)`.
-
-```hs
-data Tree a
-  = Empty
-  | Node (Tree a) a (Tree a)
-  deriving (Show)
-```
-''', example: (r'''
+  lesson('3.2', 'Binary search trees', general: functionalTheory['3.2']!, example: (r'''
 Give the three traversals of the tree with root 5, left child 3 and right child 8.
 ''', r'''
 ```text
@@ -320,23 +280,7 @@ istBST :: Ord a => Baum a -> Bool
 ```
 ''')),
 
-  lesson('3.3', 'List comprehensions', general: r'''
-## List comprehension
-A list comprehension (Listenkomprehension) specifies what to output for each accepted choice. It keeps order and repetitions.
-
-## Generator
-A generator (Generator) draws values from a list. The leftmost generator changes slowest.
-
-## Range
-A range (Bereich) such as `[1..3]` includes both endpoints for a unit step.
-
-## Comprehension guard
-A guard (Filterbedingung) rejects a choice when its condition fails. A zero remainder tests divisibility.
-
-#1. List choices in generator order.
-#2. Restrict later ranges using earlier values if necessary. Apply each guard.
-#3. Calculate the output expression once per surviving choice.
-''', example: (r'''
+  lesson('3.3', 'List comprehensions', general: functionalTheory['3.3']!, example: (r'''
 Which list is `[x*x | x <- [1..6], even x]`?
 ''', r'''
 The numbers 2, 4 and 6 pass the guard. Then they are squared.
@@ -421,17 +365,7 @@ In Haskell können Listen mithilfe von Listenbeschreibungen (List Comprehensions
 ```
 ''')),
 
-  lesson('3.4', 'Functions with list comprehensions', general: r'''
-## Indexed pairing
-`zip` combines corresponding values (Paarbildung) and stops when either list ends. Pair with `[0..]` to attach indices.
-
-## Generator pattern
-A tuple pattern (Tupelmuster) in a generator names both parts of each pair.
-
-#1. Choose whether to return a changed value, a pair or an index.
-#2. For positions pair indices and values first. For pairs use two generators and the required order test.
-#3. Guard on the original input before forming the result. Check duplicates and index zero.
-''', example: (r'''
+  lesson('3.4', 'Functions with list comprehensions', general: functionalTheory['3.4']!, example: (r'''
 Write a function that returns all divisors of a positive number.
 ''', r'''
 Every divisor lies between 1 and the number itself. The guard keeps those without a remainder.

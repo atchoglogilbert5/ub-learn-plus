@@ -1,19 +1,30 @@
-import '../diagram.dart';
 import '../economics/bwl_1.dart';
 import '../economics/bwl_2.dart';
 import '../economics/bwl_3.dart';
 import '../economics/bwl_4.dart';
 import '../economics/bwl_5.dart';
+import '../economics/bwl_6.dart';
+import '../economics/bwl_7.dart';
+import '../economics/bwl_8.dart';
+import '../economics/bwl_9.dart';
+import '../economics/vwl_1.dart';
+import '../economics/vwl_2.dart';
+import '../economics/vwl_3.dart';
+import '../economics/vwl_4.dart';
+import '../economics/vwl_5.dart';
+import '../economics/vwl_6.dart';
+import '../economics/vwl_7.dart';
+import '../economics/vwl_8.dart';
+import '../economics/vwl_10.dart';
+import '../diagram.dart';
 import '../figure.dart';
 import '../relational.dart';
 import '../script.dart';
-import 'bwl.dart';
 import 'databases_sheets.dart';
 import 'figures.dart';
 import 'formal_logic_practice.dart';
 import 'functional_programming_sheets.dart';
 import 'mathematik_1_sheets.dart';
-import 'vwl.dart';
 
 /// One question of an online test: four options, or an answer to type.
 class Question {
@@ -120,8 +131,8 @@ final Map<String, List<Question>> questions = {
   'mathematik_1': parseQuestions(mathematik1SheetQuestions, likeSheet: true),
   'functional_programming': parseQuestions(functionalProgrammingSheetQuestions, likeSheet: true),
   'formal_logic': parseQuestions(formalLogicPracticeQuestions, likeSheet: true),
-  'bwl': parseQuestions('$bwl1Questions\n$bwl2Questions\n$bwl3Questions\n$bwl4Questions\n$bwl5Questions\n$bwlQuestions'),
-  'vwl': parseQuestions(vwlQuestions),
+  'bwl': parseQuestions([bwl1Questions, bwl2Questions, bwl3Questions, bwl4Questions, bwl5Questions, bwl6Questions, bwl7Questions, bwl8Questions, bwl9Questions].join('\n')),
+  'vwl': parseQuestions([vwl1Questions, vwl2Questions, vwl3Questions, vwl4Questions, vwl5Questions, vwl6Questions, vwl7Questions, vwl8Questions, vwl10Questions].join('\n')),
   'databases': parseQuestions(databasesSheetQuestions, likeSheet: true),
 };
 

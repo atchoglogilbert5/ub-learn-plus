@@ -1,4 +1,5 @@
 import '../script.dart';
+import 'theory.dart';
 
 // The diagram of Aufgabe 1, which is the same in both languages.
 const _zoo = '''
@@ -63,21 +64,7 @@ Kontakt -- Adresse
 ''';
 
 final databasesBlatt2 = ScriptSheet('Cardinalities and weak entity sets', [
-  lesson('2.1', 'Cardinalities', general: r'''
-## Cardinality
-A range (Kardinalität) beside an entity set gives the minimum and maximum participation of one member. A star means no stated upper bound.
-
-## Specialisation
-An ISA link (Spezialisierung) makes every subtype member a member of its parent. Inherited restrictions still apply.
-
-## Group bounds
-Bounds for distinct partners (Anzahl verschiedener Partner) depend on whether several objects may share a partner.
-
-#1. Trace only the relationship asked about. Read the range beside the starting object.
-#2. For a maximum allow separate partners where permitted. Multiply a finite per-object limit by the group size.
-#3. For a minimum share partners as much as the reverse upper bound permits. Round required partner counts upwards.
-#4. Check subtype membership and whether the question counts links or distinct objects.
-''', example: (r'''
+  lesson('2.1', 'Cardinalities', general: databasesTheory['2.1']!, example: (r'''
 In the diagram above 90 students attend together `[min..max]` different seminars. Find the range.
 ''', r'''
 Maximum: each student attends 6 seminars and all are different, so $90\cdot 6=540$.
@@ -195,27 +182,7 @@ g) 20 Besucher besuchen insgesamt `[min..max]` Tierparks.
 h) Alle Tiere eines Tierparks werden von insgesamt `[min..max]` Personen gestreichelt.
 ''')),
 
-  lesson('2.2', 'Modelling with weak entity sets', general: r'''
-## Composite attribute
-A composite attribute (zusammengesetztes Attribut) has named parts, such as street and town in an address.
-
-## Multivalued attribute
-A multivalued attribute (mehrwertiges Attribut) allows several values for one entity. A double oval marks it.
-
-## Weak entity set
-A weak entity set (schwache Entitätsmenge) needs an owner for identification. Draw a double rectangle and an identifying relationship.
-
-## Discriminator
-A discriminator (Diskriminator) distinguishes objects only within one owner. Combine it with the owner key for a complete identifier.
-
-## Overlapping subtypes
-Overlapping specialisation (überlappende Spezialisierung) allows membership in several subtypes. Total coverage means every parent belongs to at least one.
-
-#1. Underline independent keys first. Ask which names or numbers may repeat in different owners.
-#2. For each dependent object follow the owner chain and collect all inherited key parts.
-#3. Represent several values and composite values separately. Add subtype coverage and overlap rules.
-#4. Translate exactly one, optional and many into ranges and check both ends of each relationship.
-''', example: (r'''
+  lesson('2.2', 'Modelling with weak entity sets', general: databasesTheory['2.2']!, example: (r'''
 A street has a unique name. It has houses, and each house has a number that is unique only within its street. What are the discriminator and the key of House?
 ''', r'''
 House is weak, its owner is Street. The discriminator is the number. The key consists of the name of the street and the number, because number 5 exists in many streets.
@@ -374,17 +341,7 @@ c) Ein Raum hat eine bestimmte Anzahl an Fenstern, eine Fläche und eine Nummer.
 d) Eine Person bekommt einen Namen, eine einzigartige PersonID, eine Telefonnummer sowie verschiedene E-Mail-Adressen. Jede Person ist Fachkraft und/oder Patient. Patienten bezahlen Kliniken. Personen betreten genau eine Abteilung.
 ''')),
 
-  lesson('2.3', 'Weak entity sets as relations', general: r'''
-## Owner reference
-A weak object's relation (Relationenschema) includes the owner's key as a foreign key and combines it with the discriminator as its primary key.
-
-## Minimum participation
-A lower bound (Mindestbeteiligung) of one requires at least one related row. A foreign key on the child alone only checks that the owner exists.
-
-#1. Build the owner table and then the dependent table with its combined key.
-#2. For a minimum of zero allow an owner with no children.
-#3. For a minimum of one require a matching child for every owner, for example with a deferred constraint checked at commit. Test an owner without children.
-''', example: (r'''
+  lesson('2.3', 'Weak entity sets as relations', general: databasesTheory['2.3']!, example: (r'''
 A blog has a unique blogID and a name. It has posts, weak with the discriminator date and an attribute text. A blog may be empty. Give the relations and the foreign key.
 ''', r'''
 The blog may be empty, so the simple translation is enough.

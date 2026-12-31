@@ -10,15 +10,15 @@ final bwl1 = lecture(1, 'Introduction and entrepreneurship', r'''
 - Systems approach (systemorientierte BWL): it develops cybernetic systems that show the feedback loops (Regelkreise) in and between firms and households.
 - Institutional approach (institutionenökonomieorientierte BWL): it designs the framework of rules for exchange (Tauschprozesse) between economic agents (Wirtschaftssubjekte).
 ---
-Business administration (Betriebswirtschaftslehre, BWL) is a design science (Gestaltungswissenschaft): it does not only describe firms, it wants to make them work better. The four approaches look at the same firm from four sides.
+Each approach asks a different question about how a business is organised.
 
-Production factors (Produktionsfaktoren) are the things a firm needs to make something: human work (Arbeit), equipment such as machines and buildings (Betriebsmittel) and materials (Werkstoffe). Management plans how they are combined.
+The production-factor approach asks how the inputs fit together. A bakery, for example, needs people, ovens and flour at the same time.
 
-A decision model (Entscheidungsmodell) names the goal, the alternatives and the result of each alternative. Then you can see which alternative fits the goal best.
+The decision approach compares choices. A model shows how each option serves the same goal.
 
-In a feedback loop (Regelkreis) a system controls itself: it compares the result with the target and corrects the next step, like a heater with a thermostat. Cybernetics is the science of such loops.
+The systems approach follows a feedback loop. A firm sees the result of its last decision and uses that information to adjust the next one.
 
-Institutions are the rules of the game, for example contracts, property rights and laws. Good rules make an exchange safer and cheaper for both sides.
+The institutional approach asks which rules govern an exchange. A contract between the bakery and its supplier is one example.
 --- example
 A bakery runs out of bread every Saturday. What does each of the four approaches ask?
 --- solution
@@ -35,35 +35,29 @@ Institutions: which contract with the supplier makes sure that the flour arrives
 - About 8000 BC: farming begins in the Fertile Crescent (fruchtbarer Halbmond), which is parts of Turkey, Iraq, Syria and Lebanon.
 - About 8000 BC: farm stocks are recorded with clay tokens (Ton-Tokens).
 - About 5000 BC: farming in the area of today's Germany, Austria and Switzerland.
-- About 4000 BC: fortified cities and states. The Sumerians in Mesopotamia (Zweistromland) collect taxes.
+- About 4000 BC: fortified cities and states. The Sumerians in Mesopotamia (Zweistromland), north of Baghdad, collect taxes.
 ---
-Whoever stores grain or oil wants to know how much is there. So people made small pieces of clay, for example one token for each jar. This is the beginning of accounting (Rechnungswesen): you know what you own without counting the goods again.
-
-A city needs walls, soldiers and officials, and somebody has to pay for them. That is why taxes (Steuern) are as old as the state.
+Think of one clay token for each jar in storage. Counting the tokens gives a record of the stock. The timeline places these records alongside early farming and shows tax collection much later.
 
 = 11 | History: writing, money and law | Grundlagen – Entwicklung der BWL
-- About 3500 BC: the Sumerians write in cuneiform (Keilschrift) on clay tablets.
-- About 700 BC: the Lydians (Lyder) use lumps of gold as money.
-- About 450 BC: the Romans have a detailed legal system.
-- 380 BC: Xenophon writes "Oikonomeia", about running a country estate.
-- 350 BC: Aristotle writes about housekeeping in the family and in the state (Haushaltung in Familie und Staat).
+- About 3500 BC: the Sumerians invent cuneiform writing (Keilschrift) on clay tablets.
+- About 700 BC: the Lydians (Lyder) invent money in the form of lumps of gold (Goldklumpen).
+- About 450 BC: the Romans develop a differentiated legal system (differenziertes Rechtssystem).
+- 380 BC: the Greek philosopher Xenophon writes "Oikonomeia", about running a country estate.
+- 350 BC: the Greek philosopher Aristotle writes about housekeeping in the family and in the state (Haushaltung in Familie und Staat).
 ---
-Each step makes business easier. Writing keeps a debt or a promise for later. Law helps if somebody breaks a contract.
+The slide moves from writing to money and law, then to texts about managing goods. Xenophon discusses a country estate. Aristotle considers both the household and the state.
 
-Money separates selling from buying. Without money you need somebody who has what you want and also wants what you have. With money you can sell to one person today and buy from another one tomorrow.
-
-The word economy (Ökonomie) comes from these Greek books: oikos means house, so it is about managing a household.
+With money, selling and buying can happen separately. A farmer can sell to one person and buy from another.
 
 = 12 | History: bookkeeping and the first textbooks | Grundlagen – Entwicklung der BWL
 - 1340: first evidence of double-entry bookkeeping (doppelte Buchführung), used by the finance officials of the city of Genoa.
-- 1494: Luca Pacioli, a Franciscan friar and professor of mathematics, publishes a textbook on bookkeeping.
+- 1494: Luca Pacioli, an Italian Franciscan friar and professor of mathematics, publishes a textbook on bookkeeping.
 - 1511: the Fugger family in Augsburg makes the first balance sheets and annual accounts (Bilanzen und Jahresabschlüsse).
 - 1673: France gets a commercial code, the "Ordonnance de Commerce".
 - 1675: Jacques Savary writes the first textbook on business administration, "Le parfait Négociant" (the perfect merchant).
 ---
-Double-entry bookkeeping writes down every event in two places. If a merchant buys an oven for 500 coins, the equipment grows by 500 and the cash shrinks by 500. If one of the two entries is missing, the sums no longer fit together and the mistake is found.
-
-Firms still work this way today. Unit 4 is about it.
+The dates describe different steps. The Genoa records show bookkeeping in use. Pacioli explains it in a textbook. The Fugger family prepares accounts. The last two dates distinguish a commercial law from a book about business.
 
 = 13 | History: commercial law and the first colleges | Grundlagen – Entwicklung der BWL
 - 1861: General German Commercial Code (Allgemeines Deutsches Handelsgesetzbuch), from 1863 also in Austria.
@@ -71,26 +65,22 @@ Firms still work this way today. Unit 4 is about it.
 - 1898: commercial colleges (Handelshochschulen) open in Leipzig, Aachen, St. Gallen and Vienna. BWL becomes a science.
 - 1912: Heinrich Nicklisch writes the first German textbook on general business administration (Allgemeine BWL).
 ---
-Merchants had calculated and kept books for centuries. But only the commercial colleges collected this knowledge, taught it and asked why something works. So BWL is a young science. Economics (VWL) is older: Adam Smith published "The Wealth of Nations" in 1776.
+Look for the change in what the dates describe. The first dates concern commercial law. The colleges and the textbook show business administration becoming a subject of study.
 
 = 14 | History: three important books | Grundlagen – Entwicklung der BWL
 - 1919: Eugen Schmalenbach, "Dynamische Bilanz" (dynamic balance sheet).
 - 1951: Erich Gutenberg, the first of three volumes of "Grundlagen der Betriebswirtschaftslehre" (foundations of business administration).
 - 1960: Günter Wöhe, "Einführung in die Allgemeine Betriebswirtschaftslehre" (introduction to general business administration).
 ---
-Schmalenbach wanted a balance sheet to show above all how successful a period was, so that a firm can compare its years.
+Match each year to the publication. The 1951 entry is the first volume of a three-volume work. The other dates refer to first editions of individual books.
 
-Gutenberg described the firm as a combination of production factors. This is the production-factor approach of page 9.
+= 16 | Start-ups worldwide | Gründungsgeschehen weltweit
+- Examples worldwide, shown by their logos: Snapchat, Pinterest, DoorDash, Xiaomi and ByteDance.
 
-Wöhe's book became a standard textbook for students and still appears in new editions.
-
-= 16-17 | Start-ups in the world and in the region | Gründungsgeschehen weltweit und in der Region
-- Worldwide, the slide shows Snapchat, Pinterest, DoorDash, Xiaomi and ByteDance.
-- In the region, it shows Semalytix, Limoment and priority, among others.
+= 17 | Start-ups in the region | Gründungsgeschehen in der Region
+- Examples in the region, shown by their logos: Semalytix, Limoment, priority and others.
 ---
-A start-up is a young company with a new idea that wants to grow fast. The five companies of the first slide were founded between 2009 and 2013 and are known all over the world today. Three come from the USA, while Xiaomi and ByteDance (TikTok) come from China.
-
-The second slide shows that this also happens around Bielefeld, not only in big centres.
+The two slides group examples by location. Snapchat and Pinterest appear in the worldwide group. Semalytix and Limoment appear in the regional group.
 
 = 18 | The region East Westphalia-Lippe | Region OWL
 - A mix of industries (Branchenmix) with a focus on manufacturing (verarbeitendes Gewerbe).
@@ -99,36 +89,37 @@ The second slide shows that this also happens around Bielefeld, not only in big 
 - A top location for information technology.
 - One of the strongest economic regions in Germany.
 ---
-OWL stands for Ostwestfalen-Lippe, the region around Bielefeld. A mix of industries makes a region stable: if one industry has a bad year, the others can make up for it.
+A focus on manufacturing describes what many firms produce. Family ownership and owner management describe who owns and runs them. The slide also identifies information technology as a regional strength.
 
-In a firm run by its owner, the owner and the boss are the same person. Such firms can decide quickly and often plan for the next generation.
-
-= 19 | The start-up ecosystem of the region | Ökosystem OWL
-- Region: places and networks for founders, such as Founders Foundation and Pioneers Club.
-- Capital (Kapital): investors such as Technologiefonds OWL.
-- Companies (Unternehmen): such as Bertelsmann, Miele, Dr. Oetker and Claas.
-- Start-ups: such as Semalytix and Valuedesk.
-- Institutions (Institutionen): such as it's owl, WEGE and the chamber of industry and commerce (IHK).
-- Cooperation with universities (Hochschul-Kooperationen): HSBI, Hochschule OWL and FHM Bielefeld.
+= 19 | The start-up ecosystem of the region | Ökosystem Ostwestfalen-Lippe
+The chart shows six connected parts:
+- Region: Founders Foundation, Startups Bielefeld, Pioneers Club, Denkwerk Herford, Innovationslabor OWL, Make OWL.
+- Capital (Kapital): Technologiefonds OWL, e.ventures, JoinCapital.
+- Companies (Unternehmen): Bertelsmann, Miele, Schüco, Goldbeck, Dr. Oetker, Claas, Boge, Böllhoff, Seidensticker, Phoenix Contact, itelligence.
+- Start-ups: Semalytix, Value Desk, Margin, Zahnarzt-Helden, Bitcoin.de, Foodtracks, Matchmatrics, Mercury.ai, Lieblingskapital, Sentibar, Coindex, Collarcare, Talents Friends, Narando.
+- Institutions (Institutionen): it's owl, OWL GmbH, WEGE mbH, chamber of crafts (Handelskammer), chamber of industry and commerce (IHK Ostwestfalen zu Bielefeld).
+- Cooperation with universities (Hochschul-Kooperationen): HSBI, Hochschule OWL, FHM Bielefeld.
 ---
-An ecosystem is a network in which everybody profits from the others. A start-up finds knowledge at the university, money from investors, first customers among the companies and advice at the institutions. One part alone is not enough.
+Read the diagram from a founder’s point of view. The capital group identifies sources of funding. The university group identifies potential academic partners. Established companies and start-ups appear as separate groups.
 
-= 20 | Help for founders at Bielefeld University | Uni Bielefeld und ZUg
-- The ZUg is the university's centre for founding companies (Zentrum für Unternehmensgründung).
+= 20 | Bielefeld University and the ZUg | Die Uni Bielefeld und das ZUg
+- Rectorate (Rektorat): rector (Rektorin), vice-rectors (Prorektor*innen) and chancellor (Kanzler).
+- Areas of the vice-rectors: digitisation and data infrastructure, science and society, research and research networking, studies and teaching.
+- Further boxes: cooperation with business, BRIC and research transfer (Kooperation Wirtschaft, BRIC und Forschungstransfer), research networking of the medical faculty OWL and core facilities, international networking and the EU university NEOLAiA, relations with Italy, especially the University of Bologna, and scientific further education (wissenschaftliche Weiterbildung).
+- The box for cooperation with business and research transfer is linked to the managing director (Geschäftsführender Direktor) of the ZUg.
+- ZUg = centre for founding companies (Zentrum für Unternehmensgründung):
 - Scientific management (Wissenschaftliche Leitung): teaching, motivation, inspiration.
-- Support for founders (Gründungsförderung): advice about grants (Fördermittel), help with applications, IP management.
-- Experts in Residence and Entrepreneurs in Residence.
+- Management of start-up support (Leitung Gründungsförderung): advice on grants (Fördermittelberatung), help with applications (Antragsunterstützung) and IP management.
+- Experts and Entrepreneurs in Residence.
 - Coaching and mentoring.
 ---
-A grant (Fördermittel) is public money for a certain purpose. IP means intellectual property (geistiges Eigentum): inventions, names and designs that can be protected, for example with a patent. An Entrepreneur in Residence is an experienced founder who works at the university for some time and helps new founders.
+Teaching and inspiration belong to the scientific side. Support for founders includes finding funding and preparing an application. Coaching and mentoring offer guidance during the process.
 
 = 21 | Entrepreneurship between economics and business administration | Was ist Entrepreneurship überhaupt? VWL und BWL
 - Entrepreneurship belongs to economics (VWL) and to business administration (BWL).
 - It is a cross-cutting topic (Querschnittsthema).
 ---
-Business administration (BWL) looks at the single firm: how does it produce, sell and pay its bills? Economics (VWL) looks at the whole economy: at households, firms and the state, at prices, growth and unemployment.
-
-A founder stands in the middle. Founders need the tools of BWL for their own firm. And their new firms change what VWL observes: jobs, competition and growth.
+Entrepreneurship connects the two subjects. The founding of a firm can be studied as a business decision and as part of activity across the economy.
 --- exam
 Distinguish economics (VWL) from business administration (BWL). For which groups are they relevant, and where do they touch? (4 points)
 --- solution
@@ -144,7 +135,7 @@ They touch wherever firms meet markets. For example, the central bank raises the
 - In the broad sense (i. w. S.) it is founding and running a business in general (Unternehmer- und Gründertum).
 - Innovative foundings (innovative Gründungen) are a part of all foundings (Gründungen).
 ---
-The German abbreviations stand for "im engeren Sinne" (narrow sense) and "im weiteren Sinne" (broad sense). Somebody who opens an ordinary kiosk is an entrepreneur only in the broad sense. Somebody who invents a kiosk that works without staff is one in the narrow sense too.
+The broad meaning includes business founders generally. The narrow meaning picks out the founders who introduce an innovation. The smaller group therefore fits inside the larger group.
 
 = 23 | Starting a normal business or entrepreneurship | Existenzgründung vs. Entrepreneurship i. e. S.
 Starting a normal business (Existenzgründung):
@@ -160,18 +151,18 @@ Entrepreneurship in the narrow sense:
 - Growth has no limit in principle.
 - Example: high-tech industry.
 ---
-Existenzgründung means starting a business to earn your living with it.
+A familiar craft business uses an idea already tried by others. It competes for customers in an existing market.
 
-In a displacement competition the number of customers stays about the same. A new hairdresser can only win customers from the other hairdressers. In an innovation competition firms want to be the first with something new, and the market itself can grow.
+The high-tech example illustrates a new combination of product and market. The slide contrasts its growth potential with the more limited potential of the familiar model. Potential is not a prediction of actual sales.
 
 = 24-25 | Seven views of the entrepreneur | Ursprung
-- Edgeworth (1845–1926): a coordinator and middleman.
-- Marshall (1842–1924): the head of a firm who innovates, coordinates, follows profit signals and bears risk.
-- Hawley (1843–1929): the owner who decides what is produced and bears uncertainty.
-- Clark (1847–1938): not a bearer of uncertainty, but an arbitrageur who moves resources to their most profitable use.
-- Fisher (1867–1947): a bearer of uncertainty who reduces chance with forecasts.
-- Knight (1885–1972): a decision maker in an uncertain world who finds out what consumers want.
-- Schumpeter (1883–1950): an innovator who carries out new combinations.
+- Francis Edgeworth (1845–1926): a coordinator and middleman who never disappears, even in general equilibrium.
+- Alfred Marshall (1842–1924): a business leader and head of a firm who innovates, coordinates, responds to profit signals and bears risk.
+- Frederick Hawley (1843–1929): an owner or enterpriser who decides which product or service is produced and who bears uncertainty.
+- John Bates Clark (1847–1938): not a bearer of uncertainty, but an arbitrageur who moves resources to their most profitable use.
+- Irving Fisher (1867–1947): a bearer of uncertainty who reduces the randomness of uncertainty by making forecasts and decides on the basis of subjective speculation. The role as profit receiver makes the entrepreneur an important agent.
+- Frank Knight (1885–1972): a decision maker in an uncertain environment who determines what consumers want and secures the services and materials to produce the product or service.
+- Joseph Schumpeter (1883–1950): an innovator who carries out new combinations of economic development: new goods, a new method of production, new markets, new sources of raw material or a new organisational form.
 - Over time the picture changes from observer, planner, organiser (Beobachter, Planer, Organisator) to discoverer, doer, shaper (Entdecker, Macher, Gestalter).
 ---
 Two questions help to keep the names apart. Does the entrepreneur bear uncertainty? For Hawley, Fisher and Knight yes, for Clark no. Does the entrepreneur create something new? For Schumpeter this is the main point, while Edgeworth's entrepreneur only brings others together.
@@ -179,7 +170,7 @@ Two questions help to keep the names apart. Does the entrepreneur bear uncertain
 Risk and uncertainty are not the same. With risk you know the probabilities, as with a dice. With uncertainty you do not know them, for example whether people will like a product that has never existed.
 
 = 26-27 | Theories of entrepreneurship since 1973 | Theorien
-- 1973: Kirzner.
+- 1973: Kirzner's theory of entrepreneurship (Theorie des Unternehmertums).
 - 1985: resource-based theory (ressourcenbasiert) and network effect (Netzeffekt).
 - 1986: social-cognitive theory.
 - 1991: institution-based theory (institutionenbasiert).
@@ -191,12 +182,15 @@ Risk and uncertainty are not the same. With risk you know the probabilities, as 
 - 2011: effectual corporate entrepreneurship.
 - The picture changes here too: from observer, planner, organiser to discoverer, doer, shaper.
 ---
-Four of them in one sentence each:
+Read the two slides together. The first gives a timeline. The second adds an arrow showing how the role of the entrepreneur changes.
 
-- Kirzner: the entrepreneur is alert and sees gaps in the market that others miss.
-- Network effect: a product becomes more useful when more people use it, such as a chat app.
-- Effectuation: start with the means that you have, not with a fixed goal, and see what you can make of them.
-- Lean startup: build a small first version, show it to customers and learn from their reaction.
+Kirzner appears first, in 1973.
+
+The resource and network theories share the same year, 1985.
+
+Effectuation appears in 2001, before lean startup in 2008.
+
+The arrow starts with planning and organising and ends with discovering and shaping.
 
 = 28 | Schumpeter: new combinations | Schumpeter – Durchsetzung neuer Faktorkombinationen
 The entrepreneur carries out new combinations of factors (neue Faktorkombinationen) again and again:
@@ -213,7 +207,7 @@ So an innovation is more than a new gadget. A firm that makes the same chair as 
 - It destroys the old structure and creates a new one.
 - Creative destruction (schöpferische Zerstörung) is the essential fact about capitalism.
 ---
-From within means that the change does not come from the weather, from a war or from politics. It comes from entrepreneurs with new ideas. The word has two sides: customers get something better, but the firms and jobs of the old solution disappear.
+The word “destruction” refers to the old structure being replaced. The word “creative” refers to the new structure that emerges. Schumpeter describes both as parts of the same continuing process.
 --- exam
 Describe briefly the work of Joseph A. Schumpeter. Which term did he shape, and what does it mean from today's point of view? (4 points)
 --- solution
@@ -229,16 +223,16 @@ This can still be seen today. Smartphones have pushed out many cameras and navig
 - Employment function (Beschäftigungsfunktion): they create and secure jobs.
 - Renewal of the business population (Erneuerung der Unternehmenspopulation): it becomes younger, and its size is secured.
 ---
-These four functions explain why the state supports founders with money and advice. The last one is easy to forget: every year many firms close, for example because the owner retires. Without new firms there would be fewer and fewer.
+Separate the four effects. Innovation changes technology. Growth adds value. Employment concerns jobs. Renewal concerns the businesses themselves, including the arrival of younger firms.
 
 = 31 | The personality of entrepreneurs | Persönlichkeit
-- Achievement motivation (Leistungsmotivation) is the key attribute: they strive for excellence and want to hold their own against competitors.
+- Achievement motivation (Leistungsmotivation): the key attribute of successful entrepreneurs. It is a person's striving for excellence, or the need to succeed in competitive situations (Konkurrenzsituationen).
 - Self-efficacy (Selbstwirksamkeitserwartung): "I am the driving force." They see events as the result of their own actions.
 - Willingness to take risks (Risikoneigung): they take risks that can be calculated. They are risk managers.
 ---
-Self-efficacy is the belief that you can solve a problem yourself. If the first customers say no, somebody with high self-efficacy asks what can be improved. Somebody with low self-efficacy blames bad luck.
+Achievement motivation describes the desire to succeed. Self-efficacy describes the belief that your own actions influence the result.
 
-A risk manager is not a gambler. Before the decision comes the question what can go wrong, how likely it is and what it would cost.
+Calculated risk means considering what could go wrong before deciding whether to take the risk. The slide calls this managing risk.
 
 = 32 | Factors of success and failure | Erfolgsfaktoren und Misserfolgsfaktoren
 Success factors (Erfolgsfaktoren):
@@ -254,7 +248,7 @@ Failure factors (Misserfolgsfaktoren) are a lack of:
 - expert knowledge (Fachkenntnisse)
 - entrepreneurial thinking (unternehmerisches Denken)
 ---
-One person rarely has all of this. That is one reason why many start-ups are founded by a team: one person knows the technology, another one likes to sell and a third one organises.
+Compare the two lists. A founder can be willing to work hard yet lack specialist knowledge. Motivation, knowledge and organisational ability are separate factors.
 
 = 33 | Questions before founding: goals, risks and strategy | Fragen an Gründerinnen und Gründer
 - What do I want to achieve? Money, helping people, being the boss, reputation.
@@ -263,7 +257,7 @@ One person rarely has all of this. That is one reason why many start-ups are fou
 - Do I accept them? Work-life balance, family, attitude to risk.
 - Is the strategy clearly defined? Where do I want to be at what time, and by which means?
 ---
-The order matters. First comes the goal, then the kind of company that fits it, then the price you pay for it. Somebody who wants to work four days a week should not plan a company that needs its founder day and night.
+The founder first decides what to achieve and what kind of business would fit that goal. The questions about risk and sacrifice then ask whether the founder accepts the consequences. Strategy connects the goal with the means of reaching it.
 
 = 34 | Questions before founding: profit, future and resources | Fragen an Gründerinnen und Gründer
 - Will there be enough profit and growth? A rough calculation (Überschlagsrechnung), feasibility, forecasts and a scenario analysis help.
@@ -320,7 +314,7 @@ final bwl1Figures = <String, Figure>{
     (.12, '1861', 'commercial\ncode'), (.42, '1881', 'Obligationen-\nrecht'), (.68, '1898', 'commercial\ncolleges'), (.92, '1912', 'textbook by\nNicklisch')],
     tints: [Tint.soft, Tint.soft, Tint.orange, Tint.blue]),
   '1.14:x0': timeline('Three names and their books.', const [
-    (.12, '1919', 'Schmalenbach:\nDynamische Bilanz'), (.56, '1951', 'Gutenberg:\nGrundlagen'), (.88, '1960', 'Wöhe:\nEinführung')]),
+    (.21, '1919', 'Schmalenbach:\nDynamische Bilanz'), (.56, '1951', 'Gutenberg:\nGrundlagen'), (.85, '1960', 'Wöhe:\nEinführung')]),
   '1.19:x0': Figure('What a start-up gets from the other parts of the ecosystem.', 176, graphMarks(const {
     's': Node('Start-up', 175, 88, look: Look.box, width: 84, tint: Tint.teal, fill: .2, bold: true),
     'c': Node('Capital\nmoney', 58, 26, look: Look.box, width: 104, tint: Tint.orange, fill: .13), 'r': Node('Region\nrooms, contacts', 292, 26, look: Look.box, width: 104, tint: Tint.soft, fill: .1),
@@ -415,6 +409,11 @@ const bwl1Questions = r'''
 - The Fugger family
 ! They lived in Mesopotamia (Zweistromland).
 
+# 1.10
+? Around what year BC did agriculture reach the area of present-day Germany, Austria and Switzerland?
+= 5000
+! About 5000 BC: farming in the area of today's Germany, Austria and Switzerland.
+
 # 1.11
 ? What did the Lydians (Lyder) use about 700 BC?
 + Lumps of gold as money
@@ -430,6 +429,19 @@ const bwl1Questions = r'''
 - "Dynamische Bilanz"
 - A textbook on bookkeeping
 ! Aristotle followed about 350 BC with a text about housekeeping in family and state.
+
+# 1.11
+? Who used lumps of gold as money?
++ Lydians
+- Sumerians
+- Romans
+- Fuggers
+! About 700 BC: the Lydians (Lyder) use lumps of gold as money.
+
+# 1.11
+? Around what year BC does the slide place the Roman legal system?
+= 450
+! About 450 BC: the Romans have a detailed legal system.
 
 # 1.12
 ? Where is the first evidence of double-entry bookkeeping (doppelte Buchführung) found, in 1340?
@@ -455,6 +467,14 @@ const bwl1Questions = r'''
 - The first book about money
 ! Its title is "Le parfait Négociant", the perfect merchant.
 
+# 1.12
+? Which family prepared balance sheets and annual accounts in Augsburg?
++ Fugger
+- Savary
+- Pacioli
+- Nicklisch
+! 1511: the Fugger family in Augsburg makes the first balance sheets and annual accounts (Bilanzen und Jahresabschlüsse).
+
 # 1.13
 ? What happened in 1898 that made BWL a science?
 + Commercial colleges (Handelshochschulen) opened
@@ -470,6 +490,14 @@ const bwl1Questions = r'''
 - Erich Gutenberg
 - Günter Wöhe
 ! The three others published their books in 1919, 1951 and 1960.
+
+# 1.13
+? Which country introduced the commercial code in 1863?
++ Austria
+- Switzerland
+- France
+- Germany
+! 1861: General German Commercial Code (Allgemeines Deutsches Handelsgesetzbuch), from 1863 also in Austria.
 
 # 1.14
 ? Who wrote "Dynamische Bilanz" in 1919?
@@ -487,13 +515,42 @@ const bwl1Questions = r'''
 - "Le parfait Négociant"
 ! The slide names the first of its three volumes.
 
+# 1.14
+? In which year did Wöhe’s introduction to general BWL first appear?
+= 1960
+! 1960: Günter Wöhe, "Einführung in die Allgemeine Betriebswirtschaftslehre" (introduction to general business administration).
+
 # 1.16
+? Which company appears among the worldwide examples?
++ Pinterest
+- Semalytix
+- Limoment
+- priority
+! The worldwide slide shows Snapchat, Pinterest, DoorDash, Xiaomi and ByteDance.
+
+# 1.16
+? Which pair appears together on the worldwide start-up slide?
++ Xiaomi and ByteDance
+- Miele and Claas
+- Semalytix and Limoment
+- Bertelsmann and Miele
+! Worldwide, the slide shows Snapchat, Pinterest, DoorDash, Xiaomi and ByteDance.
+
+# 1.17
 ? Which of these start-ups does the lecture show for the region?
 + Semalytix
 - Pinterest
 - DoorDash
 - Xiaomi
 ! The three others are on the slide about start-ups worldwide.
+
+# 1.17
+? Which name appears alongside Semalytix in the regional examples?
++ Limoment
+- Snapchat
+- DoorDash
+- ByteDance
+! In the region, the slide shows Semalytix, Limoment and priority, among others.
 
 # 1.18
 ? Which industry is the focus of the region OWL?
@@ -511,6 +568,14 @@ const bwl1Questions = r'''
 - Branches of foreign groups
 ! In German: in Familienbesitz und inhabergeführt.
 
+# 1.18
+? Which technology field is OWL described as a top location for?
++ Information technology
+- Nuclear power
+- Space flight
+- Oil extraction
+! A top location for information technology.
+
 # 1.19
 ? Which part of the ecosystem OWL do Miele, Dr. Oetker and Claas belong to?
 + Companies (Unternehmen)
@@ -518,6 +583,22 @@ const bwl1Questions = r'''
 - Institutions (Institutionen)
 - Start-ups
 ! The six parts are region, capital, companies, start-ups, institutions and cooperation with universities.
+
+# 1.19
+? Which part of the OWL ecosystem includes Technologiefonds OWL?
++ Capital
+- Start-ups
+- Universities
+- Companies
+! Capital (Kapital): investors such as Technologiefonds OWL.
+
+# 1.19
+? Which part of the ecosystem do Founders Foundation and Pioneers Club belong to?
++ Region
+- Institutions
+- Companies
+- Cooperation with universities
+! Under “Region”, the slide lists Founders Foundation, Startups Bielefeld, Pioneers Club, Denkwerk Herford, Innovationslabor OWL and Make OWL.
 
 # 1.20
 ? What is the ZUg at Bielefeld University?
@@ -527,6 +608,22 @@ const bwl1Questions = r'''
 - The examination office
 ! It helps founders with teaching, advice about grants, coaching and mentoring.
 
+# 1.20
+? Which funding task belongs to support for founders?
++ Help with applications
+- Setting tax rates
+- Issuing bank loans
+- Paying dividends
+! Support for founders (Gründungsförderung): advice about grants (Fördermittel), help with applications, IP management.
+
+# 1.20
+? What are the tasks of the scientific management of the ZUg?
++ Teaching, motivation and inspiration
+- Grants, applications and IP management
+- Coaching and mentoring only
+- Digitisation and data infrastructure
+! Wissenschaftliche Leitung: Lehre, Motivation, Inspiration.
+
 # 1.21
 ? How does the lecture classify entrepreneurship?
 + As a cross-cutting topic (Querschnittsthema) of VWL and BWL
@@ -534,6 +631,14 @@ const bwl1Questions = r'''
 - As a part of VWL only
 - As a part of law
 ! It connects both subjects.
+
+# 1.21
+? Which term describes a subject shared by BWL and VWL on this slide?
++ Querschnittsthema
+- Existenzgründung
+- Regelkreis
+- Netzeffekt
+! It is a cross-cutting topic (Querschnittsthema).
 
 # 1.22
 ? What does the French word "entreprendre" mean?
@@ -599,6 +704,22 @@ const bwl1Questions = r'''
 - It has not changed
 ! In German: vom Beobachter, Planer, Organisator zum Entdecker, Macher, Gestalter.
 
+# 1.24
+? Who sees the entrepreneur as a decision maker who determines what consumers want?
++ Knight
+- Clark
+- Edgeworth
+- Marshall
+! For Frank Knight, the entrepreneur decides in an uncertain environment and secures the services and materials for production.
+
+# 1.24
+? How does Fisher's entrepreneur reduce the randomness of uncertainty?
++ By making forecasts
+- By moving resources
+- By founding a new organisation
+- By leaving the market
+! Fisher's entrepreneur makes forecasts and decides on the basis of subjective speculation.
+
 # 1.26
 ? Which theory is the youngest of these four?
 + Lean startup
@@ -606,6 +727,19 @@ const bwl1Questions = r'''
 - Network effect
 - Resource-based theory
 ! The slide dates it to 2008, effectuation to 2001 and the two others to 1985.
+
+# 1.26
+? Which year does the timeline give for effectuation?
+= 2001
+! The slide lists the effectuation theory with the year 2001, one year before discovery-driven planning.
+
+# 1.26
+? Which two approaches share the year 1985?
++ Resource-based theory and network effect
+- Lean startup and effectuation
+- Kirzner and social-cognitive theory
+- Network effect and lean startup
+! The slide dates the resource-based theory and the network effect theory to 1985.
 
 # 1.28
 ? Which of these is one of Schumpeter's new combinations?
@@ -616,12 +750,12 @@ const bwl1Questions = r'''
 ! The five are new products, production methods, sales markets, forms of organisation and forms of procurement.
 
 # 1.28
-? A firm makes the same product as before but opens up a country where nobody sold it. Which new combination is it?
-+ A new sales market (Absatzmarkt)
-- A new production method
-- A new product
-- A new form of organisation
-! The product and the way it is made stay the same.
+? What does Schumpeter mean by a new sales market?
++ Opening up a new market where the product can be sold
+- A new way to make the product
+- A new source for procurement
+- A new form of company organisation
+! The opening of new sales markets (Erschließung neuer Absatzmärkte) is one of the new combinations.
 
 # 1.29
 ? What is creative destruction (schöpferische Zerstörung)?
@@ -654,6 +788,14 @@ const bwl1Questions = r'''
 - Companies buy new machines
 - Companies move to another region
 ! In German: Verjüngung und Bestandssicherung.
+
+# 1.30
+? Which function links new technologies and progress?
++ Innovation
+- Employment
+- Renewal of the business population
+- Growth
+! Innovation function (Innovationsfunktion): they drive progress and new technologies.
 
 # 1.31
 ? Which attribute of entrepreneurs does the lecture call the key attribute?
@@ -703,6 +845,14 @@ const bwl1Questions = r'''
 - What kind of company do I want?
 ! In German: Haftung, Einlage, keine Freizeit.
 
+# 1.33
+? Which founding decision includes legal form, culture and business model?
++ What kind of company to build
+- How much leisure to give up
+- Where to invest the profit
+- Who will inherit the company
+! The question “What kind of company do I want?” covers size, culture, legal form and business model.
+
 # 1.34
 ? Which tools help with the question whether there will be enough profit and growth?
 + Rough calculation, forecasts and scenario analysis
@@ -718,4 +868,9 @@ const bwl1Questions = r'''
 - If it makes a profit in its first year
 - If it has no competitors
 ! The question is about the future of the company, not about its products.
+
+# 1.34
+? What time horizon does the sustainability question explicitly use, in years?
+= 5
+! The slide asks whether the company can still exist in 5 years, or be passed on to one's children.
 ''';

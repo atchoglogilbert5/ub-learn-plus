@@ -132,6 +132,28 @@ class ScriptSheet {
   const ScriptSheet(this.title, this.lessons, {this.number});
 }
 
+/// A title of the general theory with everything below it, up to the next title.
+class TheoryPart {
+  final Lesson lesson;
+  final HeadingBlock heading;
+  final List<Block> blocks;
+  TheoryPart(this.lesson, this.heading, this.blocks);
+  late final String _title = searchable(heading.title);
+  // The words behind which the German name stands in brackets, and these names.
+  late final String _text = searchable([for (final block in blocks) switch (block) {
+    TextBlock(:final text) => text,
+    TableBlock(:final rows) => rows.expand((row) => row).join(' '),
+    CodeBlock(:final code) => code,
+    _ => '',
+  }].join('\n'));
+  late final String _names = _inBrackets(_text);
+}
+
+String _inBrackets(String text) => [for (final match in RegExp(r'\(([^()]+)\)').allMatches(text)) match[1]!].join('\n');
+
+/// Capital letters, umlauts and hyphens make no difference in a search.
+String searchable(String text) => text.toLowerCase().replaceAll('ä', 'a').replaceAll('ö', 'o').replaceAll('ü', 'u').replaceAll('ß', 'ss').replaceAll(RegExp('[-–]'), ' ');
+
 class Script {
   final Course course;
   final List<ScriptSheet> sheets;
@@ -148,6 +170,29 @@ class Script {
     sheets = figures.isEmpty ? sheets : [
       for (final sheet in sheets) ScriptSheet(sheet.title, [for (final lesson in sheet.lessons) lesson._with(figures)], number: sheet.number),
     ];
+  late final List<TheoryPart> theoryParts = [
+    for (final sheet in sheets) for (final lesson in sheet.lessons)
+      for (final (i, block) in lesson.general.indexed) if (block is HeadingBlock)
+        TheoryPart(lesson, block, lesson.general.skip(i + 1).takeWhile((next) => next is! HeadingBlock).toList()),
+  ];
+  final Map<String, String> _names = {};
+  String _germanNames(String term) => _names.putIfAbsent(term, () => _inBrackets(searchable(glossary[term]!)));
+  /// The definitions and the parts of the theory in which an English or a German word stands, the best ones first.
+  /// Another ending of the word is found too: Reflexivität leads to reflexiv.
+  ({List<String> terms, List<TheoryPart> parts}) search(String words) {
+    final whole = searchable(words).trim();
+    for (var length = whole.length; length > 0 && (length == whole.length || length >= 5 && length * 5 > whole.length * 2); length--) {
+      final query = whole.substring(0, length).trim();
+      final start = RegExp(r'(?<![a-z])' + RegExp.escape(query));
+      int rank(TheoryPart part) => start.hasMatch(part._title) ? 0 : start.hasMatch(part._names) ? 1 : part._title.contains(query) || part._names.contains(query) ? 2
+        : part._text.contains(query) ? 3 : 4;
+      final terms = [for (final term in glossary.keys) if (searchable(term).contains(query) || _germanNames(term).contains(query)) term]..sort();
+      final ranked = [for (final part in theoryParts) if (rank(part) case final value when value < 4) (value, part)];
+      final parts = [for (var value = 0; value < 4; value++) for (final (own, part) in ranked) if (own == value) part];
+      if (terms.isNotEmpty || parts.isNotEmpty) return (terms: terms, parts: parts);
+    }
+    return (terms: const [], parts: const []);
+  }
   int numberOf(int sheet) => sheets[sheet].number ?? sheet + 1;
 }
 
@@ -264,7 +309,7 @@ Lesson lesson(String number, String title, {
   String workedVersion = '',
 }) => Lesson(
   number: number, title: title,
-  general: parseBlocks('$number:t', general),
+  general: parseBlocks('$number:g', general),
   examples: [
     ('Example', Example(parseBlocks('$number:ep', example.$1), parseBlocks('$number:es', example.$2))),
   ],

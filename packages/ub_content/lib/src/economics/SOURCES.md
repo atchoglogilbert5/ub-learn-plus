@@ -1,6 +1,8 @@
-# WiWi coverage — WiSe 2026/27
+# Lecture sources, winter semester 2026/27
 
-Independent English-language study notes, in the same general-theory/fully-worked-example style as Mathematics I, based on the user's supplied lecture archives. Examples and calculations are original. No original exam tasks, targeted theory or quizzes are included.
+The English notes use the supplied German lecture PDFs. A section number gives the file number and the first PDF page. Consecutive builds of one slide share a section. A different number printed on a slide appears beside the PDF page. Titles, organisation, closing summaries and reading lists are omitted.
 
-- BWL: `Documents.zip`, Einheit 1–9. Covers fundamentals, industrial revolutions, legal forms/taxes, external accounting/controlling, internal accounting, financing/investment, business ideas, innovation/technology management and production. Scanned/encoded slides were OCR-read where needed. Tax examples use fictional rates; no current legal or tax advice. Lesson 1.1, parts 3 to 6, follows slide 9 of Einheit 1 (four approaches to BWL), with its exact German wording. The explanations after it, the examples and the list Arbeit, Betriebsmittel, Werkstoffe were added; the test questions only ask what the slide says. Still missing from Einheit 1: the connection between BWL and VWL (slide 8).
-- VWL: `Documents (1).zip`, Termin 1–8 and 10; numbering follows the PDF filenames, as the overview and files disagree on insurance/distribution order. Termin 9 (tariffs) and future Termins 11–14 are listed in the semester overview but the corresponding slides are not in the archive, so these are not presented as source-backed course units.
+- BWL uses units 1–9 and the separate exercise sheets for units 3 and 4. The two supplied past exam files are the sources for translated exam tasks and their worked answers. Figures and tax calculations describe lecture examples.
+- VWL uses sessions 1–8 and 10, in filename order. No session 9 file was supplied. The topics are economic choices, allocation, competition, collective decisions, coordination, insurance, distribution, innovation and public goods.
+
+The slide section gives the material for questions. The reader currently shows only translated slides and their source charts. Explanations, practice examples and past exams are kept in the authoring files for later. The source files and page images stay outside the repository.

@@ -1,23 +1,8 @@
 import '../script.dart';
+import 'theory.dart';
 
 final blatt1 = ScriptSheet('Sets, lambdas and first functions', [
-  lesson('1.1', 'Sets and relations', general: r'''
-## Set
-A set (Menge) lists distinct objects without order. Use braces for a short list and a rule for a whole family.
-
-## Cartesian product
-The Cartesian product (kartesisches Produkt) consists of all ordered pairs, one choice from each set.
-
-## Relation
-A relation (Relation) selects pairs satisfying a condition. An absolute difference accepts either order.
-
-## Transitivity
-Transitivity (Transitivität) requires a shortcut whenever two pairs share a middle value.
-
-#1. Name the allowed numbers. List finite choices or write a generating expression and its range.
-#2. For a pair condition, specify both variables and their restriction.
-#3. Assume the relation holds from a to b and b to c. Derive a to c or find a triple that breaks the rule.
-''', example: (r'''
+  lesson('1.1', 'Sets and relations', general: functionalTheory['1.1']!, example: (r'''
 Write the set of odd natural numbers below 10 by listing it and by a rule. Is $<$ on the integers transitive?
 ''', r'''
 Listing gives $\{1,3,5,7,9\}$, a rule gives $\{n\in\mathbb{N} : n<10 \land n \text{ odd}\}$.
@@ -93,23 +78,7 @@ b) Untersuchen Sie die folgenden Relationen auf Transitivität und begründen Si
 (3) $(x,y)\in R_3$ genau dann, wenn $x$ durch $y$ ohne Rest teilbar ist
 ''')),
 
-  lesson('1.2', 'Lambda expressions', general: r'''
-## Lambda expression
-A lambda expression (Lambda-Ausdruck) gives an unnamed function. In Haskell `\x -> x + 1` takes an input and adds one.
-
-## Bound variable
-A bound variable (gebundene Variable) gets its value from the enclosing parameter.
-
-## Free variable
-A free variable (freie Variable) keeps its meaning from outside the expression.
-
-## Currying
-Currying (Curryfizierung) takes one argument at a time. A function can return another function waiting for the next argument.
-
-#1. Copy the formal parameters in their original order after the backslash.
-#2. Put the body after the arrow. Keep any free names unchanged.
-#3. For nested lambdas add one binder per argument. Check the scope of each name.
-''', example: (r'''
+  lesson('1.2', 'Lambda expressions', general: functionalTheory['1.2']!, example: (r'''
 Write $f(x)=3x$ and $g(x,y)=x-y$ as lambda expressions and in Haskell.
 ''', r'''
 As lambda expressions: $\lambda x\to 3x$ and $\lambda x\to(\lambda y\to x-y)$.
@@ -171,23 +140,7 @@ Schreiben Sie die folgenden Funktionen als Lambda-Ausdrücke:
 (4) $f(x,y,z)=(x+y)\cdot(z-x)$
 ''')),
 
-  lesson('1.3', 'Function application', general: r'''
-## Function application
-Application (Funktionsanwendung) supplies an argument. `f x y` means `(f x) y`.
-
-## Beta reduction
-A beta reduction (Beta-Reduktion) replaces the bound occurrences of a parameter by its argument.
-
-## Variable capture
-Capture (Variablenbindung) happens if a free name in the argument becomes bound by an inner lambda. Rename that inner parameter first.
-
-## Normal form
-A normal form (Normalform) has no remaining reducible applications.
-
-#1. Find a lambda with an argument. Mark the occurrences bound by that lambda.
-#2. Rename conflicting inner parameters consistently. Substitute the argument in parentheses.
-#3. Write the new expression after each replacement. Simplify the arithmetic when possible.
-''', example: (r'''
+  lesson('1.3', 'Function application', general: functionalTheory['1.3']!, example: (r'''
 Evaluate $(\lambda x\to(\lambda y\to x\cdot y))\,3\,5$ step by step.
 ''', r'''
 The first argument 3 belongs to the outer $\lambda x$, the second argument 5 to the $\lambda y$ that remains.
@@ -261,26 +214,7 @@ Werten Sie die folgenden Lambda-Ausdrücke schrittweise aus. Geben Sie dabei all
 (4) $(\lambda y\to(\lambda x\to x+y))\,x$
 ''')),
 
-  lesson('1.4', 'Type signatures', general: r'''
-## Type signature
-A type signature (Typsignatur) follows `::`. Arrows separate inputs and the final result. `Int` is a machine integer and `Bool` a truth value.
-
-## List type
-A list (Liste) contains values of one element type. `[Int]` describes a list of integers.
-
-## Tuple type
-A tuple (Tupel) has a fixed number of positions. Their types may differ.
-
-## Type variable
-A type variable (Typvariable) stands for any one type. Reusing the same letter requires the same type.
-
-## Type class
-A type class (Typklasse) specifies available operations. `Eq` permits equality, `Ord` ordering and `Num` arithmetic.
-
-#1. List the inputs in order and determine the output shape.
-#2. Use independent variables for unrelated types. Add only constraints required by the operations.
-#3. Write one equation matching the input shape. For a first element check whether an empty list is allowed.
-''', example: (r'''
+  lesson('1.4', 'Type signatures', general: functionalTheory['1.4']!, example: (r'''
 Which signatures fit a function that checks whether a number is even, and a function that returns the length of any list?
 ''', r'''
 Checking one whole number gives a Boolean value. The length does not depend on what is in the list, so its elements get a type variable.
@@ -393,20 +327,7 @@ c) Implementieren Sie die Funktion `firstElement` in Haskell.
 d) Implementieren Sie die Funktion `makePair` in Haskell.
 ''')),
 
-  lesson('1.5', 'If, patterns and guards', general: r'''
-## Conditional expression
-An if expression (Fallunterscheidung) chooses one of two results of the same type. A nested test handles more cases.
-
-## Pattern matching
-A pattern (Muster) checks the structure of an input. A literal matches itself and `_` accepts any value without binding it.
-
-## Guards
-Guards (Wächter) test conditions from top to bottom. `otherwise` accepts the remaining inputs.
-
-#1. Separate the overlapping case where both coordinates are zero.
-#2. Check each single zero before the catch-all case.
-#3. Express that order using nested tests, separate patterns or guards. Try one input from each case.
-''', example: (r'''
+  lesson('1.5', 'If, patterns and guards', general: functionalTheory['1.5']!, example: (r'''
 Write a function that returns the larger of two numbers, once with if and once with guards.
 ''', r'''
 ```hs
@@ -508,17 +429,7 @@ Implementieren Sie die Funktion auf drei verschiedene Arten:
 (3) Mithilfe von Wächtern (Guards)
 ''')),
 
-  lesson('1.6', 'Boolean operators', general: r'''
-## Exclusive or
-Exclusive or (exklusives Oder) gives `True` exactly when the two Boolean inputs differ.
-
-## Truth table implementation
-A truth table (Wahrheitstabelle) specifies the result for every input pair.
-
-#1. List all four Boolean pairs.
-#2. Write each pair as two literal patterns and return the indicated value.
-#3. Merge identical outcomes with a wildcard only after testing the exceptions.
-''', example: (r'''
+  lesson('1.6', 'Boolean operators', general: functionalTheory['1.6']!, example: (r'''
 Define "or" by pattern matching with as few equations as possible.
 ''', r'''
 Only the row with two false inputs gives `False`, so this row comes first and everything else is `True`.

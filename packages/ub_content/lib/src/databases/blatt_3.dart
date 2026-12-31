@@ -1,4 +1,5 @@
 import '../script.dart';
+import 'theory.dart';
 
 // The material of the sheet, the same in both languages.
 const _material = r'''
@@ -95,45 +96,7 @@ E4 -- M
 ''';
 
 final databasesBlatt3 = ScriptSheet('Relational algebra', [
-  lesson('3.1', 'Reading relational algebra', general: '''
-## Relational algebra
-Relational algebra (relationale Algebra) transforms sets of rows into new relations. Duplicate rows collapse and order is irrelevant.
-
-## Selection
-Selection (Selektion) retains rows matching a condition.
-
-## Projection
-Projection (Projektion) keeps named columns and removes duplicate result rows.
-
-## Cartesian product
-A product (kartesisches Produkt) pairs every left row with every right row.
-
-## Natural join
-A natural join (natürlicher Verbund) combines rows agreeing on every common attribute name.
-
-## Union
-Union (Vereinigung) keeps rows present in either compatible relation.
-
-## Intersection
-Intersection (Schnitt) keeps rows in both compatible relations.
-
-## Difference
-Difference (Differenz) removes right-hand rows from the left.
-
-## Renaming
-Renaming (Umbenennung) changes attribute names so that two roles or copies can be distinguished.
-
-## Aggregation
-Aggregation (Aggregation) reduces a group to values such as its count, sum, minimum, maximum or mean.
-
-## Division
-Division (Division) retains candidates paired with every required value.
-
-#1. Start with the innermost relations and write their columns.
-#2. Apply each operation to the rows and keep the resulting headings.
-#3. For a group form one result per group. For division check each required partner.
-#4. Read the remaining columns aloud and remove duplicates.
-''', example: (r'''
+  lesson('3.1', 'Reading relational algebra', general: databasesTheory['3.1']!, example: (r'''
 Describe the result:
 
 $$ ⟦π[city](Person ⋈ π[personID](Rating))⟧ $$
@@ -273,21 +236,7 @@ ${r'$$ ⟦B := 𝒢[max(Seiten), min(Sterne)](Review ⋈ A)⟧ $$'}
 ${r'$$ ⟦π[Inhalt](σ[Seiten = max(Seiten) ∧ Sterne = min(Sterne)](Buch ⋈ Review × B))⟧ $$'}
 ''')),
 
-  lesson('3.2', 'Writing relational algebra', general: '''
-## Maximum without aggregation
-A maximal value (Maximum) survives when all rows beaten by another row are removed.
-
-#1. Rename a second copy, pair the rows and find candidates with a larger rival.
-#2. Project losing identifiers and subtract them from all identifiers. Join the winners back to recover names.
-
-## Grouped extrema
-A two-stage comparison (Gruppenvergleich) first calculates a value per group and then compares those results. Preserve ties.
-
-#1. Filter before grouping. Use difference to find books without reviews.
-#2. Keep identifiers until after grouping so equal lengths from distinct books still count.
-#3. Compute the extreme or average. Join an extreme back to all matching rows.
-#4. For a second extreme restrict to the first winners before repeating.
-''', example: (r'''
+  lesson('3.2', 'Writing relational algebra', general: databasesTheory['3.2']!, example: (r'''
 Find the titles of all films that Ada has rated.
 ''', r'''
 The title is in Film, the name in Person, and Rating connects both. Ada is selected first, so that only her ratings are left.
@@ -417,20 +366,7 @@ e) Bestimmen Sie die durchschnittliche Anzahl an Seiten pro Buch für alle Autor
 f) Bestimmen Sie die Inhalte der besten Reviews zu den kürzesten Büchern.
 ''')),
 
-  lesson('3.3', 'From an E-R diagram to relations', general: r'''
-## Relationship relation
-A relationship table (Beziehungstabelle) stores participant keys and attributes of the relationship.
-
-## Key selection
-A candidate key (Schlüsselkandidat) identifies a row with no unnecessary attributes. A one-sided maximum of one can make one participant key sufficient.
-
-## Mandatory one-to-one relationship
-When each side requires exactly one partner (Eins-zu-eins-Beziehung), a shared table may hold both identifiers, one primary and the other unique and required.
-
-#1. Map independent entities to tables and use 2.3 for weak ones.
-#2. Place a foreign key on the many side for a one-to-many link. For many-to-many links make a separate relation.
-#3. Check each candidate key against the ranges, underline its attributes and list every foreign key and target.
-''', example: (r'''
+  lesson('3.3', 'From an E-R diagram to relations', general: databasesTheory['3.3']!, example: (r'''
 The entity set Student has the key matrNr and the multivalued attribute phone. Students `[0..*]` attend courses `[5..30]`, and the relationship set has the attribute grade. Course has the key courseID. Give all relations.
 ''', r'''
 Both largest numbers are greater than 1, so attends becomes a relation of its own.
@@ -531,20 +467,7 @@ $_abstract
 $_abstract
 ''')),
 
-  lesson('3.4', 'First SQL queries', general: '''
-## SQL query
-A query (Abfrage) lists output columns after `SELECT`, sources after `FROM` and individual row conditions after `WHERE`.
-
-## Grouping
-`GROUP BY` makes one group per distinct key. `HAVING` filters completed groups (Gruppenbedingung).
-
-## Missing partner
-`NOT EXISTS` tests whether a related query returns no rows (fehlender Partner).
-
-#1. Identify the required result per person or for the whole table.
-#2. For exact counts group by person and compare `COUNT(*)` in `HAVING`.
-#3. For a total excluding authors reject rows with a matching author first. Sum the remaining values.
-''', example: (r'''
+  lesson('3.4', 'First SQL queries', general: databasesTheory['3.4']!, example: (r'''
 Find the names of all persons who have written at least three ratings.
 ''', r'''
 The name is in `Person`, the ratings are in `Rating`. The group is one person. Grouping also by personID keeps two persons with the same name apart.

@@ -3,23 +3,41 @@ import '../figure_kinds.dart';
 import '../script.dart';
 
 final bwl4 = lecture(4, 'External accounting', r'''
-= 4 | Managing a business | Controlling
-- Controlling coordinates planning, checks and information to guide a business. Plan, decide, act and check. Planning (Planung) describes the goal and the route, spots possible problems early and finds solutions.
+= 4 | Controlling: basics | Controlling
+- Controlling checks all planning, control and information activities used to steer companies (Steuerung von Unternehmen).
+- Basics (Grundlagen): plan (planen) → decide (entscheiden) → implement (realisieren) → check (kontrollieren).
+- Planning (Planung) is a systematic process. It describes the states to be reached and the way there. It also identifies and solves in advance the problems that may appear on the way.
 ---
 A bakery wants bread ready by seven. It plans oven time, chooses a shift, bakes and checks when the bread is ready.
 
-= 5 | Making a plan | Controlling
-- Set goals (Zielbildung), analyse the problem, list alternatives, weigh them and choose. Planning can be strategic, tactical or operational. It can run from the top down (retrograd), bottom up (progressiv) or in both directions (zirkulär). Plans can be made in sequence or together, fixed or flexible. They help people see risks, decide, stay informed and work towards goals.
+= 5 | Controlling: planning | Controlling
+Planning (Planung):
+- Set goals (Zielbildung).
+- Analyse the problem (Problemanalyse).
+- List, assess and choose alternatives (Alternativen aufstellen, bewerten und auswählen).
+- Strategic, tactical and operational (strategisch, taktisch und operativ).
+- Retrograde (top-down), progressive (bottom-up) and circular (zirkulär).
+- Successive and simultaneous (sukzessiv und simultan).
+- Rigid and flexible (starr und flexibel).
+- Why? Early detection of risks (Risikofrüherkennung), a basis for decisions (Entscheidungsgrundlagen), information and motivation with regard to the goals.
 ---
 Head office sets a sales target. Shops report what they can sell. Head office adjusts the target. That is two-way planning.
 
-= 6 | Checking and informing | Controlling
-- Control (Kontrolle) means analysing differences (Abweichungen) and making adjustments. Supply information inside and outside the firm. Adapt it to the reader (adressatenkonform).
+= 6 | Controlling: control and information | Controlling
+Control (Kontrolle):
+- Analyses of deviations (Abweichungsanalysen).
+- Adjust (Anpassen).
+
+Supply of information (Informationsversorgung):
+- Internal and external (intern und extern).
+- Suited to the recipient (adressatenkonform).
 ---
 If deliveries are late, a manager needs the cause. The customer needs the new date.
 
 = 7 | Strategic planning | (Strategische) Planung
-- The resource view (ressourcenorientiert) uses SWOT, the value chain (Wertkettenmodell), benchmarking and the PIMS study. The market view (marktorientiert) uses SWOT, industry structure analysis (Branchenstrukturanalyse), scenarios and the market growth–market share portfolio. Put the plan into action and measure performance.
+- Resource-oriented (ressourcenorientiert): SWOT analysis, value chain models (Wertkettenmodelle), benchmarking, PIMS study and others.
+- Market-oriented (marktorientiert): SWOT analysis, industry structure analysis (Branchenstrukturanalyse), scenario technique (Szenario-Technik), market growth–market share portfolio (Marktwachstums-Marktanteils-Portfolio) and others.
+- Both lead to implementation and measuring performance (Realisierung und „Performance“-Messung).
 ---
 Look inside for what the firm can do well. Look outside for changes that could help or hurt it.
 --- exam
@@ -28,67 +46,127 @@ What do the letters SWOT mean and what does the analysis examine?
 Strengths (Stärken) and weaknesses (Schwächen) are inside the firm. Opportunities (Chancen) and threats (Risiken) come from its surroundings. A fast delivery team is a strength. A new competitor is a threat.
 
 = 8 | Operational planning | (Operative) Planung
-- Operations (Leistungserstellung) covers sales, production, purchasing, staffing and investment plans. Accounting (Rechnungswesen) covers the profit plan (Erfolgsplan), financial plan (Finanzplan) and planned balance sheets (Planbilanzen).
+- Creating goods and services (Leistungserstellung): sales plan (Absatzplan), production plan (Produktionsplan), procurement plan (Beschaffungsplan), personnel plan (Personalplan), investment plan (Investitionsplan).
+- Accounting (Rechnungswesen): profit plan (Erfolgsplan), financial plan (Finanzplan), planned balance sheets (Planbilanzen).
 ---
 A bakery plans how many rolls to sell, how much flour to buy and who will bake. Accounting checks how much cash it needs.
 
-= 9 | Setting a budget | Budgetierung
-- Budgets set cost targets for cost centres (Kostenstellen) based on output targets for the company, department and unit. Choose a measure of activity (Beschäftigungsmaßstab), set planned activity (Planbeschäftigung) and calculate the budget.
+= 9 | Budgeting | Budgetierung
+- Budgets are cost targets (Kostenvorgaben) for cost centres (Kostenstellen). They are based on output targets (Leistungsvorgaben) at the level of the company, the department and the organisational unit.
+- Set a measure of activity (Beschäftigungsmaßstab) for the cost centre.
+- Determine the planned activity (Planbeschäftigung).
+- Calculate the budget needed.
 ---
 A workshop measures activity in machine hours. For 100 hours at €8 per hour, allow €800.
 
-= 10 | Special budgets | Budgetierung - Sonderformen
-- Overhead value analysis (Gemeinkosten-Wertanalyse, GWA) applies value analysis to administration. Zero-base budgeting (ZBB) starts with no budget. Explain why you need funds and what you will use them for.
+= 10 | Special forms of budgeting | Budgetierung – Sonderformen
+- Overhead value analysis (Gemeinkosten-Wertanalyse, GWA): value analysis applied to administrative areas.
+- Zero-base budgeting (ZBB): the starting point is no budget. To receive a budget, you must justify why and for what it is needed.
 ---
 Last year's printing allowance gives you no automatic right to funds. Show which documents still need printing and why.
 
-= 11 | Comparing plan and result | Kontrolle
-- Observe, record and assess differences. Compare target and forecast (Soll-Wird) to check progress. Compare target and actual value (Soll-Ist) to check results. Check whether goals are realistic (Zielkontrolle) and review planning assumptions (Prämissenkontrolle).
+= 11 | Control | Kontrolle
+- Control is a systematic process to find and analyse deviations between planned target values (Soll) and forecast values (Wird) or realised actual values (Ist) → observe, show and assess (beobachten, abbilden und beurteilen).
+- Target–forecast comparison (Soll-Wird-Vergleich): control of the plan's progress (Planfortschrittskontrolle).
+- Target–actual comparison (Soll-Ist-Vergleich): control of results (Ergebniskontrolle).
+- Further kinds of control:
+- Goal control (Zielkontrolle): checks whether realistic goals were chosen.
+- Premise control (Prämissenkontrolle): premises used in planning.
 ---
 The goal is 100 sales. In June you expect 90 by December. In December you count 95. The forecast gap was 10 and the final gap is 5.
 
-= 12 | Choosing a report | Informationsversorgung
-- Information is knowledge for a purpose. Prepare it and pass it on. Standard reports (Standardberichte) repeat the same format and content at regular intervals. Exception reports (Abweichungsberichte) follow a fixed format when a value crosses a limit. Special reports (Bedarfsberichte) answer individual management requests.
+= 12 | Supply of information: reports | Informationsversorgung
+- Information is knowledge for a purpose (zweckgerichtetes Wissen): creating information and passing it on (Informationserstellung, Weiterleitung).
+- Standard reports (Standardberichte): the same form with the same content at regular intervals.
+- Deviation reports (Abweichungsberichte): standardised form with standardised content when certain tolerance values are exceeded or not reached.
+- Reports on demand (Bedarfsberichte): at the request of management for special purposes, not standardised.
 ---
 A weekly stock list is routine. An alert when flour falls below ten bags is an exception report.
 
-= 13 | Business indicators | Informationsversorgung
-- Indicators (Kennzahlen) and groups of indicators (Kennzahlensysteme) condense business facts. Absolute figures include individual values, totals, differences and averages. Ratios (Verhältniszahlen) include shares of a whole (Gliederungszahlen), indices (Indexzahlen) and ratios of related quantities (Beziehungszahlen).
+= 13 | Supply of information: key figures | Informationsversorgung
+- Key figures and systems of key figures (Kennzahlen und Kennzahlensysteme) = numbers that show business facts in a concentrated form.
+- Absolute key figures: individual values (Einzelwerte), sums (Summen), differences (Differenzen), averages (Mittelwerte).
+- Ratios (Verhältniszahlen): structure figures (Gliederungszahlen), index figures (Indexzahlen), relation figures (Beziehungszahlen).
 ---
 A shop sold 80 rolls, including 20 rye rolls. The total is 80. The rye share is 20 out of 80, or 25%.
 
-= 14 | Money and other signals | Informationsversorgung
-- A system can break down return on investment into sales margin and capital turnover. The balanced scorecard links financial, customer, process and knowledge perspectives. It includes money and soft factors (weiche Fakten) such as training.
+= 14 | Return on investment and balanced scorecard | Informationsversorgung
+- Left chart: the return on investment is broken down step by step.
+
+| Figure | Made up of |
+| Return on investment | Capital turnover (Kapitalumschlag) × return on sales (Umsatzrentabilität) |
+| Capital turnover | Sales revenue (Umsatzerlöse) / total capital (Gesamtkapital) |
+| Total capital | Fixed assets (Anlagevermögen) + current assets (Umlaufvermögen) |
+| Current assets | Stocks (Vorräte) + receivables (Forderungen) + liquid funds (flüssige Mittel) |
+| Return on sales | Profit (Gewinn) / sales revenue |
+| Profit | Contribution margin (Deckungsbeitrag) − fixed costs (fixe Kosten) |
+| Contribution margin | Sales revenue − variable costs (variable Kosten) |
+| Variable costs | Production material + production wages + other variable overheads |
+| Fixed costs | Production and material overheads + administrative overheads + sales overheads |
+
+- Right chart: four perspectives, with monetary and “soft” facts (monetär und „weiche“ Fakten).
+- Financial perspective (finanzielle Perspektive): for example return on investment.
+- Process perspective (Prozessperspektive): figures on creating goods and services, for example lead times (Durchlaufzeiten).
+- Knowledge perspective (Wissensperspektive): figures on the development of knowledge, for example further training (Weiterbildung).
+- Customer perspective (Kundenperspektive): figures on customer and market segments, for example market shares (Marktanteile).
 ---
 A firm may still earn a profit while customers wait longer. Cycle time can warn the team before sales fall.
 
-= 16 | Who needs the figures? | Wofür?
-- External accounting (externes Rechnungswesen) provides values and quantities that show the state of a company and how it changes. Readers include owners (Eigenkapitalgeber), lenders (Fremdkapitalgeber), suppliers and tax authorities (Finanzbehörden).
+= 16 | External accounting: what for? | Wofür?
+- The subject of external accounting (externes Rechnungswesen) is above all to determine and provide information on values and quantities. It is needed to inform recipients outside the company about the state of companies and how they change.
+- Recipients of information (Informationsadressaten): providers of equity (Eigenkapitalgeber), providers of debt capital (Fremdkapitalgeber), suppliers (Lieferanten), tax authorities (Finanzbehörden).
 ---
 Before offering credit, a supplier wants to know whether the customer can pay.
 
-= 17 | From records to statements | Kurze Abgrenzung
-- Bookkeeping (Buchführung) uses documents (Belege), accounts and double entries (Soll an Haben). It uses journals, general ledgers and subsidiary ledgers (Grund-, Haupt- und Nebenbücher). Annual reporting (Jahresabschluss) includes the balance sheet, cash flow statement, income statement, notes (Anhang) and management report (Lagebericht). Internal accounting includes cost calculations, planning and checks.
+= 17 | External and internal accounting | Kurze Abgrenzung
+| Area | Contents | Recipients |
+| Creating goods and services (Leistungserstellung) | Shown by documents (Belege): invoices, delivery notes, material withdrawal slips, wage and salary lists, asset schedule, receipts, bank statements, … | – |
+| External accounting (externes Rechnungswesen, Finanz-/Geschäftsbuchführung) | Bookkeeping (Buchführung) → annual accounts (Jahresabschluss/Jahresrechnung) | External: shareholders, creditors, tax authorities |
+| Internal accounting (internes Rechnungswesen, Betriebsbuchführung) | Cost accounting (Kostenrechnung): calculation, profit calculations, decision calculations, control calculations. Also operating statistics (Betriebsstatistik) | Internal: management, finance, marketing, … |
+
+- Bookkeeping (Buchführung): document principle (Belegprinzip), posting to accounts (Buchen auf Konten), double-entry bookkeeping (doppelte Buchführung), debit to credit (Soll an Haben), journal, general and subsidiary ledgers (Grund-, Haupt- und Nebenbücher).
+- Annual accounts (Jahresabschluss): balance sheet (Bilanz), cash flow statement (Kapitalflussrechnung), profit and loss statement (Gewinn- und Verlustrechnung), notes (Anhang), management report (Lagebericht).
 ---
 A receipt supports an entry. The entries build up account balances. The statements bring the figures together for readers.
 
-= 18 | Who keeps books? | Buchführung
-- The Commercial Code (HGB) governs bookkeeping. A commercial business makes its operator a merchant (Istkaufmann). For a Kannkaufmann, registration creates that status. A Formkaufmann has it by legal form. Every entry needs evidence (Belegprinzip). Use double-entry bookkeeping (doppelte Buchführung).
+= 18 | Bookkeeping | Buchführung
+- Regulated in principle in the German Commercial Code (Handelsgesetzbuch, HGB).
+- Different forms of merchants (Kaufleute):
+- Istkaufmann → runs a commercial business (Handelsgewerbe).
+- Kannkaufmann → entry in the commercial register (Handelsregister) has a constitutive effect (konstitutive Wirkung).
+- Formkaufmann → because of its legal personality (Rechtspersönlichkeit).
+- Document principle (Belegprinzip) = no entry without a document (keine Buchung ohne Beleg).
+- Double-entry bookkeeping (doppelte Buchführung).
 ---
 A purchase invoice proves what was bought and how much is owed. Both effects go into the books.
 
-= 19 | Two sides of a balance sheet | Jahresabschluss
-- Assets (Aktiva) show how funds are used (Mittelverwendung) in fixed and current assets. The other side (Passiva) shows where funds came from (Mittelherkunft), through equity and debt. Investment and sales affect the use of funds. Financing supplies the funds.
+= 19 | Annual accounts: the balance sheet | Jahresabschluss
+- The balance sheet (Bilanz) has an assets side (Aktivseite) and a liabilities side (Passivseite). Both sides are equal.
+
+| Side | Shows | Contents | Processes |
+| Assets side (Aktivseite) | Use of funds (Mittelverwendung) | Fixed assets (Anlagevermögen) | Investment processes (Investitionsprozesse) |
+| Assets side (Aktivseite) | Use of funds (Mittelverwendung) | Current assets (Umlaufvermögen) | Sales processes (Umsatzprozesse) |
+| Liabilities side (Passivseite) | Origin of funds (Mittelherkunft) | Equity (Eigenkapital) and debt capital (Fremdkapital) | Financing processes (Finanzierungsprozesse) |
+
 ---
 A €10,000 machine paid for with a new loan appears on the left as equipment. The loan appears on the right. Both sides describe the same €10,000.
 
-= 20 | Reading the accounts | Jahresabschluss
-- Fixed assets (Anlagevermögen) stay in use. They include intangible assets, physical assets and financial investments including stakes. Current assets (Umlaufvermögen) include stocks, receivables, cash and bank balances. Equity (Eigenkapital) includes share capital, profit reserves and balance sheet profit or loss. Debt (Fremdkapital) includes provisions (Rückstellungen) and liabilities (Verbindlichkeiten), short or long term.
+= 20 | Annual accounts: items | Jahresabschluss
+Assets side (Aktivseite) = use of funds (Mittelverwendung):
+- Fixed assets (Anlagevermögen, permanent): intangible assets (immaterielle Vermögensgegenstände), tangible assets (Sachanlagen), financial assets and shareholdings (Finanzanlagen und Beteiligungen).
+- Current assets (Umlaufvermögen, not permanent): stocks (Vorräte), receivables (Forderungen), cash (Kasse), bank (Bank).
+
+Liabilities side (Passivseite) = origin of funds (Mittelherkunft):
+- Equity (Eigenkapital): share capital (Stammkapital/Grundkapital), profit reserves (Gewinnrücklagen), balance sheet profit or loss (Bilanzgewinn oder -verlust, → profit and loss statement).
+- Debt capital (Fremdkapital): provisions (Rückstellungen), liabilities (Verbindlichkeiten), long-term debt capital, short-term debt capital.
 ---
 A delivery van stays in use for years. Goods in the van are held for sale. The van is a fixed asset and the goods are current assets.
 
-= 21 | Four balance sheet changes | Bilanzänderungen
-- When both sides rise (Aktiv-Passiv-Mehrung), the total grows (Bilanzverlängerung). When both fall (Aktiv-Passiv-Minderung), it shrinks (Bilanzverkürzung). A swap within assets (Aktivtausch) or funding (Passivtausch) leaves the total unchanged.
+= 21 | Changes in the balance sheet | Bilanzänderungen
+- Increase of assets and liabilities (Aktiv-Passiv-Mehrung) = balance sheet extension (Bilanzverlängerung): the balance sheet total (Bilanzsumme) rises.
+- Decrease of assets and liabilities (Aktiv-Passiv-Minderung) = balance sheet reduction (Bilanzkürzung): the balance sheet total falls.
+- Exchange of assets (Aktivtausch): the balance sheet total stays the same.
+- Exchange of liabilities (Passivtausch): the balance sheet total stays the same.
 ---
 First identify the two items. If both are on the same side, one replaces the other. If they are on opposite sides, check whether both rise or both fall.
 --- exam
@@ -110,58 +188,116 @@ Practice exam 1, 3a. Classify a machine paid for by bank transfer, a refund for 
 #5. The receivable falls and the loss reduces equity. Both sides shrink.
 #6. Bank funds and debt rise. Both sides grow.
 
-= 22 | Cash movements | Kapitalflussrechnung
-- The cash flow statement explains changes in liquid funds (flüssige Mittel) over the year. It helps manage liquidity and shows the financial position. Cash and bank money coming in count as receipts (Einzahlungen). Money going out counts as payments (Auszahlungen).
+= 22 | Cash flow statement: liquid funds | Kapitalflussrechnung
+- A calculation for a period (Zeitabschnittsrechnung) that shows the causes of changes in liquid funds (flüssige Mittel) during the financial year.
+- It steers liquidity (Steuerung Liquidität) and gives information on the financial position (Finanzlage).
+- Outgoing payments (Auszahlungen) are decreases in liquid funds through the outflow of cash or bank money (Bar- oder Buchgeld).
+- Incoming payments (Einzahlungen) are increases in liquid funds through the inflow of cash or bank money.
 ---
 A customer promises to pay today. The receipt occurs when the money arrives.
 
-= 23 | Beyond cash | Kapitalflussrechnung
-- Net monetary assets (Geldvermögen) equal liquid funds plus receivables (Forderungen) minus liabilities (Verbindlichkeiten). A rise is an Einnahme. A fall is an Ausgabe.
+= 23 | Cash flow statement: net monetary assets | Kapitalflussrechnung
+- Net monetary assets (Geldvermögen) = liquid funds (flüssige Mittel) + receivables (Forderungen) − liabilities (Verbindlichkeiten).
+- Expenditures (Ausgaben) are decreases in net monetary assets.
+- Receipts (Einnahmen) are increases in net monetary assets.
 ---
 Sell on credit for €80. The claim adds €80 to monetary assets. Later, payment adds €80 to cash and removes the €80 claim. There is only one increase in monetary assets.
 
-= 24 | Cash flow for the year | Kapitalflussrechnung
-- Cash flow equals receipts less payments during the financial year (Geschäftsjahr). Separate operating activities (laufende Geschäftstätigkeit), investment (Investition) and financing (Finanzierung). Together they explain the change in cash.
+= 24 | Cash flow statement: cash flow of the year | Kapitalflussrechnung
+- Incoming payments minus outgoing payments in a financial year = cash flow of the financial year (Cashflow des Geschäftsjahres).
+
+| Processes | Outgoing payments (Auszahlungen) | Incoming payments (Einzahlungen) | Result |
+| Sales processes (Umsatzprozesse) | From operating activities (laufende Geschäftstätigkeit) | From operating activities | Cash flow from operating activities |
+| Investment processes (Investitionsprozesse) | From investment activities (Investitionstätigkeit) | From investment activities | + cash flow from investment activities |
+| Financing processes (Finanzierungsprozesse) | From financing activities (Finanzierungstätigkeit) | From financing activities | + cash flow from financing activities |
+
+- Sum = change in cash funds with an effect on payments (zahlungswirksame Veränderungen des Finanzmittelbestandes).
 ---
 Customers pay €900, a machine costs €600 and a loan brings in €200. Cash rises by €500.
 
-= 25 | What changes equity? | Gewinn- und Verlustrechnung
-- The income statement (GuV) explains changes in equity during the year and helps manage earnings. Expense (Aufwand) reduces equity through consumption of assets or services, excluding owner withdrawals (Entnahmen). Income (Ertrag) raises equity through production, sales or services, excluding owner contributions (Einlagen).
+= 25 | Profit and loss statement: income and expenses | Gewinn- und Verlustrechnung
+- A calculation for a period (Zeitabschnittsrechnung) that shows the causes of changes in equity (Eigenkapital) during the financial year.
+- It steers the result (Steuerung Ergebnis) and gives information on the earnings position (Ertragslage).
+- Expenses (Aufwendungen) are decreases in equity that do not come from withdrawals (Entnahmen). They come above all from using up assets, or from expenditures for the use of goods.
+- Income (Erträge) means increases in equity that do not come from contributions (Einlagen). They come above all from producing assets, or from receipts from selling or providing goods.
 ---
 An owner pays in €500. Equity rises, but the firm earned nothing from customers.
 
-= 26 | From order to payment | Gewinn- und Verlustrechnung
-- In purchasing (Beschaffung), delivery creates an Ausgabe and payment an Auszahlung. In production (Produktion), using materials or unfinished goods creates Aufwand. Storing newly made goods creates Ertrag. In sales (Vertrieb), removing stock creates Aufwand, delivery generates Ertrag and Einnahme, and payment brings an Einzahlung.
+= 26 | From the order to the payment | Gewinn- und Verlustrechnung
+- Expenses and income change equity (Eigenkapital) on the liabilities side of the balance sheet.
+- The second chart shows the sales processes (Umsatzprozesse) and their accounting terms (Rechengrößen):
+
+| Area | Step | Term |
+| Procurement (Beschaffung) | Order raw materials from the supplier | – |
+| Procurement | Raw materials are delivered | Expenditure (Ausgabe) |
+| Procurement | Store raw materials | – |
+| Procurement | Transfer money to the supplier | Outgoing payment (Auszahlung) |
+| Production (Produktion) | Take raw materials out of the store, turn them into unfinished products | Expense (Aufwand) |
+| Production | Store unfinished products | Income (Ertrag) |
+| Production | Take unfinished products out of the store, turn them into finished products | Expense (Aufwand) |
+| Production | Store finished products | Income (Ertrag) |
+| Sales (Vertrieb) | Receive the customer's order | – |
+| Sales | Take finished products out of the store | Expense (Aufwand) |
+| Sales | Deliver finished products to the customer | Income (Ertrag) and receipt (Einnahme) |
+| Sales | Receive money from the customer | Incoming payment (Einzahlung) |
+
 ---
 A workshop receives wood in March, pays in April and uses it in May. The purchase, payment and use each have their own date.
 
-= 27 | Profit or loss | Gewinn- und Verlustrechnung
-- Income less expenses gives the annual result. More income means profit (Überschuss), more expense means loss (Fehlbetrag). Operating result plus financial result gives the ordinary result (Ergebnis der gewöhnlichen Geschäftstätigkeit). Add the result outside ordinary business and subtract taxes.
+= 27 | Profit and loss statement: the result | Gewinn- und Verlustrechnung
+- Income minus expenses of the financial year = result of the financial year (Ergebnis des Geschäftsjahres).
+- Income > expenses = surplus/profit (Überschuss/Gewinn).
+- Income < expenses = deficit/loss (Fehlbetrag/Verlust).
+- Operating result (Betriebsergebnis) + financial result (Finanzergebnis) = result of ordinary business activities (Ergebnis der gewöhnlichen Geschäftstätigkeit).
+- Result of ordinary business activities + result of non-ordinary business activities − taxes = profit or loss.
 ---
 Operations earn €900. Interest costs €100. With no other result and €200 tax, profit is €600.
 
-= 28 | Reading the income statement | Gewinn- und Verlustrechnung
-- Compare income and expenses from assets used within the firm for the operating result (Betriebsergebnis). Compare investment income with investment and financing expenses for the financial result (Finanzergebnis). Combine them, include activities outside ordinary business and deduct taxes to reach annual profit (Jahresüberschuss).
+= 28 | Structure of the profit and loss statement | Gewinn- und Verlustrechnung
+| Processes | Expenses (Aufwendungen) | Income (Erträge) | Result |
+| Sales and investment processes | From assets used in the company itself | From assets used in the company itself | = operating result (Betriebsergebnis) |
+| Investment and financing processes | From investment and financing transactions (Kapitalanlage- und Finanzierungsgeschäfte) | From investment transactions (Kapitalanlagegeschäfte) | + financial result (Finanzergebnis) |
+
+- = Result of ordinary business activities (Ergebnis der gewöhnlichen Geschäftstätigkeit).
+- + Result of non-ordinary business activities.
+- − Taxes (Steuern).
+- = Annual surplus/profit (Jahresüberschuss/-gewinn).
 ---
 A bakery puts bread sales and flour costs together. It shows loan interest separately, so you can see how baking itself performed.
 
 = 29 | Operating result | Betriebsergebnis
-- Include sales revenue (Umsatzerlöse), changes in finished and unfinished stocks (Bestandsveränderungen), materials (Materialaufwand), staff (Personalaufwand), depreciation (Abschreibungen) and other operating expenses (sonstige betriebliche Aufwendungen). The last group collects costs outside the named groups.
+- Sales revenue (Umsatzerlöse/Umsätze): primarily income from the sale of goods.
+- Changes in stocks of finished and unfinished products (Bestandsveränderungen).
+- Cost of materials (Materialaufwand).
+- Personnel expenses (Personalaufwand).
+- Depreciation (Abschreibungen).
+- Other operating expenses (sonstige betriebliche Aufwendungen): a collective item (Sammelposten) for all types of expenses not specified.
 ---
 If a factory makes 100 chairs and sells 80, the remaining 20 change its stock. Sales alone miss that part of production.
 
 = 30 | Financial result | Finanzergebnis
-- Investing outside the company (Kapitalanlagegeschäfte) can bring income from stakes (Beteiligungen) and interest (Zinsen). When outsiders invest funds in the company through financing (Finanzierungsgeschäfte), the firm may pay interest.
+- Investment transactions (Kapitalanlagegeschäfte): investments outside the company, through which companies receive profits from shareholdings (Gewinne aus Beteiligungen) and interest (Zinsen).
+- Financing transactions (Finanzierungsgeschäfte): investments by outsiders in the company, for which companies pay interest.
 ---
 A firm earns €70 interest and pays €40 on a loan. These two items add €30 to the financial result.
 
-= 31 | XYZ starts the year | Ausprobieren – Sachverhalt
-- On 1 January 2024 XYZ GmbH has fixed assets (AV) of €100,000 and current assets (UV) of €50,000. Equity (EK) is €150,000 and debt (FK) is zero. It buys office furniture on credit for €10,000. A customer pays a €5,000 invoice by transfer. A €20,000 loan arrives in the bank.
+= 31 | Exercise: the facts | Ausprobieren – Sachverhalt
+- XYZ GmbH has the following balance sheet on 1 January 2024:
+
+| Assets (Aktiva) | Liabilities (Passiva) |
+| Fixed assets (AV): €100,000 | Equity (EK): €150,000 |
+| Current assets (UV): €50,000 | Debt capital (FK): €0 |
+| Total (Summe): €150,000 | Total (Summe): €150,000 |
+
+- During 2024, the following business transactions (Geschäftsvorfälle) take place:
+- The company buys office furniture worth €10,000 on account (auf Rechnung).
+- A customer pays an open invoice of €5,000 by bank transfer.
+- The company takes out a loan of €20,000 and receives the amount in its bank account.
 ---
 Check the opening balance first. The assets add to €150,000. Equity alone covers them. The customer already owed the company money.
 
-= 32 | Updating the balance sheet | Ausprobieren – Aufgabe 1
-- Show the effect of each transaction (Geschäftsvorfall) and draw up the new balance sheet (Bilanz).
+= 32 | Exercise 1: effects on the balance sheet | Ausprobieren – Aufgabe 1
+- Show the effects of each business transaction (Geschäftsvorfall) on the balance sheet of XYZ GmbH, and show the new balance sheet after all transactions.
 ---
 Keep the result of each step as the starting point for the next one.
 --- example
@@ -171,8 +307,8 @@ Start with €100,000 fixed assets, €50,000 current assets and €150,000 equi
 #2. Bank funds rise €5,000 and receivables fall €5,000. Current assets stay at €50,000.
 #3. The loan adds €20,000 to bank funds and debt. Fixed assets of €110,000 plus current assets of €70,000 match equity of €150,000 plus debt of €30,000.
 
-= 33 | Classifying the three changes | Ausprobieren – Aufgabe 2
-- Decide whether each transaction makes the balance sheet longer (Bilanzverlängerung), shorter (Bilanzverkürzung) or swaps items (Tausch).
+= 33 | Exercise 2: kinds of change | Ausprobieren – Aufgabe 2
+- State whether each transaction is a balance sheet extension (Bilanzverlängerung), a balance sheet reduction (Bilanzverkürzung) or an exchange (Tausch).
 ---
 Compare the total immediately before and after each transaction.
 --- example
@@ -207,242 +343,707 @@ final bwl4Figures = <String, Figure>{
 
 const bwl4Questions = r'''
 # 4.4
-? What comes directly after deciding?
-+ Act
-- Check results
-- Set goals
-- Analyse the problem
-! The sequence is plan, decide, act, check.
+? Which step follows “decide” in the basic sequence of controlling?
++ Implement
+- Plan
+- Check
+- Inform
+! The sequence is plan, decide, implement, check.
+
+# 4.4
+? Which three kinds of activities does controlling cover?
++ Planning, control and information
+- Purchasing, selling and shipping
+- Hiring, training and dismissal
+- Saving, lending and borrowing
+! The slide names Planungs-, Kontroll- und Informationsaktivitäten.
+
+# 4.4
+? What does planning describe, according to the slide?
++ The states to be reached and the way there
+- Only the results of last year
+- The legal form of the company
+- The duties of the tax office
+! Planning describes the target states and the way there, and solves possible problems in advance.
 
 # 4.5
 ? Which direction does progressive planning take?
-+ Bottom up
-- Top down
-- Both ways in a loop
-- Only between departments at the same level
-! Progressiv starts at the lower levels.
++ Bottom-up
+- Top-down
+- In a circle
+- Sideways between departments
+! Progressive planning is bottom-up. Retrograde planning is top-down.
+
+# 4.5
+? What comes directly after setting goals in planning?
++ Problem analysis
+- Choice of an alternative
+- Budget payment
+- Annual accounts
+! The list runs from Zielbildung to Problemanalyse and then to the alternatives.
+
+# 4.5
+? Which three levels of planning does the slide name?
++ Strategic, tactical and operational
+- Legal, fiscal and social
+- Internal, external and mixed
+- Daily, weekly and monthly
+! The slide lists strategisch, taktisch und operativ.
+
+# 4.5
+? Which reason for planning does the slide give?
++ Early detection of risks
+- Lower tax rates
+- A higher share price
+- Fewer employees
+! The reasons are early detection of risks, a basis for decisions, information and motivation.
 
 # 4.6
-? What follows an analysis of deviations in controlling?
-+ Adjustment
-- Liquidation
-- Registration
-- An automatic increase in targets
-! Use the difference to decide what to change.
+? Which two points belong to control (Kontrolle)?
++ Analysing deviations and adjusting
+- Setting goals and motivating
+- Informing internally and externally
+- Buying and selling
+! Control consists of Abweichungsanalysen and Anpassen.
+
+# 4.6
+? What does “adressatenkonform” mean for information?
++ It suits the recipient
+- It is always secret
+- It is given once a year
+- It goes only to suppliers
+! Information should fit the people who receive it (Adressaten).
 
 # 4.7
 ? Which tool appears in both views of strategic planning?
-+ SWOT
++ SWOT analysis
 - Benchmarking
 - PIMS study
 - Scenario technique
-! The slide lists SWOT under both resources and markets.
+! The slide lists the SWOT analysis under resource-oriented and market-oriented planning.
+
+# 4.7
+? Which tool belongs to resource-oriented planning only?
++ Benchmarking
+- Industry structure analysis
+- Scenario technique
+- Market growth–market share portfolio
+! Value chain models, benchmarking and the PIMS study are resource-oriented.
+
+# 4.7
+? Which tool belongs to market-oriented planning only?
++ Industry structure analysis
+- Value chain model
+- PIMS study
+- Benchmarking
+! The industry structure analysis (Branchenstrukturanalyse) is market-oriented.
+
+# 4.7
+? What follows from both views of strategic planning?
++ Implementation and measuring performance
+- A new legal form
+- A tax return
+- An exception report
+! The arrows on the slide lead to Realisierung und „Performance“-Messung.
 
 # 4.8
-? Which plan belongs to accounting?
+? Which plan belongs to accounting (Rechnungswesen)?
 + Profit plan
-- Staffing plan
+- Personnel plan
 - Sales plan
 - Production plan
-! The profit plan estimates the financial result.
+! Accounting covers the profit plan, the financial plan and planned balance sheets.
+
+# 4.8
+? Which plan belongs to creating goods and services (Leistungserstellung)?
++ Procurement plan
+- Financial plan
+- Planned balance sheet
+- Profit plan
+! Sales, production, procurement, personnel and investment plans belong to Leistungserstellung.
 
 # 4.9
-? What comes first when setting a cost centre budget?
-+ Choose a measure of activity
-- Calculate the final budget
-- Measure actual profit
-- Close the accounts
-! You need a unit before you can plan how many units to use.
+? What are budgets, according to the slide?
++ Cost targets for cost centres
+- Profits of the last year
+- Loans from a bank
+- Lists of assets
+! Budgets are Kostenvorgaben für Kostenstellen, based on output targets.
+
+# 4.9
+? What is set first for a cost centre?
++ A measure of activity
+- The budget needed
+- The actual costs
+- The profit
+! The steps are measure of activity, planned activity, then the budget needed.
+
+# 4.9
+? What is determined directly before the budget is calculated?
++ The planned activity
+- The final accounts
+- The tax payment
+- The legal form
+! Planbeschäftigung comes after the measure of activity and before the budget.
 
 # 4.10
-? What is the starting budget in ZBB?
-+ Zero
+? What is the starting point of zero-base budgeting?
++ No budget
 - Last year's budget
-- Last year's actual cost
-- Expected sales
-! Every request needs a reason and a purpose.
+- Last year's costs
+- The expected sales
+! ZBB starts with no budget, so every budget must be justified.
+
+# 4.10
+? To which areas does the overhead value analysis apply value analysis?
++ Administrative areas
+- Production machines
+- Stock exchanges
+- Customers
+! GWA is the use of value analysis in administrative areas.
+
+# 4.10
+? What must be justified in zero-base budgeting?
++ Why and for what a budget is needed
+- Why the profit is high
+- Which bank holds the money
+- Who founded the company
+! The slide requires a reason why and for what (warum und wofür) a budget is needed.
 
 # 4.11
-? Which comparison checks progress using a forecast?
+? Which comparison controls the progress of a plan?
 + Soll-Wird
 - Soll-Ist
 - Ist-Ist
-- Soll-Soll
-! Wird is what you expect to happen.
+- Wird-Ist
+! The Soll-Wird comparison uses forecast values and controls the plan's progress.
+
+# 4.11
+? What does the target–actual comparison (Soll-Ist-Vergleich) control?
++ Results
+- Premises
+- Goals
+- Legal rules
+! Soll-Ist-Vergleich: Ergebniskontrolle.
+
+# 4.11
+? Which control checks whether realistic goals were chosen?
++ Zielkontrolle
+- Prämissenkontrolle
+- Ergebniskontrolle
+- Planfortschrittskontrolle
+! Goal control asks whether the goals chosen are realistic. Premise control looks at the premises of planning.
 
 # 4.12
-? Which report signals that a tolerance limit was crossed?
-+ Exception report
+? Which report is written when a tolerance value is exceeded?
++ Deviation report
 - Standard report
-- Special report on request
-- Annual balance sheet
-! A value outside the allowed range triggers an Abweichungsbericht.
+- Report on demand
+- Annual report
+! Abweichungsberichte appear when tolerance values are exceeded or not reached.
+
+# 4.12
+? Which report is not standardised?
++ Report on demand
+- Standard report
+- Deviation report
+- Both standard and deviation reports
+! Bedarfsberichte are written at the request of management for special purposes.
+
+# 4.12
+? How does the slide define information?
++ Knowledge for a purpose
+- A list of numbers
+- A secret of the company
+- The opinion of customers
+! Information is zweckgerichtetes Wissen.
 
 # 4.13
-? Which is an absolute indicator?
-+ An average
-- An index
-- A share of a whole
-- A ratio of two related quantities
-! The slide groups averages with totals and differences.
+? Which of these is an absolute key figure?
++ Average
+- Index figure
+- Structure figure
+- Relation figure
+! Individual values, sums, differences and averages are absolute key figures.
+
+# 4.13
+? Which of these is a ratio (Verhältniszahl)?
++ Index figure
+- Sum
+- Difference
+- Individual value
+! Ratios are Gliederungszahlen, Indexzahlen and Beziehungszahlen.
+
+# 4.13
+? What do key figures do?
++ They show business facts in a concentrated form
+- They replace the annual accounts
+- They set the tax rate
+- They describe every single receipt
+! Kennzahlen are numbers that show business facts in konzentrierter Form.
 
 # 4.14
-? Which perspective covers cycle time?
-+ Processes
-- Finance
-- Knowledge
-- Capital structure
-! Cycle time measures how a process works.
+? Which two figures are multiplied to give the return on investment?
++ Capital turnover and return on sales
+- Profit and total capital
+- Fixed costs and variable costs
+- Stocks and receivables
+! The chart shows return on investment = Kapitalumschlag × Umsatzrentabilität.
+
+# 4.14
+? How is capital turnover (Kapitalumschlag) calculated?
++ Sales revenue / total capital
+- Profit / sales revenue
+- Total capital / profit
+- Contribution margin − fixed costs
+! Capital turnover divides sales revenue by total capital.
+
+# 4.14
+? Which example belongs to the process perspective?
++ Lead times
+- Market shares
+- Further training
+- Return on investment
+! The process perspective uses figures on creating goods and services, for example lead times.
+
+# 4.14
+? How does the chart find the profit?
++ Contribution margin minus fixed costs
+- Sales revenue minus total capital
+- Variable costs minus fixed costs
+- Stocks plus receivables
+! Gewinn = Deckungsbeitrag − fixe Kosten.
+
+# 4.14
+? Which perspective uses market shares as a figure?
++ Customer perspective
+- Knowledge perspective
+- Process perspective
+- Financial perspective
+! Market shares belong to figures on customer and market segments.
 
 # 4.16
-? Which group does the slide name as an outside reader?
-+ Suppliers
+? Whom does external accounting inform?
++ Recipients outside the company
+- Only the production teams
+- Only the management
+- Only the marketing department
+! External accounting informs recipients outside the company about its state and changes.
+
+# 4.16
+? Which of these is a recipient of external accounting on the slide?
++ Tax authorities
 - Shift leaders
-- Production teams
 - In-house trainers
-! Suppliers use information from outside the company.
+- Production planners
+! The slide lists providers of equity and debt capital, suppliers and tax authorities.
 
 # 4.17
-? Which item belongs to bookkeeping?
-+ General ledger
+? Which item belongs to the annual accounts?
++ Management report
+- General ledger
+- Journal
+- Cost calculation
+! The annual accounts list the balance sheet, cash flow statement, profit and loss statement, notes and management report.
+
+# 4.17
+? Which item belongs to bookkeeping (Buchführung)?
++ Debit to credit (Soll an Haben)
+- Notes (Anhang)
 - Management report
-- Notes to the accounts
 - Cash flow statement
-! The Hauptbuch holds entries by account.
+! Bookkeeping covers documents, accounts, double entry, Soll an Haben and the books.
+
+# 4.17
+? Who receives information from internal accounting?
++ Management, finance and marketing
+- Shareholders and creditors
+- Tax authorities only
+- Suppliers only
+! Internal recipients are management, finance, marketing and others.
+
+# 4.17
+? Which area does cost accounting (Kostenrechnung) belong to?
++ Internal accounting
+- External accounting
+- The management report
+- The notes
+! Cost accounting is part of internal accounting (Betriebsbuchführung).
 
 # 4.18
-? For whom does entry in the commercial register create merchant status?
+? For whom does entry in the commercial register have a constitutive effect?
 + Kannkaufmann
 - Istkaufmann
 - Formkaufmann
-- All three equally
-! Registration has constitutive effect for the Kannkaufmann.
+- Every employee
+! The slide links the constitutive effect of the entry to the Kannkaufmann.
+
+# 4.18
+? Why is a Formkaufmann a merchant?
++ Because of its legal personality
+- Because of its high sales
+- Because it runs a small shop
+- Because of a tax decision
+! Formkaufmann → aufgrund der Rechtspersönlichkeit.
+
+# 4.18
+? What does the document principle (Belegprinzip) say?
++ No entry without a document
+- One document per year
+- No document without a tax
+- No entry without a notary
+! Keine Buchung ohne Beleg.
+
+# 4.18
+? Which law regulates bookkeeping in principle?
++ Commercial Code (HGB)
+- Income Tax Act (EStG)
+- Trade Tax Act (GewStG)
+- Fiscal Code (AO)
+! The slide says bookkeeping is grundsätzlich geregelt im Handelsgesetzbuch.
 
 # 4.19
-? Which side shows where funds came from?
-+ Passiva
-- Aktiva
-- Fixed assets alone
-- Current assets alone
-! Equity and debt explain the sources of funds.
+? Which side of the balance sheet shows the origin of funds?
++ Liabilities side (Passivseite)
+- Assets side (Aktivseite)
+- Fixed assets
+- Current assets
+! The liabilities side shows the Mittelherkunft: equity and debt capital.
+
+# 4.19
+? Which processes are linked to fixed assets in the chart?
++ Investment processes
+- Sales processes
+- Financing processes
+- Control processes
+! Fixed assets are linked to Investitionsprozesse, current assets to Umsatzprozesse.
+
+# 4.19
+? Which processes are linked to equity and debt capital?
++ Financing processes
+- Investment processes
+- Sales processes
+- Planning processes
+! The liabilities side is fed by Finanzierungsprozesse.
 
 # 4.20
-? Where do receivables belong?
+? Where do receivables (Forderungen) belong?
 + Current assets
 - Fixed assets
 - Equity
+- Debt capital
+! Current assets list stocks, receivables, cash and bank.
+
+# 4.20
+? Which item belongs to fixed assets?
++ Shareholdings
+- Stocks
+- Cash
 - Provisions
-! Receivables are amounts owed to the firm and appear under Umlaufvermögen.
+! Fixed assets are intangible assets, tangible assets, and financial assets and shareholdings.
+
+# 4.20
+? Which item belongs to equity?
++ Profit reserves
+- Provisions
+- Liabilities
+- Receivables
+! Equity lists share capital, profit reserves and balance sheet profit or loss.
+
+# 4.20
+? Which item belongs to debt capital?
++ Provisions
+- Share capital
+- Profit reserves
+- Bank
+! Debt capital lists provisions, liabilities, and long-term and short-term debt.
 
 # 4.21
-? What happens to the total in a Passivtausch?
+? What happens to the balance sheet total in a Passivtausch?
 + It stays the same
 - It rises
 - It falls
-- It always doubles
-! Only the mix of funding changes.
+- It doubles
+! In an exchange of assets or liabilities, the Bilanzsumme stays the same.
+
+# 4.21
+? What is an Aktiv-Passiv-Mehrung also called?
++ Bilanzverlängerung
+- Bilanzkürzung
+- Aktivtausch
+- Passivtausch
+! Both sides increase, so the balance sheet total rises.
+
+# 4.21
+? Which change lowers the balance sheet total?
++ Aktiv-Passiv-Minderung
+- Aktivtausch
+- Passivtausch
+- Aktiv-Passiv-Mehrung
+! Aktiv-Passiv-Minderung = Bilanzkürzung: the total becomes smaller.
 
 # 4.22
-? What increases liquid funds?
-+ Einzahlung
-- Auszahlung
-- An unpaid customer invoice alone
-- An order alone
-! Cash or bank money must come in.
+? Which changes does the cash flow statement explain?
++ Changes in liquid funds
+- Changes in equity
+- Changes in the number of employees
+- Changes in market share
+! The Kapitalflussrechnung shows the causes of changes in flüssige Mittel.
+
+# 4.22
+? What is an Einzahlung?
++ An inflow of cash or bank money
+- An outflow of cash or bank money
+- A new receivable
+- A new liability
+! An Einzahlung increases liquid funds, an Auszahlung decreases them.
+
+# 4.22
+? On what does the cash flow statement give information?
++ The financial position (Finanzlage)
+- The earnings position (Ertragslage)
+- The legal form
+- The number of customers
+! The slide names steering liquidity and information on the Finanzlage.
 
 # 4.23
-? Which item is subtracted when calculating Geldvermögen?
-+ Liabilities
-- Receivables
-- Cash
-- Bank deposits
-! Subtract what the firm owes.
+? How are net monetary assets (Geldvermögen) made up?
++ Liquid funds + receivables − liabilities
+- Liquid funds + liabilities − receivables
+- Equity + debt capital
+- Fixed assets + current assets
+! The slide defines Geldvermögen as liquid funds plus receivables minus liabilities.
+
+# 4.23
+? What is an Ausgabe?
++ A decrease in net monetary assets
+- An increase in net monetary assets
+- An outflow of cash only
+- An increase in equity
+! Ausgaben reduce net monetary assets, Einnahmen increase them.
 
 # 4.24
-? How do you calculate annual cash flow?
-+ Receipts minus payments
-- Payments minus receipts
-- Assets minus equity
+? How is the cash flow of a financial year calculated?
++ Incoming payments minus outgoing payments
 - Income minus expenses
-! Cash flow counts money entering and leaving.
+- Assets minus equity
+- Receivables minus liabilities
+! Einzahlungen abzüglich Auszahlungen = Cashflow des Geschäftsjahres.
+
+# 4.24
+? Which three activities are separated in the cash flow statement?
++ Operating, investment and financing
+- Buying, storing and selling
+- Planning, deciding and checking
+- Internal, external and mixed
+! The chart separates laufende Geschäftstätigkeit, Investitionstätigkeit and Finanzierungstätigkeit.
+
+# 4.24
+? What do the three cash flows add up to?
++ The change in cash funds
+- The annual profit
+- The balance sheet total
+- The equity
+! The sum is the zahlungswirksame Veränderung des Finanzmittelbestandes.
 
 # 4.25
-? Which increase in equity is excluded from Ertrag?
-+ An owner contribution
-- Income from selling goods
-- Income from services
-- Income from producing stock
-! An Einlage comes from the owner.
+? Which changes does the profit and loss statement explain?
++ Changes in equity
+- Changes in liquid funds
+- Changes in the legal form
+- Changes in the tax rate
+! The Gewinn- und Verlustrechnung shows the causes of changes in Eigenkapital.
+
+# 4.25
+? Which increase in equity does not count as income (Ertrag)?
++ A contribution (Einlage)
+- A receipt from selling goods
+- The production of assets
+- A receipt from providing goods
+! Erträge are increases in equity that do not come from Einlagen.
+
+# 4.25
+? Which decrease in equity does not count as an expense (Aufwand)?
++ A withdrawal (Entnahme)
+- Using up assets
+- Expenditures for the use of goods
+- Using up raw materials
+! Aufwendungen are decreases in equity that do not come from Entnahmen.
 
 # 4.26
-? When does the supplier transaction in the diagram cause an Auszahlung?
-+ When money is transferred
-- When materials are ordered
-- When materials arrive
-- When materials leave storage
-! The transfer reduces bank funds.
+? Which term belongs to the delivery of raw materials?
++ Ausgabe
+- Auszahlung
+- Aufwand
+- Einzahlung
+! The delivery is an Ausgabe. The Auszahlung follows when money is transferred to the supplier.
+
+# 4.26
+? Which terms belong to delivering finished products to the customer?
++ Ertrag and Einnahme
+- Aufwand and Ausgabe
+- Auszahlung and Aufwand
+- Only Einzahlung
+! The delivery is income and a receipt. The Einzahlung follows when the customer pays.
+
+# 4.26
+? What is recorded when finished products are stored?
++ Ertrag
+- Aufwand
+- Ausgabe
+- Auszahlung
+! Storing unfinished or finished products is income, taking them out of the store is an expense.
+
+# 4.26
+? Which step has no accounting term in the chart?
++ Ordering raw materials from the supplier
+- Delivering finished products
+- Transferring money to the supplier
+- Storing unfinished products
+! Orders alone do not change funds, net monetary assets or equity in the chart.
 
 # 4.27
-? What combines to give the ordinary result?
-+ Operating and financial results
+? Which two results give the result of ordinary business activities?
++ Operating result and financial result
 - Sales and taxes
-- Cash and debt
-- Only extraordinary income and expenses
-! The ordinary result includes financing.
+- Profit and loss
+- Assets and liabilities
+! Betriebsergebnis zuzüglich Finanzergebnis = Ergebnis der gewöhnlichen Geschäftstätigkeit.
+
+# 4.27
+? What is a Fehlbetrag?
++ Income is lower than expenses
+- Income is higher than expenses
+- Income equals expenses
+- Taxes are higher than sales
+! Erträge < Aufwendungen = Fehlbetrag/Verlust.
+
+# 4.27
+? What is subtracted last to reach profit or loss?
++ Taxes
+- Interest
+- Wages
+- Depreciation
+! The result of ordinary plus non-ordinary business activities minus taxes gives profit or loss.
 
 # 4.28
-? Which cost goes into the financial result?
-+ Financing expenses
-- Flour used in production
-- Bakers’ wages
-- Shop cleaning
-! The statement groups financing with investments.
+? Which result comes from assets used in the company itself?
++ Operating result
+- Financial result
+- Annual surplus
+- Result of non-ordinary activities
+! Income and expenses from assets the company uses itself give the Betriebsergebnis.
+
+# 4.28
+? Which expenses belong to the financial result?
++ From investment and financing transactions
+- From raw materials
+- From wages
+- From taxes
+! The Finanzergebnis covers Kapitalanlage- und Finanzierungsgeschäfte.
+
+# 4.28
+? Which figure stands at the end of the statement?
++ Annual surplus/profit
+- Operating result
+- Financial result
+- Balance sheet total
+! After taxes, the chart ends with Jahresüberschuss/-gewinn.
 
 # 4.29
-? Which stocks enter the change in inventories shown here?
+? What are sales revenues primarily?
++ Income from the sale of goods
+- Interest from banks
+- Contributions of the owners
+- Income from shareholdings
+! Umsatzerlöse are primarily income from the sale of goods.
+
+# 4.29
+? What is the collective item for expenses that are not specified?
++ Other operating expenses
+- Cost of materials
+- Depreciation
+- Personnel expenses
+! Sonstige betriebliche Aufwendungen are the Sammelposten for all other types.
+
+# 4.29
+? Changes in the stocks of which products are part of the operating result?
 + Finished and unfinished products
-- Bank deposits only
-- Company shares only
-- Loans only
-! Count changes in both stages of production.
+- Shares and bonds
+- Bank deposits
+- Office furniture
+! The slide names Bestandsveränderungen an fertigen und unfertigen Erzeugnissen.
 
 # 4.30
-? What can a company earn on outside investments?
-+ Interest and income from stakes
-- Wages paid to staff
-- Material costs
+? What does a company receive from investment transactions?
++ Profits from shareholdings and interest
+- Wages and salaries
+- Taxes and fees
+- Raw materials
+! Investments outside the company bring profits from shareholdings and interest.
+
+# 4.30
+? What does a company pay for financing transactions?
++ Interest
+- Personnel expenses
 - Depreciation
-! The firm supplies capital and receives a return.
+- Sales revenue
+! Outsiders invest in the company, and the company pays interest for this.
 
 # 4.31
-? How much debt did XYZ have at the start?
-+ €0
-- €5,000
-- €20,000
-- €150,000
-! The entire opening balance was financed by equity.
+? How much equity does XYZ GmbH have on 1 January 2024, in euros?
+= 150000
+! The liabilities side shows equity of €150,000 and debt capital of €0.
+
+# 4.31
+? How does XYZ GmbH buy the office furniture?
++ On account
+- In cash
+- With a loan
+- By exchange
+! The furniture worth €10,000 is bought auf Rechnung.
+
+# 4.31
+? How large is the loan that XYZ GmbH takes out, in euros?
+= 20000
+! The loan of €20,000 is paid into the bank account.
 
 # 4.32
-? What is XYZ's final balance sheet total?
-+ €180,000
-- €185,000
-- €160,000
-- €150,000
-! Only the furniture and loan increase the total.
+? What is the balance sheet total of XYZ GmbH after all three transactions, in euros?
+= 180000
+! 150,000 + 10,000 for the furniture + 20,000 for the loan = 180,000. The customer payment only exchanges assets.
 
 # 4.32
-? How much does XYZ owe after all three transactions?
-+ €30,000
-- €20,000
-- €25,000
-- €10,000
-! The supplier is owed €10,000 and the lender €20,000.
+? How much debt capital does XYZ GmbH have after all three transactions, in euros?
+= 30000
+! €10,000 is owed to the supplier of the furniture and €20,000 is the loan.
+
+# 4.32
+? How high are the fixed assets after the furniture purchase, in euros?
+= 110000
+! Fixed assets rise from €100,000 by the furniture worth €10,000.
 
 # 4.33
-? How does the €5,000 customer transfer affect XYZ?
-+ Asset swap
-- Funding swap
-- Both sides grow
-- Both sides shrink
-! The bank balance replaces an existing claim.
+? Which kind of change is the customer's bank transfer of €5,000?
++ Exchange of assets
+- Exchange of liabilities
+- Balance sheet extension
+- Balance sheet reduction
+! The receivable falls and the bank balance rises, so the total stays the same.
+
+# 4.33
+? Which kind of change is the loan of €20,000?
++ Balance sheet extension
+- Balance sheet reduction
+- Exchange of assets
+- Exchange of liabilities
+! The bank balance and the debt capital both rise by €20,000.
+
+# 4.33
+? Which kind of change is the furniture purchase on account?
++ Balance sheet extension
+- Exchange of assets
+- Balance sheet reduction
+- Exchange of liabilities
+! Fixed assets and liabilities both rise by €10,000.
 ''';

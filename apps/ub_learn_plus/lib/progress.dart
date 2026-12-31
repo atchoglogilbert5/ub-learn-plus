@@ -150,9 +150,15 @@ List<TestItem> drawTest(Script script, int? section, [math.Random? source]) {
   if (section != null) {
     final pools = byLesson.values.where((pool) => pool.first.section == section);
     if (script.course.id == 'bwl' || script.course.id == 'vwl') {
-      drawn.addAll(pools.map((pool) => pool.first));
-      final extra = pools.expand((pool) => pool.skip(1)).toList()..shuffle(random);
-      drawn.addAll(extra.take(math.max(0, 30 - drawn.length)));
+      // Take one question per page before giving any page another turn.
+      final pages = pools.toList();
+      drawn.addAll(pages.map((page) => page.first));
+      for (var round = 1; drawn.length < 30; round++) {
+        pages.removeWhere((page) => page.length <= round);
+        if (pages.isEmpty) break;
+        pages.shuffle(random);
+        drawn.addAll(pages.take(30 - drawn.length).map((page) => page[round]));
+      }
     } else {
       for (final pool in pools) { drawn.addAll(sheets ? pool : pool.take(3)); }
     }

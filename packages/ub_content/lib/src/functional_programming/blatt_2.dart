@@ -1,20 +1,8 @@
 import '../script.dart';
+import 'theory.dart';
 
 final blatt2 = ScriptSheet('Recursion and folds', [
-  lesson('2.1', 'Recursive functions', general: r'''
-## Recursion
-A recursive function (rekursive Funktion) calls itself on a smaller problem.
-
-## Base case
-A base case (Basisfall) returns directly. Factorial (Fakultät) uses one at zero.
-
-## Recursive case
-The recursive case (Rekursionsfall) leaves an operation waiting for the smaller call.
-
-#1. Substitute the current number for the lambda parameter.
-#2. Keep the outer product and reduce the input of the inner call.
-#3. Count each application. Stop at the requested depth or use the base case and work back.
-''', example: (r'''
+  lesson('2.1', 'Recursive functions', general: functionalTheory['2.1']!, example: (r'''
 How many times is `power2` called for the input 3, and which call ends the recursion?
 ''', r'''
 Four times, with the inputs 3, 2, 1 and 0. The call with 0 fits the first equation and returns 1 without another call.
@@ -81,20 +69,7 @@ Führen Sie für den folgenden Ausdruck schrittweise drei funktionale Anwendunge
 $$ (\lambda n\to n\cdot f(n-1))\;5 $$
 ''')),
 
-  lesson('2.2', 'Recursion on lists', general: r'''
-## List decomposition
-The empty list is `[]`. The constructor (Konstruktor) `x:xs` separates a first element from the remaining list.
-
-## Element removal
-Removal (Entfernung) skips a matching head but continues searching the tail, so later matches disappear too.
-
-## Position comparison
-Parallel recursion (parallele Rekursion) consumes one element from each list. Only aligned positions can contribute.
-
-#1. Give equality-comparable inputs an `Eq` constraint.
-#2. Return an empty result for removal on an empty list. For counting return zero when either list ends.
-#3. Compare the heads. Keep or skip one element for removal, or add one or zero for counting. Recurse on the tails.
-''', example: (r'''
+  lesson('2.2', 'Recursion on lists', general: functionalTheory['2.2']!, example: (r'''
 Write a function that returns only the positive numbers of a list.
 ''', r'''
 A guard decides whether the first element is kept. In both cases the recursion continues with the rest.
@@ -171,17 +146,7 @@ Implementieren Sie die folgenden Funktionen in Haskell mithilfe von Rekursion un
 (2) `countEqual` – Nimmt zwei Listen entgegen und zählt die Positionen, an denen ihre Elemente übereinstimmen. Überzählige Elemente der längeren Liste werden ignoriert.
 ''')),
 
-  lesson('2.3', 'Partial functions', general: r'''
-## Partial function
-A partial function (partielle Funktion) has no result for some allowed input. A missing pattern can fail only when evaluation reaches it.
-
-## Predicate
-A predicate (Prädikat) returns a Boolean. A filter keeps exactly the elements where the predicate succeeds.
-
-#1. Trace each nonempty input and note the retained heads.
-#2. Follow the last recursive call to the empty list. Check whether an equation matches.
-#3. Supply the missing empty case with an empty result and retrace the call.
-''', example: (r'''
+  lesson('2.3', 'Partial functions', general: functionalTheory['2.3']!, example: (r'''
 Is the factorial function with the equations for 0 and for `n` total on `Int`?
 ''', r'''
 No. All patterns are covered, but a negative input never reaches 0. Missing patterns are one reason for a partial function, endless recursion is the other.
@@ -265,20 +230,7 @@ filter even [1, 2, 3, 4, 5, 6]
 ```
 ''')),
 
-  lesson('2.4', 'Folds and higher-order functions', general: r'''
-## Higher-order function
-A higher-order function (Funktion höherer Ordnung) accepts a function or returns one. A fold accepts an operation and a starting value.
-
-## Right fold
-A right fold (Rechtsfaltung) replaces each list constructor with the operation and the empty list with the starting value.
-
-## Left fold
-A left fold (Linksfaltung) updates an accumulator (Akkumulator) with each element from the left.
-
-#1. Choose the empty result, for example zero for a sum or an empty list for a filter.
-#2. Write the step using the element and the result for its tail. A filter keeps or skips according to the predicate.
-#3. For `foldr` put the recursive result on the right. For `foldl` carry the updated value forward. Write parentheses before evaluating.
-''', example: (r'''
+  lesson('2.4', 'Folds and higher-order functions', general: functionalTheory['2.4']!, example: (r'''
 Write the length of a list with `foldr`.
 ''', r'''
 The empty list has length 0. For each element the operation ignores its value and adds 1 to the result for the rest.

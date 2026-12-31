@@ -25,7 +25,7 @@ const _relations = {
   '=': '=', '<': '<', '>': '>', ':': ':',
   r'\le': '≤', r'\ge': '≥', r'\in': '∈', r'\subseteq': '⊆', r'\equiv': '≡',
   r'\Rightarrow': '⇒', r'\Leftrightarrow': '⇔', r'\to': '→', r'\mapsto': '↦', r'\leftarrow': '←',
-  r'\ne': null, r'\notin': null, r'\mid': '∣',
+  r'\ne': null, r'\notin': null, r'\models': null, r'\nmid': null, r'\approx': '≈', r'\mid': '∣',
 };
 const _binary = {
   '+': '+', '-': '−', '*': '∗',
@@ -33,7 +33,7 @@ const _binary = {
   r'\bowtie': '⋈', r'\div': '÷',
   r'\land': '∧', r'\lor': '∨', r'\pm': '±', r'\oplus': '⊕', r'\downarrow': '↓',
 };
-const _ordinary = {r'\neg': '¬', r'\forall': '∀', r'\exists': '∃', r'\Delta': 'Δ', r'\Gamma': 'Γ', r'\emptyset': '∅', r'\ldots': '…'};
+const _ordinary = {r'\neg': '¬', r'\forall': '∀', r'\exists': '∃', r'\Delta': 'Δ', r'\Gamma': 'Γ', r'\emptyset': '∅', r'\bot': '⊥', r'\ldots': '…'};
 // Only the font of the blackboard letters has the two modal operators.
 const _modal = {r'\Box': ('□', r'\Box '), r'\diamond': ('◊', r'\Diamond ')};
 const _greek = {
@@ -132,7 +132,7 @@ List<_Atom> _atoms(String tex) {
         atoms.add(_Atom(_Kind.open, name, '{'));
       } else if (name == r'\}') {
         atoms.add(_Atom(_Kind.close, name, '}'));
-      } else if (name == r'\,') {
+      } else if (name == r'\,' || name == r'\ ') {
         atoms.add(_Atom(_Kind.space, name, _nbsp));
       } else if (name == r'\sum') {
         atoms.add(_Atom(_Kind.function, '$name ', null));

@@ -12,31 +12,68 @@ List<Mark> _step(String code, List<String> from, List<(int, int)> arrows, List<S
 
 /// The drawings of Functional Programming, by the block behind which they stand.
 final Map<String, Figure> haskellFigures = {
-  '1.1:t0': chain(r'Set.', [(r'1,2,2', ''), (r'{1,2}', '')], size: 11),
-  '1.2:t0': chain(r'Lambda expression.', [(r'Input 4', ''), (r'Add 1', ''), (r'5', '')], size: 11),
-  '1.2:t2': chain(r'Free variable.', [(r'x plus y', ''), (r'Bind x', ''), (r'y stays free', '')], size: 11),
-  '1.3:t0': chain(r'Function application.', [(r'f and x', ''), (r'f x', ''), (r'Apply to y', '')], size: 11),
-  '1.4:t1': chain(r'List type.', [(r'[2,5]', ''), (r'[Int]', '')], size: 11),
-  '1.4:t2': chain(r'Tuple type.', [(r'(3, True)', ''), (r'(Int, Bool)', '')], size: 11),
-  '1.5:t0': chain(r'Conditional expression.', [(r'Condition', ''), (r'True or false', ''), (r'One result', '')], size: 11),
-  '1.5:t1': chain(r'Pattern matching.', [(r'(3,0)', ''), (r'(_,0)', ''), (r'Match', '')], size: 11),
-  '1.6:t0': chain(r'Exclusive or.', [(r'True, False', ''), (r'Different', ''), (r'True', '')], size: 11),
-  '2.1:t1': chain(r'Base case.', [(r'0!', ''), (r'1', '')], size: 11),
-  '2.2:t1': chain(r'Element removal.', [(r'[2,1,2]', ''), (r'Skip each 2', ''), (r'[1]', '')], size: 11),
-  '2.2:t2': chain(r'Position comparison.', [(r'[a,b] and [a]', ''), (r'One pair', ''), (r'Stop', '')], size: 11),
-  '2.3:t1': chain(r'Predicate.', [(r'[1,2,3]', ''), (r'Even', ''), (r'[2]', '')], size: 11),
-  '3.1:t0': chain(r'Type alias.', [(r'BookId', ''), (r'Int', '')], size: 11),
-  '3.3:t1': chain(r'Generator.', [(r'x fixed', ''), (r'All y', ''), (r'Next x', '')], size: 11),
-  '4.1:t1': chain(r'Permutation.', [(r'[2,3]', ''), (r'[2,3] or [3,2]', '')], size: 11),
-  '4.2:t8': chain(r'Comparison cost.', [(r'5 items', ''), (r'4 remain', ''), (r'3 remain', '')], size: 11),
-  '4.3:t0': chain(r'Descending order.', [(r'2,5,1', ''), (r'5,2,1', '')], size: 11),
-  '4.3:t1': chain(r'Last pivot.', [(r'[4,1,3]', ''), (r'Pivot 3', ''), (r'Rest [4,1]', '')], size: 11),
-  '5.1:t1': chain(r'Membership test.', [(r'letter t', ''), (r'In guesses?', ''), (r't or dash', '')], size: 11),
-  '5.3:t0': chain(r'IO action.', [(r'Read character', ''), (r'IO Char', '')], size: 11),
-  '5.3:t2': chain(r'Do block.', [(r'Print', ''), (r'Read', ''), (r'Update', '')], size: 11),
-  '5.4:t0': chain(r'Hidden input.', [(r'Key press', ''), (r'getCh', ''), (r'Hidden letter', '')], size: 11),
-  '5.4:t1': chain(r'Line ending.', [(r'Enter', ''), (r'Stop', '')], size: 11),
-  '5.6:t0': chain(r'Batch input.', [(r'Guess abc', ''), (r'One fails', ''), (r'Reveal none', '')], size: 11),
+
+  '1.1:transitive': Figure('Two steps lead from x over y to z. Transitive means that the direct step (green) exists too.', 92, graphMarks(const {
+    'x': Node(r'$x$', 50, 64, tint: Tint.blue, fill: .14), 'y': Node(r'$y$', 175, 64, tint: Tint.blue, fill: .14), 'z': Node(r'$z$', 300, 64, tint: Tint.blue, fill: .14)},
+    const [Link('x', 'y'), Link('y', 'z'), Link('x', 'z', tint: Tint.teal, bend: -44, width: 2)])),
+  '1.2:parts': Figure('The parameter names the input. The body says what happens to it.', 72, const [
+    Box(76, 4, 34, 32, tint: Tint.soft, fill: .1), Note(r'$\lambda$', 93, 20, size: 15), Box(114, 4, 44, 32, tint: Tint.blue, fill: .16), Note(r'$x$', 136, 20, size: 15), Box(162, 4, 40, 32, tint: Tint.soft, fill: .1), Note(r'$\to$', 182, 20, size: 15), Box(206, 4, 66, 32, tint: Tint.teal, fill: .18), Note(r'$5x$', 239, 20, size: 15),
+    Note('parameter', 136, 40, side: Side.below, size: 12), Note('body', 239, 40, side: Side.below, size: 12)]),
+  '1.3:capture': grid('Only after renaming does the free variable a stay free.', const [[r'$\lambda a\to a\cdot b$', r'$\lambda c\to c\cdot b$'], [r'$\lambda a\to a\cdot a$', r'$\lambda c\to c\cdot a$'], ['wrong: a is bound', 'correct: a is free']],
+    columns: const ['not renamed', 'renamed'], rows: const ['before', 'b := a', 'result'], names: 60, row: 34, marked: const {(0, 1), (1, 1), (2, 1)}),
+  '1.4:forms': Figure('A list has any length but one type. A tuple has a fixed length and may mix types.', 100, [
+    const Note('`[Int]`', 66, 18, side: Side.left), ...cellMarks(const ['4', '9', '1', '7'], 76, 4), const Stroke([(222, 18), (250, 18)], tint: Tint.soft, dashed: true, arrow: true), const Note('may go on', 256, 18, side: Side.right, size: 12, gap: 0),
+    const Note('`(Int, Bool)`', 98, 76, side: Side.left), ...cellMarks(const ['4', 'True'], 108, 62, width: 50, tint: Tint.teal, fill: .18), const Note('exactly two parts', 222, 76, side: Side.right, size: 12, gap: 0)]),
+  '1.5:patterns': grid('Blue is the first pattern that fits. The patterns to the right of it are not tested any more.', const [['fits', '', ''], ['no', 'fits', ''], ['no', 'no', 'fits']],
+    columns: const ['`(7, _)`', '`(_, 7)`', '`_`'], rows: const ['`(7,3)`', '`(2,7)`', '`(4,4)`'], names: 60, row: 32, marked: const {(0, 0), (1, 1), (2, 2)}),
+  '1.6:differ': grid('XOR is true in the two cells where a and b are different.', const [['False', 'True'], ['True', 'False']],
+    columns: const ['b = True', 'b = False'], rows: const ['a = True', 'a = False'], names: 74, row: 34, marked: const {(0, 1), (1, 0)}),
+  '1.6:merge': Figure('The first equation of nand takes the only exception. The second one takes the other three rows.', 134, mappingMarks(const ['T  T', 'T  F', 'F  T', 'F  F'], const ['False', 'True'], const [(0, 0), (1, 1), (2, 1), (3, 1)],
+    left: 60, width: 230, top: 18, height: 114, rx: 38, reach: 22, fromName: 'inputs', toName: 'result')),
+  '2.1:unfold': ladder('Each application puts one more factor in front and makes the inner call smaller.', const [('`p 3`', 'start'), ('`2 * p 2`', '1st application, argument 3'), ('`2 * 2 * p 1`', '2nd application, argument 2')], box: 130, tints: const [Tint.soft, Tint.blue, Tint.blue]),
+  '2.2:skip': Figure('Both zeros (orange) are skipped. The recursion always continues to the end.', 120, _step('`withoutZero`', const ['4', '0', '7', '0'], const [(0, 0), (2, 1)], const ['4', '7'], 100, dropped: const {1, 3})),
+  '2.2:aligned': Figure('Only elements at the same position meet. The last element below has no partner.', 104, [
+    ...cellMarks(const ['1', '2', '3'], 104, 2, width: 34), ...cellMarks(const ['5', '6', '7', '8'], 104, 72, width: 34, tint: Tint.teal, fill: .18, marked: const {3}), for (final i in const [0, 1, 2]) Stroke([(121 + i * 37, 33), (121 + i * 37, 69)], tint: Tint.soft)]),
+  '2.3:missing': ladder('The list becomes shorter with every call. The empty list always comes at the end.', const [('`[3,4]`', '`(x:xs)` fits'), ('`[4]`', '`(x:xs)` fits'), ('`[]`', 'needs an equation of its own')], box: 90, tints: const [Tint.blue, Tint.blue, Tint.orange]),
+  '2.4:replace': Figure('Left the list, right the fold with + and 0. Each `:` becomes +, and `[]` becomes 0.', 146, [
+    ...treeMarks(const Branch(':', [Branch('5'), Branch(':', [Branch('8'), Branch('[]', [], Tint.orange, .25)], Tint.blue, .16)], Tint.blue, .16), left: 0, right: 150), const Stroke([(152, 70), (196, 70)], arrow: true),
+    ...treeMarks(const Branch('+', [Branch('5'), Branch('+', [Branch('8'), Branch('0', [], Tint.orange, .25)], Tint.teal, .2)], Tint.teal, .2), left: 200, right: 350)]),
+  '3.1:rules': grid('The function has one equation for each constructor, and each one looks at another field.', const [['gears', '> 20'], ['seats', '> 5']], columns: const ['field', 'large if'], rows: const ['`Bike`', '`Car`'], names: 56, row: 32),
+  '3.2:traversals': Figure('The root 5 comes first in pre-order, between the subtrees in in-order and last in post-order.', 146, [
+    ...treeMarks(_n(5, [_n(3, [_n(1), _n(4)]), _n(8)], true), left: 0, right: 160),
+    for (final (i, (name, order, at)) in const [('pre', ['5', '3', '1', '4', '8'], 0), ('in', ['1', '3', '4', '5', '8'], 3), ('post', ['1', '4', '3', '8', '5'], 4)].indexed) ...[Note(name, 202, 20 + i * 46, side: Side.left, size: 12, bold: true), ...cellMarks(order, 206, 6 + i * 46, width: 25, marked: {at})]]),
+  '3.2:trap': tree('Every node fits its children, but 6 lies in the left subtree of 5. So this is no search tree.', _n(5, [_n(3, [_n(1), _n(6, const [], true)]), _n(8)]), loose: 1.9),
+  '3.2:compose': chain('In `length . preOrder` the right function works first.', const [('tree', '`Tree a`'), ('list', 'after\n`preOrder`'), ('number', 'after\n`length`')], tints: const [Tint.soft, Tint.blue, Tint.teal]),
+  '3.3:generators': Figure('The results with x = 1 are orange. They stand together only if x is the first generator.', 78, [
+    const Note('x first', 96, 16, side: Side.left, size: 12, bold: true), ...cellMarks(const ['1 a', '1 b', '2 a', '2 b'], 102, 2, width: 46, marked: const {0, 1}), const Note('y first', 96, 60, side: Side.left, size: 12, bold: true), ...cellMarks(const ['1 a', '2 a', '1 b', '2 b'], 102, 46, width: 46, marked: const {0, 2})]),
+  '3.3:triangle': grid('The range of y ends at x, so each row is one pair longer than the row above.', const [['(1,1)', '', ''], ['(2,1)', '(2,2)', ''], ['(3,1)', '(3,2)', '(3,3)']],
+    columns: const ['y = 1', 'y = 2', 'y = 3'], rows: const ['x = 1', 'x = 2', 'x = 3'], names: 46, row: 32, marked: const {(0, 0), (1, 0), (1, 1), (2, 0), (2, 1), (2, 2)}),
+  '3.4:divisors': Figure('The numbers from 1 to 10. Orange divides 10. Of these only 2 and 10 are even.', 72, [
+    ...cellMarks(const ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'], 1, 2, marked: const {0, 1, 4, 9}), for (final i in const [1, 9]) ...[Stroke([(17 + i * 35.0, 48), (17 + i * 35.0, 33)], tint: Tint.teal, arrow: true), Note('even', 17 + i * 35.0, 50, side: Side.below, size: 11.5, gap: 1)]]),
+  '4.1:search': chain('The program builds all candidates and keeps those that reach the target.', const [('`choices`', 'numbers\nin every order'), ('`exprs`', 'all trees\nfor them'), ('`eval`', 'value equals\nthe target?')], tints: const [Tint.blue, Tint.blue, Tint.teal]),
+  '4.1:choices': Figure('From the list `[1,2]`: a permutation (orange) always contains every number.', 88, [
+    const Note('`subs`', 92, 16, side: Side.left), ...cellMarks(const ['[]', '[1]', '[2]', '[1,2]'], 98, 2, width: 46), const Note('`perms`', 92, 58, side: Side.left), ...cellMarks(const ['[1,2]', '[2,1]'], 98, 44, width: 46, marked: const {0, 1})]),
+  '4.2:partition': Figure('The pivot 5 (orange) separates the rest. Smaller numbers go left, the others right.', 104, [
+    ...cellMarks(const ['5', '8', '2', '9', '3'], 88, 2, marked: const {0}), const Stroke([(175, 34), (175, 68)], arrow: true), ...cellMarks(const ['2', '3'], 60, 72, tint: Tint.teal, fill: .18), ...cellMarks(const ['5'], 159, 72, marked: const {0}), ...cellMarks(const ['8', '9'], 222, 72, tint: Tint.teal, fill: .18)]),
+  '4.2:balance': Figure('The pivots of each level. Left both sides are equally large, right one side is always empty.', 200, [
+    ...treeMarks(_n(4, [_n(2, [_n(1), _n(3)]), _n(6, [_n(5), _n(7)])]), left: 0, right: 210), ...treeMarks(_n(1, [_n(2, [_n(3, [_n(4)])])]), left: 250, right: 310)]),
+  '4.3:insert': Figure('6 passes 2 and 5, because they are smaller. In front of 9 it stops.', 108, [
+    ...cellMarks(const ['2', '5', '9'], 124, 2), const Note('insert 6', 112, 16, side: Side.left, size: 12), const Stroke([(193, 34), (193, 72)], tint: Tint.orange, arrow: true), ...cellMarks(const ['2', '5', '6', '9'], 106, 76, tint: Tint.teal, fill: .18, marked: const {2})]),
+  '4.3:last': Figure('`init` gives everything before the last element, `last` gives the last element.', 62, [
+    ...cellMarks(const ['6', '2', '9'], 122, 2, marked: const {2}), const Stroke([(122, 34), (122, 39), (189, 39), (189, 34)], tint: Tint.blue), const Note('`init`', 155, 40, side: Side.below, gap: 3), const Note('`last`', 212, 34, side: Side.belowRight, gap: 3)]),
+  '4.4:steps': chain('The tree does the sorting, the traversal only reads the result.', const [('list', '5, 2, 8'), ('search tree', '2 left of 5,\n8 right of 5'), ('sorted list', '2, 5, 8')], tints: const [Tint.soft, Tint.blue, Tint.teal]),
+  '4.4:leaf': Figure('3 is inserted into the leaf 5. The leaf becomes a node with one leaf and one empty side.', 104, [
+    ...graphMarks(const {'a': Node('5', 60, 22, tint: Tint.blue, fill: .16), 'b': Node('5', 240, 22, tint: Tint.blue, fill: .16), 'c': Node('3', 195, 78, tint: Tint.orange, fill: .25), 'd': Node('empty', 290, 78, look: Look.box, tint: Tint.soft)}, const [Link('b', 'c', arrow: false), Link('b', 'd', arrow: false)]),
+    const Stroke([(92, 22), (190, 22)], arrow: true), const Note('insert 3', 141, 18, side: Side.above, size: 12, gap: 3), const Note('leaf', 60, 40, side: Side.below, size: 12, gap: 3)]),
+  '5.1:mask': Figure('Every position stays. Only the character in it may be replaced.', 120, _step('`hideDigits`', const ['R', 'o', 'o', 'm', ' ', '1', '2'], const [(0, 0), (1, 1), (2, 2), (3, 3), (4, 4), (5, 5), (6, 6)], const ['R', 'o', 'o', 'm', ' ', '#', '#'], 46, dropped: const {5, 6})),
+  '5.2:inclusion': Figure('Every letter of noon finds its partner. The additional x disturbs nobody.', 132, mappingMarks(const ['n', 'o', 'o', 'n'], const ['o', 'n', 'x'], const [(0, 1), (1, 0), (2, 0), (3, 1)], left: 75, width: 200, top: 18, height: 112, fromName: 'first list', toName: 'second list')),
+  '5.3:loop': ladder('Success is tested before the limit. Otherwise a success in the last round would be lost.', const [('print the state', 'at the start of each round'), ('success?', 'yes: end with success'), ('limit reached?', 'yes: end without success'), ('read an input', 'then call the loop again')], box: 130, tints: const [Tint.blue, Tint.teal, Tint.orange, Tint.blue]),
+  '5.4:screen': Figure('For each typed character the screen shows a star. The returned text contains the real characters.', 124, [
+    for (final (i, (name, cells, tint)) in const [('typed', ['s', 'e', 'a', '1'], Tint.blue), ('screen', ['*', '*', '*', '*'], Tint.soft), ('result', ['s', 'e', 'a', '1'], Tint.teal)].indexed) ...[Note(name, 112, 16 + i * 44, side: Side.left, size: 12, bold: true), ...cellMarks(cells, 118, 2 + i * 44, tint: tint, fill: .16)]]),
+  '5.5:start': chain('The main action reads both values and hands them over to the loop.', const [('read a text', 'named `word`'), ('read a number', 'named `n`'), ('call the loop', 'with `word`, `[]`, `n`')], tints: const [Tint.orange, Tint.orange, Tint.blue], size: 11.5),
+  '5.6:rounds': Figure('Three inputs are three rounds, although they contain five characters.', 66, [
+    for (final (left, letters, name) in const [(30.0, ['a', 'b'], '1st input'), (134.0, ['c'], '2nd input'), (203.0, ['d', 'e'], '3rd input')]) if (letters.length * 35.0 + 9 case final width) ...[Box(left, 2, width, 40, tint: Tint.soft, fill: .08), ...cellMarks(letters, left + 6, 8), Note(name, left + width / 2, 44, side: Side.below, size: 11.5, gap: 3)]]),
+  '5.6:group': grid('The word is later. All letters of tea occur in it. In tin two letters are missing, so nothing is accepted.', const [['t: yes', 'e: yes', 'a: yes'], ['t: yes', 'i: no', 'n: no']], rows: const ['tea', 'tin'], names: 36, row: 32, marked: const {(0, 0), (0, 1), (0, 2)}),
 
   '1.1:t2': grid(r'$\{1,2,3\}\times\{a,b\}$: every number with every letter gives $3\cdot 2=6$ pairs.', const [
     [r'$(1,a)$', r'$(2,a)$', r'$(3,a)$'], [r'$(1,b)$', r'$(2,b)$', r'$(3,b)$']], columns: ['1', '2', '3'], rows: ['a', 'b'], names: 30, row: 36),
@@ -103,13 +140,13 @@ final Map<String, Figure> haskellFigures = {
     ...cellMarks(const ['7'], 194, 112, tint: Tint.orange, fill: .25), ...cellMarks(const ['9'], 266, 112, tint: Tint.teal, fill: .2),
     const Stroke([(150, 33), (92, 54)], arrow: true), const Stroke([(164, 33), (160, 54)], arrow: true), const Stroke([(188, 33), (240, 54)], arrow: true), const Stroke([(238, 89), (214, 108)], arrow: true), const Stroke([(256, 89), (278, 108)], arrow: true),
   ]),
-  '4.4:t0': Figure('The same four numbers. Left mixed order, right already sorted: the tree becomes a list.', 186, [
+  '4.4:t0': Figure('The same numbers, inserted in the order above each tree. Sorted input makes the tree a chain.', 186, [
     ...graphMarks(const {'5': Node('5', 85, 42, tint: Tint.blue, fill: .14), '2': Node('2', 48, 88, tint: Tint.blue, fill: .14), '8': Node('8', 122, 88, tint: Tint.blue, fill: .14), '6': Node('6', 98, 134, tint: Tint.blue, fill: .14)},
       const [Link('5', '2', arrow: false), Link('5', '8', arrow: false), Link('8', '6', arrow: false)]),
     ...graphMarks({for (final (i, value) in const ['2', '5', '6', '8'].indexed) value: Node(value, 212 + i * 34, 42 + i * 42, tint: Tint.orange, fill: .2)}, const [Link('2', '5', arrow: false), Link('5', '6', arrow: false), Link('6', '8', arrow: false)]),
     const Note('5, 2, 8, 6', 85, 2, side: Side.below, size: 12, gap: 0, bold: true), const Note('2, 5, 6, 8', 262, 2, side: Side.below, size: 12, gap: 0, bold: true),
   ]),
-  '5.1:t0': chain('The calculating part in the middle never touches the keyboard or the screen.', const [('Read', 'interactive'), ('Calculate', 'pure'), ('Print', 'interactive')], tints: [Tint.orange, Tint.blue, Tint.orange]),
+  '5.3:pure': chain('The calculating part in the middle never touches the keyboard or the screen.', const [('Read', 'interactive'), ('Calculate', 'pure'), ('Print', 'interactive')], tints: [Tint.orange, Tint.blue, Tint.orange]),
   '5.3:es1': Figure('The action calls itself with a larger number until the line is empty.', 128, graphMarks(const {
     'r': Node('read a line', 80, 22, look: Look.box, width: 110, tint: Tint.blue, fill: .14), 'q': Node('empty?', 80, 106, look: Look.box, width: 110, tint: Tint.orange, fill: .18),
     'n': Node('`n + 1`', 270, 22, look: Look.box, width: 90, tint: Tint.blue, fill: .14), 'p': Node('print n', 270, 106, look: Look.box, width: 90, tint: Tint.teal, fill: .18),

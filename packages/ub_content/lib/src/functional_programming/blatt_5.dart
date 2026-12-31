@@ -1,17 +1,8 @@
 import '../script.dart';
+import 'theory.dart';
 
 final blatt5 = ScriptSheet('Interactive programs: Hangman', [
-  lesson('5.1', 'Showing a text partly', general: r'''
-## String
-A string (Zeichenkette) is a list of characters. The result should have exactly one character per input position.
-
-## Membership test
-`elem` tests membership (Zugehörigkeit). All occurrences of a guessed character pass the same test.
-
-#1. Visit each character of the secret word in order.
-#2. Use an if expression in the output position. Show known letters and replace each unknown one by a dash.
-#3. Keep every position, including repeated letters.
-''', example: (r'''
+  lesson('5.1', 'Showing a text partly', general: functionalTheory['5.1']!, example: (r'''
 Replace every space in a text by an underscore.
 ''', r'''
 ```hs
@@ -138,16 +129,7 @@ anzeige "haskell" ['s', 'l']  -- "--s--ll"
 ```
 ''')),
 
-  lesson('5.2', 'Testing all elements', general: r'''
-## Universal list test
-`all` checks a predicate (Prädikat) for every list element. It stops at a failure and returns true for an empty list.
-
-## Operator section
-A section (Operatorabschnitt) fixes one operand of a binary operator to produce a one-argument function.
-
-#1. Fix the guessed letters as the collection for membership.
-#2. Apply `all` with this test to the secret word. A single missing character prevents completion.
-''', example: (r'''
+  lesson('5.2', 'Testing all elements', general: functionalTheory['5.2']!, example: (r'''
 Check whether a text consists only of digits.
 ''', r'''
 The module `Data.Char` provides the predicate `isDigit`.
@@ -212,24 +194,7 @@ fertig "test" ['t','e','s']  -- True
 ```
 ''')),
 
-  lesson('5.3', 'IO actions and the game loop', general: r'''
-## IO action
-An input or output action (Ein- oder Ausgabeaktion) has type `IO a` when it produces a value of type `a`.
-
-## Unit type
-The unit type (Einheitstyp) `()` carries no information. A printing action has type `IO ()`.
-
-## Do block
-A `do` block (Aktionsfolge) sequences actions. Use `<-` to bind the value produced by an action.
-
-## Game state
-State (Spielzustand) consists of the secret, previous guesses and remaining attempts.
-
-#1. Print the display first.
-#2. Check victory before exhaustion so a last successful guess wins.
-#3. If no attempts remain, reveal the secret and stop.
-#4. Otherwise read one guess, update the list, subtract one attempt and call the loop again.
-''', example: (r'''
+  lesson('5.3', 'IO actions and the game loop', general: functionalTheory['5.3']!, example: (r'''
 Write an action that keeps reading lines until an empty line is entered, and then prints how many there were.
 ''', r'''
 There is no loop. The action calls itself, and the changing state is passed on as a parameter.
@@ -323,39 +288,7 @@ spiel :: String -> [Char] -> Int -> IO ()
 ```
 ''')),
 
-  lesson('5.4', 'Reading characters one by one', general: r'''
-## Hidden input
-With echo (Eingabeecho) disabled, the terminal does not display the typed character. The supplied helper reads a character this way.
-
-## Line ending
-A newline (Zeilenumbruch) ends a line and does not belong to the secret.
-
-#1. Read one character with the supplied helper.
-#2. At Enter finish the line and return the empty suffix.
-#3. Otherwise print one dash, read the suffix recursively and prepend the actual character.
-
-```hs
-import System.IO
-
-getCh :: IO Char
-getCh = do
-  hSetEcho stdin False
-  c <- getChar
-  hSetEcho stdin True
-  return c
-```
-
-```hs
-myGetLine :: IO String
-myGetLine = do
-  c <- getChar
-  if c == '\n'
-    then return []
-    else do
-      cs <- myGetLine
-      return (c : cs)
-```
-''', example: (r'''
+  lesson('5.4', 'Reading characters one by one', general: functionalTheory['5.4']!, example: (r'''
 How is the input "ab" followed by Enter processed by `myGetLine`?
 ''', r'''
 The first call reads `'a'` and calls itself. The second one reads `'b'` and calls itself. The third one reads Enter and returns `[]`.
@@ -411,14 +344,7 @@ sgetLine :: IO String
 ```
 ''')),
 
-  lesson('5.5', 'Connecting the parts of a program', general: r'''
-## Game initialisation
-Initialisation (Initialisierung) prepares the values required by the first game action.
-
-#1. Read the secret with `sgetLine`.
-#2. Read the allowed attempt count with `getNat`.
-#3. Call the loop with that secret, no guessed letters and the given count.
-''', example: (r'''
+  lesson('5.5', 'Connecting the parts of a program', general: functionalTheory['5.5']!, example: (r'''
 What does `getNat` do if the user enters `x7`, then an empty line and then `12`?
 ''', r'''
 The first two inputs fail the test, and each time the action calls itself. The third input is converted.
@@ -490,17 +416,7 @@ hangman :: IO ()
 ```
 ''')),
 
-  lesson('5.6', 'Changing the state of the loop', general: r'''
-## Batch input
-A batch (Eingabegruppe) is one string per turn. Its letters must all occur in the word before any new letters are revealed.
-
-## Concatenation
-Concatenation (Verkettung) with `concat` turns a list of strings into a single sequence of characters.
-
-#1. Read the whole line and test each character against the secret.
-#2. Accept the complete group only when every letter passes. Keep previously accepted guesses.
-#3. Join accepted groups for display and the completion test. Count one attempt for the whole line.
-''', example: (r'''
+  lesson('5.6', 'Changing the state of the loop', general: functionalTheory['5.6']!, example: (r'''
 From a list of texts, calculate how many there are and how many different characters occur in them.
 ''', r'''
 `nub` from `Data.List` removes repetitions.

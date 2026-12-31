@@ -33,46 +33,6 @@ List<Mark> _trips(List<(String, double, double)> trips, {double? latest}) {
 
 /// The drawings of Database and Information Systems, by the block behind which they stand.
 final Map<String, Figure> databasesFigures = {
-  '1.1:t2': chain(r'Access rights.', [(r'User', ''), (r'Permission', ''), (r'Allowed rows', '')], size: 11),
-  '1.1:t3': chain(r'Heterogeneity.', [(r'Two date formats', ''), (r'One format', '')], size: 11),
-  '1.1:t6': chain(r'Schema.', [(r'Age', ''), (r'Integer', ''), (r'0 or above', '')], size: 11),
-  '1.1:t7': chain(r'Instance.', [(r'Same columns', ''), (r'New rows', '')], size: 11),
-  '1.1:t8': chain(r'Data definition language.', [(r'CREATE', ''), (r'Table structure', '')], size: 11),
-  '1.1:t10': chain(r'Design phases.', [(r'Requirements', ''), (r'Concepts', ''), (r'Tables', '')], size: 11),
-  '1.1:t12': chain(r'ACID.', [(r'Begin', ''), (r'All changes', ''), (r'Commit', '')], size: 11),
-  '1.2:t0': chain(r'Query language.', [(r'Table', ''), (r'SELECT', ''), (r'Result', '')], size: 11),
-  '1.3:t0': chain(r'Entity.', [(r'Customer 17', ''), (r'One object', '')], size: 11),
-  '1.3:t2': chain(r'Attribute.', [(r'Customer', ''), (r'Name', '')], size: 11),
-  '1.3:t3': chain(r'Relationship set.', [(r'Customer', ''), (r'Buys', ''), (r'Article', '')], size: 11),
-  '1.3:t4': chain(r'Key.', [(r'Same name', ''), (r'Different IDs', '')], size: 11),
-  '1.4:t0': chain(r'Requirements analysis.', [(r'User statement', ''), (r'Required facts', '')], size: 11),
-  '1.4:t1': chain(r'Conceptual modelling.', [(r'Nouns', ''), (r'Entity sets', '')], size: 11),
-  '2.1:t0': chain(r'Cardinality.', [(r'[0..1]', ''), (r'Optional', ''), (r'At most one', '')], size: 11),
-  '2.1:t1': chain(r'Specialisation.', [(r'Duck', ''), (r'Animal', '')], size: 11),
-  '2.1:t2': chain(r'Group bounds.', [(r'2 visitors', ''), (r'Same zoo', ''), (r'1 distinct zoo', '')], size: 11),
-  '2.2:t0': chain(r'Composite attribute.', [(r'Address', ''), (r'Street and town', '')], size: 11),
-  '2.2:t1': chain(r'Multivalued attribute.', [(r'One person', ''), (r'Several addresses', '')], size: 11),
-  '2.2:t3': chain(r'Discriminator.', [(r'Clinic ID', ''), (r'Department no.', ''), (r'Full key', '')], size: 11),
-  '2.2:t4': chain(r'Overlapping subtypes.', [(r'One person', ''), (r'Patient and doctor', '')], size: 11),
-  '2.3:t0': chain(r'Owner reference.', [(r'Artist ID', ''), (r'Work no.', ''), (r'Unique pair', '')], size: 11),
-  '2.3:t1': chain(r'Minimum participation.', [(r'Child to owner', ''), (r'Owner exists', '')], size: 11),
-  '3.1:t1': chain(r'Selection.', [(r'12 rows', ''), (r'Age above 18', ''), (r'Matching rows', '')], size: 11),
-  '3.1:t2': chain(r'Projection.', [(r'Name and ID', ''), (r'Name only', '')], size: 11),
-  '3.1:t3': chain(r'Cartesian product.', [(r'2 rows × 3 rows', ''), (r'6 pairs', '')], size: 11),
-  '3.1:t4': chain(r'Natural join.', [(r'Book ID 7', ''), (r'Review ID 7', ''), (r'Matched row', '')], size: 11),
-  '3.1:t5': chain(r'Union.', [(r'{1,2} and {2,3}', ''), (r'{1,2,3}', '')], size: 11),
-  '3.1:t6': chain(r'Intersection.', [(r'{1,2} and {2,3}', ''), (r'{2}', '')], size: 11),
-  '3.1:t7': chain(r'Difference.', [(r'{1,2} minus {2}', ''), (r'{1}', '')], size: 11),
-  '3.1:t9': chain(r'Aggregation.', [(r'2,4,9', ''), (r'Sum 15', '')], size: 11),
-  '3.3:t0': chain(r'Relationship relation.', [(r'Person ID', ''), (r'Link table', ''), (r'Project ID', '')], size: 11),
-  '3.3:t1': chain(r'Key selection.', [(r'One row per ID', ''), (r'ID is enough', '')], size: 11),
-  '3.4:t0': chain(r'SQL query.', [(r'FROM', ''), (r'WHERE', ''), (r'SELECT', '')], size: 11),
-  '4.1:t0': chain(r'Table definition.', [(r'Station', ''), (r'Timetable', '')], size: 11),
-  '4.1:t2': chain(r'Check constraint.', [(r'Value −1', ''), (r'Check ≥ 0', ''), (r'Reject', '')], size: 11),
-  '4.1:t3': chain(r'Text pattern.', [(r'FN-12-34', ''), (r'FN-__-__', ''), (r'Match', '')], size: 11),
-  '4.2:t1': chain(r'Distinct count.', [(r'A,A,B', ''), (r'Distinct', ''), (r'A,B', '')], size: 11),
-  '4.2:t2': chain(r'Universal query.', [(r'Required lines', ''), (r'Missing none', ''), (r'Keep station', '')], size: 11),
-  '4.3:t1': chain(r'Update.', [(r'Old count 2', ''), (r'Add 2', ''), (r'New count 4', '')], size: 11),
 
   '1.1:t0': Figure('Programs never touch the stored data themselves. They always ask the DBMS.', 128, graphMarks(const {
     'a': Node('program 1', 52, 18, look: Look.box, width: 92, tint: Tint.blue, fill: .12), 'b': Node('program 2', 52, 64, look: Look.box, width: 92, tint: Tint.blue, fill: .12), 'c': Node('program 3', 52, 110, look: Look.box, width: 92, tint: Tint.blue, fill: .12),
@@ -126,6 +86,83 @@ final Map<String, Figure> databasesFigures = {
     const Note('`DROP TABLE`', 252, 8, side: Side.right, size: 12, gap: 0), const Stroke([(252, 20), (346, 20), (346, 66), (252, 66), (252, 20)], tint: Tint.soft, dashed: true),
   ]),
   '4.4:t1': Figure('Two trips from Altona (blue) to Blankenese (green). Each arrow is made of two rows of the timetable.', 96, _trips(const [('MS-IDA', 10, 34), ('MS-LEO', 15, 35)])),
+
+  // The general theory.
+  '1.1:files': Figure('Two files store the address of Ada. Only one was changed, so the files disagree.', 98, [
+    ..._table(20, 0, 'File of the library', const [60, 74], const [['name', 'city'], ['Ada', 'Kiel']], bad: const {(1, 1)}), ..._table(194, 0, 'File of the canteen', const [60, 74], const [['name', 'city'], ['Ada', 'Bonn']], bad: const {(1, 1)}),
+    const Note('redundant and inconsistent', 175, 84, size: 12)]),
+  '1.2:reference': Figure('The foreign key team points to the primary key of Team. Cem has no team, which is allowed.', 124, [
+    ..._table(6, 0, 'Player', const [58, 58], const [['name', 'team'], ['Ada', 'red'], ['Ben', 'red'], ['Cem', 'NULL']], good: const {(1, 1), (2, 1)}),
+    ..._table(222, 0, 'Team', const [58, 58], const [['team', 'city'], ['red', 'Kiel'], ['blue', 'Bonn']], good: const {(1, 0)}),
+    const Stroke([(128, 55), (218, 55)], tint: Tint.teal, arrow: true), const Stroke([(128, 79), (218, 58)], tint: Tint.teal, arrow: true), const Note('foreign key', 173, 48, side: Side.above, size: 11.5, gap: 2)]),
+  '1.3:twins': Figure('On the left nobody can tell the two students apart. The key on the right makes them different.', 72 + 24, [
+    ..._table(10, 0, 'Without a key', const [60, 60], const [['name', 'city'], ['Ada', 'Kiel'], ['Ada', 'Kiel']], bad: _cells(const [1, 2], const [0, 1])),
+    ..._table(158, 0, 'With a key', const [62, 60, 60], const [['matrNr', 'name', 'city'], ['501', 'Ada', 'Kiel'], ['502', 'Ada', 'Kiel']], good: _cells(const [1, 2], const [0]))]),
+  '1.4:phases': ladder('The initial phase ends with a text, the conceptual phase with a diagram.', const [('Users', 'say what they need'), ('Requirements', 'plain sentences\nresult of the initial phase'), ('E-R diagram', 'symbols, still no tables\nresult of the conceptual phase')], tints: const [Tint.soft, Tint.orange, Tint.blue], box: 120),
+  '2.1:isa': Figure('Each dot is a pet. A dot in both ovals belongs to both kinds, an orange dot to no kind.', 186, [
+    for (final (i, (name, overlap, partial)) in const [('disjoint, total', false, false), ('disjoint, partial', false, true), ('overlapping, total', true, false), ('overlapping, partial', true, true)].indexed)
+      if ((i.isEven ? 4.0 : 182.0, i < 2 ? 0.0 : 96.0) case (final x, final y)) ...[
+        Box(x, y, 164, 68, tint: Tint.soft), Oval(x + (overlap ? 56 : 42), y + 30, 34, 23, tint: Tint.blue, fill: .12), Oval(x + (overlap ? 100 : 116), y + 30, 34, 23, tint: Tint.teal, fill: .12),
+        for (final dx in [if (overlap) ...const [38.0, 78.0, 118.0] else ...const [32.0, 52.0, 116.0]]) Oval(x + dx, y + 30, 3.5, 3.5, fill: 1, line: false),
+        if (partial) Oval(x + 150, y + 58, 3.5, 3.5, tint: Tint.orange, fill: 1, line: false), Note(name, x + 82, y + 68, side: Side.below, size: 12, gap: 3)]]),
+  '2.1:share': Figure('Three students attend one seminar each. Without sharing they need three seminars, with sharing only one.', 140, [
+    ...mappingMarks(const ['S1', 'S2', 'S3'], const ['A', 'B', 'C'], const [(0, 0), (1, 1), (2, 2)], left: 4, width: 156, top: 20, height: 100), ...mappingMarks(const ['S1', 'S2', 'S3'], const ['A', 'B', 'C'], const [(0, 1), (1, 1), (2, 1)], left: 190, width: 156, top: 20, height: 100, missed: const {0, 2}),
+    const Note('maximum: 3', 82, 8, size: 12, bold: true), const Note('minimum: 1', 268, 8, size: 12, bold: true)]),
+  '2.2:keys': Figure('Each weak entity set takes over the whole key of its owner (blue) and adds its discriminator (orange).', 106, [
+    for (final (i, (name, parts)) in const [('Theatre', ['theatreID']), ('Hall', ['theatreID', 'hall']), ('Seat', ['theatreID', 'hall', 'number'])].indexed) ...[
+      Note(name, 62, 16 + i * 36, side: Side.left, size: 12.5, bold: true), ...cellMarks(parts, 72, 2 + i * 36, width: 84, marked: i == 0 ? const {} : {i}, size: 12)]]),
+  '2.3:weak': Figure('Seat 1 exists twice. Only together with the name of the hall does it become a key.', 122, [
+    ..._table(4, 0, 'Hall', const [56, 46], const [['name', 'floor'], ['Blue', '1'], ['Red', '2']], good: _cells(const [1, 2], const [0])),
+    ..._table(176, 0, 'Seat', const [56, 60, 46], const [['name', 'number', 'row'], ['Blue', '1', 'A'], ['Blue', '2', 'A'], ['Red', '1', 'C']], good: _cells(const [1, 2, 3], const [0, 1])),
+    const Stroke([(172, 55), (112, 55)], tint: Tint.teal, arrow: true), const Stroke([(172, 79), (112, 58)], tint: Tint.teal, arrow: true), const Stroke([(172, 103), (112, 82)], tint: Tint.teal, arrow: true)]),
+  '2.3:bounds': Figure('Every seat points to its hall. Nothing notices that the hall Green has no seat at all.', 130,
+    mappingMarks(const ['B1', 'B2', 'R1'], const ['Blue', 'Red', 'Green'], const [(0, 0), (1, 0), (2, 1)], left: 60, width: 230, top: 18, height: 110, rx: 36, reach: 22, fromName: 'Seat', toName: 'Hall', missed: const {2})),
+  '3.1:divide': Figure('Ada and Cem occur together with both films. Ben has only film A and is not in the result.', 170, [
+    ..._table(4, 0, 'R', const [56, 44], const [['name', 'film'], ['Ada', 'A'], ['Ada', 'B'], ['Ben', 'A'], ['Cem', 'A'], ['Cem', 'B']], good: _cells(const [1, 2, 4, 5], const [0, 1])),
+    ..._table(158, 0, 'S', const [44], const [['film'], ['A'], ['B']]), ..._table(264, 0, r'$R \div S$', const [56], const [['name'], ['Ada'], ['Cem']], good: _cells(const [1, 2], const [0])),
+    const Note(r'$\div$', 132, 56, size: 15), const Note(r'$=$', 233, 56, size: 15)]),
+  '3.1:groups': Figure('The films of the same director form one group. Each group gives one row with its number of films.', 116, [
+    for (final (left, films, name, count) in const [(6.0, ['10', '11', '15'], 'director 1', '3'), (142.0, ['14'], 'director 2', '1'), (236.0, ['12', '13'], 'director 4', '2')]) if (films.length * 35.0 + 9 case final width) ...[
+      Box(left, 20, width, 40, tint: Tint.soft, fill: .08), ...cellMarks(films, left + 6, 26), Note(name, left + width / 2, 20, side: Side.above, size: 11.5, gap: 3),
+      Stroke([(left + width / 2, 63), (left + width / 2, 83)], arrow: true), Box(left + width / 2 - 16, 86, 32, 26, tint: Tint.teal, fill: .2, radius: 4), Note(count, left + width / 2, 99, bold: true)]]),
+  '3.2:path': Figure('The keys lead from one table to the next. personID and director have different names.', 78, graphMarks(const {
+    'p': Node('Person', 38, 40, look: Look.box, width: 72, tint: Tint.blue, fill: .14), 'f': Node('Film', 192, 40, look: Look.box, width: 60, tint: Tint.blue, fill: .14), 'r': Node('Rating', 312, 40, look: Look.box, width: 70, tint: Tint.blue, fill: .14)},
+    const [Link('f', 'p'), Link('r', 'f')]) + const [Note('director', 118, 34, side: Side.above, size: 11.5, gap: 3), Note('personID', 118, 46, side: Side.below, size: 11.5, gap: 3), Note('filmID', 250, 34, side: Side.above, size: 11.5, gap: 3)]),
+  '3.2:losers': Figure('An arrow means "is shorter than". Only the longest film has no arrow that starts at it.', 96, graphMarks(const {
+    'a': Node('Snow 80', 50, 66, look: Look.box, tint: Tint.soft, fill: .08), 'b': Node('Dust 95', 175, 66, look: Look.box, tint: Tint.soft, fill: .08), 'c': Node('Fog 140', 300, 66, look: Look.box, tint: Tint.teal, fill: .22)},
+    const [Link('a', 'b', tint: Tint.orange), Link('b', 'c', tint: Tint.orange), Link('a', 'c', tint: Tint.orange, bend: -46)])),
+  '3.2:order': chain('First remove the rated films, then add the minutes of the rest.', const [('all films', '6 films'), ('no rating', 'only 11, 14, 15'), ('sum', 'one value for\neach director')], tints: const [Tint.soft, Tint.orange, Tint.teal]),
+  '3.3:kinds': Figure('Many-to-many needs a relation of its own. In the other two cases a foreign key is enough.', 136, [
+    for (final (i, (name, arrows)) in const [('many-to-many', [(0, 0), (0, 1), (1, 1), (2, 1), (2, 2)]), ('one-to-many', [(0, 0), (1, 0), (2, 2)]), ('one-to-one', [(0, 0), (1, 1), (2, 2)])].indexed) ...[
+      ...mappingMarks(const ['1', '2', '3'], const ['a', 'b', 'c'], arrows, left: 2 + i * 119.0, width: 108, top: 22, height: 110, rx: 20), Note(name, 56 + i * 119.0, 9, size: 12, bold: true)]]),
+  '3.3:isa': Figure('Every row of Cat refers to a row of Pet. The name stands only in Pet.', 122, [
+    ..._table(10, 0, 'Cat', const [56, 50], const [['petID', 'lives'], ['1', '9'], ['3', '7']], good: _cells(const [1, 2], const [0])), ..._table(214, 0, 'Pet', const [56, 60], const [['petID', 'name'], ['1', 'Mia'], ['2', 'Rex'], ['3', 'Tom']], good: const {(1, 0), (3, 0)}),
+    const Stroke([(122, 55), (210, 55)], tint: Tint.teal, arrow: true), const Stroke([(122, 79), (210, 103)], tint: Tint.teal, arrow: true)]),
+  '3.4:notin': Figure('The subquery gives the inner set. `NOT IN` keeps only what lies outside: person 3.', 110, const [
+    Overlap([Oval(175, 58, 130, 48)], outside: [Oval(216, 62, 72, 30)]), Oval(175, 58, 130, 48, tint: Tint.blue), Oval(216, 62, 72, 30, tint: Tint.orange),
+    Note('3', 98, 62), Note('1', 180, 70), Note('2', 216, 70), Note('4', 252, 70), Note('Person', 60, 10, size: 12, bold: true), Note('director', 216, 46, size: 12, bold: true)]),
+  '4.1:check': grid('Only a false condition is refused. An unknown result is accepted.', const [['TRUE', 'accepted'], ['FALSE', 'refused'], ['unknown', 'accepted']],
+    columns: const ['kiosks <= 20', 'row'], rows: const ['5', '30', 'NULL'], names: 60, row: 30, marked: const {(1, 0), (1, 1)}),
+  '4.1:pattern': Figure('Each sign of the pattern stands for one character. Every `_` takes exactly one.', 84, [
+    const Note('pattern', 82, 18, side: Side.left, size: 12), ...cellMarks(const ['T', '-', '_', '_', '_'], 92, 4, marked: const {2, 3, 4}), const Note('text', 82, 62, side: Side.left, size: 12), ...cellMarks(const ['T', '-', '4', 'X', '7'], 92, 48, tint: Tint.teal, fill: .18),
+    const Note('fits', 274, 62, side: Side.right, size: 12.5, bold: true)]),
+  '4.2:distinct': Figure('The ships of line 2 make six calls, but at only four different harbours.', 88, [
+    const Note('6 calls', 46, 16, side: Side.left, size: 12, bold: true), ...cellMarks(const ['Alt', 'Fin', 'Bla', 'Wed', 'Alt', 'Fin'], 54, 2, width: 45, marked: const {4, 5}),
+    const Note('4 different', 74, 68, side: Side.left, size: 12, bold: true), ...cellMarks(const ['Alt', 'Fin', 'Bla', 'Wed'], 82, 54, width: 45, tint: Tint.teal, fill: .2), const Stroke([(195, 33), (195, 51)], arrow: true)]),
+  '4.2:all': grid('Ben has a gap: task 2 is missing. Ada has no gap, so Ada has solved all.', const [['yes', 'yes', 'yes'], ['yes', 'missing', 'yes']],
+    columns: const ['task 1', 'task 2', 'task 3'], rows: const ['Ada', 'Ben'], names: 46, row: 32, marked: const {(0, 0), (0, 1), (0, 2)}),
+  '4.2:average': columns('The counts 5, 3 and 1 have the average 3. Only group A lies above it.', [column('A', 5, '5', tint: Tint.teal), column('B', 3, '3'), column('C', 1, '1')], height: 150, line: (3, 'average 3')),
+  '4.3:update': Figure('Only the accessible harbours get one more kiosk. The other rows stay the same.', 122, [
+    ..._table(2, 0, 'Before', const [80, 48], const [['name', 'kiosks'], ['Altona', '3'], ['Blankenese', '1'], ['Finkenw.', '1']], bad: const {(1, 1), (3, 1)}),
+    ..._table(214, 0, 'After', const [80, 48], const [['name', 'kiosks'], ['Altona', '4'], ['Blankenese', '1'], ['Finkenw.', '2']], good: const {(1, 1), (3, 1)}), const Stroke([(142, 68), (206, 68)], arrow: true), const Note('+ 1', 174, 62, side: Side.above, size: 12)]),
+  '4.3:alter': Figure('`ALTER TABLE` adds the column captain. The old rows have no value there yet.', 98, [
+    ..._table(2, 0, 'Before', const [68, 38], const [['ship', 'line'], ['MS-ADA', '1'], ['MS-LEO', '3']]), ..._table(168, 0, 'After', const [68, 38, 66], const [['ship', 'line', 'captain'], ['MS-ADA', '1', 'NULL'], ['MS-LEO', '3', 'NULL']], good: const {(0, 2), (1, 2), (2, 2)}), const Stroke([(118, 56), (160, 56)], arrow: true)]),
+  '4.4:roles': Figure('One table in two roles: a gives the departure and b the arrival of the same ship.', 98, [
+    ..._table(2, 0, 'a: start', const [64, 34], const [['ship', 'min'], ['MS-IDA', '10'], ['MS-IDA', '34']], good: _cells(const [1], const [0, 1])), ..._table(242, 0, 'b: destination', const [64, 34], const [['ship', 'min'], ['MS-IDA', '10'], ['MS-IDA', '34']], good: _cells(const [2], const [0, 1])),
+    const Stroke([(108, 55), (236, 79)], tint: Tint.teal, arrow: true), const Note('same ship, later', 172, 58, side: Side.above, size: 11.5, gap: 3)]),
+  '4.4:tables': Figure('Both copies are joined by ship and direction. Ship adds the line.', 112, graphMarks(const {
+    'a': Node('Timetable a', 60, 22, look: Look.box, width: 100, tint: Tint.blue, fill: .14), 'b': Node('Timetable b', 290, 22, look: Look.box, width: 100, tint: Tint.teal, fill: .18), 's': Node('Ship', 60, 92, look: Look.box, width: 70, tint: Tint.orange, fill: .18)},
+    const [Link('a', 'b', arrow: false), Link('a', 's', arrow: false)]) + const [Note('ship, direction', 175, 18, side: Side.above, size: 11.5, gap: 2), Note('ship', 66, 57, side: Side.right, size: 11.5, gap: 3)]),
 
   // The practice tasks.
   '1.2:ws6': Figure('Loans 10 and 11 lead to a book. Loan 12 has the number 7, and there is no book 7.', 112, [

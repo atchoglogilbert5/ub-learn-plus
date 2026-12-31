@@ -1,8 +1,7 @@
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ub_content/src/databases/figures.dart';
-import 'package:ub_content/src/economics/bwl_figures.dart';
-import 'package:ub_content/src/economics/vwl_figures.dart';
+import 'package:ub_content/src/economics/lectures.dart';
 import 'package:ub_content/src/formal_logic/figures.dart';
 import 'package:ub_content/src/formal_logic/practice_figures.dart';
 import 'package:ub_content/src/functional_programming/figures.dart';
@@ -37,9 +36,20 @@ void main() {
       final ids = <String>{};
       for (final (i, sheet) in script.sheets.indexed) {
         for (final (j, lesson) in sheet.lessons.indexed) {
-          expect(lesson.number, '${script.numberOf(i)}.${j + 1}');
+          if (isTheoryOnly(script.course)) {
+            final page = int.parse(lesson.number.split('.').last);
+            expect(lesson.number, '${script.numberOf(i)}.$page');
+            expect(lesson.page, matches(RegExp('^Pages? $page(–| )')));
+            if (j > 0) {
+              final previous = sheet.lessons[j - 1].page!;
+              final range = RegExp(r'^Pages? (\d+)(?:–(\d+))?').firstMatch(previous)!;
+              expect(page, greaterThan(int.parse(range[2] ?? range[1]!)), reason: '$key $previous');
+            }
+          } else {
+            expect(lesson.number, '${script.numberOf(i)}.${j + 1}');
+          }
           final parts = <List<Object>>[
-            lesson.general, lesson.examples,
+            if (lesson.page == null) ...[lesson.general, lesson.examples] else lesson.slide,
             for (final example in [for (final (_, example) in lesson.examples) example, ?lesson.worked]) ...[example.problem, example.solution],
             if (!isTheoryOnly(script.course)) lesson.worked!.solution,
             if (key == 'mathematik_1' || key == 'functional_programming' || key == 'databases') ...[lesson.worksheet, lesson.worksheetEnglish],
@@ -137,7 +147,12 @@ void main() {
         for (final (i, block) in general.indexed) {
           if (block is HeadingBlock) expect(general.elementAtOrNull(i + 1), allOf(isNotNull, isNot(isA<HeadingBlock>())), reason: reason);
         }
-        if ({'functional_programming', 'bwl', 'vwl', 'databases'}.contains(script.course.id)) expect(titles, isNotEmpty, reason: reason);
+        if (lesson.page != null) {
+          expect(titles, isEmpty);
+          expect(lesson.examples.map((e) => e.$1), everyElement(isIn(['Example', 'Old exam task'])));
+          continue;
+        }
+        if ({'functional_programming', 'databases'}.contains(script.course.id)) expect(titles, isNotEmpty, reason: reason);
         expect({for (final (label, _) in lesson.examples) label}, {'Example'}, reason: reason);
       }
     }
@@ -148,8 +163,9 @@ void main() {
       'formal_logic': {...logicFigures, ...logicPracticeFigures}, 'databases': databasesFigures, 'bwl': bwlFigures, 'vwl': vwlFigures,
     };
     expect(all.keys, unorderedEquals(scripts.keys));
-    // Every lesson shows at least one drawing.
+    // Practice lessons include diagrams. Lecture pages use them where needed.
     for (final MapEntry(:key, :value) in scripts.entries) {
+      if (isTheoryOnly(value.course)) continue;
       for (final lesson in value.sheets.expand((sheet) => sheet.lessons)) {
         expect(lesson.blocks.any((block) => block is FigureBlock || block is DiagramBlock), isTrue, reason: '$key ${lesson.number}');
       }
@@ -160,7 +176,7 @@ void main() {
       final placed = [for (final block in blocks) if (block is FigureBlock)
         if (block.id.endsWith(':figure')) block.id.replaceAll(':figure', '') else if (RegExp(r'^([\d.]+):\w*@(.+)$').firstMatch(block.id) case final name?) '${name[1]}:${name[2]}'];
       expect(placed, unorderedEquals(figures.keys), reason: key);
-      expect(figures.length, greaterThan(20), reason: key);
+      if (!isTheoryOnly(scripts[key]!.course)) expect(figures.length, greaterThan(20), reason: key);
       for (final (i, block) in blocks.indexed) {
         if (block is! FigureBlock) continue;
         // A drawing has an id of its own, so the highlights in the texts keep their place.
@@ -210,19 +226,31 @@ void main() {
       expect(File(course.image).existsSync(), isTrue, reason: course.image);
     }
   });
-  test('BWL and VWL contain complete general theory and worked examples for provided lecture files', () {
+  test('BWL and VWL show just the slides in PDF order with questions for every section', () {
     for (final course in [bwl, vwl]) {
       expect(course.hasContent, isTrue);
       expect(isTheoryOnly(course), isTrue);
-      final units = sheetsForCourse(course);
+      final units = scripts[course.id]!.sheets;
       expect(units, hasLength(9));
       expect(units.map((unit) => unit.number), course.id == 'bwl' ? [1,2,3,4,5,6,7,8,9] : [1,2,3,4,5,6,7,8,10]);
-      expect(units.expand((unit) => unit.topics), hasLength(37));
-      for (final topic in units.expand((unit) => unit.topics)) {
-        expect(topic.body, isNotEmpty);
-        expect(topic.examples, isNotEmpty);
-        expect(topic.examples.first.problem, isNotEmpty);
-        expect(topic.examples.first.solution, isNotEmpty);
+      for (final unit in units) {
+        expect(unit.lessons, isNotEmpty);
+        final pool = questions[course.id]!.where((q) => q.section == unit.number);
+        expect(pool.length, greaterThanOrEqualTo(30));
+        expect(pool.map((q) => q.lesson).toSet(), unit.lessons.map((l) => l.number).toSet());
+        for (final lesson in unit.lessons) {
+          expect(pool.where((q) => q.lesson == lesson.number).length, greaterThanOrEqualTo(2),
+              reason: '${course.id} ${lesson.number}');
+          expect(lesson.slide, isNotEmpty);
+          for (final block in lesson.slide.whereType<TextBlock>()) {
+            // A table or formula that ran into a sentence would be shown as raw text.
+            expect(block.text, isNot(matches(r'\| | \||\$\$|(^|[^\\$]) ?\\(frac|text|sum)\{')), reason: block.id);
+          }
+          expect(lesson.general, isEmpty);
+          expect(lesson.examples, isEmpty);
+          expect(lesson.blocks, orderedEquals(lesson.slide));
+          expect(lesson.slide.every((block) => block.id.startsWith('${lesson.number}:s')), isTrue);
+        }
       }
     }
     expect(economicsGlossary['opportunity cost'], isNotEmpty);
@@ -243,17 +271,46 @@ void main() {
       }
     }
   });
-  test('every lesson has one sentence to remember, word for word from its general theory', () {
+  test('each theory text has balanced formula and code markers', () {
     for (final script in scripts.values) {
-      final points = keyPoints[script.course.id]!;
-      final lessons = {for (final sheet in script.sheets) for (final lesson in sheet.lessons) lesson.number: lesson};
-      expect(points.keys, unorderedEquals(lessons.keys), reason: script.course.id);
-      for (final MapEntry(:key, :value) in points.entries) {
-        final texts = [for (final block in lessons[key]!.general) if (block is TextBlock) block.text];
-        expect(texts.where((text) => text.contains(value)), hasLength(1), reason: '${script.course.id} $key');
-        // Cutting it out must not tear a formula or a piece of code apart.
-        expect(r'$'.allMatches(value).length.isEven && '`'.allMatches(value).length.isEven, isTrue, reason: '${script.course.id} $key');
+      for (final lesson in script.sheets.expand((s) => s.lessons)) {
+        final texts = (lesson.page == null ? lesson.general : lesson.slide).whereType<TextBlock>();
+        if (lesson.page == null) expect(texts, isNotEmpty, reason: lesson.number);
+        for (final block in texts) {
+          expect(r'$'.allMatches(block.text).length.isEven && '`'.allMatches(block.text).length.isEven, isTrue, reason: block.id);
+        }
       }
     }
+  });
+
+  test('technical words of the exercises are found in the theory, in English and German', () {
+    // Words as they stand in the original tasks, also with other endings than in the theory.
+    const words = {
+      'mathematik_1': 'Gleichwertigkeit Wahrheitstafel Quantoren Kontraposition Gegenbeispiel Teilmenge Potenzmenge Injektivität Surjektivität Bijektivität Komposition '
+        'Reflexivität Symmetrie Transitivität Äquivalenzklasse Induktion Halbordnung Bijektion Mächtigkeit Cantor-Bernstein-Schröder Fibonacci Gruppe Untergruppe Körper '
+        'Schubfachprinzip Binomialkoeffizient Stirling Primzahl Binärsystem Ternärsystem Realteil Polarkoordinaten Unterraum Linearkombination Unabhängigkeit Basis Polynom Dimension '
+        'Linearität Kern Bild Isomorphismus Darstellungsmatrix Basiswechselmatrix Standardbasis invertierbar Lösungsmenge kommutieren Eigenvektor',
+      'formal_logic': 'Teilformel Belegung Tautologie erfüllbar Junktoren Wahrheitstafel Induktion Absorption assoziativ KNF DNF Literal Hornformel Markierungsalgorithmus '
+        'polynomiell Folgerung König Teilbaum Resolvente Klausel Tableau Äquivalenzrelation zirkulär Term Matrix Universum Struktur Modell Allquantor Skolemform Pränexform '
+        'Unifikator Substitution Herbrand Identität Rahmen Modalrang transitiv',
+      'functional_programming': 'Lambda-Ausdruck Beta-Reduktion Signatur Mustererkennung Wächter Wahrheitstabelle Rekursion Fakultät Prädikat Faltung Typalias Konstruktor '
+        'Binärbaum Teilbaum Post-Order-Traversierung Suchbaum Komposition Listenkomprehension Teiler Tupel Countdown Potenz Insertion-Sort Quicksort Pivotelement Zeichenkette Aktion Echo Zustand',
+      'databases': 'Datenbank Datenmodell Redundanz Schema Instanz Transaktion DDL DML Primärschlüssel Fremdschlüssel Entität Beziehungsmenge Kardinalität Spezialisierung '
+        'Diskriminator Projektion Selektion Verbund Aggregation Division Gruppe Unterabfrage Alias CASCADE CHECK HAVING Relationenschema',
+    };
+    final missing = <String>[];
+    for (final script in scripts.values) {
+      for (final word in (words[script.course.id] ?? '').split(' ').where((word) => word.isNotEmpty)) {
+        final found = script.search(word);
+        if (found.terms.isEmpty && found.parts.isEmpty) missing.add('${script.course.id}: $word');
+      }
+      if (script.glossary.isEmpty) continue;
+      // Each title of the theory can be found too, and it stands among the first results.
+      for (final part in script.theoryParts) {
+        if (!script.search(part.heading.title).parts.contains(part)) missing.add('${script.course.id}: ${part.lesson.number} ${part.heading.title}');
+      }
+    }
+    expect(words.keys.where((id) => !scripts.containsKey(id)), isEmpty);
+    expect(missing, isEmpty);
   });
 }

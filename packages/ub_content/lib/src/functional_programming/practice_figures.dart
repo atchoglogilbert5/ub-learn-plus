@@ -65,7 +65,7 @@ final Map<String, Figure> haskellPracticeFigures = {
     for (var i = 0; i < 8; i++) Stroke([(69 + i * 37, 35), (69 + i * 37, 58)], arrow: true),
   ]),
   '5.2:ws7': Figure('The second test: egg is found in the kitchen, but salt is not. So the result is `False`.', 116, [
-    const Oval(110, 78, 22, 11, tint: Tint.orange, fill: .25), ...mappingMarks(const ['egg', 'salt'], const ['milk', 'egg'], const [(0, 1)], left: 75, width: 200, top: 20, height: 94, fromName: 'recipe', toName: 'kitchen'),
+    const Oval(104, 82, 22, 11, tint: Tint.orange, fill: .25), ...mappingMarks(const ['egg', 'salt'], const ['milk', 'egg'], const [(0, 1)], left: 75, width: 200, top: 20, height: 94, fromName: 'recipe', toName: 'kitchen'),
   ]),
   '5.3:ws4': Figure('One round of the game. The two tests come before the next guess is read.', 176, graphMarks(const {
     's': Node('show the guesses', 82, 20, look: Look.box, width: 140, tint: Tint.blue, fill: .14), 'w': Node('secret found?', 82, 88, look: Look.box, width: 140, tint: Tint.orange, fill: .18), 'l': Node('no attempts left?', 82, 156, look: Look.box, width: 140, tint: Tint.orange, fill: .18),

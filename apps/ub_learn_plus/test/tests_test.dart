@@ -140,6 +140,17 @@ void main() {
         final rules = TestRules.of(script, section);
         for (var seed = 0; seed < 20; seed++) {
           final items = drawTest(script, section, math.Random(seed)).map((item) => item.question);
+          if (section != null && [bwl, vwl].contains(script.course)) {
+            final unit = script.sheets.firstWhere((s) => s.number == section);
+            expect(items, hasLength(math.max(30, unit.lessons.length)));
+            expect(items.map((q) => q.lesson).toSet(), unit.lessons.map((l) => l.number).toSet());
+            expect(items.toSet(), hasLength(items.length));
+            if (unit.lessons.length <= 15) {
+              for (final page in unit.lessons) {
+                expect(items.where((q) => q.lesson == page.number).length, greaterThanOrEqualTo(2));
+              }
+            }
+          }
           final drawn = TestRules.forQuestions(items, section);
           expect([drawn.count, drawn.pass, drawn.time], [rules.count, rules.pass, rules.time], reason: '${script.course.id} $section');
         }
@@ -397,14 +408,14 @@ void main() {
 
   testWidgets('a question shows its drawing, and the one for the answer only after the check and only once', (tester) async {
     phone(tester);
-    final script = scripts['vwl']!, store = await ProgressStore.open();
-    final games = questions['vwl']!.where((q) => q.lesson == '5.1').toList();
+    final script = maths, store = await ProgressStore.open();
+    final games = questions['mathematik_1']!.where((q) => q.lesson == '1.4').toList();
     final asked = games.firstWhere((q) => q.figure != null), help = figureOf(script, asked)!;
-    final run = RunningTest(5, DateTime.now().add(const Duration(minutes: 20)), [
+    final run = RunningTest(asked.section, DateTime.now().add(const Duration(minutes: 20)), [
       for (final question in [asked, games.firstWhere((q) => q.figure == null)]) TestItem(question, question.options, question.solution)]);
     final state = TestState()..open = true..run = run;
     Future<List<Figure>> drawings() async {
-      await tester.pumpWidget(MaterialApp(home: Scaffold(body: SingleChildScrollView(child: TestPanel(script, 5, store, state, key: UniqueKey(), started: true, onScore: () {})))));
+      await tester.pumpWidget(MaterialApp(home: Scaffold(body: SingleChildScrollView(child: TestPanel(script, asked.section, store, state, key: UniqueKey(), started: true, onScore: () {})))));
       return [for (final view in tester.widgetList<FigureView>(find.byType(FigureView))) view.figure];
     }
     expect(await drawings(), [asked.figure]);
@@ -420,13 +431,18 @@ void main() {
     phone(tester);
     final all = questions['mathematik_1']!;
     for (final (script, question) in [
-      for (final id in ['bwl', 'vwl']) (scripts[id]!, questions[id]!.lastWhere((q) => q.part != null)),
+      for (final id in ['bwl', 'vwl']) (scripts[id]!, questions[id]!.firstWhere((q) => q.section == 3)),
       for (final lesson in ['1.1', '7.1', '10.6']) (maths, all.lastWhere((q) => q.lesson == lesson)),
     ]) {
       final place = placeOf(script, question);
       await tester.pumpWidget(MaterialApp(home: ReadingScreen(script, review: question.lesson, reviewBlock: place.block)));
       await tester.pumpAndSettle();
-      final top = tester.getTopLeft(find.byKey(ValueKey(place.block!))).dy;
+      if (place.block == null) {
+        expect(tester.getBottomLeft(find.text(place.lesson.page!)).dy,
+            lessThan(tester.view.physicalSize.height / tester.view.devicePixelRatio));
+      }
+      final target = place.block == null ? find.text(place.lesson.number) : find.byKey(ValueKey(place.block!));
+      final top = tester.getTopLeft(target).dy;
       expect(top, inInclusiveRange(0, 260), reason: '${place.title} at $top');
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());

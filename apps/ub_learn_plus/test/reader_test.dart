@@ -65,7 +65,7 @@ void main() {
     expect(find.text('ÜBUNGSBLATT 1'), findsOneWidget);
     // Distant sheets are not built, and not even the rest of the lesson.
     expect(find.text('ÜBUNGSBLATT 10'), findsNothing);
-    expect(find.byKey(const ValueKey('1.1:p0')), findsOneWidget);
+    expect(find.byKey(const ValueKey('1.1:g0')), findsOneWidget);
     expect(find.byKey(const ValueKey('1.1:ms5')), findsNothing);
     final originalPosition = tester.getTopLeft(bar);
     expect(tester.widget<Scaffold>(find.byType(Scaffold)).backgroundColor, Colors.black);
@@ -73,17 +73,17 @@ void main() {
     expect(find.text('0.0%'), findsOneWidget);
     expect(find.text('UB LEARN PLUS'), findsNothing);
     expect(tester.widget<ProgressCircle>(bar).progress, 0);
-    final theory = find.byKey(const ValueKey('1.1:p0'));
+    final theory = find.byKey(const ValueKey('1.1:g0'));
     await tester.ensureVisible(theory);
     final paragraph = find.descendant(of: theory, matching: find.byType(RichText)).first;
     final renderer = tester.renderObject<RenderParagraph>(paragraph);
     final text = renderer.text.toPlainText();
-    final offset = text.indexOf('predicate');
+    final offset = text.indexOf('truth value');
     expect(offset, greaterThanOrEqualTo(0));
-    final boxes = renderer.getBoxesForSelection(TextSelection(baseOffset: offset, extentOffset: offset+9));
+    final boxes = renderer.getBoxesForSelection(TextSelection(baseOffset: offset, extentOffset: offset + 'truth value'.length));
     await tester.tapAt(renderer.localToGlobal(boxes.first.toRect().center));
     await tester.pumpAndSettle();
-    expect(find.text('predicate'), findsWidgets);
+    expect(find.text('truth value'), findsWidgets);
     expect(find.text('All definitions'), findsOneWidget);
     await tester.tap(find.text('All definitions'));
     await tester.pumpAndSettle();
@@ -341,14 +341,14 @@ void main() {
     double value() => tester.widget<ProgressCircle>(circle).progress;
     final controller = tester.widget<CustomScrollView>(find.byType(CustomScrollView)).controller!;
     // Tapping code marks it as unclear.
-    final code = find.byKey(const ValueKey('1.2:g3'));
+    final code = find.byKey(const ValueKey('1.2:es1'));
     await tester.scrollUntilVisible(code, 400, scrollable: find.byType(Scrollable).first);
     await tester.ensureVisible(code);
     await tester.pumpAndSettle();
     await tester.tap(code);
     await tester.pumpAndSettle();
     final prefs = await SharedPreferences.getInstance();
-    expect(jsonDecode(prefs.getString('reader.unclear.v3.functional_programming')!), {'1.2:g3': [[0, 1]]});
+    expect(jsonDecode(prefs.getString('reader.unclear.v3.functional_programming')!), {'1.2:es1': [[0, 1]]});
     for (var i = 0; i < 400 && value() < 1; i++) {
       controller.jumpTo(math.min(controller.offset + 600, controller.position.maxScrollExtent));
       await tester.pump();
@@ -386,7 +386,7 @@ void main() {
     tester.platformDispatcher.textScaleFactorTestValue = 1.3;
     addTearDown(tester.view.reset);
     addTearDown(tester.platformDispatcher.clearAllTestValues);
-    for (final (course, number) in [('mathematik_1', '3.4'), ('formal_logic', '6.1'), ('functional_programming', '2.4'), ('bwl', '8.2'), ('vwl', '5.3')]) {
+    for (final (course, number) in [('mathematik_1', '3.4'), ('formal_logic', '6.1'), ('functional_programming', '2.4'), ('bwl', '3.27'), ('vwl', '3.11')]) {
       await tester.pumpWidget(MaterialApp(home: ReadingScreen(scripts[course]!, key: UniqueKey(), review: number)));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull, reason: course);
@@ -426,11 +426,28 @@ void main() {
       final range = (jsonDecode(stored)[id] as List).single as List;
       expect(renderer.text.toPlainText(includePlaceholders: false).substring(range[0] as int, range[1] as int), word);
     }
-    await mark('1.1:p0', 'quantified');
-    await mark('1.1:p2', 'laws');
+    await mark('1.1:g0', 'sentence');
+    await mark('1.1:g2', 'reverses');
     await openMenu(tester, '1');
-    await mark('2.1:p0', 'inclusions');
+    await mark('2.1:g0', 'collection');
     await mark('2.1:ms0', 'exactly');
+  });
+  testWidgets('the search button finds words, German names and methods in the theory', (tester) async {
+    await openMaths(tester);
+    await tester.tap(find.byKey(const ValueKey('search-theory')));
+    await tester.pumpAndSettle();
+    final dialog = find.byType(AlertDialog);
+    Future<void> search(String word) async {
+      await tester.enterText(find.descendant(of: dialog, matching: find.byType(TextField)), word);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    }
+    await search('Reflexivität');
+    expect(find.descendant(of: dialog, matching: find.textContaining('eflexiv', findRichText: true)), findsWidgets);
+    await search('Restverfahren');
+    expect(find.descendant(of: dialog, matching: find.textContaining('6.6.', findRichText: true)), findsWidgets);
+    await search('qqqq');
+    expect(find.text('No matching term'), findsOneWidget);
   });
   testWidgets('a course opened before the Start reading button existed is not active but keeps its place', (tester) async {
     final key = progressKeyFor(functionalProgramming);
@@ -506,7 +523,7 @@ void main() {
     for (final title in tester.widgetList<Text>(find.byType(Text))) { expect(title.style?.decoration, isNot(TextDecoration.underline)); }
     final tops = [for (final part in parts) tester.getTopLeft(part.first).dy];
     expect(tops, [...tops]..sort());
-    expect(find.descendant(of: parts[1], matching: find.textContaining('1.1.1  Sets', findRichText: true)), findsWidgets);
+    expect(find.descendant(of: parts[1], matching: find.textContaining('1.1.1  Set', findRichText: true)), findsWidgets);
     expect(find.textContaining('counterexample', findRichText: true).evaluate().where((e) => e.widget is Text && (e.widget as Text).data != null), isEmpty);
     expect(tester.takeException(), isNull);
   });
@@ -607,7 +624,8 @@ void main() {
       expect(find.byType(ReadingScreen), findsOneWidget);
       await startReading(tester);
       expect(find.text(heading), findsOneWidget);
-      expect(find.text('General theory'), findsWidgets);
+      expect(find.text(scripts[course.id]!.sheets.first.lessons.first.page!), findsOneWidget);
+      expect(find.text('General theory'), findsNothing);
       expect(find.text('Practice'), findsNothing);
       expect(find.textContaining('Original worksheet'), findsNothing);
       expect(tester.widget<ProgressCircle>(find.byType(ProgressCircle)).progress, 0);
@@ -665,13 +683,13 @@ void main() {
       });
       return found;
     }
-    final plain = colours('1.1:p0');
+    final plain = colours('1.1:g0');
     expect(plain.keys, unorderedEquals([const Color(0xffeeeeee), definitionColor(true)]));
-    expect(plain[definitionColor(true)], contains('predicate'));
+    expect(plain[definitionColor(true)], contains('truth value'));
     // Definitions remain tappable, blue, and unadorned.
     final links = <String, Color?>{};
     tester.renderObject<RenderParagraph>(
-      find.descendant(of: find.byKey(const ValueKey('1.1:p0')), matching: find.byType(RichText)).first).text.visitChildren((span) {
+      find.descendant(of: find.byKey(const ValueKey('1.1:g0')), matching: find.byType(RichText)).first).text.visitChildren((span) {
         if (span is TextSpan && span.recognizer != null) {
           expect(span.style!.color, definitionColor(true));
           expect(span.style!.decoration, anyOf(isNull, TextDecoration.none));
@@ -680,17 +698,17 @@ void main() {
         }
         return true;
       });
-    expect(links['predicate'], const Color(0xff38bdf8));
+    expect(links['truth value'], const Color(0xff38bdf8));
     final general = tester.widget<Text>(find.text('General theory').first);
     expect(general.style!.color, const Color(0xffeeeeee));
     expect(general.style!.decoration, isNull);
     final sheet = tester.widget<Text>(find.text(scripts[mathematik1.id]!.sheets.first.title).first);
     expect(sheet.style!.decoration, isNull);
     final id = scripts[mathematik1.id]!.sheets.first.lessons.first.general
-      .firstWhere((block) => block is TextBlock && block.text.contains(keyPoints[mathematik1.id]!['1.1']!)).id;
+      .firstWhere((block) => block is TextBlock && block.text.contains('A statement (Aussage)')).id;
     final sentence = colours(id);
     expect(sentence.keys, everyElement(isIn([const Color(0xffeeeeee), definitionColor(true)])));
-    expect(sentence[const Color(0xffeeeeee)], contains(' give '));
+    expect(sentence[const Color(0xffeeeeee)], contains(' is a sentence '));
     await tester.pumpWidget(const SizedBox.shrink());
   });
 }

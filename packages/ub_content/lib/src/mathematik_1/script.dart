@@ -26,7 +26,7 @@ Lesson _lesson(String number, int task, Topic topic) {
     text.replaceAllMapped(RegExp(r'\s+\((\d+)\)'), (match) => '\n\n(${match[1]!})'))];
   return Lesson(
     number: number, title: topic.title,
-    general: parseBlocks('$number:t', mathsTheory[number]!),
+    general: parseBlocks('$number:g', mathsTheory[number]!),
     examples: [('Example', Example(
       [TextBlock('$number:example0:problem', generalProblems[number]!)],
       [TextBlock('$number:example0', workedExamples[number]!.first)],

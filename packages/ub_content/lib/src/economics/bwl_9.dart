@@ -3,132 +3,294 @@ import '../figure_kinds.dart';
 import '../script.dart';
 
 final bwl9 = lecture(9, r'Procurement, logistics and production', r'''
-= 3 | Purchasing inputs | Beschaffung
-- Procurement supplies the goods needed for operations. These include raw materials, auxiliary materials, operating supplies, finished and unfinished products and merchandise.
-- Procurement (Beschaffung)
+= 3 | Procurement | Beschaffung
+- The subject of procurement is to ensure a supply that meets demand (bedarfsgerechte Versorgung) with the goods that go into the creation of goods and services in the company.
+
+Objects of procurement (Objekte der Beschaffung):
+- Raw, auxiliary and operating materials (Roh-, Hilfs- und Betriebsstoffe).
+- Finished and unfinished products (fertige und unfertige Erzeugnisse).
+- Goods for resale (Waren).
 ---
 A factory may buy material to transform, parts to assemble and finished goods to resell.
 
-= 4 | Purchasing goals | Ziele der Beschaffung
-- Cost goals concern purchasing and material costs. Result goals concern quality and readiness to deliver.
-- Delivery readiness (Lieferbereitschaft)
+= 4 | Goals of procurement | Ziele der Beschaffung
+Cost goals (Kostenziele):
+- Procurement costs (Beschaffungskosten).
+- Material costs (Materialkosten).
+
+Result goals (Ergebnisziele):
+- Quality of goods (Güterqualität).
+- Readiness to deliver (Lieferbereitschaft).
 ---
 A cheap part is of little use if it arrives after production needs it.
 
-= 5 | Strategic and daily tasks | Aufgaben der Beschaffung
-- Strategic decisions concern outsourcing, supplier numbers and locations. Daily tasks cover requirements, stocks, ordering and supplier policy.
-- Inventory planning (Bestandsplanung)
+= 5 | Tasks of procurement | Aufgaben der Beschaffung
+Strategic procurement (strategische Beschaffung):
+- Outsourcing decision (Outsourcing-Entscheidung).
+- Number and locations of suppliers (Lieferantenanzahl und -standorte).
+
+Operational procurement (operative Beschaffung):
+- Demand planning (Bedarfsplanung).
+- Stock planning (Bestandsplanung).
+- Ordering policy (Bestellpolitik).
+- Supplier policy (Lieferantenpolitik).
 ---
 Choosing a supplier network shapes future options. A stock check guides the next order.
 
-= 6 | ABC analysis | Bedarfsplanung
-- A goods account for 10–20% of quantity and 60–80% of value. B goods account for 30–40% and 10–20%. C goods account for 40–60% and 5–10%. The Lorenz curve plots cumulative shares.
-- Share of value (Wertanteil)
+= 6 | Demand planning: ABC analysis | Bedarfsplanung
+| Group | Share of quantity (Menge) | Share of value (Wert) |
+| A goods (A-Güter) | 10–20% | 60–80% |
+| B goods (B-Güter) | 30–40% | 10–20% |
+| C goods (C-Güter) | 40–60% | 5–10% |
+
+- The Lorenz curve (Lorenzkurve) shows the share of value (Wertanteil) over the share of quantity (Mengenanteil):
+
+| Group on the curve | Quantity reached | Value reached |
+| A goods | 20% | 80% |
+| A and B goods | 60% | 95% |
+| A, B and C goods | 100% | 100% |
+
 ---
 A small quantity can represent most of the purchasing value. Compare quantity and value separately.
 
-= 7 | XYZ analysis | Bedarfsplanung
-- X goods have steady demand, Y goods trend or follow a season and Z goods have irregular demand.
-- Demand pattern (Bedarfsverlauf)
+= 7 | Demand planning: XYZ analysis | Bedarfsplanung
+| Group | Course of demand (Bedarfsverlauf) | The chart of material use (Materialverbrauch) over time |
+| X goods (X-Güter) | Constant (konstant) | Almost level line |
+| Y goods (Y-Güter) | Following a trend or seasonal (trendförmig oder saisonal) | Rising line, or regular waves |
+| Z goods (Z-Güter) | Irregular (unregelmäßig) | Uneven peaks and dips |
+
 ---
 Classify the shape of use over time. A winter peak every year differs from unpredictable spikes.
 
-= 8 | Order size and timing | Bestellpolitiken
-- The slide lists just-in-time and individual provision. Ordering intervals and quantities may be fixed or variable. The best order size balances falling ordering costs and rising storage costs. Divide yearly demand by optimal quantity to get orders per year.
-- Optimal order quantity (Optimale Bestellmenge)
+= 8 | Ordering policies | Bestellpolitiken
+- Just-in-time.
+- Provision for single orders (Einzelbereitstellung).
+- Optimal order quantity (optimale Bestellmenge), after Andler:
+
+$$! q_{opt} = \sqrt{\frac{2\times x_B\times K_f}{k\times k_L}} $$
+$$! m_B = \frac{x_B}{q_{opt}} $$
+
+| Symbol | Meaning |
+| $q_{opt}$ | Optimal order quantity, units |
+| $x_B$ | Quantity needed per year (Bedarfsmenge je Jahr), units |
+| $K_f$ | Fixed costs per order (Fixkosten je Bestellung), € |
+| $k$ | Purchase price per unit (Einkaufspreis je Stück), € per unit |
+| $k_L$ | Interest and storage cost rate (Zins- und Lagerkostensatz), % |
+
+- The cost chart over order quantity q: storage costs (Lagerkosten) rise, ordering costs (Bestellkosten) fall. Total costs (Gesamtkosten) are lowest at the optimal order quantity.
+- The small chart orders the policies. q = order quantity, s = reorder level (Bestellpunktbestand), S = target level (Sollniveau), t = order interval (Bestellzeitintervall):
+
+| Order quantity (Bestellmenge) | Fixed interval (Bestellrhythmusverfahren) | Variable interval (Bestellpunktverfahren) |
+| Variable | t-S policy | s-S policy |
+| Fixed | t-q policy | s-q policy |
+
+- Between the two columns stand the t-s-S policy (variable quantity) and the t-s-q policy (fixed quantity).
 ---
 Use annual demand, fixed cost per order, purchase price per unit and the combined interest and storage rate as a decimal. Larger orders reduce the number of orders but increase stock.
+
 $$! q_{opt}=\sqrt{\frac{2x_B K_f}{k k_L}},\qquad m_B=\frac{x_B}{q_{opt}} $$
 
 Here x is yearly demand, K the fixed cost of an order, k the unit price and the final rate covers interest and storage.
 
-= 9 | Supplier power | Lieferantenpolitik
-- Compare supplier and buyer market power. When the supplier alone is strong, reduce dependence. When both are strong, cooperate. When both are weak, adapt to market conditions. When only the buyer is strong, use that advantage.
-- Market power (Marktmacht)
+= 9 | Supplier policy: market power portfolio | Lieferantenpolitik
+Market power portfolio (Marktmacht-Portfolio):
+
+| Power of supplier (Lieferant) | Power of buyer (Abnehmer) | Strategy |
+| High | Low | Emancipation strategy (Emanzipationsstrategie): reduce dependence |
+| High | High | Business friends strategy (Geschäftsfreundestrategie): work together as partners |
+| Low | Low | Adaptation strategy (Anpassungsstrategie): accept market conditions |
+| Low | High | Strategy of using opportunities (Chancenrealisierungsstrategie): make use of market power |
+
 ---
 Read the supplier's strength vertically and the buyer's horizontally. The same supplier may call for different strategies for different buyers.
 
-= 10 | Product and price criteria | Lieferantenpolitik
-- Review range, quality, service and research competence. Compare price levels, payment terms and guarantees.
-- Payment conditions (Zahlungsbedingungen)
+= 10 | Supplier policy: products and prices | Lieferantenpolitik
+Products (Produkte):
+- Range (Sortiment).
+- Quality (Qualität).
+- Customer service (Kundendienst).
+- Research and development skills (F&E-Kompetenz).
+
+Prices and conditions (Preise und Konditionen):
+- Price level (Preisniveau).
+- Payment conditions (Zahlungsbedingungen).
+- Guarantee conditions (Garantiebedingungen).
 ---
 A quote contains more than the unit price. Compare when payment is due and what protection comes with the purchase.
 
-= 11 | Supplier capabilities | Lieferantenpolitik
-- Assess capacity, flexibility, quality assurance and punctuality. Review reliability, location, market position, deliveries to competitors, finances, management and owners.
-- Punctuality (Termintreue)
+= 11 | Supplier policy: production and company | Lieferantenpolitik
+Production (Produktion):
+- Capacity (Kapazität).
+- Flexibility (Flexibilität).
+- Quality assurance (Qualitätssicherung).
+- Keeping deadlines (Termintreue).
+
+Company (Unternehmen):
+- Reliability (Zuverlässigkeit).
+- Location (Standort).
+- Market position, supplying competitors (Marktstellung, Belieferung Konkurrenz).
+- Financial situation (Finanzsituation).
+- Management and shareholders (Management und Anteilseigner).
 ---
 A capable production line and a financially reliable supplier are separate checks.
 
 = 12 | Logistics | Logistik
-- Logistics meets supply and disposal needs by changing the location, timing or structure of goods. It includes materials, information and financial flows.
-- Material flow (Materiallogistik)
+- The subject of logistics is to secure supply with goods and disposal of goods (Versorgung und Entsorgung) for all areas and all customers of businesses, according to their needs. It does this by changing the spatial, temporal and structural properties of goods.
+
+| Logistics | Spatial change (räumlich) | Temporal change (zeitlich) | Structural change (strukturell) |
+| Material logistics (Materiallogistik) | Transport: vehicles, conveyor belts, … | Store: floor storage, shelf storage, … | Pick orders, form loading units, pack |
+| Information logistics (Informationslogistik) | Transmit: compact discs, internet, … | Save: hard disks, USB sticks, … | Add, delete: database software, … |
+| Passenger logistics (Personenlogistik) | Carry: trains, aeroplanes, … | Wait: railway stations, airports, … | Get in, get out, change |
+
+- The chain in the picture: suppliers → external transport → incoming store (procurement logistics, materials) → internal transport → production store (production logistics, unfinished products) → internal transport → distribution store (distribution logistics, finished products and goods) → external transport → customers.
+- Disposal logistics (Entsorgungslogistik): waste, waste water, exhaust air, old products, …
 ---
 Transport changes where a product is. Storage changes when it is available. Sorting changes the composition of a shipment.
 
-= 13 | Logistics targets | Aufgaben der Logistik
-- Consider logistics cost and tied-up capital, throughput times and correct dates. Deliver the right items to the right places in the right condition.
-- Capital tied up (Kapitalbindung)
+= 13 | Cost, time and result goals of logistics | Aufgaben der Logistik
+Cost goals (Kostenziele):
+- Logistics costs (Logistikkosten).
+- Tied-up capital (Kapitalbindung).
+
+Time goals (Zeitziele):
+- Lead times (Durchlaufzeiten).
+- Right dates (richtige Termine).
+
+Result goals (Ergebnisziele):
+- Right places and goods (richtige Orte und Güter).
+- Right conditions (richtige Zustände).
 ---
 Fast delivery alone cannot fix a shipment sent to the wrong address.
 
-= 14 | Basic and supporting functions | Ziele der Logistik
-- Transport and storage are basic functions. Handling, picking items, packing and building load units support them. Goods and loading aids combine into a load unit.
-- Order picking (Kommissionieren)
+= 14 | Functions of logistics | Ziele der Logistik
+Basic functions (Basisfunktionen):
+- Transport (Transportieren).
+- Storage (Lagern).
+
+Additional functions (ergänzende Funktionen):
+- Handling (Umschlagen).
+- Order picking (Kommissionieren).
+- Packing (Verpacken).
+- Forming loading units (Ladeeinheiten bilden).
+
+The chart shows how loading units are made:
+- Goods to pack (Packgüter: piece goods, bulk goods, liquids, gases) + packing material (Packmittel: bags, boxes, bottles, barrels, …) → packages (Packstücke).
+- Packages + loading aids (Ladehilfsmittel: pallets, wire mesh boxes, containers, …) → loading units (Ladeeinheiten).
 ---
 Several packed items on one pallet can be handled together.
 
-= 15 | Supply chain control | Konzepte zur Steuerung der Logistik
-- In conventional control, orders pass from retail to manufacturer to supplier. Supply chain management adds information exchange about production and sales.
-- Information exchange (Informationsaustausch)
+= 15 | Concepts for controlling logistics | Konzepte zur Steuerung der Logistik
+- Conventional control (konventionelle Steuerung): retail (Handel) orders from the manufacturer (Hersteller), and the manufacturer orders from the supplier (Lieferant).
+- Supply chain management (SCM): the orders run in the same way. In addition, supplier, manufacturer and retail exchange information about production and sales (Informationsaustausch über Produktion und Absatz).
 ---
 A supplier receiving sales information can see more than the manufacturer's latest order.
 
 = 16 | Logistics systems | Logistiksysteme
-- Transport systems involve loading aids and vehicles. Storage systems involve sites and equipment. Control systems use pull or push principles.
-- Pull principle (Hol-Prinzip)
+Transport systems (Transportsysteme):
+- Loading aids (Ladehilfsmittel).
+- Means of transport (Transportmittel).
+
+Storage systems (Lagersysteme):
+- Storage locations (Lagerstandorte).
+- Storage equipment (Lagermittel).
+
+Control systems (Steuerungssysteme):
+- Pull principle (Hol-Prinzip).
+- Push principle (Bring-Prinzip).
+
+The charts:
+- Central control by the push principle: the order goes to a control point. It exchanges orders, feedback and release (Bestellung, Rückkoppelung, Freigabe) with each production step.
+- Decentralised control by the pull principle (Kanban-Prinzip): each production step orders from the store or step before it. The material flows the other way.
 ---
 With pull, a receiving stage requests supplies. With push, an upstream plan sends them forward.
 
-= 17 | Transport example | Logistiksysteme – ein Beispiel
-- The pictures show large aircraft sections transported by road, in a cargo aircraft and by water, with loading between stages.
-- Means of transport (Transportmittel)
+= 17 | Logistics systems: an example | Logistiksysteme – ein Beispiel
+- The example company is Airbus.
+- The pictures show large aircraft parts on a lorry (one is marked “A380”), on a river ship and being loaded, and a finished-looking aircraft on the runway.
 ---
 A very large part needs a compatible vehicle and transfer equipment at every change of transport.
 
-= 18 | Production factors | Produktion
-- Production organises the economic transformation of resources into products, properties or activities. Both material and immaterial goods enter production. The factors shown are labour, land and capital.
-- Production factors (Produktionsfaktoren)
+= 18 | Production | Produktion
+- The subject of production management (Produktionswirtschaft) is to design and carry out economically the transformation (Transformation) of existing production factors into products, own work (Eigenleistungen) or services (Verrichtungen), using production processes (Produktionsverfahren).
+- Production factors (Produktionsfaktoren) are the material and immaterial goods used in production. New goods arise from their use and consumption (Gebrauch und Verbrauch).
+- Labour (Arbeit).
+- Land (Boden).
+- Capital (Kapital).
 ---
 A workshop combines employees, a site and equipment to turn components into a bicycle.
 
-= 19 | Production goals | Ziele der Produktionswirtschaft
-- Check production and manufacturing costs, deadlines and throughput times, quantities and quality. The diagrams distinguish making for stock, assembly to order, production to order and custom work.
-- Throughput time (Durchlaufzeit)
+= 19 | Goals of production management | Ziele der Produktionswirtschaft
+Cost goals (Kostenziele):
+- Production costs (Produktionskosten).
+- Manufacturing costs (Herstellkosten).
+
+Time goals (Zeitziele):
+- Meeting deadlines (Termineinhaltung).
+- Lead times (Durchlaufzeiten).
+
+Result goals (Ergebnisziele):
+- Quantities (Stückzahlen).
+- Quality (Qualität).
+
+Types of production in the first chart:
+- Single production (Einzelproduktion): separate, different cars.
+- Series production (Serienproduktion): groups of the same cars.
+- Mass production (Massenproduktion): one long row of the same car.
+
+The order penetration point (OPP) separates forecast-driven (prognosegetrieben) from order-driven (auftragsgetrieben) steps:
+
+| Type | Driven by forecast | Driven by order |
+| Make to stock (Lagerproduktion) | Procurement, production, assembly | Only after the store |
+| Assemble to order (Auftragsmontage) | Procurement, production | Assembly |
+| Make to order (Auftragsfertigung) | Procurement | Production, assembly |
+| Purchase and make to order (Sonderproduktion) | – | Procurement, production, assembly |
+
 ---
 Locate the point where a real customer order takes over from forecasts. Earlier involvement allows more of the product to be tailored.
 
 = 20 | Quality assurance | Qualitätssicherung
-- Quality measures suitability for requirements. Variable tests use a measurement scale. Attribute tests check pass or fail. Inspect all units or a sample. Focus on customers, staff and processes and keep improving.
-- Sample (Stichprobe)
+- Quality (Qualität) is the totality of properties and features of a product that relate to its suitability for meeting given requirements (Erfüllung gegebener Anforderungen).
+- Variable test (Variablenprüfung): criteria that can be measured on a scale.
+- Attribute test (Attributprüfung): criterion met or not met.
+- Full inspection (Vollerhebung).
+- Samples (Stichproben).
+- Focus on customers, employees and processes, plus constant improvements (ständige Verbesserungen).
 ---
 Measuring a tube's length gives a number. Asking whether the length is acceptable gives a yes or no.
 
-= 21 | Programme and quantities | Produktionsplanung und -steuerung
-- Programme planning uses orders, finished stock, sales forecasts and planned capacity. Quantity planning uses part records, product structure, component stocks and planned lead times. Both can follow orders or forecasts.
-- Quantity planning (Mengenplanung)
+= 21 | Production planning: programme and quantity | Produktionsplanung und -steuerung
+| Planning | Actual data (Ist-Daten) | Forecast data (Prognose-Daten) |
+| Programme planning (Programmplanung) | Customer orders, stocks of finished products | Sales forecasts, planned capacities |
+| Quantity planning (Mengenplanung) | Master data of parts, product structure data, stocks of components | Planned lead times for the individual components of the products |
+
+- Both kinds of planning can be order-driven or forecast-driven (auftrags- und prognosegetrieben).
 ---
 First decide how many bicycles are needed. Then work out how many wheels and other parts remain to be ordered.
 
-= 22 | Scheduling and capacity | Produktionsplanung und -steuerung
-- Use work plans, equipment data and planned processing times for jobs and operations. Schedule forwards or backwards. Central or local control uses actual data on jobs, equipment, staff and material.
-- Backward scheduling (Rückwärtsterminierung)
+= 22 | Production planning: dates, capacity and control | Produktionsplanung und -steuerung
+Planning of dates and capacity (Termin- und Kapazitätsplanung):
+- Actual data = work plan data (Arbeitsplandaten), equipment data (Betriebsmitteldaten).
+- Forecast data = planned lead times of production orders and operations (Plandurchlaufzeiten).
+- Forward and backward minimisation (Vorwärts- und Rückwärtsminimierung).
+
+Control (Steuerung):
+- Actual data = data on orders, equipment, employees and material.
+- Central and decentralised control (zentrale und dezentrale Steuerung).
+- The charts show central control by the push principle (Bring-Prinzip) and decentralised control by the pull principle (Hol-Prinzip, Kanban).
 ---
 Start at the earliest available date to find the finish. Start at the deadline and work backwards to find the latest start.
 
-= 23 | Bicycle planning | Ein Beispiel
-- A bicycle manufacturer can produce 200 bikes per month. It has 30 in stock and average monthly demand of 150. Determine production needs and what to consider when ordering and planning.
-- Production capacity (Produktionskapazität)
+= 23 | An example: bicycles | Ein Beispiel
+Company profile (Unternehmensprofil):
+- Product: bicycles.
+- Production capacity (Produktionskapazität): 200 bicycles per month.
+- Current stock (Lagerbestände): 30 bicycles.
+- Average demand (durchschnittliche Nachfrage): 150 bicycles per month.
+
+Questions:
+- What production quantity (Produktionsmenge) is needed?
+- What must you think of when ordering?
+- What must you think of in production planning?
 ---
 Distinguish monthly demand from the number of new bikes needed. The answer depends on the desired closing stock.
 --- example
@@ -169,338 +331,436 @@ final bwl9Figures = <String, Figure>{
 
 const bwl9Questions = r'''
 # 9.3
-? Which slide topic fits this description? Procurement supplies the goods needed for operations.
-+ Purchasing inputs
-- Supplier power
-- ABC analysis
-- Product and price criteria
-! Procurement supplies the goods needed for operations. These include raw materials, auxiliary materials, operating supplies, finished and unfinished products and merchandise.
+? What does procurement ensure?
++ A supply that meets demand
+- A high share price
+- A low tax rate
+- A new legal form
+! Procurement secures bedarfsgerechte Versorgung with goods for creating goods and services.
 
 # 9.3
-? In purchasing inputs, what does “Beschaffung” mean?
-+ Procurement
-- Market power
-- Information exchange
-- Capital tied up
-! A factory may buy material to transform, parts to assemble and finished goods to resell.
+? Which of these is an object of procurement?
++ Operating materials
+- Customer complaints
+- Profit reserves
+- Share capital
+! The objects are raw, auxiliary and operating materials, finished and unfinished products, and goods.
 
 # 9.4
-? Which slide topic fits this description? Cost goals concern purchasing and material costs.
-+ Purchasing goals
-- Supplier power
-- Quality assurance
-- Order size and timing
-! Cost goals concern purchasing and material costs. Result goals concern quality and readiness to deliver.
+? Which is a result goal of procurement?
++ Quality of goods
+- Material costs
+- Procurement costs
+- Production costs
+! Ergebnisziele are Güterqualität and Lieferbereitschaft.
 
 # 9.4
-? In purchasing goals, what does “Lieferbereitschaft” mean?
-+ Delivery readiness
-- Pull principle
-- Backward scheduling
-- Demand pattern
-! A cheap part is of little use if it arrives after production needs it.
+? Which two costs are cost goals of procurement?
++ Procurement costs and material costs
+- Wages and taxes
+- Interest and rent
+- Sales and advertising costs
+! Kostenziele: Beschaffungskosten and Materialkosten.
 
 # 9.5
-? Which slide topic fits this description? Strategic decisions concern outsourcing, supplier numbers and locations.
-+ Strategic and daily tasks
-- Supply chain control
-- Purchasing inputs
-- ABC analysis
-! Strategic decisions concern outsourcing, supplier numbers and locations. Daily tasks cover requirements, stocks, ordering and supplier policy.
+? Which task belongs to strategic procurement?
++ Outsourcing decision
+- Stock planning
+- Ordering policy
+- Demand planning
+! Strategic tasks are the outsourcing decision and the number and locations of suppliers.
 
 # 9.5
-? In strategic and daily tasks, what does “Bestandsplanung” mean?
-+ Inventory planning
-- Punctuality
-- Optimal order quantity
-- Order picking
-! Choosing a supplier network shapes future options. A stock check guides the next order.
+? Which task belongs to operational procurement?
++ Demand planning
+- Outsourcing decision
+- Number of suppliers
+- Locations of suppliers
+! Operational tasks are Bedarfsplanung, Bestandsplanung, Bestellpolitik and Lieferantenpolitik.
 
 # 9.6
-? Which slide topic fits this description? A goods account for 10–20% of quantity and 60–80% of value.
-+ ABC analysis
-- Bicycle planning
-- Programme and quantities
-- Production factors
-! A goods account for 10–20% of quantity and 60–80% of value. B goods account for 30–40% and 10–20%. C goods account for 40–60% and 5–10%. The Lorenz curve plots cumulative shares.
+? Which goods have the largest share of value?
++ A goods
+- B goods
+- C goods
+- All goods equally
+! A goods have 10–20% of the quantity but 60–80% of the value.
 
 # 9.6
-? In abc analysis, what does “Wertanteil” mean?
-+ Share of value
-- Throughput time
-- Procurement
-- Material flow
-! A small quantity can represent most of the purchasing value. Compare quantity and value separately.
+? Which share of quantity do C goods have?
++ 40–60%
+- 30–40%
+- 10–20%
+- 5–10%
+! C goods make up 40–60% of the quantity and 5–10% of the value.
+
+# 9.6
+? What is the curve of value share over quantity share called?
++ Lorenz curve
+- S-curve
+- Hype cycle
+- Cost curve
+! The slide labels the chart Lorenzkurve.
 
 # 9.7
-? Which slide topic fits this description? X goods have steady demand, Y goods trend or follow a season and Z goods have irregular demand.
-+ XYZ analysis
-- Programme and quantities
-- Supplier capabilities
-- Supply chain control
-! X goods have steady demand, Y goods trend or follow a season and Z goods have irregular demand.
+? Which goods have constant demand?
++ X goods
+- Y goods
+- Z goods
+- C goods
+! X-Güter = konstanter Bedarfsverlauf.
 
 # 9.7
-? In xyz analysis, what does “Bedarfsverlauf” mean?
-+ Demand pattern
-- Optimal order quantity
-- Inventory planning
-- Quantity planning
-! Classify the shape of use over time. A winter peak every year differs from unpredictable spikes.
+? Which course of demand do Y goods have?
++ Trend or seasonal
+- Constant
+- Irregular
+- None
+! Y-Güter = trendförmiger oder saisonaler Bedarfsverlauf.
+
+# 9.7
+? Which goods have irregular demand?
++ Z goods
+- X goods
+- Y goods
+- A goods
+! Z-Güter = unregelmäßiger Bedarfsverlauf.
 
 # 9.8
-? Which slide topic fits this description? The slide lists just-in-time and individual provision.
-+ Order size and timing
-- Strategic and daily tasks
-- Supplier power
-- Production factors
-! The slide lists just-in-time and individual provision. Ordering intervals and quantities may be fixed or variable. The best order size balances falling ordering costs and rising storage costs. Divide yearly demand by optimal quantity to get orders per year.
+? What does $K_f$ stand for in the order quantity formula?
++ Fixed costs per order
+- Purchase price per unit
+- Quantity needed per year
+- Storage cost rate
+! $K_f$ = Fixkosten je Bestellung, in euros.
 
 # 9.8
-? In order size and timing, what does “Optimale Bestellmenge” mean?
-+ Optimal order quantity
-- Sample
-- Demand pattern
-- Information exchange
-! Use annual demand, fixed cost per order, purchase price per unit and the combined interest and storage rate as a decimal. Larger orders reduce the number of orders but increase stock.
+? Where is the optimal order quantity in the cost chart?
++ Where total costs are lowest
+- Where storage costs are zero
+- Where ordering costs are highest
+- Where the quantity is largest
+! The blue curve of total costs has its lowest point there.
+
+# 9.8
+? Which policy has a fixed interval and a fixed quantity?
++ t-q policy
+- s-S policy
+- s-q policy
+- t-S policy
+! t is the fixed order interval and q the fixed order quantity.
+
+# 9.8
+? How do ordering costs behave as the order quantity rises?
++ They fall
+- They rise
+- They stay the same
+- They jump up
+! In the chart, Bestellkosten fall while Lagerkosten rise.
 
 # 9.9
-? Which slide topic fits this description? Compare supplier and buyer market power.
-+ Supplier power
-- Strategic and daily tasks
-- ABC analysis
-- Bicycle planning
-! Compare supplier and buyer market power. When the supplier alone is strong, reduce dependence. When both are strong, cooperate. When both are weak, adapt to market conditions. When only the buyer is strong, use that advantage.
+? Which strategy fits when only the supplier has high market power?
++ Emancipation strategy
+- Business friends strategy
+- Adaptation strategy
+- Strategy of using opportunities
+! The buyer should reduce dependence (Abhängigkeit reduzieren).
 
 # 9.9
-? In supplier power, what does “Marktmacht” mean?
-+ Market power
-- Material flow
-- Quantity planning
-- Pull principle
-! Read the supplier's strength vertically and the buyer's horizontally. The same supplier may call for different strategies for different buyers.
+? What does the business friends strategy mean?
++ Work together as partners
+- Reduce dependence
+- Accept market conditions
+- Make use of market power
+! Both sides have high market power, so they cooperate as partners.
+
+# 9.9
+? Which strategy fits when only the buyer has high market power?
++ Strategy of using opportunities
+- Adaptation strategy
+- Emancipation strategy
+- Business friends strategy
+! Chancenrealisierungsstrategie: Marktmacht ausnutzen.
 
 # 9.10
-? Which slide topic fits this description? Review range, quality, service and research competence.
-+ Product and price criteria
-- Purchasing goals
-- Basic and supporting functions
-- Logistics systems
-! Review range, quality, service and research competence. Compare price levels, payment terms and guarantees.
+? Which criterion belongs to prices and conditions?
++ Guarantee conditions
+- Range
+- Customer service
+- Quality
+! Preise und Konditionen: price level, payment and guarantee conditions.
 
 # 9.10
-? In product and price criteria, what does “Zahlungsbedingungen” mean?
-+ Payment conditions
-- Production factors
-- Delivery readiness
-- Punctuality
-! A quote contains more than the unit price. Compare when payment is due and what protection comes with the purchase.
-
-# 9.11
-? Which slide topic fits this description? Assess capacity, flexibility, quality assurance and punctuality.
-+ Supplier capabilities
-- XYZ analysis
-- Quality assurance
-- Purchasing goals
-! Assess capacity, flexibility, quality assurance and punctuality. Review reliability, location, market position, deliveries to competitors, finances, management and owners.
-
-# 9.11
-? In supplier capabilities, what does “Termintreue” mean?
-+ Punctuality
-- Backward scheduling
-- Delivery readiness
-- Optimal order quantity
-! A capable production line and a financially reliable supplier are separate checks.
-
-# 9.12
-? Which slide topic fits this description? Logistics meets supply and disposal needs by changing the location, timing or structure of goods.
-+ Logistics
-- Strategic and daily tasks
-- Order size and timing
-- Supplier capabilities
-! Logistics meets supply and disposal needs by changing the location, timing or structure of goods. It includes materials, information and financial flows.
-
-# 9.12
-? In logistics, what does “Materiallogistik” mean?
-+ Material flow
-- Quantity planning
-- Production capacity
-- Sample
-! Transport changes where a product is. Storage changes when it is available. Sorting changes the composition of a shipment.
-
-# 9.13
-? Which slide topic fits this description? Consider logistics cost and tied-up capital, throughput times and correct dates.
-+ Logistics targets
-- Product and price criteria
-- Supplier capabilities
-- Order size and timing
-! Consider logistics cost and tied-up capital, throughput times and correct dates. Deliver the right items to the right places in the right condition.
-
-# 9.13
-? In logistics targets, what does “Kapitalbindung” mean?
-+ Capital tied up
-- Information exchange
-- Optimal order quantity
-- Backward scheduling
-! Fast delivery alone cannot fix a shipment sent to the wrong address.
-
-# 9.14
-? Which slide topic fits this description? Transport and storage are basic functions.
-+ Basic and supporting functions
-- Scheduling and capacity
-- Bicycle planning
-- Supplier capabilities
-! Transport and storage are basic functions. Handling, picking items, packing and building load units support them. Goods and loading aids combine into a load unit.
-
-# 9.14
-? In basic and supporting functions, what does “Kommissionieren” mean?
-+ Order picking
-- Share of value
-- Demand pattern
-- Inventory planning
-! Several packed items on one pallet can be handled together.
-
-# 9.15
-? Which slide topic fits this description? In conventional control, orders pass from retail to manufacturer to supplier.
-+ Supply chain control
-- Production goals
-- Order size and timing
-- Logistics systems
-! In conventional control, orders pass from retail to manufacturer to supplier. Supply chain management adds information exchange about production and sales.
-
-# 9.15
-? In supply chain control, what does “Informationsaustausch” mean?
-+ Information exchange
-- Procurement
-- Material flow
-- Punctuality
-! A supplier receiving sales information can see more than the manufacturer's latest order.
-
-# 9.16
-? Which slide topic fits this description? Transport systems involve loading aids and vehicles.
-+ Logistics systems
-- Strategic and daily tasks
-- Order size and timing
-- Logistics
-! Transport systems involve loading aids and vehicles. Storage systems involve sites and equipment. Control systems use pull or push principles.
-
-# 9.16
-? In logistics systems, what does “Hol-Prinzip” mean?
-+ Pull principle
-- Demand pattern
-- Sample
-- Punctuality
-! With pull, a receiving stage requests supplies. With push, an upstream plan sends them forward.
-
-# 9.17
-? Which slide topic fits this description? The pictures show large aircraft sections transported by road, in a cargo aircraft and by water, with loading between stages.
-+ Transport example
-- Bicycle planning
-- Scheduling and capacity
-- Supplier power
-! The pictures show large aircraft sections transported by road, in a cargo aircraft and by water, with loading between stages.
-
-# 9.17
-? In transport example, what does “Transportmittel” mean?
-+ Means of transport
-- Capital tied up
-- Quantity planning
-- Production factors
-! A very large part needs a compatible vehicle and transfer equipment at every change of transport.
-
-# 9.18
-? Which slide topic fits this description? Production organises the economic transformation of resources into products, properties or activities.
-+ Production factors
-- Supplier capabilities
-- Strategic and daily tasks
-- ABC analysis
-! Production organises the economic transformation of resources into products, properties or activities. Both material and immaterial goods enter production. The factors shown are labour, land and capital.
-
-# 9.18
-? In production factors, what does “Produktionsfaktoren” mean?
-+ Production factors
-- Optimal order quantity
-- Procurement
-- Production capacity
-! A workshop combines employees, a site and equipment to turn components into a bicycle.
-
-# 9.19
-? Which slide topic fits this description? Check production and manufacturing costs, deadlines and throughput times, quantities and quality.
-+ Production goals
-- Transport example
-- Quality assurance
-- Scheduling and capacity
-! Check production and manufacturing costs, deadlines and throughput times, quantities and quality. The diagrams distinguish making for stock, assembly to order, production to order and custom work.
-
-# 9.19
-? In production goals, what does “Durchlaufzeit” mean?
-+ Throughput time
-- Production factors
+? Which criterion belongs to the supplier's products?
++ R&D skills
+- Price level
 - Payment conditions
-- Sample
-! Locate the point where a real customer order takes over from forecasts. Earlier involvement allows more of the product to be tailored.
+- Location
+! Produkte: range, quality, customer service and F&E-Kompetenz.
 
-# 9.20
-? Which slide topic fits this description? Quality measures suitability for requirements.
-+ Quality assurance
-- Supplier capabilities
-- XYZ analysis
-- Basic and supporting functions
-! Quality measures suitability for requirements. Variable tests use a measurement scale. Attribute tests check pass or fail. Inspect all units or a sample. Focus on customers, staff and processes and keep improving.
+# 9.11
+? Which criterion belongs to the supplier's production?
++ Keeping deadlines
+- Location
+- Financial situation
+- Reliability
+! Produktion: capacity, flexibility, quality assurance and Termintreue.
 
-# 9.20
-? In quality assurance, what does “Stichprobe” mean?
-+ Sample
-- Pull principle
-- Demand pattern
-- Share of value
-! Measuring a tube's length gives a number. Asking whether the length is acceptable gives a yes or no.
-
-# 9.21
-? Which slide topic fits this description? Programme planning uses orders, finished stock, sales forecasts and planned capacity.
-+ Programme and quantities
-- Logistics targets
-- XYZ analysis
-- Scheduling and capacity
-! Programme planning uses orders, finished stock, sales forecasts and planned capacity. Quantity planning uses part records, product structure, component stocks and planned lead times. Both can follow orders or forecasts.
-
-# 9.21
-? In programme and quantities, what does “Mengenplanung” mean?
-+ Quantity planning
-- Optimal order quantity
-- Pull principle
-- Material flow
-! First decide how many bicycles are needed. Then work out how many wheels and other parts remain to be ordered.
-
-# 9.22
-? Which slide topic fits this description? Use work plans, equipment data and planned processing times for jobs and operations.
-+ Scheduling and capacity
-- XYZ analysis
-- Supplier capabilities
-- Supplier power
-! Use work plans, equipment data and planned processing times for jobs and operations. Schedule forwards or backwards. Central or local control uses actual data on jobs, equipment, staff and material.
-
-# 9.22
-? In scheduling and capacity, what does “Rückwärtsterminierung” mean?
-+ Backward scheduling
-- Quantity planning
-- Pull principle
-- Inventory planning
-! Start at the earliest available date to find the finish. Start at the deadline and work backwards to find the latest start.
-
-# 9.23
-? Which slide topic fits this description? A bicycle manufacturer can produce 200 bikes per month.
-+ Bicycle planning
+# 9.11
+? Which criterion belongs to the supplier's company?
++ Financial situation
+- Capacity
+- Flexibility
 - Quality assurance
-- Supplier capabilities
-- Transport example
-! A bicycle manufacturer can produce 200 bikes per month. It has 30 in stock and average monthly demand of 150. Determine production needs and what to consider when ordering and planning.
+! Unternehmen: reliability, location, market position, finances, management and shareholders.
+
+# 9.12
+? Which three properties of goods does logistics change?
++ Spatial, temporal and structural
+- Legal, fiscal and social
+- Fixed, variable and mixed
+- Price, brand and status
+! Logistics changes räumliche, zeitliche und strukturelle Eigenschaften.
+
+# 9.12
+? What is the temporal change in information logistics?
++ Saving
+- Transmitting
+- Deleting
+- Carrying
+! Information is saved, for example on hard disks and USB sticks.
+
+# 9.12
+? Which kind of logistics deals with waste and old products?
++ Disposal logistics
+- Procurement logistics
+- Production logistics
+- Distribution logistics
+! Entsorgungslogistik covers waste, waste water, exhaust air and old products.
+
+# 9.13
+? Which is a time goal of logistics?
++ Lead times
+- Tied-up capital
+- Right places
+- Right conditions
+! Zeitziele: Durchlaufzeiten and richtige Termine.
+
+# 9.13
+? To which group does tied-up capital (Kapitalbindung) belong?
++ Cost goals
+- Time goals
+- Result goals
+- Quality goals
+! Kostenziele: Logistikkosten and Kapitalbindung.
+
+# 9.14
+? Which two are basic functions of logistics?
++ Transport and storage
+- Handling and packing
+- Order picking and packing
+- Buying and selling
+! Basisfunktionen: Transportieren and Lagern.
+
+# 9.14
+? What do packages and loading aids form together?
++ Loading units
+- Piece goods
+- Packing material
+- Bulk goods
+! Packstücke + Ladehilfsmittel → Ladeeinheiten.
+
+# 9.14
+? Which item is a loading aid (Ladehilfsmittel)?
++ Pallet
+- Bottle
+- Bag
+- Barrel
+! Pallets, wire mesh boxes and containers are loading aids. Bags and bottles are Packmittel.
+
+# 9.15
+? What does supply chain management add to conventional control?
++ Exchange of information on production and sales
+- More orders by letter
+- A second manufacturer
+- Fewer customers
+! SCM links supplier, manufacturer and retail by Informationsaustausch.
+
+# 9.15
+? From whom does retail order in conventional control?
++ The manufacturer
+- The supplier
+- The customer
+- The bank
+! The orders run from retail to manufacturer to supplier.
+
+# 9.16
+? Which principle does Kanban follow?
++ Pull principle
+- Push principle
+- Central control
+- Conventional control
+! Dezentrale Steuerung nach dem Hol-Prinzip (Kanban-Prinzip).
+
+# 9.16
+? Where does the order go under the push principle?
++ To a central control point
+- To the step before
+- To the store
+- To the supplier's bank
+! Zentrale Steuerung nach dem Bring-Prinzip uses one Steuerung.
+
+# 9.16
+? What belongs to storage systems?
++ Storage locations and equipment
+- Means of transport
+- Pull principle
+- Loading aids
+! Lagersysteme: Lagerstandorte and Lagermittel.
+
+# 9.17
+? Which company is the example for logistics systems?
++ Airbus
+- Nokia
+- Melitta
+- TUI
+! The slide shows the Airbus logo.
+
+# 9.17
+? Which means of transport for aircraft parts can be seen?
++ Lorry and ship
+- Bicycle and tram
+- Only a train
+- Only a pipeline
+! The pictures show parts on a lorry and on a river ship.
+
+# 9.18
+? Which three production factors does the slide list?
++ Labour, land and capital
+- Price, place and product
+- Cost, time and quality
+- Sales, stock and staff
+! Arbeit, Boden, Kapital.
+
+# 9.18
+? What does production transform?
++ Existing production factors
+- Customer wishes only
+- Profits
+- Taxes
+! Production factors are transformed into products, own work or services.
+
+# 9.18
+? How do new goods arise from production factors?
++ Through their use and consumption
+- Through storage only
+- Through sale
+- Through advertising
+! The slide says durch deren Gebrauch und Verbrauch.
+
+# 9.19
+? In which type is only assembly driven by the order?
++ Assemble to order
+- Make to stock
+- Make to order
+- Purchase and make to order
+! In Auftragsmontage, the order penetration point lies before assembly.
+
+# 9.19
+? In which type are procurement, production and assembly all driven by the order?
++ Purchase and make to order
+- Make to stock
+- Assemble to order
+- Make to order
+! In Sonderproduktion, no step is driven by a forecast.
+
+# 9.19
+? What does OPP stand for?
++ Order penetration point
+- Optimal purchase price
+- Operating profit plan
+- Open production process
+! The note on the slide reads OPP = Order-Penetration-Point.
+
+# 9.19
+? Which is a time goal of production management?
++ Meeting deadlines
+- Quality
+- Manufacturing costs
+- Quantities
+! Zeitziele: Termineinhaltung and Durchlaufzeiten.
+
+# 9.20
+? Which test only asks whether a criterion is met or not?
++ Attribute test
+- Variable test
+- Full inspection
+- Sample
+! Attributprüfung: Kriterium erfüllt oder nicht.
+
+# 9.20
+? Which criteria does the variable test use?
++ Criteria measurable on a scale
+- Yes or no criteria
+- Criteria of the tax office
+- Customer names
+! Variablenprüfung: values can be measured on a scale.
+
+# 9.20
+? To what do the properties in the definition of quality relate?
++ Suitability for meeting given requirements
+- The price of the product
+- The age of the company
+- The number of employees
+! The definition speaks of Eignung zur Erfüllung gegebener Anforderungen.
+
+# 9.21
+? Which data are actual data in programme planning?
++ Customer orders
+- Sales forecasts
+- Planned capacities
+- Planned lead times
+! Ist-Daten: Kundenaufträge and Bestände an Enderzeugnissen.
+
+# 9.21
+? Which planning uses product structure data?
++ Quantity planning
+- Programme planning
+- Control
+- Capacity planning
+! Mengenplanung uses Teilestammdaten, Erzeugnisstrukturdaten and Komponentenbestände.
+
+# 9.22
+? Which actual data does the planning of dates and capacity use?
++ Work plan and equipment data
+- Sales forecasts
+- Customer complaints
+- Planned capacities
+! Ist-Daten = Arbeitsplandaten, Betriebsmitteldaten.
+
+# 9.22
+? Which two kinds of control does production planning name?
++ Central and decentralised
+- Forward and backward
+- Variable and attribute
+- Strategic and legal
+! Steuerung: zentrale und dezentrale Steuerung.
 
 # 9.23
-? In bicycle planning, what does “Produktionskapazität” mean?
-+ Production capacity
-- Inventory planning
-- Information exchange
-- Pull principle
-! Distinguish monthly demand from the number of new bikes needed. The answer depends on the desired closing stock.
+? How many bicycles must be produced to meet one month's demand if the stock is used up?
+= 120
+! Demand 150 − stock 30 = 120 bicycles, which is below the capacity of 200.
+
+# 9.23
+? What is the production capacity in the bicycle example, in bicycles per month?
+= 200
+! The company profile gives 200 bicycles per month.
+
+# 9.23
+? How large is the average monthly demand in the example?
++ 150 bicycles
+- 30 bicycles
+- 200 bicycles
+- 120 bicycles
+! The average demand is 150 bicycles, the current stock is 30.
 ''';

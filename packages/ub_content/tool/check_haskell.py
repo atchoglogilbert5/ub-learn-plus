@@ -43,7 +43,7 @@ def ghc(source, *commands):
             commands = [f'probe{i}' for i in range(len(commands))]
         path = pathlib.Path(tmp) / 'Main.hs'; path.write_text(source)
         args = [a for c in commands for a in ('-e', c)] or ['-e', '()']
-        run = subprocess.run(['ghc', '-v0', *args, str(path)], capture_output=True, text=True, timeout=60)
+        run = subprocess.run(['ghc', '-v0', '-w', *args, str(path)], capture_output=True, text=True, timeout=60)
         return run.stdout.rstrip('\n'), run.stderr
 
 def check(job):
@@ -65,9 +65,11 @@ def check(job):
             if out != before or reason.lower() not in err.lower(): return f'{number}: {command}\n  expected {expected!r}\n  got {out!r} {err!r}'
         elif out != expected: return f'{number}: {command}\n  expected {expected!r}\n  got {out!r} {err[:400]!r}'
 
+theory = dict(re.findall(r"'([\d.]+)': r'''\n(.*?)'''", (folder / 'theory.dart').read_text(encoding='utf8'), re.S))
 jobs, counts, wide = [], {}, []
 for path in sorted(folder.glob('blatt_*.dart')):
-    for part in re.split(r"(?m)^(?=  lesson\(')", path.read_text())[1:]:
+    source = re.sub(r"functionalTheory\['([\d.]+)'\]!,", lambda m: '\n' + theory[m[1]] + '\n', path.read_text(encoding='utf8'))
+    for part in re.split(r"(?m)^(?=  lesson\(')", source)[1:]:
         number = re.match(r"  lesson\('([\d.]+)'", part)[1]
         scope = {}
         for kind, code in re.findall(r'(?m)^```(\w+)\n(.*?)\n```$', part, re.S):

@@ -1,50 +1,8 @@
 import '../script.dart';
+import 'theory.dart';
 
 final databasesBlatt1 = ScriptSheet('Databases and the E-R model', [
-  lesson('1.1', 'Basic terms of databases', general: r'''
-## Database
-A database (Datenbank) stores related structured data beyond the lifetime of a program.
-
-## Database management system
-The DBMS (Datenbankmanagementsystem) is software that manages stored data, checks rules and controls access.
-
-## Access rights
-Permissions (Zugriffsrechte) decide who may read or change particular data.
-
-## Heterogeneity
-Heterogeneity (Heterogenität) means incompatible representations of the same facts. Shared structures reduce this problem of separate files.
-
-## Data model
-A data model (Datenmodell) specifies which structures and relationships are possible.
-
-## Relational model
-The relational model (relationales Modell) represents data as tables. Each row represents one fact and each column an attribute.
-
-## Schema
-The schema (Schema) defines the tables, attributes and rules. A domain (Wertebereich) specifies allowed values.
-
-## Instance
-An instance (Ausprägung) is the data currently stored under that schema.
-
-## Data definition language
-DDL (Datendefinitionssprache) sets up or changes structures and domains.
-
-## Data manipulation language
-DML (Datenmanipulationssprache) changes stored rows within the declared structure.
-
-## Design phases
-Requirements describe what is needed. Conceptual design (konzeptioneller Entwurf) describes objects and relationships. Logical design maps them to a data model. Physical design chooses storage.
-
-## Transaction
-A transaction (Transaktion) groups operations into a single unit of work.
-
-## ACID
-Atomicity (Atomarität) means all or nothing. Consistency (Konsistenz) preserves constraints. Isolation (Isolation) controls interference. Durability (Dauerhaftigkeit) preserves committed changes. These are transaction guarantees.
-
-#1. Identify whether the claim concerns data, software, design or a transaction.
-#2. Test words like unrestricted against a concrete counterexample.
-#3. Give the reason and cite the matching slide from the assigned lecture when its number is available.
-''', example: (r'''
+  lesson('1.1', 'Basic terms of databases', general: databasesTheory['1.1']!, example: (r'''
 True or false? "The instance of a database is changed with the DDL."
 ''', r'''
 False. The instance is the content, and the content is changed with the DML, for example with `INSERT`. The DDL changes the schema, for example with `CREATE TABLE`.
@@ -138,17 +96,7 @@ i) Die Datenbanksprache DDL ermöglicht die Spezifikation des Wertebereiches von
 j) Das relationale Datenmodell organisiert Daten in Form von Tabellen.
 ''')),
 
-  lesson('1.2', 'DDL, DML and referential integrity', general: r'''
-## Query language
-A query language (Anfragesprache) retrieves information. SQL uses `SELECT`. Some classifications include querying within DML.
-
-## Referential integrity
-Referential integrity (referenzielle Integrität) requires a non-null foreign key (Fremdschlüssel) to match a referenced key.
-
-#1. Identify the referenced table and its unique key.
-#2. Declare a matching field in the dependent table using DDL.
-#3. Try inserting a matching value and then a missing one using DML. The missing reference must be rejected.
-''', example: (r'''
+  lesson('1.2', 'DDL, DML and referential integrity', general: databasesTheory['1.2']!, example: (r'''
 Table `Course` has the foreign key `room`, which refers to `Room`. Which of these two statements does the DBMS refuse, if only the rooms 101 and 102 exist?
 
 ```sql-text
@@ -208,26 +156,7 @@ c) Was bezeichnet man auch als Query Language?
 d) Was bedeutet Referentielle Integrität? Geben Sie ein sinnvolles (realistisches) Beispiel im relationalen Datenmodell an.
 ''')),
 
-  lesson('1.3', 'Reading an E-R diagram', general: r'''
-## Entity
-An entity (Entität) is one identifiable object, such as a particular customer.
-
-## Entity set
-An entity set (Entitätsmenge) groups objects of the same kind. A rectangle represents the set.
-
-## Attribute
-An attribute (Attribut) describes an object. Draw it as an oval connected to its owner.
-
-## Relationship set
-A relationship set (Beziehungsmenge) connects participating sets through a diamond.
-
-## Key
-A key (Schlüssel) is a minimal group of attributes identifying one object. Underline the key fields.
-
-#1. Read each rectangle and its attached ovals.
-#2. Read the diamond as a verb between the participants.
-#3. Check each rectangle for an underlined identifier. Without one, identical descriptions cannot distinguish two objects.
-''', example: (r'''
+  lesson('1.3', 'Reading an E-R diagram', general: databasesTheory['1.3']!, example: (r'''
 What would change in the diagram above if `name` were underlined instead of `matrNr`?
 ''', r'''
 Then the name would be the primary key of the students. Two students with the same name could no longer be told apart, so the diagram would describe the real world badly.
@@ -303,17 +232,7 @@ b) Erklären Sie den Sachverhalt, welchen das E-R-Diagramm beschreibt.
 c) Die Elemente der Entitätsmenge Artikel sind nicht identifizierbar. Warum?
 ''')),
 
-  lesson('1.4', 'From requirements to an E-R diagram', general: r'''
-## Requirements analysis
-The initial design phase (Anforderungsanalyse) records what users need to store and which rules apply, in ordinary language.
-
-## Conceptual modelling
-The E-R model (Entity-Relationship-Modell) turns requirements into a diagram independent of storage choices.
-
-#1. Choose a situation and write a sentence connecting two kinds of objects.
-#2. Give each kind an identifier and at least one descriptive attribute.
-#3. Connect them with a named relationship. Read the diagram back as a sentence and compare it with the requirements.
-''', example: (r'''
+  lesson('1.4', 'From requirements to an E-R diagram', general: databasesTheory['1.4']!, example: (r'''
 "Every driver has a licence number and a name. Drivers drive buses. Every bus has a number plate." Which parts become entity sets, attributes and relationship sets?
 ''', r'''
 Entity sets are Driver and Bus. Attributes are licenceNr and name for Driver and plate for Bus. licenceNr and plate are unique, so they are primary keys. The verb "drive" becomes the relationship set drives.

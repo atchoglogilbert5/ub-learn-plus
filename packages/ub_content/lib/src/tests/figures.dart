@@ -70,62 +70,6 @@ final Map<String, Figure> questionFigures = {
     for (final (i, row) in const [['name'], ['Mitte'], ['Hafen']].indexed) ...cellMarks(row, 40, 24.0 + i * 30, width: 80, height: 27, tint: Tint.soft, fill: i == 0 ? .25 : .06),
     for (final (i, row) in const [['vehicle', 'direction'], ['BUS-01', 'Mitte'], ['BUS-02', 'Hafen']].indexed) ...cellMarks(row, 180, 24.0 + i * 30, width: 80, height: 27, tint: Tint.soft, fill: i == 0 ? .25 : .06),
   ]),
-  // Business Administration
-  'pump_years': Figure('The history of the pump.', 82, [
-    const Stroke([(8, 50), (342, 50)], tint: Tint.soft, width: 1.4, arrow: true),
-    for (final (x, year, text) in const [(45.0, '2021', 'developed'), (125.0, '2024', 'first sold'), (285.0, '2032', 'used by most farms')]) ...[
-      Oval(x, 50, 5, 5, tint: Tint.blue, fill: 1, line: false), Note(text, x, 50, side: Side.above, size: 12, gap: 10), Note(year, x, 50, side: Side.below, bold: true, gap: 10)],
-  ]),
-  'tax_free': Figure('The income is cut at €10,000.', 76, const [
-    Box(5, 24, 136, 32, tint: Tint.soft, fill: .1), Box(141, 24, 204, 32, tint: Tint.orange, fill: .25), Note('tax-free', 73, 40), Note('taxed at 20 %', 243, 40),
-    Note('€0', 5, 20, side: Side.aboveRight, size: 12, gap: 0), Note('€10,000', 141, 20, side: Side.above, size: 12, gap: 0), Note('€25,000', 345, 20, side: Side.aboveLeft, size: 12, gap: 0),
-  ]),
-  'balance': _balance('Both sides of the balance sheet are equally high.', 'Assets\n€80,000', 'Equity: ?', 'Liabilities\n€30,000', 30 / 80),
-  'profit': columns('The expenses are taken away from the revenue one after the other.', [
-    column('Revenue', 20, '€20,000'), column('Other\nexpenses', 8, '−€12,000', from: 20, tint: Tint.orange), column('Depre-\nciation', 5, '−€3,000', from: 8, tint: Tint.orange), column('Profit', 5, '?', tint: Tint.teal),
-  ], steps: true, height: 180),
-  'cash': columns('From the opening cash to the closing cash.', [
-    column('Opening', 5, '€5,000'), column('Operating', 13, '+€8,000', from: 5, tint: Tint.teal), column('Investing', 7, '−€6,000', from: 13, tint: Tint.orange),
-    column('Financing', 9, '+€2,000', from: 7, tint: Tint.teal), column('Closing', 9, '?'),
-  ], steps: true, height: 180),
-  'two_years': Figure('The money comes in two years. You look for its value today.', 82, [
-    const Stroke([(20, 44), (336, 44)], tint: Tint.soft, width: 1.4, arrow: true),
-    for (final (x, time, money) in const [(50.0, 'today', '?'), (170.0, 'in 1 year', ''), (290.0, 'in 2 years', '€1,210')]) ...[
-      Oval(x, 44, 5, 5, tint: Tint.blue, fill: 1, line: false), if (money.isNotEmpty) Note(money, x, 44, side: Side.above, bold: true, gap: 10), Note(time, x, 44, side: Side.below, size: 12, gap: 10)],
-  ]),
-  'morphological': Figure('A combination takes one box from each row.', 112, [
-    for (final (i, (name, cells)) in const [('Material', ['wood', 'metal', 'glass', 'paper']), ('Shape', ['round', 'square', 'oval']), ('Colour', ['red', 'blue'])].indexed) ...[
-      Note(name, 66, 19 + i * 37, side: Side.left, bold: true, size: 12), ...cellMarks(cells, 74, 4.0 + i * 37, width: 64, height: 30)],
-  ]),
-  'stations': Figure('The three stations of the line, in units per hour.', 56, chainMarks(const [('70', ''), ('40', ''), ('55', '')], top: 8, size: 15)),
-  'stations_improved': Figure('The line after the improvement, in units per hour.', 56, chainMarks(const [('70', ''), ('60', ''), ('55', '')], top: 8, size: 15)),
-  // Economics
-  'high_price': plot('The orange line is the price at the moment.', [
-    path(const [(1.4, 8.6), (8.6, 1.4)], label: 'Demand', side: Side.right), path(const [(1.4, 1.4), (8.6, 8.6)], label: 'Supply', side: Side.right),
-    path(const [(0, 7), (9.6, 7)], tint: Tint.orange, dashed: true),
-  ], maxX: 11.5, maxY: 10, x: 'Quantity', y: 'Price', height: 190),
-  'ticket': columns('What the person would pay and what the ticket costs.', [column('would pay', 50, '€50'), column('price', 35, '€35', tint: Tint.orange)], height: 160),
-  'monopoly': plot('Demand and marginal cost of the monopolist.', [
-    path(const [(0, 40), (40, 0)]), words(r'$p=40-q$', 14, 27, side: Side.aboveRight), path(const [(0, 10), (40, 10)], tint: Tint.orange, label: r'$MC=10$', side: Side.above),
-    words('40', -.8, 40, side: Side.left, size: 12), words('10', -.8, 10, side: Side.left, size: 12),
-  ], maxX: 47, maxY: 45, x: 'Quantity q', y: 'Euro', height: 190),
-  'condorcet': grid('How the three groups rank the options.', const [['A', 'B', 'C'], ['B', 'C', 'A'], ['C', 'A', 'B']],
-    columns: const ['Rank 1', 'Rank 2', 'Rank 3'], rows: const ['Group 1', 'Group 2', 'Group 3'], names: 66, row: 34),
-  'majorities': cycle('An arrow leads from the option that the majority prefers to the other one.', const ['A', 'B', 'C'], height: 150, rx: 90),
-  'first_votes': bars('The first votes.', const [('A', 40, '40 %'), ('B', 35, '35 %'), ('C', 25, '25 %')], names: 30),
-  'game_coordination': grid('The first number belongs to player 1, the second to player 2.', const [['4, 4', '0, 0'], ['0, 0', '3, 3']],
-    over: 'player 2', columns: const ['A', 'B'], rows: const ['player 1: A', 'player 1: B'], names: 82, row: 38),
-  'game_dilemma': grid('The first number belongs to player 1, the second to player 2.', const [['3, 3', '0, 5'], ['5, 0', '1, 1']],
-    over: 'player 2', columns: const ['cooperate', 'defect'], rows: const ['cooperate', 'defect'], names: 74, row: 38),
-  'delay': columns('What the trip brings the driver and what it costs the others.', [column('benefit', 12, '€12', tint: Tint.teal), column('delay for others', 20, '€20', tint: Tint.orange)], height: 160),
-  'lottery': _chances('The two results and their probabilities.', const [('0.3', '€100'), ('0.7', '€0')]),
-  'wealth': _chances('The two possible values of the wealth.', const [('0.5', '€100'), ('0.5', '€900')]),
-  'net_wealth': _balance('What the household owns, and what belongs to it after the debts.', 'Assets\n€60,000', 'Net wealth: ?', 'Debts\n€25,000', 25 / 60),
-  'incomes': bars('The five incomes.', const [('Person 1', 1000, '€1,000'), ('Person 2', 1300, '€1,300'), ('Person 3', 1600, '€1,600'), ('Person 4', 2000, '€2,000'), ('Person 5', 6000, '€6,000')], names: 66, row: 26),
-  'transfer': bars('The two incomes before the tax.', const [('Person 1', 1200, '€1,200'), ('Person 2', 4200, '€4,200')], names: 66),
-  'research': bars('Cost and gains of the research, in million euros.', const [('cost', 2, '2'), ('gain of society', 5, '5'), ('gain of the firm', 1, '1')], tints: const [Tint.orange, Tint.teal, Tint.blue], names: 104),
-  'lamp': columns('How much the lamp is worth to each neighbour, and what it costs.', [column('A', 50, '€50'), column('B', 80, '€80'), column('C', 60, '€60'), column('cost', 170, '€170', tint: Tint.orange)], height: 180),
-  'vote_values': columns('How much the project is worth to each of the three.', [column('Person 1', 150, '€150'), column('Person 2', 60, '€60'), column('Person 3', 60, '€60')], height: 160),
 };
 
 Figure _cards(String caption, List<String> cards) => Figure(caption, 84, [
@@ -173,19 +117,6 @@ Figure _seats(int seats, int students) {
 }
 
 /// One high box on the left, two on the right that are together as high.
-Figure _balance(String caption, String whole, String unknown, String known, double part) => Figure(caption, 142, [
-  Box(60, 4, 110, 134, tint: Tint.blue, fill: .16), Note(whole, 115, 71),
-  Box(180, 4, 110, 134 * (1 - part) - 2, tint: Tint.teal, fill: .16), Note(unknown, 235, 4 + 67 * (1 - part), bold: true),
-  Box(180, 138 - 134 * part, 110, 134 * part, tint: Tint.orange, fill: .18), Note(known, 235, 138 - 67 * part),
-]);
-
-Figure _chances(String caption, List<(String, String)> results) => Figure(caption, 112, [
-  for (final (i, (chance, result)) in results.indexed) ...[
-    Stroke([(98, 56), (226, 22.0 + i * 68)], arrow: true), Note(chance, 160, 39.0 + i * 34, side: i == 0 ? Side.above : Side.below, size: 12.5, gap: 5),
-    Box(230, 6.0 + i * 68, 76, 32, tint: Tint.blue, fill: .14), Note(result, 268, 22.0 + i * 68, bold: true),
-  ],
-  const Oval(92, 56, 5, 5, tint: Tint.orange, fill: 1, line: false),
-]);
 
 final _cooks = Figure('Each arrow is a foreign key.', 142, graphMarks(const {
   'c': Node('Cook', 70, 22, look: Look.box, width: 90, tint: Tint.blue, fill: .14), 'r': Node('Recipe', 280, 22, look: Look.box, width: 90, tint: Tint.blue, fill: .14),
