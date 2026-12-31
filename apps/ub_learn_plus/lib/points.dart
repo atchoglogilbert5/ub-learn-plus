@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'github_ui.dart';
 import 'look.dart';
+import 'usage.dart';
 
 /// The stored points: how many there are, of how many, and how many were earned on each local day (`2026-12-31`).
 /// How points are earned is not decided yet. Nothing here calculates them.
@@ -121,7 +122,10 @@ class HomeHeader extends StatelessWidget {
             Material(type: MaterialType.transparency, child: InkWell(onTap: onStats, customBorder: const CircleBorder(), child: PointsCircle(points))),
           ])),
         ]),
-        if (!beside) Padding(padding: const EdgeInsets.only(top: 12), child: Align(alignment: Alignment.centerLeft, child: button)),
+        Padding(padding: const EdgeInsets.only(top: 12), child: Wrap(spacing: _between, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+          LearnClock(after: ' today', onTap: onStats),
+          if (!beside) button,
+        ])),
       ]);
     }));
   }

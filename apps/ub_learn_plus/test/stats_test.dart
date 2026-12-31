@@ -10,6 +10,7 @@ import 'package:ub_learn_plus/look.dart';
 import 'package:ub_learn_plus/main.dart';
 import 'package:ub_learn_plus/points.dart';
 import 'package:ub_learn_plus/progress_store.dart';
+import 'package:ub_learn_plus/reminder.dart';
 import 'package:ub_learn_plus/stats.dart';
 import 'package:ub_learn_plus/usage.dart';
 
@@ -31,7 +32,7 @@ void main() {
   tearDown(() => pointsClock = DateTime.now);
   Usage use(Map<String, int> minutes, {int hour = 10, String course = 'bwl'}) => {
     for (final MapEntry(:key, :value) in minutes.entries) key: {'a': (hours: {hour: value * 60}, courses: {course: value * 60})}};
-  Points points(Map<String, int> days) => (points: 0, total: 0, days: days, updated: 1);
+  Map<String, int> courses(ProgressStore store) => {for (final use in store.usage.value.values.expand((devices) => devices.values)) ...use.courses};
 
   test('time is split at every hour and at midnight', () {
     final result = withUse(const {}, 'a', DateTime(2026, 12, 31, 22, 50), DateTime(2027, 1, 1, 0, 5), 'bwl');
@@ -51,36 +52,41 @@ void main() {
     final other = await ProgressStore.open();
     await other.addUse(DateTime(2026, 12, 31, 10, 30), DateTime(2026, 12, 31, 10, 40), 'vwl');
     for (var i = 0; i < 3; i++) { await mergeProgress(other, first); }
-    final stats = Stats(noPoints, other.usage.value, now);
+    final stats = Stats(other.usage.value, now);
     expect(stats.today, 30 * 60);
-    expect(stats.byCourse.map((one) => (one.$1.id, one.$2)), [('bwl', 1200), ('vwl', 600)]);
+    expect(courses(other), {'bwl': 1200, 'vwl': 600});
     // The phone keeps it.
     ProgressStore.useMemory();
-    expect(Stats(noPoints, (await ProgressStore.open()).usage.value, now).today, 30 * 60);
+    expect(Stats((await ProgressStore.open()).usage.value, now).today, 30 * 60);
     // Damaged data changes nothing.
     for (final bad in ['x', {'2026-12-31': 5}, {'day': <String, dynamic>{}}, {'2026-12-31': {'a': {'hours': {'24': 5}, 'courses': <String, dynamic>{}}}},
       {'2026-12-31': {'a': {'hours': {'3': -5}, 'courses': <String, dynamic>{}}}}]) {
       await expectLater(mergeProgress(other, {...first, 'usage': bad}), throwsFormatException);
     }
   });
-  test('rows of days, averages and records', () {
-    final stats = Stats(points({'2026-12-28': 40, '2026-12-31': 10}), use({'2026-12-20': 6, '2026-12-21': 6, '2026-12-22': 6, '2026-12-23': 6, '2026-12-25': 4, '2026-12-29': 30, '2026-12-30': 90}), now);
-    expect((stats.streak, stats.longest, stats.daysLearned), (4, 4, 8));
-    expect(stats.span, 12);
-    expect(stats.pointsPerDay, closeTo(50 / 12, 1e-9));
-    expect(stats.pointsPerWeek, closeTo(50 / 12 * 7, 1e-9));
-    expect(spent(stats.timePerDay), '12 min');
-    expect((stats.thisWeek, stats.weekBefore), (124 * 60, 24 * 60));
-    expect((stats.bestHour, stats.bestDay), (10, (DateTime(2026, 12, 30), 5400)));
-    // A day that is not over yet breaks nothing, a missed one does.
-    final row = use({'2026-12-29': 30, '2026-12-30': 90});
-    expect(Stats(noPoints, row, now).streak, 2);
-    expect(Stats(noPoints, row, DateTime(2027, 1, 1, 8)).streak, 0);
-    // On the first days a week is as long as it is.
-    expect(Stats(points({'2026-12-31': 10}), const {}, now).pointsPerWeek, 10);
-    expect(Stats(noPoints, const {}, now), isA<Stats>().having((s) => (s.streak, s.longest, s.span, s.bestHour, s.bestDay, s.pointsPerDay), 'empty', (0, 0, 1, null, null, 0.0)));
+  test('a reminder comes once a day at the usual hour, and not on a day with learning', () {
+    List<(int, int, String)> plan(Usage usage) => [for (final (:at, :text) in remindersFor(usage, now)) (at.day, at.hour, text)];
+    const start = 'Start with 5 minutes?';
+    // Without any learning: 18:00, from today on for a week.
+    expect(plan(const {}), [for (final day in [31, 1, 2, 3, 4, 5, 6]) (day, 18, start)]);
+    // Most of the time was learned at 15:00. Today is still open.
+    final usage = withUse(use({'2026-12-28': 40}, hour: 9), 'a', DateTime(2026, 12, 30, 15), DateTime(2026, 12, 30, 15, 55), 'bwl');
+    expect(plan(usage).take(3), [(31, 15, 'Yesterday: 55 min. $start'), (1, 15, start), (2, 15, start)]);
+    // Something was learned today, so the next one comes tomorrow and names it.
+    final today = withUse(usage, 'a', DateTime(2026, 12, 31, 11), DateTime(2026, 12, 31, 11, 20), 'bwl');
+    expect(plan(today).take(2), [(1, 15, 'Yesterday: 20 min. $start'), (2, 15, start)]);
+    // Never at night, and old habits are forgotten.
+    expect(usualHour(use({'2026-12-30': 60}, hour: 2), now), 8);
+    expect(usualHour(use({'2026-12-30': 60}, hour: 23), now), 21);
+    expect(usualHour(use({'2026-11-30': 60}, hour: 10), now), 18);
+  });
+  test('the time of a day, a week and a month', () {
+    final stats = Stats(use({'2026-12-01': 50, '2026-12-02': 6, '2026-12-25': 4, '2026-12-30': 90, '2026-12-31': 5}), now);
+    int minutes(int days) => stats.last(days).fold(0, (sum, day) => sum + day.$2) ~/ 60;
+    expect((stats.today ~/ 60, minutes(7), minutes(30)), (5, 99, 105));
+    expect((stats.last(30).first.$1, stats.last(7).last.$1), (DateTime(2026, 12, 2), DateTime(2026, 12, 31)));
+    expect(stats.hoursToday, [for (var hour = 0; hour < 24; hour++) hour == 10 ? 300 : 0]);
     expect([0, 59, 60, 3600, 4800, 90000].map(spent), ['0 min', '1 min', '1 min', '1 h', '1 h 20 min', '25 h']);
-    expect([nextGoal(0, [3, 7]), nextGoal(3, [3, 7]), nextGoal(7, [3, 7]), nextGoal(15, [3, 7])], [3, 7, 14, 21]);
   });
 
   Future<ProgressStore> home(WidgetTester tester, {Size size = const Size(384, 832), double text = 1, Brightness brightness = Brightness.dark}) async {
@@ -107,14 +113,24 @@ void main() {
     }
   });
   testWidgets('the app counts the time on the screen, by course', (tester) async {
+    final plans = <int>[], plan = Reminders.plan;
+    Reminders.plan = (all) => plans.add(all.length);
+    addTearDown(() => Reminders.plan = plan);
     final store = await home(tester);
-    int seconds() => Stats(noPoints, store.usage.value, now).today;
+    int seconds() => Stats(store.usage.value, now).today;
+    // The clock runs every second, also before the time is stored.
+    expect(find.text('0:00:00 today'), findsOneWidget);
+    now = now.add(const Duration(seconds: 5));
+    await tester.pump(const Duration(seconds: 5));
+    expect((find.text('0:00:05 today').evaluate().length, seconds()), (1, 0));
+    now = now.subtract(const Duration(seconds: 5));
     now = now.add(const Duration(minutes: 1));
     await tester.pump(const Duration(minutes: 1));
     expect(seconds(), 60);
     await tester.ensureVisible(find.byKey(const ValueKey('course-bwl')));
     await tester.tap(find.byKey(const ValueKey('course-bwl')));
     await tester.pumpAndSettle();
+    expect(find.text('0:01:00'), findsOneWidget);
     now = now.add(const Duration(seconds: 50));
     // In the background nothing is counted.
     for (final state in [AppLifecycleState.inactive, AppLifecycleState.hidden, AppLifecycleState.paused]) { tester.binding.handleAppLifecycleStateChanged(state); }
@@ -125,39 +141,41 @@ void main() {
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
     expect(seconds(), 130);
-    expect(Stats(noPoints, store.usage.value, now).byCourse.map((one) => (one.$1.id, one.$2)), [('bwl', 70)]);
+    expect(courses(store), {'bwl': 70});
     expect(UseCounter.open, isEmpty);
+    // Reminders wait only while the app is closed. Today has its learning, so six days are left.
+    expect(plans, [0, 6, 0]);
   });
-  testWidgets('the page shows points, analysis, stats and data', (tester) async {
+  testWidgets('the page shows the points, and today, the week and the month as diagrams', (tester) async {
     final store = await home(tester);
     await tester.tap(find.byType(TodayButton));
     await tester.pumpAndSettle();
-    expect(tester.widget<Text>(find.byKey(const ValueKey('points-today'))).style!.color, Look(tester.element(find.byType(StatsPage))).danger);
-    expect(find.text('5 minutes start a row of days'), findsOneWidget);
-    expect(find.textContaining('counted from now on'), findsOneWidget);
+    expect((find.text('0 min').evaluate().length, tester.widget<Text>(find.byKey(const ValueKey('clock-today'))).data), (2, '0:00:00'));
+    Color color() => tester.widget<Text>(find.byKey(const ValueKey('points-today'))).style!.color!;
+    final look = Look(tester.element(find.byType(StatsPage)));
+    expect(color(), look.danger);
     await store.savePoints(points: 60, total: 100, days: {'2026-12-31': 40, '2026-12-30': 20, '2026-12-01': 9});
-    await store.mergeUse(use({'2026-12-22': 30, '2026-12-30': 90, '2026-12-31': 45}));
+    await store.mergeUse(use({'2026-12-05': 30, '2026-12-30': 90, '2026-12-31': 45}));
     await tester.pumpAndSettle();
-    expect(find.text('2 days in a row'), findsOneWidget);
-    expect(find.text('2\u00a0h 15\u00a0min this week, +1\u00a0h 45\u00a0min'), findsOneWidget);
-    expect(find.text('Best time: 10:00 – 11:00'), findsOneWidget);
-    expect(find.text('Best day: 30 Dec, 1\u00a0h 30\u00a0min'), findsOneWidget);
-    double high(String key) => tester.getSize(find.byKey(ValueKey(key))).height;
-    expect((high('day-2026-12-31'), high('day-2026-12-30'), high('day-2026-12-29')), (120, 60, 2));
-    expect((high('use-2026-12-30'), high('use-2026-12-31')), (120, 60));
-    expect((high('hour-10'), high('hour-9')), (90, 2));
-    // The sections stand in the order that was asked for.
-    final order = [for (final title in ['Analysis', 'Stats', 'Data', 'Next goals', 'Records']) tester.getTopLeft(find.text(title)).dy];
+    expect([for (final title in ['Today', 'Week', 'Month']) find.text(title).evaluate().isNotEmpty], everyElement(isTrue));
+    final order = [for (final key in ['points-today', 'use-today', 'use-week', 'use-month']) tester.getTopLeft(find.byKey(ValueKey(key))).dy];
     expect(order, [...order]..sort());
+    for (final total in ['0:45:00', '2 h 15 min', '2 h 45 min']) { expect(find.text(total), findsWidgets); }
+    double high(String key) => tester.getSize(find.byKey(ValueKey(key))).height;
+    expect((find.text('+40 today').evaluate().length, color(), high('points-2026-12-31'), high('points-2026-12-30'), high('points-2026-12-29')), (1, look.done, 44, 22, 2));
+    expect((high('hour-10'), high('hour-9')), (90, 2));
+    expect((high('week-2026-12-30'), high('week-2026-12-31'), high('week-2026-12-29')), (120, 60, 2));
+    expect((high('month-2026-12-05'), high('month-2026-12-02')), (40, 2));
     // A tap on a column says its number.
-    await tester.ensureVisible(find.byKey(const ValueKey('hour-10')));
     await tester.tap(find.byKey(const ValueKey('hour-10')));
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('10:00 – 11:00: 45 min'), findsOneWidget);
     await tester.pumpAndSettle(const Duration(seconds: 2));
     now = DateTime(2027, 1, 1, 0, 0, 1);
     await tester.pump(const Duration(hours: 12, seconds: 2));
-    expect(find.byKey(const ValueKey('day-2027-01-01')), findsOneWidget);
+    // A new day begins at zero.
+    expect(UseCounter.today.value, lessThan(60));
+    expect(find.byKey(const ValueKey('week-2027-01-01')), findsOneWidget);
   });
   for (final (size, text) in const [(Size(320, 568), 1.0), (Size(320, 568), 2.0), (Size(384, 832), 1.3), (Size(384, 832), 2.0), (Size(832, 384), 1.0)]) {
     testWidgets('it fits on ${size.width.round()} with text size $text', (tester) async {

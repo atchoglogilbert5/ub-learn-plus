@@ -1,8 +1,11 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
+import 'look.dart';
 import 'points.dart';
 import 'progress_store.dart';
+import 'reminder.dart';
 
 /// How long the app was used on one device on one day: seconds by hour of the day, and by course.
 typedef DayUse = ({Map<int, int> hours, Map<String, int> courses});
@@ -60,6 +63,9 @@ Usage withUse(Usage usage, String device, DateTime from, DateTime to, String? co
   return result;
 }
 
+int secondsOn(Usage usage, DateTime day) =>
+  (usage[dayKey(day)]?.values ?? const <DayUse>[]).expand((use) => use.hours.values).fold(0, (sum, seconds) => sum + seconds);
+
 /// Counts the time while the app is on the screen.
 class UseCounter extends StatefulWidget {
   final Widget child;
@@ -67,6 +73,8 @@ class UseCounter extends StatefulWidget {
   /// The courses that are open, the visible one at the end.
   static final open = <String>[];
   static _UseCounterState? _running;
+  /// The seconds of today. They grow every second while the app is on the screen.
+  static final today = ValueNotifier(0);
   /// Stores what was not stored yet.
   static void flush() => _running?._count();
   @override
@@ -88,13 +96,29 @@ class _UseCounterState extends State<UseCounter> with WidgetsBindingObserver {
   Future<void> _load() async {
     final store = await ProgressStore.open();
     if (!mounted) return;
-    _store = store;
+    _store = store..usage.addListener(_show);
+    _show();
     if (const [null, AppLifecycleState.resumed].contains(WidgetsBinding.instance.lifecycleState)) _start();
   }
   void _start() {
     if (_store == null || _since != null) return;
     _since = pointsClock();
-    _timer = Timer.periodic(_step, (_) => _count());
+    // Nobody who is learning needs a reminder.
+    Reminders.plan(const []);
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      final spent = pointsClock().difference(_since!);
+      spent >= _step || spent.isNegative ? _count() : _show();
+    });
+  }
+  void _show() {
+    // Opening or closing a page stores the time while the pages are built. The clocks change after that.
+    if (SchedulerBinding.instance.schedulerPhase == SchedulerPhase.persistentCallbacks) {
+      SchedulerBinding.instance.addPostFrameCallback((_) { if (mounted) _show(); });
+      return;
+    }
+    final now = pointsClock(), midnight = DateTime(now.year, now.month, now.day), since = _since ?? now;
+    final open = now.difference(since.isBefore(midnight) ? midnight : since).inSeconds;
+    UseCounter.today.value = secondsOn(_store!.usage.value, now) + open.clamp(0, _step.inSeconds);
   }
   void _count() {
     final since = _since, now = pointsClock();
@@ -108,7 +132,9 @@ class _UseCounterState extends State<UseCounter> with WidgetsBindingObserver {
     if (!spent.isNegative) unawaited(_store!.addUse(now.subtract(spent), now, UseCounter.open.lastOrNull));
   }
   void _stop() {
+    if (_since == null) return;
     _count();
+    Reminders.plan(remindersFor(_store!.usage.value, pointsClock()));
     _since = null;
     _timer?.cancel();
   }
@@ -117,10 +143,38 @@ class _UseCounterState extends State<UseCounter> with WidgetsBindingObserver {
   @override
   void dispose() {
     _timer?.cancel();
+    _store?.usage.removeListener(_show);
     if (UseCounter._running == this) UseCounter._running = null;
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
   @override
   Widget build(BuildContext context) => widget.child;
+}
+
+/// 8414 seconds are `2:20:14`.
+String clockText(int seconds) => '${seconds ~/ 3600}:${'${seconds ~/ 60 % 60}'.padLeft(2, '0')}:${'${seconds % 60}'.padLeft(2, '0')}';
+
+/// The time of learning today as a running clock.
+class LearnClock extends StatelessWidget {
+  final String after;
+  final VoidCallback? onTap;
+  const LearnClock({super.key, this.after = '', this.onTap});
+  @override
+  Widget build(BuildContext context) {
+    final look = Look(context);
+    return ValueListenableBuilder(valueListenable: UseCounter.today, builder: (context, seconds, _) => Semantics(
+      label: 'Learned today: ${seconds ~/ 3600} hours, ${seconds ~/ 60 % 60} minutes', excludeSemantics: true, button: onTap != null, onTap: onTap,
+      child: Material(color: look.doneBackground, shape: const StadiumBorder(), clipBehavior: Clip.antiAlias, child: InkWell(onTap: onTap, child: Padding(
+        padding: const EdgeInsets.fromLTRB(8, 5, 11, 5),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(Icons.timer_outlined, size: 16, color: look.done),
+          const SizedBox(width: 5),
+          Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text('${clockText(seconds)}$after', softWrap: false,
+            // Figures of one width, so that nothing moves while it runs.
+            style: TextStyle(color: look.done, fontSize: 14, height: 1.3, letterSpacing: 0, fontWeight: FontWeight.w700, fontFeatures: const [FontFeature.tabularFigures()])))),
+        ]),
+      )))),
+    );
+  }
 }

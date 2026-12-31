@@ -81,7 +81,7 @@ class ProgressCircle extends StatelessWidget {
     // Rounded down, so 100.0% appears only at the real end.
     final percent = progress >= 0.999999 ? '100.0' : ((progress * 1000 + 1e-9).floor() / 10).toStringAsFixed(1);
     return Semantics(
-      label: 'Reading position, $percent percent',
+      label: 'Progress, $percent percent',
       excludeSemantics: true,
       child: SizedBox.square(
         dimension: size,

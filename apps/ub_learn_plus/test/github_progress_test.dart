@@ -5,7 +5,9 @@ import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ub_content/ub_content.dart';
 import 'package:ub_learn_plus/github_progress.dart';
+import 'package:ub_learn_plus/progress.dart';
 import 'package:ub_learn_plus/progress_store.dart';
+import 'package:ub_learn_plus/unclear.dart';
 
 void main() {
   setUp(() {
@@ -40,6 +42,29 @@ void main() {
     expect(restored.started(vwl), isFalse);
   });
 
+  test('reading from before the reset is ignored, and everything else is kept', () async {
+    final store = await ProgressStore.open();
+    await store.markStarted(bwl);
+    await store.savePosition(bwl, .25);
+    await store.markRead(bwl);
+    await store.saveBest(bwl, 1, 7);
+    await store.saveUnclear(bwl, '1.1:title', const [[0, 1]], 'Title');
+    await store.savePoints(points: 5, total: 9, days: {'2026-12-31': 5});
+    await store.addUse(DateTime(2026, 12, 31, 10), DateTime(2026, 12, 31, 10, 20), 'bwl');
+    final now = jsonDecode(jsonEncode(progressSnapshot(store))) as Json, old = jsonDecode(jsonEncode(now)) as Json;
+    (old['courses'][bwl.id]['reading'] as Json).remove('reset');
+    for (final (file, position, read) in [(old, null, false), (now, .25, true)]) {
+      SharedPreferences.setMockInitialValues({});
+      ProgressStore.useMemory();
+      final phone = await ProgressStore.open();
+      await mergeProgress(phone, file);
+      expect((phone.position(bwl), phone.read(bwl)), (position, read));
+      expect((phone.started(bwl), phone.best(bwl, 1), phone.unclear(bwl).length, phone.points.value.points, phone.usage.value.length), (true, 7, 1, 5, 1));
+      // What the phone writes counts from now on.
+      expect(progressSnapshot(phone, previous: file)['courses'][bwl.id]['reading']['reset'], readingReset);
+    }
+  });
+
   test('what is not clear is synchronized, and so is undoing it', () async {
     final phone = await ProgressStore.open();
     await phone.saveUnclear(mathematik1, '1.1:title', const [[0, 1]], 'Title');
@@ -52,6 +77,10 @@ void main() {
     await mergeProgress(tablet, first);
     expect(tablet.unclear(mathematik1)['1.1:g0']!.ranges, [[2, 5]]);
     expect(jsonEncode(progressSnapshot(tablet)), jsonEncode(first));
+    // A clear concept comes back too, and with it the progress.
+    await tablet.saveUnclear(mathematik1, clearId('1.2:title'), const [[0, 1]], 'Other');
+    await mergeProgress(phone, jsonDecode(jsonEncode(progressSnapshot(tablet, previous: first))) as Json);
+    expect(courseShare(phone, scripts['mathematik_1']!), 1 / conceptsOf(scripts['mathematik_1']!).length);
     await tablet.saveUnclear(mathematik1, '1.1:g0', const [], 'abc');
     await mergeProgress(phone, jsonDecode(jsonEncode(progressSnapshot(tablet, previous: first))) as Json);
     expect(phone.unclear(mathematik1)['1.1:g0']!.ranges, isEmpty);

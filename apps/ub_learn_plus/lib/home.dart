@@ -19,7 +19,7 @@ import 'github_ui.dart';
 import 'look.dart';
 
 /// The version in pubspec.yaml. A small fix raises the last number, a new feature the middle one.
-const appVersion = '2.8.0';
+const appVersion = '2.9.0';
 
 /// The version and the credit at the bottom of the home page. Names only: the logos need permission.
 class MadeWith extends StatelessWidget {
@@ -85,6 +85,8 @@ class PenLine extends CustomPainter {
 }
 
 const _parts = ['Reading', 'Section tests', 'Final test'];
+// The first part of an exercise course, whose titles are checked.
+const _concepts = 'Concepts';
 // A part has its value below the name if both do not fit on one line.
 typedef _PartSize = ({double height, bool below});
 typedef _CardSizes = ({double textWidth, double title, List<_PartSize> parts, double card});
@@ -98,8 +100,8 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
-  // Reading position, finished steps and status by course id.
-  Map<String, double> _progress = {};
+  // Reading position, what is done, finished steps and status by course id.
+  Map<String, double> _places = {}, _progress = {};
   Map<String, CourseSteps> _steps = {};
   Map<String, CourseStatus> _status = {};
   String? _last;
@@ -145,7 +147,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     await GithubProgressSync.instance.initialize(store);
     if (!mounted) return;
     setState(() {
-      _progress = {for (final script in scripts.values) script.course.id: savedProgress(store, script.course)};
+      _places = {for (final script in scripts.values) script.course.id: savedProgress(store, script.course)};
+      _progress = {for (final script in scripts.values) script.course.id: courseShare(store, script)};
       _steps = {for (final script in scripts.values) script.course.id: CourseSteps(store, script)};
       _status = {for (final course in courses) course.id: statusOf(course, store)};
       _points = store.points;
@@ -219,7 +222,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final readable = courses.where((c) => c.hasContent);
     final current = readable.where((c) => c.id == _last).firstOrNull ??
         readable.where((c) => !read(c)).firstOrNull ?? readable.first;
-    final position = progressOf(current);
+    final position = steps(current) == null ? 0.0 : _places[current.id] ?? 0;
     final script = scripts[current.id]!;
     final sheet = sheetAtProgress(script, position);
     final test = steps(current)?.running;
@@ -244,7 +247,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         final below = text.width * .85 + 4 + value.width > inner;
         return (height: math.max(18.0, below ? height + value.height : math.max(text.height, value.height)), below: below);
       }
-      final parts = [sizeOf(_parts[0], '100%'), sizeOf(_parts[1], '$most/$most'), sizeOf(_parts[2], '99/99')];
+      final parts = [sizeOf(_concepts, '100%'), sizeOf(_parts[1], '$most/$most'), sizeOf(_parts[2], '99/99')];
       final perRow = math.max(1, ((inner + _boxGap) / (box.width + _boxGap)).floor());
       final rows = (most / perRow).ceil();
       final sizes = (textWidth: width - 24, title: title, parts: parts,
@@ -308,7 +311,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       final color = value >= 1 ? done : accent;
       Widget under(Widget child) => Padding(padding: const EdgeInsets.only(left: 26, top: _under, bottom: _between), child: child);
       return [
-        part(_parts[0], steps.reading, sizes.parts[0], _value('${(value * 100).floor()}%', color)),
+        part(conceptsOf(scripts[course.id]!).isEmpty ? _parts[0] : _concepts, steps.reading, sizes.parts[0], _value('${(value * 100).floor()}%', color)),
         under(LinearProgressIndicator(
           value: value, minHeight: 4, borderRadius: BorderRadius.circular(2),
           backgroundColor: accent.withValues(alpha: .18), valueColor: AlwaysStoppedAnimation(color),
@@ -415,7 +418,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   minimumSize: const Size(112, 48),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                 ),
-                child: Text(position > 0 && position < 0.999999 ? 'Continue' : read(current) ? 'Open' : 'Start'),
+                child: Text(position > 0 && (position < 0.999999 || !read(current)) ? 'Continue' : read(current) ? 'Open' : 'Start'),
               ),
             ]),
           ),

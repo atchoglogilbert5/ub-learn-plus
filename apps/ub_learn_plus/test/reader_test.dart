@@ -10,6 +10,7 @@ import 'package:ub_learn_plus/diagram_view.dart';
 import 'package:ub_learn_plus/figure_view.dart';
 import 'package:ub_learn_plus/look.dart';
 import 'package:ub_learn_plus/main.dart';
+import 'package:ub_learn_plus/progress.dart';
 import 'package:ub_learn_plus/progress_circle.dart';
 import 'package:ub_learn_plus/progress_store.dart';
 import 'package:ub_learn_plus/code_screen.dart';
@@ -20,10 +21,13 @@ import 'package:ub_learn_plus/tests.dart';
 import 'package:ub_learn_plus/unclear.dart';
 import 'package:ub_ui/ub_ui.dart';
 
-Future<void> openMaths(WidgetTester tester) async {
+Future<void> openMaths(WidgetTester tester, [String id = 'mathematik_1']) async {
   await tester.pumpWidget(const MathsReader());
   await tester.pumpAndSettle();
-  final card = find.byKey(const ValueKey('course-mathematik_1'));
+  await openCard(tester, id);
+}
+Future<void> openCard(WidgetTester tester, String id) async {
+  final card = find.byKey(ValueKey('course-$id'));
   await tester.ensureVisible(card);
   await tester.pumpAndSettle();
   await tester.tap(card);
@@ -45,6 +49,12 @@ Future<void> openMenu(WidgetTester tester, String entry) async {
   await tester.pumpAndSettle();
   await tester.tap(target);
   await tester.pumpAndSettle();
+}
+
+// Waits until the place in the text is stored.
+Future<void> settle(WidgetTester tester) async {
+  await tester.pumpAndSettle();
+  await tester.pump(const Duration(milliseconds: 400));
 }
 
 // Only what is near the screen is built, so a high screen shows a whole lesson.
@@ -105,24 +115,23 @@ void main() {
     expect(tester.getSize(bar), const Size(64, 64));
     expect(tester.getCenter(bar).dx, closeTo(viewportWidth / 2, 1));
     expect(tester.getTopLeft(bar).dy, lessThan(20));
-    double value() => tester.widget<ProgressCircle>(bar).progress;
+    // The titles are checked here, so the circle does not follow the place in the text.
+    final store = await ProgressStore.open();
+    double value() => store.position(mathematik1) ?? 0;
     ScrollController controller() => tester.widget<CustomScrollView>(find.byType(CustomScrollView)).controller!;
     controller().jumpTo(controller().position.maxScrollExtent / 2);
-    await tester.pumpAndSettle();
-    await tester.pump(const Duration(milliseconds: 400));
+    await settle(tester);
     final middle = value();
     expect(middle, inInclusiveRange(0.2, 0.8));
     expect(tester.getTopLeft(bar), originalPosition);
-    expect(find.text('${((middle * 1000).floor() / 10).toStringAsFixed(1)}%'), findsOneWidget);
-    final store = await ProgressStore.open();
-    expect(store.position(mathematik1), closeTo(middle, 0.000001));
+    expect(find.text('0.0%'), findsOneWidget);
     // Reopening returns to exactly the same place.
     await tester.pumpWidget(const SizedBox.shrink());
     await openMaths(tester);
     expect(value(), closeTo(middle, 0.0001));
     // Scrolling back from a restored position lowers the progress.
     controller().jumpTo(controller().offset - 3000);
-    await tester.pumpAndSettle();
+    await settle(tester);
     expect(value(), lessThan(middle));
     // The sheet menu lands exactly on the heading, forwards and backwards.
     for (final sheet in [10, 3]) {
@@ -133,18 +142,17 @@ void main() {
     // The real end reads 100 percent, and stays there after reopening.
     for (var i = 0; i < 40 && value() < 1; i++) {
       controller().jumpTo(controller().position.maxScrollExtent);
-      await tester.pumpAndSettle();
+      await settle(tester);
     }
     expect(value(), 1);
-    expect(find.text('100.0%'), findsOneWidget);
-    expect(find.text('Reading complete'), findsOneWidget);
+    expect(find.text('0 of ${conceptsOf(scripts['mathematik_1']!).length} clear'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
     await openMaths(tester);
     expect(value(), 1);
     // The beginning reads zero again.
     for (var i = 0; i < 80 && value() > 1e-9; i++) {
       controller().jumpTo(controller().position.minScrollExtent);
-      await tester.pumpAndSettle();
+      await settle(tester);
     }
     expect(value(), closeTo(0, 1e-9));
     expect(find.text('0.0%'), findsOneWidget);
@@ -169,17 +177,16 @@ void main() {
     for (final course in courses) {
       expect(find.textContaining(course.title), findsWidgets);
     }
-    // Mathematics I has been read, but its tests are still open.
     expect(find.text('Completed'), findsNothing);
-    expect(find.text('100%'), findsOneWidget);
+    expect(find.text('0%'), findsOneWidget);
     // Only the started course lists its parts; only the open final test is muted.
-    for (final part in ['Reading', 'Section tests', 'Final test']) {
+    for (final part in ['Concepts', 'Section tests', 'Final test']) {
       expect(find.text(part), findsOneWidget);
     }
     expect(find.byWidgetPredicate((w) => w is Opacity && w.opacity == .50), findsOneWidget);
-    // Only the started course has a bar, green at 100 percent. Upcoming courses show only picture and title.
+    // Only the started course has a bar. Upcoming courses show only picture and title.
     final bar = tester.widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator));
-    expect(bar.valueColor!.value, const Color(0xff15803d));
+    expect((bar.value, bar.valueColor!.value), (0, const Color(0xff0369a1)));
     expect(find.byIcon(Icons.menu_book_outlined), findsNWidgets(courses.where((c) => c.hasContent).length - 1));
     expect(find.text('Not started'), findsNWidgets(courses.where((c) => c.hasContent).length - 1));
     for (final course in courses) {
@@ -201,7 +208,7 @@ void main() {
     expect(find.byType(BackButton), findsNothing);
     expect(find.text('Hey Kossivi,', skipOffstage: false), findsOneWidget);
     // Looking into a course does not start it and stores no position.
-    await tester.tap(find.text('Start'));
+    await openCard(tester, 'functional_programming');
     await tester.pumpAndSettle();
     tester.widget<CustomScrollView>(find.byType(CustomScrollView)).controller!.jumpTo(3000);
     await tester.pumpAndSettle();
@@ -211,22 +218,19 @@ void main() {
     expect(store.position(functionalProgramming), isNull);
     expect(statusOf(functionalProgramming, store), CourseStatus.ready);
     // "Start reading" does; going back shows its own progress.
-    await tester.tap(find.text('Start'));
+    await openCard(tester, 'functional_programming');
     await tester.pumpAndSettle();
     await startReading(tester);
     expect(find.byType(ReadingScreen), findsOneWidget);
     expect(find.text('Sets, lambdas and first functions'), findsOneWidget);
     final scroll = tester.widget<CustomScrollView>(find.byType(CustomScrollView)).controller!;
     scroll.jumpTo(3000);
-    await tester.pumpAndSettle();
-    final progress = tester.widget<ProgressCircle>(find.byType(ProgressCircle)).progress;
-    expect(progress, greaterThan(0));
+    await settle(tester);
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
-    expect(store.position(functionalProgramming), closeTo(progress, 0.000001));
+    expect(store.position(functionalProgramming), greaterThan(0));
     expect(store.position(mathematik1), isNull);
     expect(find.text('Continue'), findsOneWidget);
-    expect(find.text('${(progress * 100).floor()}%'), findsOneWidget);
     // Afterwards the button follows the course that was opened last.
     await tester.ensureVisible(find.textContaining('Mathematics I').first);
     await tester.pumpAndSettle();
@@ -234,12 +238,12 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
-    expect(find.text('Open'), findsOneWidget);
+    expect(find.text('Start'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
   testWidgets('a course that was read to the end stays read', (tester) async {
-    SharedPreferences.setMockInitialValues({...mathsStarted, 'reader.progress.v2': 0.995});
-    await openMaths(tester);
+    SharedPreferences.setMockInitialValues({startedKeyFor(bwl): true, progressKeyFor(bwl): 0.995});
+    await openMaths(tester, 'bwl');
     final circle = find.byType(ProgressCircle);
     double value() => tester.widget<ProgressCircle>(circle).progress;
     ScrollController controller() => tester.widget<CustomScrollView>(find.byType(CustomScrollView)).controller!;
@@ -262,9 +266,9 @@ void main() {
     expect(find.text('Completed'), findsNothing);
     expect(tester.widgetList<LinearProgressIndicator>(find.byType(LinearProgressIndicator)).where((bar) => bar.value == 1), hasLength(1));
     final store = await ProgressStore.open();
-    expect(store.read(mathematik1), isTrue);
+    expect(store.read(bwl), isTrue);
     // The reading position itself is kept, not forced to the end.
-    expect(store.position(mathematik1), lessThan(1));
+    expect(store.position(bwl), lessThan(1));
   });
   testWidgets('a started course has a box for each section test, blue until all are passed', (tester) async {
     Future<Finder> card(int passed) async {
@@ -339,11 +343,10 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(const MathsReader());
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Start'));
+    await openCard(tester, 'functional_programming');
     await tester.pumpAndSettle();
     await startReading(tester);
-    final circle = find.byType(ProgressCircle);
-    double value() => tester.widget<ProgressCircle>(circle).progress;
+    final end = find.text('0 of ${conceptsOf(scripts['functional_programming']!).length} clear');
     final controller = tester.widget<CustomScrollView>(find.byType(CustomScrollView)).controller!;
     // Tapping code marks it as unclear.
     final code = find.byKey(const ValueKey('1.2:es1'));
@@ -354,19 +357,17 @@ void main() {
     await tester.pumpAndSettle();
     final prefs = await SharedPreferences.getInstance();
     expect((jsonDecode(prefs.getString('reader.unclear.v3.functional_programming')!) as Map)['1.2:es1']['ranges'], [[0, 1]]);
-    for (var i = 0; i < 1000 && value() < 1; i++) {
+    for (var i = 0; i < 1000 && (end.evaluate().isEmpty || controller.offset < controller.position.maxScrollExtent); i++) {
       controller.jumpTo(math.min(controller.offset + 600, controller.position.maxScrollExtent));
       await tester.pump();
       await tester.pump();
       expect(tester.takeException(), isNull);
     }
-    await tester.pumpAndSettle();
-    expect(value(), 1);
-    // Read, but the tests are still open.
+    await settle(tester);
     final store = await ProgressStore.open();
     expect(statusOf(functionalProgramming, store), CourseStatus.active);
-    expect(store.read(functionalProgramming), isTrue);
-    expect(store.read(mathematik1), isFalse);
+    // The end of the text completes nothing. Only the checks do.
+    expect((store.position(functionalProgramming), store.read(functionalProgramming)), (1, false));
     await tester.pumpWidget(const SizedBox.shrink());
   });
   testWidgets('every Databases lesson and its diagrams fit on a small phone with large text', (tester) async {
@@ -447,33 +448,26 @@ void main() {
     // Nothing is marked, so nothing opens.
     expect(find.byKey(const ValueKey('unclear-title')), findsNothing);
     final store = await ProgressStore.open();
-    final title = find.byKey(const ValueKey('switch-1.1:title'));
-    await tester.tap(title);
-    await tester.pumpAndSettle();
-    expect(find.descendant(of: title, matching: find.text('! Not clear')), findsOneWidget);
-    expect(store.unclear(mathematik1)['1.1:title']!.text, scripts['mathematik_1']!.sheets.first.lessons.first.title);
-    // The arrow undoes it.
-    Future<void> undo() async { await tester.tap(find.descendant(of: title, matching: find.byKey(const ValueKey('undo')))); await tester.pumpAndSettle(); }
-    await undo();
-    expect(marksOf(store.unclear(mathematik1)), isEmpty);
-    expect(find.byKey(const ValueKey('undo')), findsNothing);
-    // A second tap makes it clear now, in green, and the next one not clear again.
-    Future<void> turn(String from, String to) async {
-      await tester.tap(find.descendant(of: title, matching: find.text(from)));
-      await tester.pumpAndSettle();
-      expect(find.descendant(of: title, matching: find.text(to)), findsOneWidget);
-    }
+    final title = find.byKey(const ValueKey('dot-1.1:title'));
     Color titleColor() => tester.widget<Text>(find.text(scripts['mathematik_1']!.sheets.first.lessons.first.title).first).style!.color!;
-    final look = Look(tester.element(title));
-    await turn('!', '! Not clear');
-    expect((titleColor(), clarityOf(marksOf(store.unclear(mathematik1))['1.1:title'])), (look.danger, Clarity.unclear));
-    await turn('! Not clear', 'Clear now');
-    expect((titleColor(), clarityOf(marksOf(store.unclear(mathematik1))['1.1:title'])), (look.done, Clarity.clear));
-    await turn('Clear now', '! Not clear');
-    await turn('! Not clear', 'Clear now');
-    await undo();
-    expect(marksOf(store.unclear(mathematik1)), isEmpty);
-    await turn('!', '! Not clear');
+    final look = Look(tester.element(title)), open = titleColor();
+    (Color, Clarity) shown() => (titleColor(), clarityOf(marksOf(store.unclear(mathematik1))['1.1:title']));
+    // Every tap changes the mark: not clear, clear, and nothing again.
+    for (final state in [(look.danger, Clarity.unclear), (look.done, Clarity.clear), (open, Clarity.open), (look.danger, Clarity.unclear)]) {
+      await tester.tap(title);
+      await tester.pumpAndSettle();
+      expect(shown(), state);
+    }
+    expect(store.unclear(mathematik1)['1.1:title']!.text, scripts['mathematik_1']!.sheets.first.lessons.first.title);
+    // Holding the dot shows the three to choose from. A tap beside them changes nothing.
+    for (final (name, state) in [('Clear', (look.done, Clarity.clear)), ('Not marked', (open, Clarity.open)), (null, (open, Clarity.open)), ('Not clear', (look.danger, Clarity.unclear))]) {
+      await tester.longPress(title);
+      await tester.pumpAndSettle();
+      expect([for (final one in ['Not marked', 'Not clear', 'Clear']) find.text(one).hitTestable().evaluate().length], [1, 1, 1]);
+      name == null ? await tester.tapAt(const Offset(5, 795)) : await tester.tap(find.text(name));
+      await tester.pumpAndSettle();
+      expect(shown(), state);
+    }
     final text = find.byKey(const ValueKey('1.1:g0'));
     await tester.scrollUntilVisible(text, 100, scrollable: find.byType(Scrollable).first);
     await tester.pumpAndSettle();
@@ -502,10 +496,10 @@ void main() {
     await openMenu(tester, 'unclear');
     expect(find.text('Not clear yet: 2'), findsOneWidget);
     expect(find.text('“sentence”'), findsOneWidget);
-    // In the list a title can also become clear, go back, and be undone.
-    final row = find.byKey(const ValueKey('unclear-switch-1.1:title'));
-    for (final (tap, open, clear) in [(find.text('! Not clear'), 1, 1), (find.text('Clear now'), 2, 0), (find.byKey(const ValueKey('undo')), 1, 0), (find.text('!'), 2, 0), (find.text('! Not clear'), 1, 1)]) {
-      await tester.tap(find.descendant(of: row, matching: tap));
+    // In the list the dot does the same.
+    final row = find.byKey(const ValueKey('unclear-dot-1.1:title'));
+    for (final (open, clear) in [(1, 1), (1, 0), (2, 0), (1, 1)]) {
+      await tester.tap(row);
       await tester.pumpAndSettle();
       expect(find.text('Not clear yet: $open'), findsOneWidget);
       expect(find.text('Clear now: $clear'), clear == 0 ? findsNothing : findsOneWidget);
@@ -518,6 +512,42 @@ void main() {
     await tester.pumpAndSettle();
     await openMenu(tester, 'unclear');
     expect(find.text('Not clear yet: 1'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+  testWidgets('the clear titles make the 100 percent of an exercise course', (tester) async {
+    final script = scripts['mathematik_1']!, all = conceptsOf(script), store = await ProgressStore.open();
+    // Every dot of the text counts, and a lecture has none that counts.
+    expect(all, hasLength(all.toSet().length));
+    expect(all.length, greaterThan(500));
+    expect([for (final one in scripts.values) if (conceptsOf(one).isEmpty) one.course.id], ['bwl', 'vwl']);
+    for (var i = 1; i <= 10; i++) { await store.saveBest(mathematik1, i, 8); }
+    await store.saveBest(mathematik1, null, 20);
+    await openMaths(tester);
+    double value() => tester.widget<ProgressCircle>(find.byType(ProgressCircle)).progress;
+    final dot = find.byKey(const ValueKey('dot-1.1:title'));
+    await tester.tap(dot);
+    await tester.pumpAndSettle();
+    expect(value(), 0, reason: 'not clear is no progress');
+    await tester.tap(dot);
+    await tester.pumpAndSettle();
+    expect(value(), 1 / all.length);
+    for (final id in all.skip(2)) { await store.saveUnclear(mathematik1, clearId(id), const [[0, 1]], ''); }
+    await tester.pumpAndSettle();
+    expect(value(), (all.length - 1) / all.length);
+    expect(find.text('100.0%'), findsNothing);
+    expect(statusOf(mathematik1, store), CourseStatus.active);
+    // The last one completes the course, and undoing it opens the course again.
+    await store.saveUnclear(mathematik1, clearId(all[1]), const [[0, 1]], '');
+    await tester.pumpAndSettle();
+    expect(find.text('100.0%'), findsOneWidget);
+    expect(statusOf(mathematik1, store), CourseStatus.completed);
+    await tester.tap(dot);
+    await tester.pumpAndSettle();
+    expect(statusOf(mathematik1, store), CourseStatus.active);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    final card = find.byKey(const ValueKey('course-mathematik_1'));
+    expect([for (final text in ['Concepts', '99%']) find.descendant(of: card, matching: find.text(text)).evaluate().length], [1, 1]);
     expect(tester.takeException(), isNull);
   });
   testWidgets('a held word turns red, and its two ends can be dragged', (tester) async {
@@ -693,7 +723,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
   testWidgets('the reading progress stands still while a diagram scrolls by', (tester) async {
-    for (final id in ['functional_programming', 'bwl']) {
+    for (final id in ['vwl', 'bwl']) {
       SharedPreferences.setMockInitialValues({startedKeyFor(scripts[id]!.course): true});
       ProgressStore.useMemory();
       await tester.pumpWidget(MaterialApp(key: UniqueKey(), home: ReadingScreen(scripts[id]!)));
@@ -719,8 +749,8 @@ void main() {
     }
   });
   testWidgets('the reading progress stands still while a test scrolls by', (tester) async {
-    SharedPreferences.setMockInitialValues(mathsStarted);
-    await openMaths(tester);
+    SharedPreferences.setMockInitialValues({startedKeyFor(bwl): true});
+    await openMaths(tester, 'bwl');
     final list = find.byType(CustomScrollView), panel = find.byType(TestPanel);
     double value() => tester.widget<ProgressCircle>(find.byType(ProgressCircle)).progress;
     await openMenu(tester, 'test-0');
@@ -744,7 +774,7 @@ void main() {
       still++;
     }
     expect(still, greaterThan(4));
-    expect(before, closeTo(1 / 10, .06));
+    expect(before, inInclusiveRange(.03, .3));
     await tester.pumpWidget(const SizedBox.shrink());
   });
   testWidgets('a mark follows its words when a new version moves them', (tester) async {
@@ -807,10 +837,10 @@ void main() {
     expect(find.text('No matching term'), findsOneWidget);
   });
   testWidgets('a course opened before the Start reading button existed is not active but keeps its place', (tester) async {
-    final key = progressKeyFor(functionalProgramming);
-    SharedPreferences.setMockInitialValues({...mathsStarted, key: .095, 'reader.lastCourse': functionalProgramming.id});
+    final key = progressKeyFor(vwl);
+    SharedPreferences.setMockInitialValues({startedKeyFor(bwl): true, key: .095, 'reader.lastCourse': vwl.id});
     final store = await ProgressStore.open();
-    expect(statusOf(functionalProgramming, store), CourseStatus.ready);
+    expect(statusOf(vwl, store), CourseStatus.ready);
     await tester.pumpWidget(const MathsReader());
     await tester.pumpAndSettle();
     expect(find.text('9%'), findsNothing);
@@ -819,7 +849,7 @@ void main() {
     expect(find.text('9.5%'), findsNothing);
     await startReading(tester);
     expect(find.text('9.5%'), findsOneWidget);
-    expect(statusOf(functionalProgramming, store), CourseStatus.active);
+    expect(statusOf(vwl, store), CourseStatus.active);
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
     expect(find.text('9%'), findsOneWidget);
@@ -869,7 +899,7 @@ void main() {
     tester.view.physicalSize = const Size(800, 16000);
     await tester.pumpWidget(const MathsReader());
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Start'));
+    await openCard(tester, 'functional_programming');
     await tester.pumpAndSettle();
     final parts = [
       find.text('General theory'), find.byKey(const ValueKey('1.1:gh1')), find.byKey(const ValueKey('1.1:g0')),
@@ -888,18 +918,19 @@ void main() {
   testWidgets('scrolling an unstarted course to its end does not complete it', (tester) async {
     await tester.pumpWidget(const MathsReader());
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Start'));
+    await openCard(tester, 'functional_programming');
     await tester.pumpAndSettle();
+    final end = '0 of ${conceptsOf(scripts['functional_programming']!).length} clear';
     double value() => tester.widget<ProgressCircle>(find.byType(ProgressCircle)).progress;
     final controller = tester.widget<CustomScrollView>(find.byType(CustomScrollView)).controller!;
     for (var i = 0; i < 40; i++) {
       controller.jumpTo(controller.position.maxScrollExtent);
       await tester.pumpAndSettle();
-      if (find.text('Reading complete').evaluate().isNotEmpty && controller.offset == controller.position.maxScrollExtent) break;
+      if (find.text(end).evaluate().isNotEmpty && controller.offset == controller.position.maxScrollExtent) break;
     }
-    expect(find.text('Reading complete'), findsOneWidget);
+    expect(find.text(end), findsOneWidget);
     // The text ends before the last sheet test.
-    final ends = [for (final text in ['Reading complete', 'Sheet 5 test', 'Final test']) tester.getTopLeft(find.text(text)).dy];
+    final ends = [for (final text in [end, 'Sheet 5 test', 'Final test']) tester.getTopLeft(find.text(text)).dy];
     expect(ends, [...ends]..sort());
     expect(value(), 0);
     final store = await ProgressStore.open();
@@ -908,23 +939,25 @@ void main() {
     expect(statusOf(functionalProgramming, store), CourseStatus.ready);
     // Starting there begins at the first page.
     await startReading(tester);
-    expect(value(), 0);
+    expect((value(), store.position(functionalProgramming)), (0, 0));
     expect(statusOf(functionalProgramming, store), CourseStatus.active);
     await tester.pumpWidget(const SizedBox.shrink());
   });
   testWidgets('only Start reading makes a course active, even one that was read before', (tester) async {
-    SharedPreferences.setMockInitialValues({readerProgressKey: 1.0, progressKeyFor(vwl): .4});
+    SharedPreferences.setMockInitialValues({progressKeyFor(bwl): 1.0, progressKeyFor(vwl): .4});
     final store = await ProgressStore.open();
     await tester.pumpWidget(const MathsReader());
     await tester.pumpAndSettle();
     expect(find.text('Active'), findsNothing);
     expect(find.text('Not started'), findsNWidgets(courses.where((c) => c.hasContent).length));
     expect(find.byIcon(Icons.check_circle), findsNothing);
-    await tester.tap(find.byKey(const ValueKey('course-mathematik_1')));
+    await tester.ensureVisible(find.byKey(const ValueKey('course-bwl')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('course-bwl')));
     await tester.pumpAndSettle();
     await startReading(tester);
     // It counts as read, so it does not begin again.
-    expect(store.position(mathematik1), 1);
+    expect(store.position(bwl), 1);
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
     expect(find.text('Active'), findsOneWidget);
@@ -937,7 +970,7 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(const MathsReader());
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Start'));
+    await openCard(tester, 'functional_programming');
     await tester.pumpAndSettle();
     await startReading(tester);
     final store = await ProgressStore.open();
@@ -1022,13 +1055,11 @@ void main() {
     await openMenu(tester, '10');
     expect(find.text('ÜBUNGSBLATT 11'), findsOneWidget);
     expect(find.text('Modal rank and tableau calculus'), findsOneWidget);
-    final position = tester.widget<ProgressCircle>(find.byType(ProgressCircle)).progress;
-    expect(position, greaterThan(.8));
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
     final store = await ProgressStore.open();
     expect(store.position(mathematik1), .25);
-    expect(store.position(formalLogic), closeTo(position, .000001));
+    expect(store.position(formalLogic), greaterThan(.8));
     expect((await SharedPreferences.getInstance()).getString('reader.lastCourse'), formalLogic.id);
     expect(tester.takeException(), isNull);
   });

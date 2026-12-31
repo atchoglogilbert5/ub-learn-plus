@@ -2,16 +2,27 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'package:ub_content/ub_content.dart';
 import 'progress_store.dart';
+import 'unclear.dart';
 
-// Read before the app stored completion, so a reinstall cannot lose it.
-const readBefore = {'mathematik_1'};
+/// The titles that are checked in an exercise course, by the id of their mark. All of them together are 100 percent.
+/// A lecture has none: there the place in the text counts.
+final _concepts = <String, List<String>>{};
+List<String> conceptsOf(Script script) => _concepts[script.course.id] ??= script.theoryParts.isEmpty ? const [] : [
+  for (final lesson in script.sheets.expand((sheet) => sheet.lessons)) ...[titleId(lesson), for (final block in lesson.blocks) if (block is HeadingBlock) block.id],
+];
+/// How many of them are clear.
+int clearConcepts(Script script, Map<String, Marks> marks) => conceptsOf(script).where((id) => clarityOf(marks[id]) == Clarity.clear).length;
+
+/// How much of a course is done, from 0 to 1.
+double courseShare(ProgressStore store, Script script) => conceptsOf(script).isEmpty ? savedProgress(store, script.course)
+  : clearConcepts(script, marksOf(store.unclear(script.course))) / conceptsOf(script).length;
 
 double savedProgress(ProgressStore store, Course course) =>
   (store.position(course) ?? 0).clamp(0.0, 1.0).toDouble();
 
 // The position also covers readers who reached the end before that was stored.
-bool readingDone(ProgressStore store, Course course) => readBefore.contains(course.id) ||
-  store.read(course) || savedProgress(store, course) >= 0.999999;
+bool readingDone(ProgressStore store, Script script) =>
+  conceptsOf(script).isEmpty && store.read(script.course) || courseShare(store, script) >= 0.999999;
 
 /// How many questions a test has, how many must be right, and the time for them.
 class TestRules {
@@ -56,7 +67,7 @@ class CourseSteps {
   final ({int? section, int answered, int count})? running;
   CourseSteps(ProgressStore store, Script script) : this._(store, script, _runningTests(store, script));
   CourseSteps._(ProgressStore store, Script script, Map<int?, ({int answered, int count})> open) :
-    reading = readingDone(store, script.course),
+    reading = readingDone(store, script),
     finalTest = testPassed(store, script.course, null),
     sectionTests = {for (var i = 0; i < script.sheets.length; i++)
       script.numberOf(i): testPassed(store, script.course, script.numberOf(i))},

@@ -12,6 +12,7 @@ import 'package:ub_learn_plus/progress_circle.dart';
 import 'package:ub_learn_plus/reader.dart';
 import 'package:ub_learn_plus/status.dart';
 import 'package:ub_learn_plus/tests.dart';
+import 'package:ub_learn_plus/unclear.dart';
 
 final maths = scripts['mathematik_1']!;
 // The numbers of the first section test and of the final test of Mathematics I.
@@ -78,7 +79,11 @@ Future<void> tapTest(WidgetTester tester, String name) async {
 }
 
 Future<int> passedTests(Script script) async => CourseSteps(await ProgressStore.open(), script).passed;
-double position(WidgetTester tester) => tester.widget<ProgressCircle>(find.byType(ProgressCircle)).progress;
+Future<double?> position(Course course) async => (await ProgressStore.open()).position(course);
+// Checks every title of an exercise course.
+Future<void> checkAll(ProgressStore store, Script script) async {
+  for (final id in conceptsOf(script)) { await store.saveUnclear(script.course, clearId(id), const [[0, 1]], ''); }
+}
 
 void main() {
   setUp(() {
@@ -217,6 +222,8 @@ void main() {
       await storeScore(store, course, null, 3);
       expect(bestScore(store, course, null), 14);
     }
+    expect(statusOf(mathematik1, store), CourseStatus.active, reason: 'no title is clear yet');
+    await checkAll(store, maths);
     expect(statusOf(mathematik1, store), CourseStatus.completed);
     expect(statusOf(vwl, store), CourseStatus.ready, reason: 'not read yet');
     await store.markRead(vwl);
@@ -273,7 +280,7 @@ void main() {
     final link = find.byIcon(Icons.menu_book_outlined).last;
     await tester.ensureVisible(link);
     await tester.pumpAndSettle();
-    final before = position(tester);
+    final before = await position(functionalProgramming);
     await press(tester, link);
     // The exercise itself stands at the top. The title of its lesson can be far above it.
     final block = placeOf(scripts['functional_programming']!, question).block!;
@@ -282,7 +289,7 @@ void main() {
     expect(find.byType(TestPanel), findsNothing);
     await press(tester, find.byType(BackButton));
     // The lesson does not count as reading.
-    expect(position(tester), before);
+    expect(await position(functionalProgramming), before);
     final controller = tester.widget<CustomScrollView>(find.byType(CustomScrollView)).controller!;
     final offset = controller.offset;
     controller.jumpTo(controller.position.minScrollExtent);
@@ -310,7 +317,6 @@ void main() {
     final button = find.widgetWithText(FilledButton, 'Start test');
     expect(find.text('Press “Start reading” to take this test'), findsWidgets);
     expect(tester.widget<FilledButton>(button).onPressed, isNull);
-    expect(position(tester), 0);
     expect(store.started(functionalProgramming), isFalse);
     expect(store.position(functionalProgramming), isNull);
     expect(store.running(functionalProgramming, 1), isNull);
@@ -338,6 +344,7 @@ void main() {
   testWidgets('the final test keeps its answers and completes the course', (tester) async {
     phone(tester);
     SharedPreferences.setMockInitialValues({startedKeyFor(mathematik1): true, readerProgressKey: 1.0, for (var i = 1; i <= 10; i++) bestKeyFor(mathematik1, i): 8});
+    await checkAll(await ProgressStore.open(), maths);
     await openCourse(tester, 'mathematik_1');
     expect(await passedTests(maths), 10);
     await tapTest(tester, 'Final test');
@@ -351,7 +358,7 @@ void main() {
     }
     // No solution is shown before the end, and the test is no reading.
     expect(find.text('Correct'), findsNothing);
-    expect(position(tester), 1);
+    expect(await position(mathematik1), 1);
     // Leaving, even closing the app, keeps the attempt.
     await tester.pumpWidget(const SizedBox.shrink());
     await openCourse(tester, 'mathematik_1');

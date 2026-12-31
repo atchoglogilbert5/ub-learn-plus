@@ -174,61 +174,54 @@ class ClearLabel extends StatelessWidget {
   ]);
 }
 
-/// The switch beside a title: not clear, or clear now. An arrow beside it undoes the mark.
-class UnclearSwitch extends StatelessWidget {
+/// The dot beside a title. A tap changes it: not clear, clear, and nothing again. Holding it shows the three to choose from.
+class ClarityDot extends StatelessWidget {
   final Clarity clarity;
-  final VoidCallback onTap, onUndo;
-  const UnclearSwitch(this.clarity, this.onTap, {super.key, required this.onUndo});
+  final ValueChanged<Clarity> onChanged;
+  const ClarityDot(this.clarity, this.onChanged, {super.key});
+  static const _names = {Clarity.open: 'Not marked', Clarity.unclear: 'Not clear', Clarity.clear: 'Clear'};
+
+  static Widget _dot(Clarity clarity, Look look) => AnimatedContainer(
+    duration: const Duration(milliseconds: 250), width: 30, height: 30, alignment: Alignment.center,
+    decoration: BoxDecoration(shape: BoxShape.circle, color: switch (clarity) { Clarity.open => null, Clarity.unclear => look.danger, Clarity.clear => look.done },
+      border: clarity == Clarity.open ? Border.all(color: look.outline, width: 2) : null),
+    child: Icon(clarity == Clarity.clear ? Icons.check_rounded : Icons.priority_high_rounded, size: 18, color: clarity == Clarity.open ? look.muted : look.onAccent),
+  );
+
+  Future<void> _choose(BuildContext context) async {
+    final look = Look(context), box = context.findRenderObject()! as RenderBox, page = Navigator.of(context).overlay!.context.findRenderObject()! as RenderBox;
+    final place = box.localToGlobal(Offset.zero, ancestor: page) & box.size;
+    final chosen = await showMenu<Clarity>(
+      context: context,
+      position: RelativeRect.fromLTRB(place.left, place.bottom, page.size.width - place.right, 0),
+      color: look.dark ? const Color(0xff15191e) : Colors.white,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      items: [for (final MapEntry(key: one, value: name) in _names.entries) PopupMenuItem(
+        key: ValueKey('choose-${one.name}'), value: one,
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          _dot(one, look), const SizedBox(width: 12),
+          Flexible(child: Text(name, style: TextStyle(color: look.ink, fontSize: 16, fontWeight: one == clarity ? FontWeight.w700 : FontWeight.w400))),
+        ]),
+      )],
+    );
+    if (chosen != null && chosen != clarity) onChanged(chosen);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final look = Look(context), clear = clarity == Clarity.clear, on = clarity != Clarity.open;
-    final color = clear ? look.done : on ? look.danger : look.muted;
-    final pill = Semantics(
-      button: true, toggled: on, label: clear ? 'Clear now' : 'Not clear', excludeSemantics: true, onTap: onTap,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(20),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(10, 3, 0, 3),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 250),
-            constraints: const BoxConstraints(minWidth: 34, minHeight: 26),
-            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-            decoration: BoxDecoration(color: clear ? look.doneBackground : on ? look.dangerBackground : null, borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: on ? color : look.outline)),
-            child: clear ? ClearLabel('Clear now', color: color) : Text(on ? '! Not clear' : '!', textAlign: TextAlign.center,
-              style: TextStyle(color: color, fontSize: 13, height: 1.35, fontWeight: FontWeight.w600)),
-          ),
-        ),
-      ),
+    void next() => onChanged(Clarity.values[(clarity.index + 1) % Clarity.values.length]);
+    return Semantics(
+      button: true, label: _names[clarity], excludeSemantics: true, onTap: next, onLongPress: () => _choose(context), onLongPressHint: 'choose',
+      child: InkWell(onTap: next, onLongPress: () => _choose(context), customBorder: const StadiumBorder(),
+        child: Padding(padding: const EdgeInsets.fromLTRB(12, 5, 4, 5), child: _dot(clarity, Look(context)))),
     );
-    if (!on) return pill;
-    return Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-      pill,
-      Semantics(button: true, label: 'Undo', excludeSemantics: true, onTap: onUndo, child: InkWell(
-        key: const ValueKey('undo'), onTap: onUndo, borderRadius: BorderRadius.circular(20),
-        child: Padding(padding: const EdgeInsets.fromLTRB(9, 6, 5, 8), child: Icon(Icons.undo_rounded, size: 20, color: look.muted)),
-      )),
-    ]);
   }
 }
 
-/// A title or a line of the list with its switch. With very large text a wide switch stands below it.
-class WithSwitch extends StatelessWidget {
-  final Widget child;
-  final UnclearSwitch button;
-  final CrossAxisAlignment align;
-  const WithSwitch({super.key, required this.child, required this.button, this.align = CrossAxisAlignment.center});
-  @override
-  Widget build(BuildContext context) => button.clarity != Clarity.open && MediaQuery.textScalerOf(context).scale(10) > 13
-    ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [child, Align(alignment: Alignment.centerRight, child: button)])
-    : Row(crossAxisAlignment: align, children: [Expanded(child: child), button]);
-}
-
-/// Shows what is not clear yet. A tap leads to the place. The switch makes it clear now or not clear again, or undoes the mark.
+/// Shows what is not clear yet. A tap leads to the place, and the dot changes the mark.
 /// [clear] counts everything in the course that is clear now.
 Future<void> showUnclear(BuildContext context, {required List<UnclearEntry> entries, required Clarity Function(String id) clarity, required int Function() clear,
-  required void Function(String id) onSwitch, required void Function(String id) onUndo, required void Function(UnclearEntry entry) onOpen}) {
+  required void Function(String id, Clarity clarity) onChanged, required void Function(UnclearEntry entry) onOpen}) {
   return showModalBottomSheet<void>(
     context: context, isScrollControlled: true, useSafeArea: true, showDragHandle: true,
     backgroundColor: Theme.of(context).brightness == Brightness.dark ? const Color(0xff15191e) : Colors.white,
@@ -253,8 +246,8 @@ Future<void> showUnclear(BuildContext context, {required List<UnclearEntry> entr
             separatorBuilder: (_, _) => Divider(color: look.line, height: 1),
             itemBuilder: (_, i) {
               final entry = entries[i], style = TextStyle(color: look.ink, fontSize: 15, height: 1.4, fontWeight: entry.title ? FontWeight.w600 : null);
-              return WithSwitch(
-                child: InkWell(
+              return Row(children: [
+                Expanded(child: InkWell(
                   key: ValueKey('unclear-${entry.id}'),
                   onTap: () { Navigator.pop(sheet); onOpen(entry); },
                   child: Padding(padding: const EdgeInsets.symmetric(vertical: 11), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -265,9 +258,9 @@ Future<void> showUnclear(BuildContext context, {required List<UnclearEntry> entr
                       onErrorFallback: (_) => Text(entry.text, style: style))))
                     else entry.words ? Text('“${entry.text}”', maxLines: 3, overflow: TextOverflow.ellipsis, style: style) : MathText(entry.text, style: style),
                   ])),
-                ),
-                button: UnclearSwitch(clarity(entry.id), () { onSwitch(entry.id); update(() {}); }, onUndo: () { onUndo(entry.id); update(() {}); }, key: ValueKey('unclear-switch-${entry.id}')),
-              );
+                )),
+                ClarityDot(clarity(entry.id), (chosen) { onChanged(entry.id, chosen); update(() {}); }, key: ValueKey('unclear-dot-${entry.id}')),
+              ]);
             },
           )),
           Padding(padding: const EdgeInsets.fromLTRB(20, 12, 20, 16), child: StudyButton('Continue reading', () => Navigator.pop(sheet))),

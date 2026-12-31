@@ -42,7 +42,7 @@ void main() {
         await tester.pumpWidget(MaterialApp(key: UniqueKey(), home: Builder(builder: (context) { page = context; return const Scaffold(); })));
         tester.view.physicalSize = const Size(1080, 30000);
         addTearDown(tester.view.reset);
-        unawaited(showUnclear(page, entries: entries.skip(i).take(40).toList(), clarity: (_) => Clarity.unclear, clear: () => 0, onSwitch: (_) {}, onUndo: (_) {}, onOpen: (_) {}));
+        unawaited(showUnclear(page, entries: entries.skip(i).take(40).toList(), clarity: (_) => Clarity.unclear, clear: () => 0, onChanged: (_, _) {}, onOpen: (_) {}));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 400));
         expect(tester.takeException(), isNull, reason: '${script.course.id} from ${entries[i].id}');

@@ -4,35 +4,49 @@ import 'cover_drawings.dart';
 
 /// The covers behind the page. Each one shows computer science and business at the same
 /// time. One of them shows when the page is pulled down, and it fills up as the loading goes on.
+/// Every topic belongs to a module of Computer Science or Economics in Bielefeld.
 enum PullCover {
+  // Computer Architecture
   bits('Growing sales', 'binary'),
-  sorting('Best sellers', 'selection sort'),
   circuit('Paid order', 'logic gates'),
   coins('Price in bits', 'binary number'),
+  // Algorithms and Data Structures
+  sorting('Best sellers', 'selection sort'),
   queue('Checkout', 'queue: first in, first out', 0xff1a1030, drawQueue),
-  forecast('Sales forecast', 'regression', 0xff0b1526, drawForecast),
   budget('Best budget', 'dynamic programming', 0xff0b1526, drawBudget),
-  plan('Best production', 'linear optimisation', 0xff0b1526, drawPlan),
-  prices('Price war', 'Nash equilibrium', 0xff150f28, drawPrices),
-  descent('Lowest cost', 'gradient descent', 0xff0b1526, drawDescent),
-  project('Project plan', 'critical path', 0xff0f1424, drawProject),
-  breakEven('Break-even', 'complexity', 0xff0b1526, drawBreakEven),
-  auction('Ad auction', 'second-price rule', 0xff1a1030, drawAuction),
-  ratings('Recommendations', 'matrix factorisation', 0xff0b1526, drawRatings),
-  groups('Customer groups', 'k-means', 0xff0b1526, drawGroups),
-  supply('Supply chain', 'maximum flow', 0xff0c1a1c, drawSupply),
-  option('Option price', 'binomial tree', 0xff0f1424, drawOption),
-  portfolio('Best portfolio', 'Monte Carlo', 0xff0b1526, drawPortfolio),
-  jobs('Job matching', 'Gale-Shapley', 0xff150f28, drawJobs),
+  search('Product search', 'search tree', 0xff0b1526, drawSearch),
+  change('Cash change', 'greedy algorithm', 0xff0f1424, drawChange),
+  // Functional Programming, and Principles of Programming
+  investment('Good investment', 'fold: present value', 0xff0f1424, drawInvestment),
+  // Database and Information Systems
+  join('Customer orders', 'join', 0xff0b1526, drawJoin),
+  books('Balanced books', 'transaction', 0xff0f1424, drawBooks),
+  // Formal Logic
+  discount('Discount rule', 'truth table', 0xff0f1424, drawDiscount),
+  // Foundations of Theoretical Computer Science
+  machine('Vending machine', 'automaton', 0xff0b1526, drawMachine),
+  formula('Price with tax', 'syntax tree', 0xff0f1424, drawFormula),
+  // Mathematics I to IV
+  shared('Shared costs', 'linear equations', 0xff0b1526, drawShared),
+  growth('Market growth', 'differential equation', 0xff0b1526, drawGrowth),
+  forecast('Sales forecast', 'regression', 0xff0b1526, drawForecast),
   loyalty('Loyal customers', 'Markov chain', 0xff0b1526, drawLoyalty),
-  fraud('Fraud check', 'Benford’s law', 0xff0f1424, drawFraud),
-  contract('Signed contract', 'RSA signature', 0xff0a1a1c, drawContract),
-  team('Limit of teamwork', 'Amdahl’s law', 0xff0b1526, drawTeam),
-  eighty('80/20 rule', 'cache', 0xff0f1424, drawEighty),
-  bullwhip('Bullwhip effect', 'feedback loop', 0xff0b1526, drawBullwhip),
-  loan('Loan decision', 'logistic regression', 0xff0f1424, drawLoan),
-  economy('Whole economy', 'matrix iteration', 0xff0c1a1c, drawEconomy),
-  offers('A/B test', 'statistics', 0xff150f28, drawOffers);
+  offers('A/B test', 'statistics', 0xff150f28, drawOffers),
+  baskets('Average basket', 'central limit theorem', 0xff0b1526, drawBaskets),
+  // Foundations of Machine Learning
+  alarm('Fraud alarm', 'Bayes’ theorem', 0xff0b1526, drawAlarm),
+  tooGood('Too good a forecast', 'overfitting', 0xff0b1526, drawTooGood),
+  // Robotics, and Visual Computing
+  robot('Warehouse robot', 'path planning', 0xff0b1526, drawRobot),
+  parcel('Product in 3D', 'projection', 0xff0b1526, drawParcel),
+  // Business Administration I
+  plan('Best production', 'linear optimisation', 0xff0b1526, drawPlan),
+  project('Project plan', 'critical path', 0xff0f1424, drawProject),
+  decision('Risky decision', 'decision tree', 0xff0b1526, drawDecision),
+  // Introductions to Business Administration and to Economics
+  breakEven('Break-even', 'complexity', 0xff0b1526, drawBreakEven),
+  prices('Price war', 'Nash equilibrium', 0xff150f28, drawPrices),
+  market('Market price', 'binary search', 0xff0b1526, drawMarket);
 
   /// Its name in business, and the idea from computer science.
   final String title, idea;

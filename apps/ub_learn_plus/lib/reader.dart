@@ -268,10 +268,11 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
     unawaited(prefs.setString(lastCourseKey, _course.id));
     setState(() => _status = CourseStatus.active);
     // Someone who only looked at the end has not read the course.
-    if (_progress.value >= 0.999999 && !readingDone(store, _course)) { _goTo(0); } else { _saveProgress(); }
+    if (_progress.value >= 0.999999 && !readingDone(store, widget.script)) { _goTo(0); } else { _saveProgress(); }
   }
+  // Where titles are checked, the end of the text completes nothing.
   void _markCompleted() {
-    if (!_tracking) return;
+    if (!_tracking || conceptsOf(widget.script).isNotEmpty) return;
     final store = _store;
     if (store == null || store.read(_course)) return;
     unawaited(store.markRead(_course));
@@ -300,8 +301,7 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
       entries: unclearEntries(widget.script, store.unclear(_course)),
       clarity: (id) => clarityOf(_marks[id]),
       clear: () => _marks.values.where((marks) => marks.green.isNotEmpty).length,
-      onSwitch: (id) => _setMarks(id, _marks[id]?.red.isNotEmpty ?? false ? clearNow(_marks[id]!) : before[id]!),
-      onUndo: (id) => _setMarks(id, noMarks),
+      onChanged: (id, clarity) => _setMarks(id, switch (clarity) { Clarity.open => noMarks, Clarity.unclear => before[id]!, Clarity.clear => clearNow(before[id]!) }),
       // The page below keeps its place, so that Back leads there again.
       onOpen: (entry) => Navigator.of(context).push(MaterialPageRoute<void>(
         builder: (_) => ReadingScreen(widget.script, review: lessonOfMark(entry.id), reviewBlock: entry.id))),
@@ -456,7 +456,7 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
     ];
   }
   void _jump(int sheet) => _goTo(_starts[_entries.indexWhere((e) => e.sheet == sheet)]);
-  // Titles, formulas, tables and code are marked as a whole: not clear, then clear now, then nothing again.
+  // Formulas, tables and code are marked as a whole: not clear, then clear now, then nothing again.
   void _toggleMark(String id) => _setMarks(id, switch (clarityOf(_marks[id])) {
     Clarity.open => (red: const [[0, 1]], green: const []), Clarity.unclear => clearNow(_marks[id]!), Clarity.clear => noMarks,
   });
@@ -498,7 +498,9 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
         child: Column(children: [
           Icon(Icons.flag_rounded, color: accent, size: 32),
           const SizedBox(height: 12),
-          Text('Reading complete', textAlign: TextAlign.center, style: TextStyle(color: ink, fontWeight: FontWeight.w700)),
+          Text(switch ((clearConcepts(widget.script, _marks), conceptsOf(widget.script).length)) {
+            (_, 0) => 'Reading complete', (final clear, final all) when clear == all => 'Everything is clear', (final clear, final all) => '$clear of $all clear',
+          }, textAlign: TextAlign.center, style: TextStyle(color: ink, fontWeight: FontWeight.w700)),
         ]),
       ),
       _Kind.text => Padding(
@@ -522,6 +524,8 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
     final screen = MediaQuery.sizeOf(context), edges = MediaQuery.paddingOf(context);
     final menuWidth = math.min(screen.width - 32, 400.0);
     final menuHeight = math.max(200.0, screen.height - edges.vertical - 92);
+    // In an exercise course the clear titles count, and in a lecture the place in the text.
+    final all = conceptsOf(widget.script).length, checked = all == 0 ? null : clearConcepts(widget.script, _marks) / all;
     return PopScope(
       // The home page shows this progress, so store it before leaving.
       onPopInvokedWithResult: (_, _) => _saveProgress(),
@@ -550,8 +554,8 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
           ValueListenableBuilder<double>(
             valueListenable: _progress,
             builder: (context, progress, _) {
-              // Looking around in a course that was not started is no progress.
-              final shown = widget.review == null && !_tracking ? 0.0 : progress;
+              // Looking around in a lecture that was not started is no progress.
+              final shown = checked ?? (widget.review == null && !_tracking ? 0.0 : progress);
               return Padding(
                 padding: const EdgeInsets.only(top: 10, bottom: 6),
                 child: Center(
@@ -582,6 +586,8 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
           ),
           if (Navigator.canPop(context))
             Positioned(left: 4, child: BackButton(color: ink)),
+          // The clock fits between the arrow and the circle.
+          Positioned(left: 54, width: math.max(0, screen.width / 2 - 54 - 32 - 8), child: const Align(alignment: Alignment.centerLeft, child: FittedBox(fit: BoxFit.scaleDown, child: LearnClock()))),
           if (widget.script.glossary.isNotEmpty)
             Positioned(right: 4, child: IconButton(
               key: const ValueKey('search-theory'), icon: const Icon(Icons.search), color: ink, tooltip: 'Search the theory',
@@ -835,14 +841,21 @@ class _LessonView extends StatelessWidget {
     ]),
   );
 
-  // A title with the switch that marks it as not clear or as clear now.
+  // A title with a line and a dot in its colour. The dot marks it as not clear or as clear.
   Widget _marked(BuildContext context, String id, Color ink, Widget Function(Color color) title) {
     final look = Look(context), clarity = clarityOf(marks[id]);
-    return WithSwitch(align: CrossAxisAlignment.start,
-      child: title(switch (clarity) { Clarity.open => ink, Clarity.unclear => look.danger, Clarity.clear => look.done }),
-      button: UnclearSwitch(clarity, () => clarity == Clarity.clear ? onMark(id, (red: const [[0, 1]], green: const [])) : onToggle(id),
-        onUndo: () => onMark(id, noMarks), key: ValueKey('switch-$id')),
-    );
+    final color = switch (clarity) { Clarity.open => null, Clarity.unclear => look.danger, Clarity.clear => look.done };
+    return Row(children: [
+      Expanded(child: AnimatedContainer(
+        duration: const Duration(milliseconds: 250),
+        padding: const EdgeInsets.only(left: 11),
+        decoration: BoxDecoration(border: Border(left: BorderSide(color: color ?? look.line, width: 4))),
+        child: title(color ?? ink),
+      )),
+      ClarityDot(clarity, (chosen) => onMark(id, switch (chosen) {
+        Clarity.open => noMarks, Clarity.unclear => (red: const [[0, 1]], green: const []), Clarity.clear => (red: const [], green: const [[0, 1]]),
+      }), key: ValueKey('dot-$id')),
+    ]);
   }
 
   // What the page of the lecture says, below the name of the page.

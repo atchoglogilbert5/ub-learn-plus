@@ -7,6 +7,7 @@ import 'package:ub_ui/ub_ui.dart';
 import 'code_run.dart';
 import 'code_typing.dart';
 import 'look.dart';
+import 'usage.dart';
 
 /// The signs that are hard to reach on the keyboard of a phone.
 const _signs = ['(', '[', '->', '=', '|', '::', ':', '"', '<-', '_', r'\', '++', '==', "'", '`', '.', r'$', '<', '>', '&&', '||', '-', '+', '*', ',', ')', ']'];
@@ -164,6 +165,7 @@ class _CodeScreenState extends State<CodeScreen> {
         Icon(Icons.assignment_outlined, size: 20, color: look.accent),
         const SizedBox(width: 10),
         Expanded(child: Text('Task', style: TextStyle(color: look.accent, fontSize: 15, fontWeight: FontWeight.w600))),
+        const LearnClock(), const SizedBox(width: 10),
         Icon(_taskOpen ? Icons.expand_less : Icons.expand_more, color: look.muted),
       ]),
     ))),

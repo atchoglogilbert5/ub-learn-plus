@@ -191,26 +191,6 @@ void drawPrices(CoverPen p) {
     Paint()..color = nash ? _g : _w ..style = PaintingStyle.stroke ..strokeWidth = nash ? 3 * p.pulse : 2.6);
 }
 
-// Gradient descent: every step goes down the slope, and the steps get smaller.
-void drawDescent(CoverPen p) {
-  double x(double u) => 218 + u * 104;
-  double y(double u) => 52 - 49 * u * u;
-  p.axes();
-  p.curve(x(-1.62), x(1.42), (at) => y((at - 218) / 104), _v, 3.4);
-  final place = p.part * 7, step = math.min(place.floor(), 6);
-  double after(int steps) => -1.55 * math.pow(.6, steps);
-  final now = _mix(after(step), after(step + 1), Curves.easeInOut.transform(place - step));
-  for (var k = 0; k < step; k++) {
-    p.line([(x(after(k)), y(after(k))), (x(after(k + 1)), y(after(k))), (x(after(k + 1)), y(after(k + 1)))], _y.withValues(alpha: .6), 1.6);
-    p.dot(x(after(k)), y(after(k)), 4, _y.withValues(alpha: .7));
-  }
-  // The slope at this point.
-  final slope = -2 * 49 * now / 104;
-  p.line([(x(now) - 32, y(now) - 32 * slope), (x(now) + 32, y(now) + 32 * slope)], _w.withValues(alpha: .7), 1.8, dash: 4);
-  p.dot(x(now), y(now), 7.5, p.part >= 1 ? _g : _y);
-  p.text('x − α · f\'(x)', 366, -66, 14, _mute, align: 1);
-}
-
 // The critical path: the longest way through the graph of the tasks sets the end.
 void drawProject(CoverPen p) {
   const tasks = [(0, 3, true), (3, 7, true), (3, 5, false), (7, 12, true), (12, 15, true)];
@@ -252,203 +232,6 @@ void drawBreakEven(CoverPen p) {
   p.text('O(log n)', 366, 14, 14, _b, align: 1);
 }
 
-// A second-price auction: the best bid wins and pays the second one.
-void drawAuction(CoverPen p) {
-  const bids = [9, 7, 5, 3];
-  final up = p.during(0, .55), across = p.during(.6, .85), won = p.part >= .9;
-  for (final (i, bid) in bids.indexed) {
-    final x = 34 + i * 58.0, high = bid * 14 * up;
-    p.rect(x, 72 - bid * 14, 44, bid * 14, _dark, r: 4);
-    p.rect(x, 72 - high, 44, high, i == 0 ? _g : i == 1 ? _y : const Color(0xff6d57ab), r: 4);
-    if (up > .9) p.text('€$bid', x + 22, 86 - bid * 14, 14, const Color(0xff140b26));
-  }
-  if (up >= 1) p.area([(44, -57), (41, -74), (50, -66), (56, -78), (62, -66), (71, -74), (68, -57)], _y);
-  if (across > 0) p.line([(34, -26), (_mix(34, 284, across), -26)], _y, 2.4, dash: 5);
-  p.rect(284, -56, 84, 60, const Color(0xff2b1f50), r: 8, border: won ? _y : const Color(0xff4c3d80), width: 2.2);
-  p.text(won ? '€7' : '?', 326, -26, 26, won ? _y : const Color(0xff6d57ab));
-}
-
-// Matrix factorisation: what the customers did not rate yet is computed.
-void drawRatings(CoverPen p) {
-  const people = [(1.2, .5), (.6, 1.5), (1.5, .9), (.9, .4), (1.0, 1.3)];
-  const goods = [(1.5, .6), (.4, 1.9), (2.0, 1.2), (1.1, .7), (.5, 2.3), (1.8, .3), (1.2, 1.5), (2.2, .9)];
-  var open = 0;
-  for (final (i, (a, b)) in people.indexed) {
-    final y = -78 + i * 32.0;
-    p.person(32, y + 13, _b, size: .95);
-    for (final (j, (c, d)) in goods.indexed) {
-      final known = (i * 3 + j * 5) % 7 < 4, value = (a * c + b * d).round().clamp(1, 5), x = 58 + j * 39.5;
-      final lit = !known && p.part > 0 && open++ / 16 <= p.part;
-      p.rect(x, y, 35, 27, known ? const Color(0xff1f3a63) : lit ? Color.lerp(const Color(0xff6b5424), _y, value / 5)! : _dark, r: 5, border: known || lit ? null : _dim, width: 1.2);
-      p.text(known || lit ? '$value' : '?', x + 17.5, y + 13.5, 14, known ? _w : lit ? const Color(0xff221602) : _axis);
-    }
-  }
-}
-
-// k-means: every customer joins the nearest centre, and the centres move to the middle.
-final _customers = () {
-  final random = math.Random(3);
-  return [for (final (x, y, wide) in const [(104.0, 28.0, 34.0), (196.0, -40.0, 32.0), (304.0, 22.0, 36.0)])
-    for (var i = 0; i < 16; i++) (x + (random.nextDouble() + random.nextDouble() - 1) * wide * 1.6, y + (random.nextDouble() + random.nextDouble() - 1) * wide)];
-}();
-int _nearest(_P point, List<_P> centers) {
-  double far(int i) => math.pow(point.$1 - centers[i].$1, 2) + math.pow(point.$2 - centers[i].$2, 2).toDouble();
-  return [0, 1, 2].reduce((a, b) => far(a) <= far(b) ? a : b);
-}
-final _centers = () {
-  final rounds = <List<_P>>[[(173, -23), (237, -48), (204, 55)]];
-  for (var round = 0; round < 8; round++) {
-    final last = rounds.last;
-    rounds.add([for (var i = 0; i < 3; i++) () {
-      final own = [for (final one in _customers) if (_nearest(one, last) == i) one];
-      if (own.isEmpty) return last[i];
-      return (own.fold(0.0, (sum, one) => sum + one.$1) / own.length, own.fold(0.0, (sum, one) => sum + one.$2) / own.length);
-    }()]);
-  }
-  return rounds;
-}();
-void drawGroups(CoverPen p) {
-  p.axes();
-  const colors = [_b, _g, _v];
-  final place = p.part * 8, round = math.min(place.floor(), 7), moved = Curves.easeInOut.transform(place - round);
-  final now = [for (var i = 0; i < 3; i++) (_mix(_centers[round][i].$1, _centers[round + 1][i].$1, moved), _mix(_centers[round][i].$2, _centers[round + 1][i].$2, moved))];
-  for (final one in _customers) {
-    final own = _nearest(one, now);
-    if (p.part > 0) p.line([one, now[own]], colors[own].withValues(alpha: .28), 1);
-    p.dot(one.$1, one.$2, 4.4, p.part > 0 ? colors[own] : _axis);
-  }
-  for (final (x, y) in now) { p.line([(x - 7, y - 7), (x + 7, y + 7)], _w, 4); p.line([(x - 7, y + 7), (x + 7, y - 7)], _w, 4); }
-}
-
-// The largest flow through a network: it is as large as its narrowest cut.
-void drawSupply(CoverPen p) {
-  const at = [(44.0, 0.0), (190.0, -56.0), (190.0, 56.0), (346.0, 0.0)];
-  final top = 6 * p.during(0, .3), low = 8 * p.during(.3, .65), both = p.during(.65, .85), full = p.part >= .85;
-  final ways = [(0, 1, top + both, 10), (0, 2, low, 8), (1, 2, both, 4), (1, 3, top, 6), (2, 3, low + both, 9)];
-  for (final (from, to, flow, room) in ways) {
-    p.line([at[from], at[to]], const Color(0xff20403f), room * 1.7);
-    if (flow > .05) p.line([at[from], at[to]], flow >= room - .01 ? _r : _g, flow * 1.7);
-    if (flow > .05 && p.time > 0) {
-      final way = (p.time * .8 + from * .3 + to * .2) % 1;
-      p.dot(_mix(at[from].$1, at[to].$1, way), _mix(at[from].$2, at[to].$2, way), 3, _w);
-    }
-  }
-  for (final (from, to, flow, room) in ways) {
-    final x = _mix(at[from].$1, at[to].$1, .5), y = _mix(at[from].$2, at[to].$2, .5);
-    p.rect(x - 22, y - 11, 44, 22, const Color(0xff0c1a1c), r: 6, border: flow >= room - .01 ? _r : _g, width: 1.4);
-    p.text('${flow.round()}/$room', x, y, 12.5, _w);
-  }
-  for (final (i, (x, y)) in at.indexed) {
-    p.dot(x, y, 24, const Color(0xff17323a), border: _b);
-    i == 0 ? p.factory(x, y, _b) : i == 3 ? p.shop(x, y, _y) : p.store(x, y, _b);
-  }
-  if (full) p.line([(306, -78), (306, 78)], _y, 2.2, dash: 5);
-  p.text('${(top + low + both).round()}', 346, -54, 22, full ? _y : _w);
-}
-
-// The value of a stock option is computed backwards from the end of the tree.
-final _option = () {
-  const up = 1.25, down = .8, chance = (1 - down) / (up - down);
-  final columns = [[for (var ups = 0; ups <= 3; ups++) math.max(0.0, 100 * math.pow(up, ups) * math.pow(down, 3 - ups) - 100)]];
-  while (columns.first.length > 1) {
-    final next = columns.first;
-    columns.insert(0, [for (var i = 0; i < next.length - 1; i++) chance * next[i + 1] + (1 - chance) * next[i]]);
-  }
-  return columns;
-}();
-void drawOption(CoverPen p) {
-  double x(int column) => 52 + column * 95;
-  double y(int column, int ups) => -(2 * ups - column) * 22.0;
-  // The last column is known at once, and the others follow from right to left.
-  bool known(int column) => p.part > 0 && p.part >= (3 - column) * .31;
-  for (var column = 0; column < 3; column++) {
-    for (var ups = 0; ups <= column; ups++) {
-      for (final step in const [0, 1]) {
-        p.line([(x(column), y(column, ups)), (x(column + 1), y(column + 1, ups + step))], (step == 1 ? _g : _r).withValues(alpha: known(column) ? .9 : .28), 2.4);
-      }
-    }
-  }
-  for (final (column, values) in _option.indexed) {
-    for (final (ups, value) in values.indexed) {
-      final on = known(column), root = column == 0;
-      p.rect(x(column) - 30, y(column, ups) - 14, 60, 28, on ? (root ? _y : const Color(0xff1d2f52)) : _dark, r: 7, border: on ? (column == 3 ? _b : _y) : _axis);
-      p.text(on ? '€${value.toStringAsFixed(root ? 2 : 0)}' : '?', x(column), y(column, ups), root ? 14 : 15, on ? (root ? const Color(0xff221602) : _w) : _axis);
-    }
-  }
-}
-
-// A thousand random mixes of three stocks show which one pays best for its risk.
-final _mixes = () {
-  const gain = [.03, .07, .115], risk = [.05, .12, .22], together = [[1, .1, 0], [.1, 1, .35], [0, .35, 1]];
-  final random = math.Random(4);
-  return [for (var i = 0; i < 260; i++) () {
-    final parts = [for (var k = 0; k < 3; k++) -math.log(1 - random.nextDouble())], sum = parts[0] + parts[1] + parts[2];
-    var square = 0.0, mean = 0.0;
-    for (var a = 0; a < 3; a++) {
-      mean += parts[a] / sum * gain[a];
-      for (var b = 0; b < 3; b++) { square += parts[a] * parts[b] / sum / sum * risk[a] * risk[b] * together[a][b]; }
-    }
-    return (math.sqrt(square), mean);
-  }()];
-}();
-double _worth((double, double) mix) => (mix.$2 - .01) / mix.$1;
-void drawPortfolio(CoverPen p) {
-  double x(double risk) => 44 + risk * 1560;
-  double y(double gain) => 74 - gain * 1290;
-  p.axes();
-  final count = (p.during(0, .9, curve: Curves.linear) * _mixes.length).round();
-  (double, double)? best;
-  for (final (i, mix) in _mixes.indexed) {
-    p.dot(x(mix.$1), y(mix.$2), 2.8, i < count ? _b.withValues(alpha: .7) : _dim.withValues(alpha: .6));
-    if (i < count && (best == null || _worth(mix) > _worth(best))) best = mix;
-  }
-  if (best != null) {
-    final slope = _worth(best), end = math.min(.2, .105 / slope);
-    p.line([(44, y(.01)), (x(end), y(.01 + slope * end))], _g, 2, dash: 5);
-    p.dot(x(best.$1), y(best.$2), 13 * p.pulse, _g.withValues(alpha: .3));
-    p.dot(x(best.$1), y(best.$2), 6.5, _g);
-  }
-  p.text('return', 54, -68, 12.5, _mute, align: 0);
-  p.text('risk', 370, 54, 12.5, _mute, align: 1);
-}
-
-// Gale-Shapley: people ask one firm after the other, and a firm keeps the best one so far.
-final _asked = () {
-  const people = [[1, 0, 2, 3], [1, 3, 0, 2], [0, 1, 3, 2], [1, 2, 3, 0]], firms = [[1, 0, 2, 3], [3, 1, 0, 2], [0, 1, 2, 3], [2, 3, 0, 1]];
-  final free = [0, 1, 2, 3], next = [0, 0, 0, 0], steps = <(int, int, Map<int, int>)>[];
-  var hired = <int, int>{};
-  while (free.isNotEmpty) {
-    final one = free.removeAt(0), firm = people[one][next[one]++], other = hired[firm];
-    if (other == null || firms[firm].indexOf(one) < firms[firm].indexOf(other)) {
-      hired = {...hired, firm: one};
-      if (other != null) free.add(other);
-    } else {
-      free.add(one);
-    }
-    steps.add((one, firm, hired));
-  }
-  return steps;
-}();
-void drawJobs(CoverPen p) {
-  double y(int i) => -63 + i * 42;
-  const colors = [_b, _g, _y, _r];
-  final place = p.part * _asked.length, step = math.min(place.floor(), _asked.length - 1), part = place - step, done = p.part >= 1;
-  final (one, firm, after) = _asked[step];
-  final hired = done ? after : step == 0 ? const <int, int>{} : _asked[step - 1].$3;
-  for (final MapEntry(key: to, value: from) in hired.entries) { p.line([(92, y(from)), (298, y(to))], done ? _g : colors[from], 4.5); }
-  if (!done && p.part > 0) {
-    final way = Curves.easeOut.transform(math.min(1, part * 1.5)), taken = after[firm] == one;
-    p.line([(92, y(one)), (_mix(92, 298, way), _mix(y(one), y(firm), way))], part < .66 ? _w : taken ? colors[one] : _r, 3, dash: 5);
-  }
-  for (var i = 0; i < 4; i++) {
-    p.dot(70, y(i), 18, const Color(0xff1a2440), border: colors[i]);
-    p.person(70, y(i), colors[i], size: .85);
-    p.rect(302, y(i) - 17, 38, 34, const Color(0xff2a2050), r: 6, border: hired.containsKey(i) ? _w : _axis);
-    i.isEven ? p.factory(321, y(i), _w) : p.shop(321, y(i), _w);
-  }
-  if (done) p.tick(366, 0);
-}
-
 // A Markov chain: whatever the start, the share of the market ends at the same number.
 void drawLoyalty(CoverPen p) {
   final shares = [.1];
@@ -479,149 +262,6 @@ void drawLoyalty(CoverPen p) {
   p.text('60%', 370, y(.6) - 13, 13, _g, align: 1);
 }
 
-// Benford's law: in real invoices the first digits follow a curve. Made-up numbers do not.
-void drawFraud(CoverPen p) {
-  const real = [.29, .182, .13, .093, .075, .066, .171, .052, .044];
-  double x(int i) => 46 + i * 37;
-  double y(double share) => 58 - share * 430;
-  final checked = p.part * 9;
-  for (final (i, share) in real.indexed) {
-    final up = (checked - i).clamp(0.0, 1.0), fake = i == 6;
-    p.rect(x(i) - 13, y(share), 27, 58 - y(share), _dim, r: 4);
-    if (up > 0) p.rect(x(i) - 13, _mix(58, y(share), up), 27, 58 - _mix(58, y(share), up), fake ? _r : _b, r: 4);
-    p.text('${i + 1}', x(i) + .5, 72, 14, up > 0 ? _w : _mute);
-    if (fake && up >= 1) p.text('!', x(i), y(share) - 15, 22 * p.pulse, _r);
-  }
-  final law = [for (var i = 0; i < 9; i++) (x(i), y(math.log(1 + 1 / (i + 1)) / math.ln10))];
-  p.line(law, _y, 2.8);
-  for (final (x, y) in law) { p.dot(x, y, 3.6, _y); }
-  p.text('log₁₀(1 + 1/d)', 368, -66, 14, _y, align: 1);
-}
-
-// An RSA signature: only one key can sign, and everybody can check.
-void drawContract(CoverPen p) {
-  final signed = p.during(.1, .45), checked = p.during(.55, .9);
-  void paper(double x, bool done) {
-    p.rect(x, -62, 92, 124, _w, r: 6);
-    for (final (i, wide) in const [64.0, 52.0, 64.0, 40.0].indexed) { p.rect(x + 14, -46 + i * 13, wide, 5, const Color(0xffc3d3d6), r: 2); }
-    p.text('4', x + 46, 22, 20, const Color(0xff0369a1));
-    if (done) p.text('16', x + 46, 45, 17, const Color(0xffb45309));
-  }
-  paper(26, false);
-  if (signed >= 1) paper(270, true) ; else p.rect(270, -62, 92, 124, const Color(0xff10282c), r: 6, border: const Color(0xff2b5a60));
-  p.line([(130, -14), (258, -14)], const Color(0xff2b5a60), 2.4);
-  if (signed > 0) p.arrow(130, -14, 130 + 128 * math.max(.1, signed), -14, _y, width: 3);
-  final x = 130 + 128 * signed;
-  if (signed < 1) {
-    p.dot(x - 8, -36, 7, Colors.transparent, border: _y, width: 3.6);
-    p.line([(x - 1, -36), (x + 17, -36), (x + 17, -29)], _y, 3.6);
-    p.line([(x + 10, -36), (x + 10, -31)], _y, 3.6);
-  } else {
-    p.text('4⁷ mod 33 = 16', 194, -36, 13, _y);
-  }
-  if (checked > .2) p.text('16³ mod 33 = 4', 194, 14, 13, _g);
-  if (checked >= 1) p.tick(362, -60, size: 1.25 * p.pulse);
-}
-
-// Amdahl's law: more workers help less and less, because a part of the work cannot be shared.
-void drawTeam(CoverPen p) {
-  double speed(double workers) => 1 / (.1 + .9 / workers);
-  double x(double workers) => 44 + workers * 6.4;
-  double y(double speed) => 66 - speed * 12.6;
-  final workers = 1 + p.part * 49;
-  p.axes();
-  p.line([(44, y(10)), (372, y(10))], _r, 2, dash: 5);
-  p.line([(x(1), y(1)), (x(11), y(11))], _mute.withValues(alpha: .6), 1.6, dash: 3);
-  p.curve(x(1), x(50), (at) => y(speed((at - 44) / 6.4)), _g.withValues(alpha: .3), 1.6, dash: 4);
-  p.curve(x(1), x(workers), (at) => y(speed((at - 44) / 6.4)), _g, 3.6);
-  p.dot(x(workers), y(speed(workers)), 6.5 * p.pulse, _g);
-  p.text('10×', 368, y(10) - 12, 14, _r, align: 1);
-  p.text('${speed(workers).toStringAsFixed(1)}×', math.min(x(workers) + 8, 352), y(speed(workers)) + 20, 16, _g);
-  for (var i = 0; i < workers.round(); i++) { p.dot(214 + i % 17 * 9.2, 36 + i ~/ 17 * 9.2, 3, _b); }
-}
-
-// The 80/20 rule: a few goods bring most of the sales, so they stay in the cache.
-final _power = math.log(.8) / math.log(.2);
-void drawEighty(CoverPen p) {
-  double sum(double goods) => math.pow(goods, _power).toDouble();
-  double x(double goods) => 44 + goods * 326;
-  double y(double share) => 60 - share * 128;
-  p.axes(bottom: 60);
-  for (var i = 0; i < 20; i++) {
-    final share = sum((i + 1) / 20) - sum(i / 20), lit = p.part > 0 && i / 20 < p.part, high = math.min(118.0, share * 190);
-    p.rect(x(i / 20) + 1.5, 60 - high, 13.3, high, !lit ? _dim : i < 4 ? _g : i < 10 ? _b : const Color(0xff64749c), r: 2);
-  }
-  p.curve(46, x(1), (at) => y(sum((at - 44) / 326)), _y.withValues(alpha: .3), 1.6, dash: 4);
-  p.curve(46, x(p.part), (at) => y(sum((at - 44) / 326)), _y, 3.4);
-  if (p.part >= .2) {
-    p.line([(44, y(.8)), (x(.2), y(.8)), (x(.2), 60)], _w.withValues(alpha: .8), 1.5, dash: 4);
-    p.dot(x(.2), y(.8), 6 * p.pulse, _y);
-    p.text('20% → 80%', x(.2) + 14, y(.8) + 22, 16, _w, align: 0);
-  }
-  for (final (at, name, color) in const [(.1, 'A', _g), (.35, 'B', _b), (.75, 'C', _mute)]) { p.text(name, x(at), 73, 14, color); }
-}
-
-// The bullwhip effect: a small change at the shop becomes a big wave at the factory.
-void drawBullwhip(CoverPen p) {
-  final end = 82 + 290 * p.part;
-  for (final (i, (y, high, color)) in const [(-66.0, 3.0, _b), (-30.0, 7.0, _g), (12.0, 13.0, _y), (58.0, 22.0, _r)].indexed) {
-    double wave(double x) => y - high * math.sin((x - 82) / 22 - i * .9 + p.time * .6) * (1 - math.exp(-(x - 72) / 40));
-    p.line([(82, y), (372, y)], const Color(0xff24365a), 1.2);
-    p.curve(82, 372, wave, color.withValues(alpha: .25), 1.4, dash: 4);
-    p.curve(82, end, wave, color, 3.2);
-    p.dot(end, wave(end), 4.6, color);
-    switch (i) { case 0: p.person(44, y, color); case 1: p.shop(44, y, color); case 2: p.store(44, y, color); default: p.factory(44, y, color); }
-  }
-}
-
-// Logistic regression: a curve learns who pays a loan back, and where the bank says yes.
-final _loans = () {
-  final random = math.Random(5);
-  return [for (var i = 0; i < 44; i++) () { final score = random.nextDouble(); return (score, random.nextDouble() < _pays(score, 11), random.nextDouble() * 10 - 5); }()];
-}();
-double _pays(double score, double steep) => 1 / (1 + math.exp(-(score - .5) * steep));
-void drawLoan(CoverPen p) {
-  double x(double score) => 52 + score * 314;
-  double y(double chance) => 54 - chance * 116;
-  final learned = p.during(0, .65), limit = .5 + math.log(4) / 11, decided = p.during(.7, 1);
-  p.axes();
-  if (decided > 0) p.rect(x(limit), -76, (372 - x(limit)) * decided, 142, _g.withValues(alpha: .15));
-  for (final (score, paid, off) in _loans) { p.dot(x(score), y(paid ? 1 : 0) + off, 4, paid ? _b : _r); }
-  p.curve(x(0), x(1), (at) => y(_pays((at - 52) / 314, .4 + 10.6 * learned)), _v, 3.6);
-  if (decided > 0) {
-    p.line([(x(limit), -76), (x(limit), 66)], _g, 2.2, dash: 5);
-    p.line([(44, y(.8)), (x(limit), y(.8))], _mute, 1.4, dash: 4);
-    p.dot(x(limit), y(.8), 6.5 * p.pulse, _y);
-    p.text('80%', 52, y(.8) + 13, 13, _mute, align: 0);
-  }
-  if (decided >= 1) p.tick(334, 10);
-}
-
-// Leontief: every sector needs the others, so more must be made than people buy.
-const _needs = [[.2, .3, .1], [.1, .3, .2], [.2, .1, .2]], _bought = [50.0, 80.0, 60.0];
-final _made = () {
-  final rounds = [_bought];
-  while (rounds.length < 16) { rounds.add([for (var i = 0; i < 3; i++) _bought[i] + [for (var j = 0; j < 3; j++) _needs[i][j] * rounds.last[j]].reduce((a, b) => a + b)]); }
-  return rounds;
-}();
-void drawEconomy(CoverPen p) {
-  final place = p.part * 14, round = place.floor(), now = [for (var i = 0; i < 3; i++) _mix(_made[round][i], _made[round + 1][i], place - round)];
-  p.text('x = d + A · x', 195, -68, 16, _y);
-  for (final (i, row) in _needs.indexed) {
-    final y = -44 + i * 43.0;
-    i == 0 ? p.store(36, y + 18, _w) : i == 1 ? p.factory(36, y + 18, _w) : p.person(36, y + 17, _w);
-    for (final (j, need) in row.indexed) {
-      p.rect(64 + j * 50, y, 46, 36, Color.lerp(const Color(0xff26231a), _y, need * 2.4)!, r: 5);
-      p.text('$need', 87 + j * 50, y + 18, 14, need > .25 ? const Color(0xff221602) : _w);
-    }
-    p.rect(226, y, 50, 36, const Color(0xff1f3a63), r: 5);
-    p.text('${_bought[i].round()}', 251, y + 18, 15, _w);
-    p.arrow(284, y + 18, 298, y + 18, _axis);
-    p.rect(306, y, 60, 36, const Color(0xff12382a), r: 5, border: _g);
-    p.text('${now[i].round()}', 336, y + 18, 17, p.part >= 1 ? _g : _w);
-  }
-}
-
 // An A/B test: with more visitors the curves get narrow, and chance can be ruled out.
 double _chance(double z) {
   // The part of a normal distribution beyond z on both sides (Abramowitz and Stegun 7.1.26).
@@ -645,4 +285,510 @@ void drawOffers(CoverPen p) {
   final chance = _chance((b - a) / math.sqrt(error(a) * error(a) + error(b) * error(b))), sure = chance < .05;
   p.rect(262, -82, 106, 28, sure ? const Color(0xff12382a) : const Color(0xff33203f), r: 7, border: sure ? _g : _r);
   p.text('p = ${chance.toStringAsFixed(3)}', 315, -68, 14, sure ? _g : _r);
+}
+
+// A decision tree: every plan is worth the average of what can happen. It is worked out from the end to the start.
+const _plans = [(-35.0, 48, 'new'), (44.0, 38, 'old')];
+const _outcomes = [(-58.0, 60, 100), (-12.0, 40, -30), (24.0, 80, 40), (64.0, 20, 30)];
+void drawDecision(CoverPen p) {
+  final back = p.during(0, .4), worth = p.during(.35, .7), chosen = p.during(.78, .95);
+  for (final (k, (y, _, name)) in _plans.indexed) {
+    final color = Color.lerp(_axis, k == 0 ? _g : _dim, chosen)!;
+    p.line([(40, 4), (160, y)], color, k == 0 ? _mix(2, 4, chosen) : 2);
+    p.text(name, 94, k == 0 ? -32 : 42, 13, k == 0 ? _w : Color.lerp(_w, _mute, chosen)!);
+  }
+  for (final (i, (y, percent, euro)) in _outcomes.indexed) {
+    final from = _plans[i ~/ 2].$1;
+    p.line([(160, from), (296, y)], _axis, 2);
+    if (back > 0) p.line([(296, y), (_mix(296, 160, back), _mix(y, from, back))], euro > 0 ? _b : _r, 2.6);
+    p.text('$percent%', 230, (y + from) / 2 - 10, 12, _mute);
+    p.text(euro < 0 ? '−€${-euro}' : '€$euro', 304, y, 16, euro > 0 ? _w : _r, align: 0);
+  }
+  for (final (k, (y, euro, _)) in _plans.indexed) {
+    p.dot(160, y, 21, _dark, border: Color.lerp(_y, k == 0 ? _g : _axis, chosen)!, width: k == 0 ? 2 + chosen : 2);
+    if (worth > 0) p.text('€${(euro * worth).round()}', 160, y, 13, k == 0 ? _y : Color.lerp(_y, _mute, chosen)!);
+  }
+  p.rect(26, -10, 28, 28, _dark, r: 5, border: chosen >= 1 ? _g : _y, width: 2.4);
+  if (chosen < 1) { p.text('?', 40, 4, 16, _y); } else { p.line([(33, 4), (38, 10), (47, -2)], _g, 3); }
+}
+
+// A search tree: every question leaves only half of the products.
+const _keys = [[50], [25, 75], [12, 37, 62, 87], [6, 18, 31, 43, 56, 68, 81, 93]];
+const _way = [0, 1, 2, 5];
+void drawSearch(CoverPen p) {
+  double x(int level, int i) => 20 + 350 * (2 * i + 1) / (2 << level);
+  double y(int level) => -58 + level * 39.0;
+  final asked = p.part * 4;
+  // The other half falls away as soon as the question above is answered.
+  double gone(int level, int i) {
+    for (var up = 1; up <= level; up++) {
+      final node = i >> (level - up);
+      if (node != _way[up]) return node >> 1 == _way[up - 1] ? (asked - up).clamp(0.0, .5) * 2 : 1;
+    }
+    return 0;
+  }
+  for (final lines in const [true, false]) {
+    for (var level = 0; level < 4; level++) {
+      for (final (i, key) in _keys[level].indexed) {
+        final off = gone(level, i), here = _way[level] == i && asked > level, found = here && level == 3 && p.part >= 1;
+        if (lines) {
+          if (level > 0) p.line([(x(level - 1, i >> 1), y(level - 1)), (x(level, i), y(level))], here ? _y : Color.lerp(_axis, _dark, off)!, here ? 3 : 1.6);
+        } else {
+          p.rect(x(level, i) - 17, y(level) - 12, 34, 24, found ? _g : here ? const Color(0xff4a3a12) : Color.lerp(const Color(0xff1d3357), const Color(0xff101a2f), off)!, r: 6,
+            border: found ? _w : here ? _y : Color.lerp(_axis, _dark, off)!);
+          p.text('$key', x(level, i), y(level), 14, found ? const Color(0xff06281a) : here ? _y : Color.lerp(_w, _dim, off)!);
+        }
+      }
+    }
+  }
+  p.text('68?', 24, -58, 19, _y, align: 0);
+}
+
+// A join: the same number in both tables brings a customer and an order together.
+const _names = ['Ana', 'Ben', 'Cem'], _orders = [(2, 40), (1, 25), (2, 60)], _ids = [_y, _b, _v];
+void drawJoin(CoverPen p) {
+  double y(int row) => -44 + row * 38.0;
+  void cell(double x, double at, double w, String text, Color color, bool lit) {
+    p.rect(x, at, w, 32, lit ? const Color(0xff1f3a63) : _dark, r: 4, border: lit ? color : _dim);
+    p.text(text, x + w / 2, at + 16, 14, color);
+  }
+  final place = p.part * 3, now = math.min(place.floor(), 2), inside = place - now;
+  p.text('customer', 58, -62, 12, _mute);
+  p.text('order', 193, -62, 12, _mute);
+  for (final (i, name) in _names.indexed) {
+    final lit = p.part > 0 && _orders[now].$1 == i + 1;
+    cell(14, y(i), 28, '${i + 1}', _ids[i], lit);
+    cell(44, y(i), 58, name, _w, lit);
+  }
+  for (final (j, (id, euro)) in _orders.indexed) {
+    final part = j < now ? 1.0 : j == now ? inside : 0.0, lit = part > 0;
+    cell(150, y(j), 28, '$id', _ids[id - 1], lit);
+    cell(180, y(j), 56, '€$euro', _w, lit);
+    final reach = (part * 2.5).clamp(0.0, 1.0), from = y(id - 1) + 16, to = y(j) + 16;
+    if (lit) p.line([(150, to), (_mix(150, 102, reach), _mix(to, from, reach))], _ids[id - 1], 3);
+    final come = Curves.easeOut.transform(((part - .4) / .5).clamp(0.0, 1.0));
+    p.rect(270, y(j), 106, 32, const Color(0xff101a2f), r: 4, border: _dim);
+    if (come <= 0) continue;
+    p.arrow(240, to, _mix(242, 264, come), to, _g);
+    p.rect(270, y(j), 106 * come, 32, const Color(0xff12382a), r: 4, border: _g);
+    if (come > .8) p.text('${_names[id - 1]} €$euro', 323, to, 14, _w);
+  }
+}
+
+// Bayes: 200 payments, 4 of them are fraud. The alarm finds all of them, but it is also wrong for 10 good ones.
+const _frauds = {33, 87, 121, 166}, _wrong = {8, 29, 52, 71, 95, 104, 138, 149, 175, 190};
+void drawAlarm(CoverPen p) {
+  final scan = 14 + p.during(0, .88, curve: Curves.linear) * 268;
+  var hits = 0, alarms = 0;
+  for (var i = 0; i < 200; i++) {
+    final x = 24 + (i ~/ 10) * 13.0, y = -62 + (i % 10) * 14.0, fraud = _frauds.contains(i), alarm = (fraud || _wrong.contains(i)) && x <= scan;
+    if (alarm) alarms++;
+    if (alarm && fraud) hits++;
+    p.dot(x, y, 3.6, fraud ? _r : alarm ? _b : x <= scan ? const Color(0xff2b5f86) : const Color(0xff24385c));
+    if (alarm) p.dot(x, y, 6.6, Colors.transparent, border: _y, width: 1.8);
+  }
+  if (p.part < .88) p.line([(scan + 5, -72), (scan + 5, 74)], _y.withValues(alpha: .7), 2);
+  p.text('alarm', 330, -52, 13, _y);
+  p.text('$alarms', 330, -30, 22, _y);
+  p.text('fraud', 330, 0, 13, _r);
+  p.text('$hits', 330, 22, 22, _r);
+  final sure = p.part >= .92;
+  p.text(sure ? '${(hits / alarms * 100).round()}%' : '?', 330, 60, sure ? 24 * (2 + p.pulse) / 3 : 20, sure ? _g : _axis);
+}
+
+// A fold from the right: money of a later year is worth less today, 10 % for every year.
+const _cash = [-100.0, 50.0, 50.0, 50.0];
+final _worths = () {
+  final result = [..._cash];
+  for (var i = _cash.length - 2; i >= 0; i--) { result[i] += result[i + 1] / 1.1; }
+  return result;
+}();
+void drawInvestment(CoverPen p) {
+  double x(int year) => 52 + year * 95.0;
+  String euro(double value) => value < 0 ? '−€${-value.round()}' : '€${value.round()}';
+  final steps = p.part * 4;
+  for (final (year, cash) in _cash.indexed) {
+    // The last year comes first.
+    final at = 3 - year, own = (steps - at).clamp(0.0, 1.0), here = own >= .5, last = year == 0 && here;
+    p.text('$year', x(year), -66, 12, _mute);
+    p.rect(x(year) - 35, -52, 70, 34, _dark, r: 6, border: own > 0 ? (cash < 0 ? _r : _b) : _dim);
+    p.text(euro(cash), x(year), -35, 16, cash < 0 ? _r : _b);
+    p.line([(x(year), -18), (x(year), 24)], _dim, 2);
+    if (own > 0) p.line([(x(year), -18), (x(year), _mix(-18, 24, (own * 2).clamp(0.0, 1.0)))], _b, 2.6);
+    p.rect(x(year) - 35, 24, 70, 38, last ? const Color(0xff12382a) : _dark, r: 6, border: last ? _g : here ? _y : _dim, width: last ? 2 * p.pulse : 1.6);
+    if (here) p.text(euro(_worths[year]), x(year), 43, 17, last ? _g : _y);
+    if (year == 0) continue;
+    final on = ((steps - at - .5) * 2).clamp(0.0, 1.0);
+    if (on > 0) p.arrow(x(year) - 36, 43, _mix(x(year) - 40, x(year - 1) + 38, on), 43, _v);
+    p.text('÷1.1', x(year) - 47.5, 72, 11.5, on > 0 ? _v : _axis);
+  }
+}
+
+// An automaton: every coin leads to the next state. At €3 the goods come out.
+const _coinsIn = [[1, 2], [2, 1], [1, 1, 1]];
+void drawMachine(CoverPen p) {
+  const y = 2.0, r = 22.0;
+  double x(int state) => 52 + state * 95.0;
+  _P arc(int from, double part) => (_mix(x(from) + 8, x(from + 2) - 8, part), y - r + 1 - 128 * part * (1 - part));
+  final place = p.part * 3, now = math.min(place.floor(), 2), coins = _coinsIn[now], inside = (place - now) * (coins.length + .6);
+  final step = math.min(inside.floor(), coins.length), move = step < coins.length ? Curves.easeInOut.transform(inside - step) : 0.0;
+  final state = coins.take(step).fold(0, (sum, coin) => sum + coin), sold = state == 3;
+  for (var i = 0; i < 3; i++) {
+    final lit = move > 0 && state == i && coins[step] == 1;
+    p.arrow(x(i) + r + 2, y, x(i + 1) - r - 5, y, lit ? _y : _axis);
+    p.text('1', x(i) + 47.5, y + 13, 13, lit ? _y : _mute);
+  }
+  for (var i = 0; i < 2; i++) {
+    final lit = move > 0 && state == i && coins[step] == 2, color = lit ? _y : _axis;
+    p.line([for (var k = 0; k <= 20; k++) arc(i, k / 20)], color, 2.4);
+    final (x1, y1) = arc(i, .93);
+    p.arrow(x1, y1, arc(i, 1).$1, arc(i, 1).$2, color);
+    p.text('2', arc(i, .5).$1, arc(i, .5).$2 - 10, 13, lit ? _y : _mute);
+  }
+  for (var i = 0; i < 4; i++) {
+    final here = p.part > 0 && state == i && move == 0 || i == 3 && sold;
+    p.dot(x(i), y, r, here ? (i == 3 ? const Color(0xff12382a) : const Color(0xff4a3a12)) : _dark, border: i == 3 ? _g : here ? _y : _b);
+    if (i == 3) p.dot(x(i), y, r - 5, Colors.transparent, border: _g, width: 1.4);
+    p.text('€$i', x(i), y, 14, i == 3 ? _g : _w);
+  }
+  if (step < coins.length) {
+    final (cx, cy) = coins[step] == 2 ? arc(state, move) : (_mix(x(state), x(state + 1), move), y);
+    if (p.part > 0) p.dot(cx, cy, 8 * p.pulse, _y);
+  }
+  // The coins of this customer.
+  for (final (i, coin) in coins.indexed) {
+    final used = i < step;
+    p.dot(52 + i * 36, 58, 14, used ? _dim : _y);
+    p.text('$coin', 52 + i * 36, 58, 15, used ? _mute : const Color(0xff3a2a05));
+  }
+  for (var i = 0; i < 3; i++) { if (i < now || i == now && sold) p.tick(276 + i * 34, 58); }
+}
+
+// A syntax tree: a formula is taken apart, and then worked out from the leaves to the root.
+void drawFormula(CoverPen p) {
+  const nodes = [(236.0, -54.0, '×', .5), (156.0, 2.0, '100', .5), (316.0, 2.0, '+', .5), (268.0, 58.0, '1', .5), (364.0, 58.0, '0.19', .5)];
+  const parents = [0, 0, 0, 2, 2];
+  final grown = p.during(0, .45, curve: Curves.linear) * 5, plus = p.during(.5, .7), times = p.during(.75, .95);
+  p.text('100·(1+0.19)', 14, -54, 15, _mute, align: 0);
+  for (final (i, (x, y, _, _)) in nodes.indexed) {
+    if (i == 0) continue;
+    final (px, py, _, _) = nodes[parents[i]];
+    final seen = (grown - i).clamp(0.0, 1.0), up = parents[i] == 0 ? times : plus;
+    p.line([(px, py), (x, y)], _dim, 2);
+    if (seen > 0) p.line([(px, py), (_mix(px, x, seen), _mix(py, y, seen))], _b, 2.4);
+    if (up > 0) p.line([(x, y), (_mix(x, px, up), _mix(y, py, up))], _y, 3.4);
+  }
+  for (final (i, (x, y, name, align)) in nodes.indexed) {
+    final seen = grown > i, value = i == 0 && times >= 1 ? '€119' : i == 2 && plus >= 1 ? '1.19' : name, known = value != name;
+    final wide = i == 0 && known ? 62.0 : name.length > 2 || known ? 50.0 : 34.0;
+    p.rect(math.min(x - wide / 2, 386 - wide), y - 15, wide, 30, i == 0 && known ? const Color(0xff12382a) : known ? const Color(0xff4a3a12) : _dark, r: 8,
+      border: !seen ? _dim : i == 0 && known ? _g : known ? _y : _b, width: 2);
+    p.text(value, math.min(x, 386 - wide / 2), y, i == 0 && known ? 18 : 15, !seen ? _axis : i == 0 && known ? _g : known ? _y : _w, align: align);
+  }
+  p.text('net', 100, 2, 12, _mute);
+  p.text('tax', 364, 82, 11, _mute);
+}
+
+// Path planning: a wave runs through the free fields. The way back along it is the shortest one.
+const _cols = 15, _rows = 6;
+bool _shelf(int x, int y) => (x == 3 || x == 9) && y < 4 || (x == 6 || x == 12) && y > 1;
+final _wave = () {
+  const start = (0, 1), goal = (14, 4);
+  final far = {start: 0}, before = <(int, int), (int, int)>{}, open = [start];
+  for (var i = 0; i < open.length; i++) {
+    final (x, y) = open[i];
+    for (final next in [(x + 1, y), (x, y + 1), (x, y - 1), (x - 1, y)]) {
+      if (next.$1 < 0 || next.$2 < 0 || next.$1 >= _cols || next.$2 >= _rows || _shelf(next.$1, next.$2) || far.containsKey(next)) continue;
+      far[next] = far[open[i]]! + 1;
+      before[next] = open[i];
+      open.add(next);
+    }
+  }
+  final way = [goal];
+  while (way.last != start) { way.add(before[way.last]!); }
+  return (far: far, way: way.reversed.toList());
+}();
+void drawRobot(CoverPen p) {
+  _P at((int, int) field) => (27 + field.$1 * 24.0, -60 + field.$2 * 25.0);
+  final goal = _wave.way.length - 1, seen = p.during(0, .55, curve: Curves.linear) * goal, drive = p.during(.6, 1) * goal;
+  for (var x = 0; x < _cols; x++) {
+    for (var y = 0; y < _rows; y++) {
+      final (cx, cy) = at((x, y));
+      final far = _wave.far[(x, y)] ?? 999;
+      p.rect(cx - 11, cy - 11.5, 22, 23, _shelf(x, y) ? const Color(0xff6b4a2a) : p.part > 0 && far <= seen ? Color.lerp(const Color(0xff1f6f9c), const Color(0xff17304f), far / goal)! : _dark, r: 3);
+      if (_shelf(x, y)) p.line([(cx - 8, cy), (cx + 8, cy)], const Color(0xffa87842), 2);
+    }
+  }
+  final (gx, gy) = at(_wave.way.last);
+  final done = p.part >= 1, step = math.min(drive.floor(), goal - 1);
+  final (ax, ay) = at(_wave.way[step]);
+  final (bx, by) = at(_wave.way[step + 1]);
+  final rx = _mix(ax, bx, drive - step), ry = _mix(ay, by, drive - step);
+  if (seen >= goal) p.line([for (final field in _wave.way) at(field)], _y.withValues(alpha: .45), 2.4, dash: 4);
+  if (drive > 0) p.line([for (final field in _wave.way.take(step + 1)) at(field), (rx, ry)], _y, 3.4);
+  if (!done) { p.rect(gx - 8, gy - 8, 16, 16, _v, r: 2); p.line([(gx, gy - 8), (gx, gy + 8)], _w, 2); }
+  p.rect(rx - 10, ry - 9, 20, 18, done ? _g : _y, r: 6);
+  p.dot(rx - 4, ry - 1, 2.2, _dark);
+  p.dot(rx + 4, ry - 1, 2.2, _dark);
+}
+
+// A differential equation: at every place the field shows the direction. The sales follow it up to the limit of the market.
+void drawGrowth(CoverPen p) {
+  double x(double year) => 44 + year * 32.4;
+  double y(double share) => 66 - share * 122;
+  double sales(double year) => 1 / (1 + (1 / .03 - 1) * math.exp(-.9 * year));
+  p.axes();
+  for (var i = 0; i < 10; i++) {
+    for (var j = 0; j < 8; j++) {
+      final cx = x(i + .5), share = .07 + j * .13, cy = y(share);
+      if (cx > 205 && share < .15) continue;
+      final slope = -.9 * share * (1 - share) * 122 / 32.4, half = 8 / math.sqrt(1 + slope * slope);
+      p.line([(cx - half, cy - half * slope), (cx + half, cy + half * slope)], const Color(0xff35507e), 1.8);
+    }
+  }
+  p.line([(44, y(1)), (372, y(1))], _v, 1.8, dash: 5);
+  final now = p.part * 10;
+  p.curve(44, x(now), (at) => y(sales((at - 44) / 32.4)), _g, 4);
+  p.dot(x(now), y(sales(now)), 6 * p.pulse, _g);
+  p.text('y′ = r·y·(1−y)', 366, 50, 14, _mute, align: 1);
+}
+
+// A transaction: both accounts change, or none does. After a crash everything goes back.
+void drawBooks(CoverPen p) {
+  final first = p.during(.08, .2), undo = p.during(.4, .5), again = p.during(.56, .68), second = p.during(.7, .84), done = p.part >= .88;
+  final bank = 150 - 50 * (first - undo + again), machine = 50 + 50 * second, sum = (bank + machine).round(), crash = p.part >= .24 && p.part < .5;
+  for (final (x, name, value) in [(24.0, 'bank', bank), (246.0, 'machine', machine)]) {
+    p.rect(x, -56, 120, 70, _dark, r: 8, border: done ? _g : crash ? _r : _b, width: 2);
+    p.line([(x + 12, -30), (x + 108, -30)], _axis, 1.6);
+    p.text(name, x + 60, -43, 13, _mute);
+    p.text('€${value.round()}', x + 60, -7, 22, _w);
+  }
+  p.arrow(152, -14, 238, -14, done ? _g : _axis, width: 3);
+  p.text('€50', 195, -32, 15, _y);
+  final way = again > 0 ? (again + second) / 2 : first / 2 * (1 - undo);
+  if (way > 0 && way < 1) { p.dot(_mix(152, 238, way), -14, 8, _y); p.text('€', _mix(152, 238, way), -14, 11, const Color(0xff3a2a05)); }
+  if (crash) {
+    p.dot(195, 12, 13, _r);
+    p.line([(190, 7), (200, 17)], _w, 3);
+    p.line([(200, 7), (190, 17)], _w, 3);
+  }
+  p.text('€${bank.round()} + €${machine.round()} = €$sum', 195, 48, 18, sum == 200 ? (done ? _g : _w) : _r);
+  if (done) p.tick(336, 48, size: p.pulse);
+}
+
+// Two equations: IT and power need each other. Step by step the costs of both are found.
+void drawShared(CoverPen p) {
+  double x(double it) => 60 + it * 2.45;
+  double y(double power) => 66 - power * 1.12;
+  p.axes(left: 60);
+  p.line([(x(40), y(0)), (x(115), y(125))], _b, 3);
+  p.line([(x(0), y(30)), (x(125), y(117.5))], _v, 3);
+  final points = <_P>[(40, 0)];
+  for (var i = 0; i < 6; i++) {
+    final power = 30 + .7 * points.last.$1;
+    points.addAll([(points.last.$1, power), (40 + .6 * power, power)]);
+  }
+  final place = p.part * (points.length - 1), at = math.min(place.floor(), points.length - 2), part = place - at;
+  final now = (_mix(points[at].$1, points[at + 1].$1, part), _mix(points[at].$2, points[at + 1].$2, part)), done = p.part >= 1;
+  p.line([for (final (a, b) in points.take(at + 1)) (x(a), y(b)), (x(now.$1), y(now.$2))], _y, 2.8);
+  p.dot(x(now.$1), y(now.$2), 6.5 * p.pulse, done ? _g : _y);
+  p.text('power', 54, -66, 12, _v, align: 1);
+  p.text('IT', 370, 77, 12, _b, align: 1);
+  p.text('IT = 40 + 0.6·power', 374, 28, 12, _b, align: 1);
+  p.text('power = 30 + 0.7·IT', 374, 47, 12, _v, align: 1);
+  p.text('€${now.$1.round()}', 104, -44, 20, done ? _g : _y);
+}
+
+// A greedy algorithm: always the biggest coin that still fits.
+const _change = [200, 200, 100, 50, 20, 2, 2];
+void drawChange(CoverPen p) {
+  final place = p.part * _change.length, given = math.min(place.floor(), _change.length);
+  var rest = 574, x = 20.0;
+  for (final coin in _change.take(given)) { rest -= coin; }
+  p.text('€${(rest / 100).toStringAsFixed(2)}', 195, -58, 24, rest == 0 ? _g : _w);
+  p.rect(20, -36, 350, 14, _dark, r: 7);
+  if (rest > 0) p.rect(20, -36, math.max(14, 350 * rest / 574), 14, _b, r: 7);
+  for (final (i, coin) in _change.indexed) {
+    final r = switch (coin) { 200 => 27.0, 100 => 24.0, 50 => 25.0, 20 => 22.0, _ => 17.0 }, part = Curves.easeOut.transform((place - i + .6).clamp(0.0, 1.0)), copper = coin < 10;
+    x += r;
+    if (part > 0) {
+      final y = _mix(-29, 34, part), big = coin >= 100;
+      p.dot(x, y, r * _mix(.4, 1, part), copper ? const Color(0xffc9743a) : coin == 200 ? const Color(0xffd5dbe4) : _y);
+      if (big) p.dot(x, y, (r - 7) * _mix(.4, 1, part), coin == 200 ? _y : const Color(0xffd5dbe4));
+      if (part > .6) p.text(big ? '€${coin ~/ 100}' : '$coin', x, y, copper ? 13 : 16, const Color(0xff3a2a05));
+    } else {
+      p.dot(x, 34, r, Colors.transparent, border: _dim, width: 1.6);
+    }
+    x += r + 5;
+  }
+}
+
+// The central limit theorem: one basket can be anything, but the average of many makes a bell.
+final _baskets = () {
+  const one = [.5, .2, .1, .2];
+  var now = one;
+  final result = [one];
+  for (var n = 1; n < 16; n *= 2) {
+    final next = List.filled(2 * now.length - 1, 0.0);
+    for (final (i, a) in now.indexed) { for (final (j, b) in now.indexed) { next[i + j] += a * b; } }
+    result.add(now = next);
+  }
+  return result;
+}();
+void drawBaskets(CoverPen p) {
+  double x(double euro) => 66 + (euro - 10) * 9.4;
+  final place = p.part * 5, at = math.min(place.floor(), 4), chances = _baskets[at], most = chances.reduce(math.max), last = at == 4;
+  final up = p.part == 0 ? .25 : Curves.easeOut.transform(((place - at) * 2.2).clamp(.25, 1.0)), step = 30 / (chances.length - 1), wide = math.min(44.0, step * 9.4 * .78);
+  for (final (i, chance) in chances.indexed) {
+    final high = 128 * chance / most * up;
+    if (high > .4) p.rect(x(10 + i * step) - wide / 2, 66 - high, wide, high, last ? const Color(0xff2f80b8) : _b.withValues(alpha: .75), r: math.min(3, wide / 3));
+  }
+  p.line([(44, 66), (372, 66)], _axis, 2);
+  // Average 20, variance 140 for one basket.
+  final bell = p.during(.86, 1);
+  double curve(double at) => 66 - 128 * math.exp(-math.pow((at - 66) / 9.4 + 10 - 20, 2) / (2 * 140 / 16));
+  if (bell > 0) p.curve(50, _mix(50, 366, bell), curve, _y, 3.4);
+  for (final euro in const [10, 20, 30, 40]) { p.text('€$euro', x(euro / 1), 77, 11.5, _mute); }
+  p.text('n = ${1 << at}', 366, -56, 20, last ? _y : _w, align: 1);
+}
+
+// Overfitting: a curve that hits every known point is worse for the new ones.
+const _known = [(-.95, .32), (-.7, -.12), (-.45, .1), (-.2, -.42), (.05, -.16), (.3, -.38), (.55, .16), (.78, .2), (.97, .85)];
+const _new = [(-.84, .37), (-.33, -.4), (.18, -.42), (.43, .12), (.88, .36)];
+final _fits = () {
+  // Least squares for every degree from 1 to 7.
+  List<double> fit(int degree) {
+    final n = degree + 1, rows = [for (var i = 0; i < n; i++) [for (var j = 0; j <= n; j++)
+      _known.fold(0.0, (sum, one) => sum + math.pow(one.$1, i) * (j < n ? math.pow(one.$1, j) : one.$2))]];
+    for (var i = 0; i < n; i++) {
+      final best = [for (var k = i; k < n; k++) k].reduce((a, b) => rows[a][i].abs() >= rows[b][i].abs() ? a : b), row = rows[best];
+      rows[best] = rows[i];
+      rows[i] = row;
+      for (var k = 0; k < n; k++) {
+        if (k == i) continue;
+        final times = rows[k][i] / row[i];
+        for (var j = i; j <= n; j++) { rows[k][j] -= times * row[j]; }
+      }
+    }
+    return [for (var i = 0; i < n; i++) rows[i][n] / rows[i][i]];
+  }
+  return [for (var degree = 1; degree <= 7; degree++) fit(degree)];
+}();
+double _fitted(int k, double x) => _fits[k].reversed.fold(0.0, (sum, one) => sum * x + one);
+double _miss(int k, List<_P> points) => math.sqrt(points.fold(0.0, (sum, one) => sum + math.pow(_fitted(k, one.$1) - one.$2, 2)) / points.length);
+final _misses = [for (final points in [_known, _new]) [for (var k = 0; k < 7; k++) _miss(k, points)]];
+final _bestFit = [for (var k = 0; k < 7; k++) k].reduce((a, b) => _misses[1][a] <= _misses[1][b] ? a : b);
+void drawTooGood(CoverPen p) {
+  double x(double at) => 134 + at * 104;
+  double y(double at) => 2 - at * 74;
+  final grow = p.during(0, .74, curve: Curves.linear) * 6, home = p.during(.82, .97), place = _mix(grow, _bestFit / 1, home);
+  final low = math.min(place.floor(), 5), part = place - low, right = home >= 1;
+  p.line([(24, -76), (24, 70), (246, 70)], _axis, 2);
+  p.canvas.save();
+  p.canvas.clipRect(const Rect.fromLTRB(24, -78, 246, 70));
+  p.curve(26, 244, (at) => y(_mix(_fitted(low, (at - 134) / 104), _fitted(low + 1, (at - 134) / 104), part)), right ? _g : _y, 3.2);
+  p.canvas.restore();
+  for (final (a, b) in _known) { p.dot(x(a), y(b), 4.4, _b); }
+  for (final (a, b) in _new) { p.dot(x(a), y(b), 4.2, const Color(0xff0b1526), border: _r, width: 2.2); }
+  // The error for the known and for the new points.
+  double ex(double k) => 278 + k * 15.5;
+  double ey(double miss) => 66 - math.min(miss, .5) * 250;
+  p.line([(270, -66), (270, 70), (378, 70)], _axis, 2);
+  p.text('error', 324, -72, 12, _mute);
+  for (final (i, misses) in _misses.indexed) {
+    final seen = [for (var k = 0; k <= 6; k++) if (k <= grow) (ex(k / 1), ey(misses[k]))];
+    p.line(seen, i == 0 ? _b : _r, 2.8);
+    for (final (a, b) in seen) { p.dot(a, b, 2.8, i == 0 ? _b : _r); }
+  }
+  if (home > 0) p.line([(ex(_bestFit / 1), -58), (ex(_bestFit / 1), 70)], _g, 2, dash: 4);
+}
+
+// Binary search: the price range is halved until as much is bought as is made.
+final _halves = () {
+  var low = 0.0, high = 12.0;
+  final result = <(double, double)>[];
+  for (var i = 0; i < 7; i++) {
+    result.add((low, high));
+    final price = (low + high) / 2;
+    (price - 2) / .8 < (11 - price) / 1.2 ? low = price : high = price;
+  }
+  return result;
+}();
+void drawMarket(CoverPen p) {
+  double x(double amount) => 44 + amount * 35;
+  double y(double price) => 66 - price * 11.8;
+  p.axes();
+  final place = p.part * 7, at = math.min(place.floor(), 6), part = Curves.easeInOut.transform(((place - at) * 2).clamp(0.0, 1.0)), before = _halves[math.max(0, at - 1)], now = _halves[at], done = p.part >= 1;
+  final low = _mix(before.$1, now.$1, part), high = _mix(before.$2, now.$2, part), price = done ? 5.6 : (low + high) / 2;
+  if (!done) p.rect(44, y(high), 326, y(low) - y(high), _v.withValues(alpha: .22));
+  p.line([(x(0), y(11)), (x(9), y(.2))], _b, 3.2);
+  p.line([(x(0), y(2)), (x(9), y(9.2))], const Color(0xfffb923c), 3.2);
+  if (p.part > 0) {
+    p.line([(44, y(price)), (370, y(price))], _y, 2, dash: 5);
+    final made = math.max(0.0, (price - 2) / .8), bought = (11 - price) / 1.2;
+    if (!done) p.line([(x(made), y(price)), (x(bought), y(price))], _r, 6);
+  }
+  p.text('demand', 98, -72, 12, _b, align: 0);
+  p.text('supply', 366, -58, 12, const Color(0xfffb923c), align: 1);
+  if (done) p.dot(x(4.5), y(5.6), 8 * p.pulse, _g);
+  if (p.part > 0) p.text('€${price.toStringAsFixed(2)}', 366, y(price) + (y(price) > 30 ? -14 : 14), 17, done ? _g : _y, align: 1);
+}
+
+// A truth table: all eight cases of the rule (card and at least €50) or code.
+void drawDiscount(CoverPen p) {
+  const names = ['card', 'and €50', 'or code'], y = [-56.0, -24.0, 8.0];
+  for (final (i, name) in names.indexed) { p.text(name, 84, y[i], 13, [_b, _b, _v][i], align: 1); }
+  p.text('−10%', 84, 52, 16, _g, align: 1);
+  p.line([(20, 29), (374, 29)], _axis, 2);
+  for (var column = 0; column < 8; column++) {
+    final x = 112 + column * 36.0, lit = p.part > 0 && column / 8 < p.part, now = lit && (column + 1) / 8 >= p.part && p.part < 1;
+    final facts = [column & 4 > 0, column & 2 > 0, column & 1 > 0], cheaper = facts[0] && facts[1] || facts[2];
+    if (now) p.rect(x - 17, -73, 34, 146, const Color(0xff4a3a12), r: 6);
+    for (final (i, fact) in facts.indexed) {
+      p.rect(x - 14, y[i] - 13, 28, 26, !lit ? _dark : fact ? (i == 2 ? const Color(0xff4b3b86) : const Color(0xff1c5f88)) : const Color(0xff1a2540), r: 5);
+      p.text(fact ? '1' : '0', x, y[i], 15, !lit ? _axis : fact ? _w : _mute);
+    }
+    if (!lit) { p.dot(x, 52, 12, _dark); } else if (cheaper) { p.tick(x, 52); } else { p.dot(x, 52, 12, _dim); p.line([(x - 5, 52), (x + 5, 52)], _mute, 2.6); }
+  }
+}
+
+// A projection: rays from the corners of the parcel to the eye make its picture on the screen.
+const _edges = [(0, 1), (1, 3), (3, 2), (2, 0), (4, 5), (5, 7), (7, 6), (6, 4), (0, 4), (1, 5), (2, 6), (3, 7)];
+void drawParcel(CoverPen p) {
+  // Depth goes to the right, and the side that is near goes down a little.
+  _P seen(double side, double up, double deep) => (30 + deep + side * .5, 2 - up + side * .32);
+  final turn = .5 + .35 * math.sin(p.time * .8), corners = [for (var i = 0; i < 8; i++) () {
+    final a = i & 1 == 0 ? -40.0 : 40.0, up = i & 2 == 0 ? -34.0 : 34.0, b = i & 4 == 0 ? -40.0 : 40.0;
+    return (a * math.cos(turn) - b * math.sin(turn), up, 268 + a * math.sin(turn) + b * math.cos(turn));
+  }()];
+  _P real(int i) => seen(corners[i].$1, corners[i].$2, corners[i].$3);
+  const glass = 132.0, zoom = 1.5;
+  // The picture is drawn a little bigger than it is.
+  _P picture(int i) { final (side, up, deep) = corners[i]; return seen(side * glass / deep * zoom, up * glass / deep * zoom, glass); }
+  final rays = p.during(0, .6, curve: Curves.linear) * 8, lines = p.during(.55, .95, curve: Curves.linear) * 12, eye = seen(0, 0, 0);
+  // Its faces, the far ones first.
+  for (final face in const [[4, 5, 7, 6], [2, 3, 7, 6], [0, 1, 3, 2]]) { p.area([for (final i in face) real(i)], Color.lerp(const Color(0xff8a5a2c), const Color(0xffc98a4b), face.first == 0 ? .35 : face.first == 2 ? 1 : 0)!); }
+  for (final (a, b) in _edges) { p.line([real(a), real(b)], const Color(0xfff3c892), 1.8); }
+  for (var i = 0; i < 8; i++) {
+    final part = (rays - i).clamp(0.0, 1.0);
+    if (part <= 0) continue;
+    final (x1, y1) = real(i);
+    final (x2, y2) = picture(i);
+    final first = (part * 2).clamp(0.0, 1.0), then = (part * 2 - 1).clamp(0.0, 1.0);
+    p.line([(x1, y1), (_mix(x1, x2, first), _mix(y1, y2, first))], _y.withValues(alpha: .5), 1.3);
+    if (then > 0) p.line([(x2, y2), (_mix(x2, eye.$1, then), _mix(y2, eye.$2, then))], _y.withValues(alpha: .5), 1.3);
+  }
+  final screen = [seen(-58, 48, glass), seen(58, 48, glass), seen(58, -48, glass), seen(-58, -48, glass)];
+  p.area(screen, _b.withValues(alpha: .2));
+  p.line([...screen, screen.first], _b, 2.4);
+  for (final (i, (a, b)) in _edges.indexed) {
+    final part = (lines - i).clamp(0.0, 1.0);
+    final (x1, y1) = picture(a);
+    final (x2, y2) = picture(b);
+    if (part > 0) p.line([(x1, y1), (_mix(x1, x2, part), _mix(y1, y2, part))], p.part >= 1 ? _g : _w, 2.4);
+  }
+  for (var i = 0; i < 8; i++) { if (rays >= i + .5) p.dot(picture(i).$1, picture(i).$2, 3, _y); }
+  p.area([for (var i = 0; i <= 20; i++) (eye.$1 - 16 + i * 1.6, eye.$2 - 10 * math.sin(i / 20 * math.pi)), for (var i = 20; i >= 0; i--) (eye.$1 - 16 + i * 1.6, eye.$2 + 10 * math.sin(i / 20 * math.pi))], _w);
+  p.dot(eye.$1 + 3, eye.$2, 6, const Color(0xff1e90cd));
+  p.dot(eye.$1 + 4, eye.$2, 2.8, const Color(0xff081220));
 }

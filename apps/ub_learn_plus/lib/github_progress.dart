@@ -18,6 +18,8 @@ typedef Json = Map<String, dynamic>;
 /// The private data repository is separate from the public application source.
 const progressRepository = 'atchoglogilbert5/ub-learn-plus-progress';
 const progressFile = 'learn-plus-progress.json';
+/// Raising this sets the reading of all courses back to the beginning: what was stored under a smaller number is ignored.
+const readingReset = 1;
 
 String _cloudStatus(CourseStatus status) => switch (status) {
   CourseStatus.active => 'active',
@@ -39,6 +41,7 @@ Json progressSnapshot(ProgressStore store, {Json? previous}) {
         'position': store.position(course),
         'updatedAt': store.positionUpdated(course),
         'completed': store.read(course),
+        'reset': readingReset,
       },
       'tests': {
         ...(old?['tests'] as Json? ?? {}),
@@ -118,9 +121,10 @@ Future<void> mergeProgress(ProgressStore store, Json cloud) async {
     final row = rows[course.id] as Json?;
     if (row == null) continue;
     final read = row['reading'] as Json;
-    await store.mergeReading(course, position: (read['position'] as num?)?.toDouble(),
+    final counts = read['reset'] == readingReset;
+    await store.mergeReading(course, position: counts ? (read['position'] as num?)?.toDouble() : null,
       updated: read['updatedAt'] as int, started: row['started'] as bool,
-      read: read['completed'] as bool);
+      read: counts && read['completed'] as bool);
     if (row['unclear'] case final marks?) await store.mergeUnclear(course, unclearFromJson(marks));
     final script = scripts[course.id];
     if (script != null) {
