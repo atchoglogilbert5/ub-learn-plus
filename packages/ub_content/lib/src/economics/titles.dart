@@ -1,6 +1,6 @@
 /// Titles for the paragraphs of the general theory, by lesson.
 const Map<String, List<String>> bwlTitles = {
-  '1.1': ['What BWL studies', 'The economic principle'],
+  '1.1': ['What BWL studies', 'The economic principle', 'Production factors (produktionsfaktororientiert)', 'Decisions (entscheidungsorientiert)', 'Systems (systemorientiert)', 'Institutions (institutionenökonomieorientiert)'],
   '1.2': ['From bookkeeping to a discipline', 'From recording to planning'],
   '1.3': ['Theories of the entrepreneur', 'What entrepreneurs do'],
   '1.4': ['Objectives, strategy, planning', 'Profit and liquidity'],

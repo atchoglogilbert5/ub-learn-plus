@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ub_content/ub_content.dart';
 import 'package:ub_learn_plus/diagram_view.dart';
+import 'package:ub_learn_plus/figure_view.dart';
 import 'package:ub_learn_plus/main.dart';
 import 'package:ub_learn_plus/progress_circle.dart';
 import 'package:ub_learn_plus/progress_store.dart';
@@ -41,6 +42,13 @@ Future<void> openMenu(WidgetTester tester, String entry) async {
   await tester.pumpAndSettle();
 }
 
+// Only what is near the screen is built, so a high screen shows a whole lesson.
+void useHighScreen(WidgetTester tester) {
+  tester.view.physicalSize = const Size(800, 5000);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+}
+
 // "Start reading" was pressed for Mathematics I.
 final mathsStarted = <String, Object>{startedKeyFor(mathematik1): true};
 
@@ -55,7 +63,10 @@ void main() {
     await openMaths(tester);
     final bar = find.byType(ProgressCircle);
     expect(find.text('ÜBUNGSBLATT 1'), findsOneWidget);
-    expect(find.text('ÜBUNGSBLATT 10'), findsNothing); // Distant sheets are not built.
+    // Distant sheets are not built, and not even the rest of the lesson.
+    expect(find.text('ÜBUNGSBLATT 10'), findsNothing);
+    expect(find.byKey(const ValueKey('1.1:p0')), findsOneWidget);
+    expect(find.byKey(const ValueKey('1.1:ms5')), findsNothing);
     final originalPosition = tester.getTopLeft(bar);
     expect(tester.widget<Scaffold>(find.byType(Scaffold)).backgroundColor, Colors.black);
     expect(find.byType(LinearProgressIndicator), findsNothing);
@@ -369,7 +380,35 @@ void main() {
     expect(diagrams, greaterThan(10));
     await tester.pumpWidget(const SizedBox.shrink());
   });
+  testWidgets('drawings fit on a small phone with large text, and a tap opens them larger in the centre', (tester) async {
+    tester.view.physicalSize = const Size(320, 6000);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    for (final (course, number) in [('mathematik_1', '3.4'), ('formal_logic', '6.1'), ('functional_programming', '2.4'), ('bwl', '8.2'), ('vwl', '5.3')]) {
+      await tester.pumpWidget(MaterialApp(home: ReadingScreen(scripts[course]!, key: UniqueKey(), review: number)));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: course);
+      expect(find.byType(FigureView), findsWidgets, reason: course);
+      expect(tester.getSize(find.byType(FigureView).first).width, lessThanOrEqualTo(320), reason: course);
+    }
+    tester.view.physicalSize = const Size(320, 640);
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.byType(FigureView), 200, scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(FigureView).first);
+    await tester.pumpAndSettle();
+    expect(find.byType(InteractiveViewer), findsOneWidget);
+    expect((tester.getCenter(find.byType(InteractiveViewer)).dy - 320).abs(), lessThan(60));
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+    expect(find.byType(InteractiveViewer), findsNothing);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
   testWidgets('highlighting a word next to formulas marks exactly that word', (tester) async {
+    useHighScreen(tester);
     await openMaths(tester);
     Future<void> mark(String id, String word) async {
       final theory = find.byKey(ValueKey(id));
@@ -390,8 +429,8 @@ void main() {
     await mark('1.1:p0', 'quantified');
     await mark('1.1:p2', 'laws');
     await openMenu(tester, '1');
-    await mark('2.1:ms0', 'exactly');
     await mark('2.1:p0', 'inclusions');
+    await mark('2.1:ms0', 'exactly');
   });
   testWidgets('a course opened before the Start reading button existed is not active but keeps its place', (tester) async {
     final key = progressKeyFor(functionalProgramming);
@@ -452,6 +491,7 @@ void main() {
     }
   });
   testWidgets('a lesson shows titles, then the task in English and German, then the practice', (tester) async {
+    useHighScreen(tester);
     await tester.pumpWidget(const MathsReader());
     await tester.pumpAndSettle();
     await tester.tap(find.text('Start'));
@@ -611,6 +651,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
   testWidgets('only clickable definitions are blue and ordinary text is never red', (tester) async {
+    useHighScreen(tester);
     tester.binding.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
     addTearDown(tester.binding.platformDispatcher.clearPlatformBrightnessTestValue);
     await openMaths(tester);

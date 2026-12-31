@@ -1,5 +1,14 @@
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ub_content/src/databases/figures.dart';
+import 'package:ub_content/src/economics/bwl_figures.dart';
+import 'package:ub_content/src/economics/vwl_figures.dart';
+import 'package:ub_content/src/formal_logic/figures.dart';
+import 'package:ub_content/src/formal_logic/practice_figures.dart';
+import 'package:ub_content/src/functional_programming/figures.dart';
+import 'package:ub_content/src/functional_programming/practice_figures.dart';
+import 'package:ub_content/src/mathematik_1/figures.dart';
+import 'package:ub_content/src/mathematik_1/practice_figures.dart';
 import 'package:ub_content/ub_content.dart';
 
 void main() {
@@ -124,6 +133,37 @@ void main() {
         }
         if ({'functional_programming', 'bwl', 'vwl', 'databases'}.contains(script.course.id)) expect(titles, isNotEmpty, reason: reason);
         expect({for (final (label, _) in lesson.examples) label}, {'Example'}, reason: reason);
+      }
+    }
+  });
+  test('every drawing stands behind its text and has a caption', () {
+    final all = {
+      'mathematik_1': {...mathsFigures, ...mathsPracticeFigures}, 'functional_programming': {...haskellFigures, ...haskellPracticeFigures},
+      'formal_logic': {...logicFigures, ...logicPracticeFigures}, 'databases': databasesFigures, 'bwl': bwlFigures, 'vwl': vwlFigures,
+    };
+    expect(all.keys, unorderedEquals(scripts.keys));
+    // Every lesson shows at least one drawing.
+    for (final MapEntry(:key, :value) in scripts.entries) {
+      for (final lesson in value.sheets.expand((sheet) => sheet.lessons)) {
+        expect(lesson.blocks.any((block) => block is FigureBlock || block is DiagramBlock), isTrue, reason: '$key ${lesson.number}');
+      }
+    }
+    for (final MapEntry(:key, value: figures) in all.entries) {
+      final blocks = scripts[key]!.sheets.expand((sheet) => sheet.lessons).expand((lesson) => lesson.blocks).toList();
+      final placed = [for (final block in blocks) if (block is FigureBlock && block.id.endsWith(':figure')) block.id.replaceAll(':figure', '')];
+      expect(placed, unorderedEquals(figures.keys), reason: key);
+      expect(figures.length, greaterThan(20), reason: key);
+      for (final (i, block) in blocks.indexed) {
+        if (block is! FigureBlock) continue;
+        // A drawing has an id of its own, so the highlights in the texts keep their place.
+        if (block.id.endsWith(':figure')) expect(block.id, '${blocks[i - 1].id}:figure');
+        final Figure(:caption, :height, :marks) = block.figure;
+        expect(caption, matches(RegExp(r'^[A-Z0-9$`€(].*[.]$')), reason: block.id);
+        expect(height, inInclusiveRange(30, 260), reason: block.id);
+        expect(marks, isNotEmpty, reason: block.id);
+        for (final text in [caption, for (final mark in marks) if (mark is Note) mark.text]) {
+          expect(r'$'.allMatches(text).length.isEven && '`'.allMatches(text).length.isEven, isTrue, reason: '${block.id}: $text');
+        }
       }
     }
   });

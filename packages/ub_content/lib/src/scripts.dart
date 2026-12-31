@@ -1,9 +1,14 @@
 import 'courses.dart';
 import 'databases/script.dart';
 import 'economics/bwl.dart';
+import 'economics/bwl_figures.dart';
 import 'economics/glossary.dart';
 import 'economics/titles.dart';
 import 'economics/vwl.dart';
+import 'economics/vwl_figures.dart';
+import 'figure.dart';
+import 'formal_logic/figures.dart';
+import 'formal_logic/practice_figures.dart';
 import 'formal_logic/matching_examples.dart';
 import 'formal_logic/sheets.dart';
 import 'functional_programming/script.dart';
@@ -17,9 +22,9 @@ final Map<String, Script> scripts = {
   for (final script in [
     mathematik1Script,
     functionalProgrammingScript,
-    _fromTopics(formalLogic, formalLogicSheets, glossary),
-    _fromTopics(bwl, bwlSheets, economicsGlossary, bwlTitles),
-    _fromTopics(vwl, vwlSheets, economicsGlossary, vwlTitles),
+    _fromTopics(formalLogic, formalLogicSheets, glossary, {...logicFigures, ...logicPracticeFigures}),
+    _fromTopics(bwl, bwlSheets, economicsGlossary, bwlFigures, bwlTitles),
+    _fromTopics(vwl, vwlSheets, economicsGlossary, vwlFigures, vwlTitles),
     databasesScript,
   ]) script.course.id: script,
 };
@@ -27,13 +32,13 @@ final Map<String, Script> scripts = {
 const _logicSheets = 'https://www.math.uni-bielefeld.de/~frettloe/teach/logik';
 
 // Courses whose texts are stored as Topic or StudyTopic.
-Script _fromTopics(Course course, List<Sheet> sheets, Map<String, String> glossary,
+Script _fromTopics(Course course, List<Sheet> sheets, Map<String, String> glossary, Map<String, Figure> figures,
     [Map<String, List<String>> titles = const {}]) => Script(course, [
   for (final (i, sheet) in sheets.indexed)
     ScriptSheet(sheet.title, number: sheet.number, [
       for (final (j, topic) in sheet.topics.indexed) _lesson('${sectionNumber(sheet, i)}.${j + 1}', topic, titles),
     ]),
-], glossary, label: sectionLabel(course), heading: isTheoryOnly(course) ? sectionLabel(course) : 'Übungsblatt');
+], glossary, label: sectionLabel(course), heading: isTheoryOnly(course) ? sectionLabel(course) : 'Übungsblatt', figures: figures);
 
 Lesson _lesson(String number, Topic topic, Map<String, List<String>> titles) {
   Example example(String id, String problem, String solution) =>

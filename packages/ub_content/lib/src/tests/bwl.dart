@@ -21,6 +21,38 @@ const bwlQuestions = r'''
 - No, productive processes always make a loss
 ! Productivity compares quantities. Profitability also needs prices and costs.
 
+# 1.1.3
+? What does the production-factor approach (produktionsfaktororientierte BWL) design?
++ The combination of production factors in firms
+- Decision models for firms
+- The rules for exchange between economic agents
+- Feedback loops between firms and households
+! In German: Gestaltung der Kombination von Produktionsfaktoren in Betrieben.
+
+# 1.1.4
+? Which approach develops decision models (Entscheidungsmodelle)?
++ The decision-oriented approach (entscheidungsorientiert)
+- The production-factor approach (produktionsfaktororientiert)
+- The systems approach (systemorientiert)
+- The institutional approach (institutionenökonomieorientiert)
+! They are made for the decisions that firms have to make.
+
+# 1.1.5
+? The systems approach (systemorientierte BWL) develops cybernetic systems. What do they show?
++ Feedback loops (Regelkreise) in and between firms and households
+- The best combination of production factors
+- The rules for exchange between economic agents
+- The goal and the alternatives of one decision
+! Both are part of it: the loops inside firms and households and the loops between them.
+
+# 1.1.6
+? What does the institutional approach (institutionenökonomieorientierte BWL) design?
++ The framework for exchange (Tauschprozesse) between economic agents
+- The combination of production factors in firms
+- Decision models for firms
+- Feedback loops inside a household
+! In German: Gestaltung des institutionellen Rahmens von Tauschprozessen zwischen den Wirtschaftssubjekten.
+
 # 1.2.1
 ? A shop sells goods on credit. What does it record at the time of the sale?
 + Revenue and a receivable
@@ -87,6 +119,7 @@ const bwlQuestions = r'''
 
 # 2.1.1
 ? A new pump is developed in 2021, first sold in 2024 and used by most farms in 2032. Which year marks the innovation?
+@ pump_years
 = 2024
 ! 2021 is the invention, and 2032 stands for diffusion.
 
@@ -187,6 +220,7 @@ const bwlQuestions = r'''
 
 # 3.3.2
 ? The first €10,000 are tax-free, everything above is taxed at 20 %. How much tax is due on €25,000, in euros?
+@ tax_free
 = 3000
 ! Only €15,000 are taxed: 0.20 × 15,000 = 3,000.
 
@@ -242,6 +276,7 @@ const bwlQuestions = r'''
 
 # 4.2.1
 ? A firm has assets of €80,000 and liabilities of €30,000. How high is its equity in euros?
+@ balance
 = 50000
 ! Equity = assets − liabilities.
 
@@ -268,6 +303,7 @@ const bwlQuestions = r'''
 
 # 4.3.1
 ? Revenue is €20,000, other expenses are €12,000 and depreciation is €3,000. What is the profit in euros?
+@ profit
 = 5000
 ! Depreciation is an expense too: 20,000 − 12,000 − 3,000 = 5,000.
 
@@ -281,6 +317,7 @@ const bwlQuestions = r'''
 
 # 4.4.1
 ? Opening cash is €5,000. Operating flow is +€8,000, investing −€6,000, financing +€2,000. What is the closing cash in euros?
+@ cash
 = 9000
 ! 5,000 + 8,000 − 6,000 + 2,000 = 9,000.
 
@@ -391,6 +428,7 @@ const bwlQuestions = r'''
 
 # 6.3.1
 ? €1,210 arrive in two years. What is the present value at 10 % in euros?
+@ two_years
 = 1000
 ! 1,210 ÷ 1.1² = 1,000.
 
@@ -436,6 +474,7 @@ const bwlQuestions = r'''
 
 # 7.1.2
 ? A morphological box has 4 materials, 3 shapes and 2 colours. How many combinations are there?
+@ morphological
 = 24
 ! 4 × 3 × 2 = 24.
 
@@ -621,11 +660,13 @@ const bwlQuestions = r'''
 
 # 9.3.2
 ? Three stations in a line can handle 70, 40 and 55 units per hour. What is the capacity of the line per hour?
+@ stations
 = 40
 ! The slowest station is the bottleneck.
 
 # 9.3.2
 ? In the line with 70, 40 and 55 units per hour, the middle station is improved to 60. What is the new capacity?
+@ stations_improved
 = 55
 ! Now the station with 55 is the bottleneck.
 

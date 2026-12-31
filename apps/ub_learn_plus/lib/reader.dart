@@ -10,6 +10,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:ub_content/ub_content.dart';
 import 'package:ub_ui/ub_ui.dart';
 import 'diagram_view.dart';
+import 'figure_view.dart';
 import 'progress.dart';
 import 'progress_circle.dart';
 import 'progress_store.dart';
@@ -18,13 +19,27 @@ import 'github_refresh.dart';
 import 'status.dart';
 import 'tests.dart';
 
-// One lazily built list item per lesson. Reading progress is measured by lesson
-// and weighted by text length, so it never depends on estimated list heights.
+// Reading progress is weighted by text length, so it never depends on estimated list heights.
 class _Entry {
   final int sheet;
   final Lesson lesson;
   final bool first, last;
   const _Entry(this.sheet, this.lesson, {required this.first, required this.last});
+}
+// One lazily built list item: a title, a block of a lesson, the end of the script or a test.
+// The items are small, so that scrolling stays smooth: a lesson is never built all at once.
+enum _Kind { text, end, test }
+typedef _Build = Widget Function(BuildContext context, _LessonView view, Color ink, bool dark);
+class _Part {
+  final _Kind kind;
+  final int entry;
+  final Block? block;
+  final _Build? build;
+  // The sheet number of a test, null for the final test.
+  final int? section;
+  const _Part(this.entry, _Build this.build, [this.block]) : kind = _Kind.text, section = null;
+  const _Part.end(this.entry) : kind = _Kind.end, block = null, build = null, section = null;
+  const _Part.test(this.entry, this.section) : kind = _Kind.test, block = null, build = null;
 }
 class _Index {
   final Script script;
@@ -37,23 +52,54 @@ class _Index {
       for (final (j, lesson) in sheet.lessons.indexed)
         _Entry(i, lesson, first: j == 0, last: j == sheet.lessons.length - 1),
   ];
+  late final List<_Part> parts = [
+    for (final (i, entry) in entries.indexed) ...[
+      ..._LessonView.partsOf(i, entry.lesson),
+      // The text ends here; only tests follow.
+      if (i == entries.length - 1) _Part.end(i),
+      if (entry.last) _Part.test(i, script.numberOf(entry.sheet)),
+    ],
+    _Part.test(entries.length - 1, null),
+  ];
+  late final int end = parts.indexWhere((part) => part.kind == _Kind.end);
+  int _length(Block? block) => switch (block) {
+    null => 0,
+    TextBlock(:final text) => text.length,
+    MathBlock() || HeadingBlock() => 60,
+    CodeBlock(:final code) => 40 * '\n'.allMatches(code).length + 60,
+    TableBlock(:final rows) => 50 * rows.length,
+    DiagramBlock() || FigureBlock() => 250,
+  };
+  // Titles and labels of a lesson count this much together.
+  static const _titles = 400;
   late final List<double> starts = () {
     final sums = <double>[0];
     for (final entry in entries) {
-      var length = 400;
-      for (final block in entry.lesson.blocks) {
-        length += switch (block) {
-          TextBlock(:final text) => text.length,
-          MathBlock() || FigureBlock() || HeadingBlock() => 60,
-          CodeBlock(:final code) => 40 * '\n'.allMatches(code).length + 60,
-          TableBlock(:final rows) => 50 * rows.length,
-          DiagramBlock() => 250,
-        };
-      }
-      sums.add(sums.last + length);
+      sums.add(sums.last + entry.lesson.blocks.fold(_titles, (sum, block) => sum + _length(block)));
     }
     return [for (final sum in sums) sum / sums.last];
   }();
+  // Where each part starts, and the end. Tests are no reading, so they have no length.
+  late final List<double> partStarts = () {
+    final counts = List.filled(entries.length, 0), sums = List.filled(entries.length, 0.0);
+    for (final part in parts.where((part) => part.kind == _Kind.text)) {
+      counts[part.entry]++;
+      sums[part.entry] += _length(part.block);
+    }
+    final result = <double>[], done = List.filled(entries.length, 0.0);
+    for (final part in parts) {
+      final i = part.entry, from = starts[i], to = starts[i + 1];
+      if (part.kind != _Kind.text) { result.add(to); continue; }
+      result.add(from + (to - from) * done[i]);
+      done[i] += (_length(part.block) + _titles / counts[i]) / (sums[i] + _titles);
+    }
+    return result..add(1);
+  }();
+  int partAt(double progress) {
+    var index = end;
+    while (index > 0 && partStarts[index] > progress) { index--; }
+    return index;
+  }
   int entryAt(double progress) {
     var index = entries.length - 1;
     while (index > 0 && starts[index] > progress) { index--; }
@@ -122,17 +168,16 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
   Course get _course => widget.script.course;
   final ScrollController _scroll = ScrollController();
   final ValueNotifier<double> _progress = ValueNotifier(0);
-  static const _anchorKey = ValueKey('reading-anchor');
   final GlobalKey _viewportKey = GlobalKey();
-  late final List<GlobalKey> _itemKeys = List.generate(_entries.length, (_) => GlobalKey());
-  final GlobalKey _endKey = GlobalKey(), _reviewKey = GlobalKey();
+  late final List<_Part> _parts = _index.parts;
+  late final List<GlobalKey> _itemKeys = List.generate(_parts.length, (_) => GlobalKey());
   // The tests by sheet number, and the final test under null.
   final Map<int?, TestState> _tests = {};
-  int _anchor = 0; // The topic placed at scroll offset zero.
+  int _anchor = 0; // The part placed at scroll offset zero.
+  int _near = 0; // The part that was last at the top of the screen.
   final Map<String, List<List<int>>> _marks = {};
   SharedPreferences? _prefs;
   ProgressStore? _store;
-  final Map<int?, GlobalKey> _testKeys = {};
   // The test that was opened from the menu. Going there skips the text before
   // it, so it does not move the reading position.
   ({int? section})? _skippedTo;
@@ -172,12 +217,13 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
     // Also covers readers who had reached the end before completion was stored.
     if (saved >= 0.999999) _markCompleted();
     final review = _entries.indexWhere((entry) => entry.lesson.number == widget.review);
-    _goTo(review < 0 ? saved : _starts[review]);
-    if (review >= 0 && widget.reviewBlock != null) {
+    final block = widget.reviewBlock == null ? -1 : _parts.indexWhere((part) => part.block?.id == widget.reviewBlock);
+    _goTo(review < 0 ? saved : block < 0 ? _starts[review] : _index.partStarts[block]);
+    if (review >= 0 && block >= 0) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        final block = _reviewKey.currentContext;
+        final target = _itemKeys[block].currentContext;
         // A little above it stands the title of its part.
-        if (mounted && block != null) unawaited(Scrollable.ensureVisible(block, alignment: .08));
+        if (mounted && target != null) unawaited(Scrollable.ensureVisible(target, alignment: .08));
       });
     }
   }
@@ -221,40 +267,45 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
     final object = key.currentContext?.findRenderObject();
     return object is RenderBox && object.attached && object.hasSize ? object : null;
   }
+  double _topOf(int part, RenderBox viewport) => switch (_box(_itemKeys[part])) {
+    // Items that are kept although they are far away have no place.
+    final box? when box.size.height > 0 => box.localToGlobal(Offset.zero, ancestor: viewport).dy,
+    _ => double.nan,
+  };
+  // The first part that reaches into the screen. Only parts near the screen are built, and always the one at the
+  // anchor, which can be far away. So this looks back for a part that starts above the screen, and then forward.
+  int? _firstVisible(RenderBox viewport) {
+    var index = _near;
+    while (index > 0 && !(_topOf(index, viewport) <= 0)) { index--; }
+    for (; index < _parts.length; index++) {
+      if (_topOf(index, viewport) + (_box(_itemKeys[index])?.size.height ?? 0) > 0) return _near = index;
+    }
+    return null;
+  }
   void _updateProgress() {
     if (!mounted || !_scroll.hasClients || _restoring) return;
     final viewport = _box(_viewportKey);
     if (viewport == null || !_scroll.position.hasContentDimensions) return;
-    double? next;
+    final first = _firstVisible(viewport);
+    if (first == null) return;
     // The tests are no reading, so the end is where the script ends, not the final test.
-    final end = _box(_endKey);
-    final atEnd = end != null &&
-      end.localToGlobal(Offset.zero, ancestor: viewport).dy + end.size.height <= viewport.size.height + 0.5;
+    final end = _topOf(_index.end, viewport);
+    final atEnd = first > _index.end ||
+      !end.isNaN && end + _box(_itemKeys[_index.end])!.size.height <= viewport.size.height + 0.5;
     if (_skippedTo case final skipped?) {
-      final test = switch (_testKeys[skipped.section]) { final key? => _box(key), null => null };
-      final top = test?.localToGlobal(Offset.zero, ancestor: viewport).dy;
-      if (atEnd || (top != null && top < viewport.size.height && top + test!.size.height > 0)) return;
+      final test = _testAt(skipped.section), top = _topOf(test, viewport);
+      if (atEnd || top < viewport.size.height && top + _box(_itemKeys[test])!.size.height > 0) return;
       _skippedTo = null; // Back in the text, reading counts again.
     }
-    if (atEnd) {
-      next = 1;
-    } else {
-      for (var i = 0; i < _itemKeys.length; i++) {
-        final box = _box(_itemKeys[i]);
-        if (box == null || box.size.height <= 0) continue;
-        final top = box.localToGlobal(Offset.zero, ancestor: viewport).dy;
-        if (top + box.size.height <= 0) continue;
-        final fraction = (-top / box.size.height).clamp(0.0, 1.0).toDouble();
-        next = _starts[i] + fraction * (_starts[i + 1] - _starts[i]);
-        break;
-      }
-    }
+    final fraction = (-_topOf(first, viewport) / _box(_itemKeys[first])!.size.height).clamp(0.0, 1.0);
+    final starts = _index.partStarts, next = atEnd ? 1.0 : starts[first] + fraction * (starts[first + 1] - starts[first]);
     if (next == 1) _markCompleted();
-    if (next == null || (next - _progress.value).abs() < 0.0000001) return;
+    if ((next - _progress.value).abs() < 0.0000001) return;
     _progress.value = next;
     _saveTimer?.cancel();
     _saveTimer = Timer(const Duration(milliseconds: 350), _saveProgress);
   }
+  int _testAt(int? section) => _parts.lastIndexWhere((part) => part.kind == _Kind.test && part.section == section);
   // Positions are read after layout, never while the offset is still changing.
   void _scheduleUpdate() {
     if (_scheduled) return;
@@ -265,12 +316,13 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
     });
     WidgetsBinding.instance.scheduleFrame();
   }
-  // Re-anchors the list at the target topic, so the topics in between are never built.
+  // Re-anchors the list at the target part, so the parts in between are never built.
   void _goTo(double target) {
-    final index = _index.entryAt(target);
-    final fraction = ((target - _starts[index]) / (_starts[index + 1] - _starts[index])).clamp(0.0, 1.0).toDouble();
+    final index = _index.partAt(target), starts = _index.partStarts;
+    final length = starts[index + 1] - starts[index];
+    final fraction = length <= 0 ? 0.0 : ((target - starts[index]) / length).clamp(0.0, 1.0);
     _restoring = true;
-    setState(() => _anchor = index);
+    setState(() => _anchor = _near = index);
     if (_scroll.hasClients) _scroll.jumpTo(0);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -288,17 +340,14 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
   }
   // Opens a test and brings it to the top of the screen.
   void _goToTest(int? section) {
-    final index = section == null ? _entries.length - 1
-      : _entries.lastIndexWhere((entry) => widget.script.numberOf(entry.sheet) == section);
-    _skippedTo = index == _index.entryAt(_progress.value) ? null : (section: section);
+    final index = _testAt(section);
+    _skippedTo = _parts[index].entry == _index.entryAt(_progress.value) ? null : (section: section);
     _tests.putIfAbsent(section, TestState.new).open = true;
     _restoring = true;
-    setState(() => _anchor = section == null ? _entries.length : index);
+    setState(() => _anchor = _near = index);
     if (_scroll.hasClients) _scroll.jumpTo(0);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      final test = _testKeys[section]?.currentContext;
-      if (test != null) unawaited(Scrollable.ensureVisible(test));
       _restoring = false;
       _scheduleUpdate();
     });
@@ -381,7 +430,6 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
     final store = _store;
     if (store == null || widget.review != null) return const SizedBox.shrink();
     return Padding(
-      key: _testKeys.putIfAbsent(section, () => GlobalKey()),
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 34),
       child: Center(heightFactor: 1, child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 760),
@@ -392,40 +440,10 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
   }
 
   Widget _item(int index, Color ink, Color accent) {
-    if (index == _entries.length) return _test(null);
-    final entry = _entries[index];
-    final lesson = Padding(
-      key: _itemKeys[index],
-      padding: EdgeInsets.fromLTRB(16, index == 0 ? 24 : 0, 16,
-        entry.last ? 30 : 0),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 760),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            if (entry.first)
-              Container(
-                padding: const EdgeInsets.only(bottom: 15, top: 8),
-                decoration: BoxDecoration(border: Border(bottom: BorderSide(color: accent.withValues(alpha: .45)))),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('${widget.script.heading.toUpperCase()} ${widget.script.numberOf(entry.sheet)}', style: TextStyle(color: ink,
-                    fontWeight: FontWeight.w800, letterSpacing: 1.0, fontSize: 12)),
-                  const SizedBox(height: 8),
-                  Text(widget.script.sheets[entry.sheet].title, style: TextStyle(color: ink, fontSize: 25, fontWeight: FontWeight.w800)),
-                ]),
-              ),
-            _LessonView(index: _index, lesson: entry.lesson,
-              target: entry.lesson.number == widget.review ? widget.reviewBlock : null, targetKey: _reviewKey,
-              marks: _marks, onMark: _editMark, onFormula: _toggleFormula),
-          ]),
-        ),
-      ),
-    );
-    if (!entry.last) return lesson;
-    return Column(children: [
-      lesson,
-      // The text ends here; only tests follow.
-      if (index == _entries.length - 1) Padding(
-        key: _endKey,
+    final part = _parts[index];
+    return KeyedSubtree(key: _itemKeys[index], child: switch (part.kind) {
+      _Kind.test => _test(part.section),
+      _Kind.end => Padding(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
         child: Column(children: [
           Icon(Icons.flag_rounded, color: accent, size: 32),
@@ -433,8 +451,16 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
           Text('Reading complete', textAlign: TextAlign.center, style: TextStyle(color: ink, fontWeight: FontWeight.w700)),
         ]),
       ),
-      _test(widget.script.numberOf(entry.sheet)),
-    ]);
+      _Kind.text => Padding(
+        padding: EdgeInsets.fromLTRB(16, index == 0 ? 24 : 0, 16, 0),
+        child: Center(heightFactor: 1, child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 760),
+          child: SizedBox(width: double.infinity, child: Align(alignment: Alignment.topLeft, heightFactor: 1,
+            child: _LessonView(index: _index, entry: _entries[part.entry], part: part,
+              marks: _marks, onMark: _editMark, onFormula: _toggleFormula))),
+        )),
+      ),
+    });
   }
 
   @override
@@ -514,15 +540,17 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
                 physics: physics,
                 key: _viewportKey,
                 controller: _scroll,
-                center: _anchorKey,
+                // New keys for every anchor: a list that is used again would correct the offset with its old heights.
+                center: ValueKey(('from', _anchor)),
                 slivers: [
                   SliverList.builder(
+                    key: ValueKey(('before', _anchor)),
                     itemCount: _anchor,
                     itemBuilder: (_, i) => _item(_anchor - 1 - i, ink, accent),
                   ),
                   SliverList.builder(
-                    key: _anchorKey,
-                    itemCount: _entries.length + 1 - _anchor,
+                    key: ValueKey(('from', _anchor)),
+                    itemCount: _parts.length - _anchor,
                     itemBuilder: (_, i) => _item(_anchor + i, ink, accent),
                   ),
                 ],
@@ -566,16 +594,61 @@ class BlankScriptScreen extends StatelessWidget {
 
 
 typedef MarkCallback = void Function(String, int, int, bool);
+/// One part of a lesson.
 class _LessonView extends StatelessWidget {
   final _Index index;
-  final Lesson lesson;
+  final _Entry entry;
+  final _Part part;
   final Map<String, List<List<int>>> marks;
   final MarkCallback onMark;
   final void Function(String) onFormula;
-  // The block to which a test leads, and the key to find it.
-  final String? target;
-  final GlobalKey targetKey;
-  const _LessonView({required this.index, required this.lesson, this.target, required this.targetKey, required this.marks, required this.onMark, required this.onFormula});
+  const _LessonView({required this.index, required this.entry, required this.part, required this.marks, required this.onMark, required this.onFormula});
+  Lesson get lesson => entry.lesson;
+
+  /// The parts of a lesson in the order of the page.
+  static List<_Part> partsOf(int entry, Lesson lesson) {
+    final parts = <_Part>[];
+    void add(_Build build, [Block? block]) => parts.add(_Part(entry, build, block));
+    void lead(String label) => add((_, view, ink, _) => view._lead(label, ink));
+    void title(String text) => add((_, view, ink, _) => Padding(padding: const EdgeInsets.only(top: 16), child: view._title(text, ink)));
+    void blocks(List<Block> all, {bool links = true}) {
+      for (final block in all) { add((context, view, ink, dark) => view._block(context, block, ink, dark, links: links), block); }
+    }
+    void task(Example example) {
+      lead('Problem');
+      blocks(example.problem);
+      lead('Solution');
+      blocks(example.solution);
+    }
+    add((_, view, ink, dark) => view._header(ink, dark));
+    blocks(lesson.general);
+    for (final (label, example) in lesson.examples) {
+      add((_, view, ink, _) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Divider(color: ink.withValues(alpha: .18), height: 20), view._lead(label, ink)]));
+      task(example);
+    }
+    if (lesson.worksheet.isNotEmpty || lesson.worksheetUrl != null) title('Original worksheet · ${lesson.worksheetLabel}');
+    if (lesson.worksheet.isNotEmpty) {
+      lead('English');
+      blocks(lesson.worksheetEnglish, links: false);
+      lead('German');
+      blocks(lesson.worksheet, links: false);
+    }
+    if (lesson.worksheetUrl case final url?) add((_, _, _, _) => _SheetLink(url));
+    if (lesson.worked case final worked?) {
+      title('Practice');
+      task(worked);
+    }
+    add((_, view, ink, _) => Padding(padding: EdgeInsets.only(top: 16, bottom: view.entry.last ? 34 : 4),
+      child: Divider(color: ink.withValues(alpha: .14), height: 20)));
+    return parts;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return part.build!(context, this, dark ? const Color(0xffeeeeee) : const Color(0xff152332), dark);
+  }
 
   void _showDefinitions(BuildContext context, List<String> terms, {String? single}) {
     final glossary = index.script.glossary;
@@ -629,15 +702,32 @@ class _LessonView extends StatelessWidget {
     );
   }
 
-  Widget _section(String title, Color color, List<Widget> children) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(title, style: TextStyle(color: color, fontSize: 17, fontWeight: FontWeight.w800)),
-        const SizedBox(height: 10),
-        ...children,
-      ]),
-    );
+  Widget _title(String text, Color ink) => Padding(
+    padding: const EdgeInsets.only(bottom: 10),
+    child: Text(text, style: TextStyle(color: ink, fontSize: 17, fontWeight: FontWeight.w800)),
+  );
+
+  Widget _header(Color ink, bool dark) {
+    final script = index.script, accent = dark ? _ReadingScreenState.blue : const Color(0xff0369a1);
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      if (entry.first) Container(
+        width: double.infinity,
+        padding: const EdgeInsets.only(bottom: 15, top: 8),
+        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: accent.withValues(alpha: .45)))),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('${script.heading.toUpperCase()} ${script.numberOf(entry.sheet)}', style: TextStyle(color: ink,
+            fontWeight: FontWeight.w800, letterSpacing: 1.0, fontSize: 12)),
+          const SizedBox(height: 8),
+          Text(script.sheets[entry.sheet].title, style: TextStyle(color: ink, fontSize: 25, fontWeight: FontWeight.w800)),
+        ]),
+      ),
+      const SizedBox(height: 23),
+      Text(lesson.number, style: TextStyle(color: ink, fontWeight: FontWeight.w700, letterSpacing: 1.0)),
+      const SizedBox(height: 5),
+      Text(lesson.title, style: TextStyle(fontSize: 21, fontWeight: FontWeight.w700, color: ink)),
+      const SizedBox(height: 10),
+      _title('General theory', ink),
+    ]);
   }
 
   Widget _lead(String label, Color ink) => Padding(
@@ -649,9 +739,8 @@ class _LessonView extends StatelessWidget {
     final id = block.id;
     final terms = index.termsOf(lesson);
     return Padding(
-      key: id == target ? targetKey : null,
       padding: EdgeInsets.only(top: block is HeadingBlock && block.position > 1 ? 9 : 0,
-        bottom: switch (block) {TableBlock() || DiagramBlock() => 14, FigureBlock() => 0, HeadingBlock() => 7, _ => 11}),
+        bottom: switch (block) {TableBlock() || DiagramBlock() => 14, FigureBlock() => 18, HeadingBlock() => 7, _ => 11}),
       child: switch (block) {
         HeadingBlock(:final position, :final title) => Semantics(header: true, child: MathText('${lesson.number}.$position  $title',
           key: ValueKey(id), style: TextStyle(color: ink, fontSize: _textSize, height: 1.35, fontWeight: FontWeight.w700))),
@@ -664,53 +753,9 @@ class _LessonView extends StatelessWidget {
         CodeBlock(:final code, :final highlighted) => _Code(key: ValueKey(id), code: code, highlighted: highlighted,
           marked: marks.containsKey(id), onTap: () => onFormula(id)),
         TableBlock(:final rows) => _TheoryTable(data: rows),
-        FigureBlock() => const _ComplexPlane(),
+        FigureBlock(:final figure) => FigureView(figure),
         DiagramBlock(:final diagram) => DiagramView(diagram),
       },
-    );
-  }
-
-  List<Widget> _example(BuildContext context, String label, Example example, Color ink, bool dark) => [
-    Divider(color: ink.withValues(alpha: .18), height: 20),
-    _lead(label, ink),
-    ..._task(context, example, ink, dark),
-  ];
-
-  List<Widget> _task(BuildContext context, Example example, Color ink, bool dark) => [
-    _lead('Problem', ink),
-    for (final block in example.problem) _block(context, block, ink, dark),
-    _lead('Solution', ink),
-    for (final block in example.solution) _block(context, block, ink, dark),
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final ink = dark ? const Color(0xffeeeeee) : const Color(0xff152332);
-    return Padding(
-      padding: const EdgeInsets.only(top: 23, bottom: 4),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(lesson.number, style: TextStyle(color: ink, fontWeight: FontWeight.w700, letterSpacing: 1.0)),
-        const SizedBox(height: 5),
-        Text(lesson.title, style: TextStyle(fontSize: 21, fontWeight: FontWeight.w700, color: ink)),
-        const SizedBox(height: 10),
-        _section('General theory', ink, [
-          for (final block in lesson.general)
-            _block(context, block, ink, dark),
-          for (final (label, example) in lesson.examples) ..._example(context, label, example, ink, dark),
-        ]),
-        if (lesson.worksheet.isNotEmpty) _section('Original worksheet · ${lesson.worksheetLabel}', ink, [
-          _lead('English', ink),
-          for (final block in lesson.worksheetEnglish) _block(context, block, ink, dark, links: false),
-          _lead('German', ink),
-          for (final block in lesson.worksheet) _block(context, block, ink, dark, links: false),
-        ]),
-        if (lesson.worksheetUrl case final url?) _section('Original worksheet · ${lesson.worksheetLabel}', ink, [
-          _SheetLink(url),
-        ]),
-        if (lesson.worked case final worked?) _section('Practice', ink, _task(context, worked, ink, dark)),
-        Divider(color: ink.withValues(alpha: .14), height: 20),
-      ]),
     );
   }
 }
@@ -958,42 +1003,4 @@ class _TheoryTable extends StatelessWidget {
         ],
     );
   }
-}
-
-class _ComplexPlane extends StatelessWidget {
-  const _ComplexPlane();
-  @override
-  Widget build(BuildContext context) => SizedBox(
-    height: 170, child: CustomPaint(painter: _PlanePainter(Theme.of(context).brightness == Brightness.dark)));
-}
-class _PlanePainter extends CustomPainter {
-  final bool dark;
-  _PlanePainter(this.dark);
-  @override
-  void paint(Canvas canvas, Size size) {
-    final ink = dark ? Colors.white : const Color(0xff152332);
-    final blue = const Color(0xff38bdf8);
-    final axis = Paint()..color=ink.withValues(alpha:.5)..strokeWidth=1.2;
-    final vector = Paint()..color=blue..strokeWidth=2.2;
-    final o=Offset(size.width*.24,size.height*.78);
-    final z=Offset(size.width*.75,size.height*.22);
-    canvas.drawLine(Offset(10,o.dy),Offset(size.width-10,o.dy),axis);
-    canvas.drawLine(Offset(o.dx,size.height-10),Offset(o.dx,10),axis);
-    canvas.drawLine(o,z,vector);
-    canvas.drawCircle(z,4,vector);
-    canvas.drawLine(z,Offset(z.dx,o.dy),axis);
-    canvas.drawLine(z,Offset(o.dx,z.dy),axis);
-    void label(String text, Offset at, Color color) {
-      final p=TextPainter(text: TextSpan(text:text,style:TextStyle(color:color,fontSize:13)),textDirection:TextDirection.ltr)..layout();
-      p.paint(canvas,at);
-    }
-    label('Re',Offset(size.width-24,o.dy+4),ink);
-    label('Im',Offset(o.dx+5,3),ink);
-    label('z=a+bi',z+const Offset(-20,-23),blue);
-    label('a',Offset(z.dx,o.dy+4),ink);
-    label('b',Offset(o.dx-16,z.dy-8),ink);
-    label('|z|',Offset((o.dx+z.dx)/2-18,(o.dy+z.dy)/2-18),blue);
-  }
-  @override
-  bool shouldRepaint(covariant _PlanePainter oldDelegate) => oldDelegate.dark != dark;
 }

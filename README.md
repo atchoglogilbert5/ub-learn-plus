@@ -36,6 +36,10 @@ Every course with theory has a `Script` in `packages/ub_content`. New lessons ar
 
 The databases course uses two more notations: E-R diagrams are written as plain text in a block that starts with ` ```er ` (see `diagram.dart`) and are drawn by `diagram_view.dart`, and relational algebra stands between ⟦ and ⟧ (see `relational.dart`).
 
+Drawings stand in the `figures.dart` of each course (`bwl_figures.dart` and `vwl_figures.dart` in `economics`). The key of a drawing is the id of the block behind which it is shown. Put it together from the parts in `figure_kinds.dart` (graphs, trees, charts, tables, mappings) or from single lines and shapes (`figure.dart`); it is 350 wide and is scaled to the width of the text. `figures_test.dart` measures every text in the drawings: none may leave the drawing, cover another one, be crossed by a line or be larger than its box. A tap on a drawing opens it larger.
+
+Test questions can have a drawing too: the line `@ name` in a question shows the drawing with that name from `tests/figures.dart`. It may only show what the question already says, never the answer. After the answer the test shows the drawing of the practice or lesson that explains it (`figureOf`), each one only once per test.
+
 ### Online tests
 The tests are part of the script: one at the end of each sheet (unit, lecture), and the final test at the very end. A course is completed only when three things are done: reading, all sheet tests and the final test. Mathematics I counts as read, its tests are open.
 
@@ -52,7 +56,7 @@ The tests are part of the script: one at the end of each sheet (unit, lecture), 
 Attempts are not limited and the best score counts. It is stored on the scale of the first version (8 and 20 questions), so that results of all devices stay comparable. A running test is kept when the reader scrolls on or leaves the app. The rules are in `apps/ub_learn_plus/lib/progress.dart`. The questions are in `packages/ub_content/lib/src/tests/`, one file per course; `questions.dart` there explains the format. Mathematics I, Functional Programming and Formal Logic have no questions on general theory. Each task names the part of the Aufgabe it is like (`# 1.2 (3)`), the app shows it above the question (Like Aufgabe 2 (3)), and `questions_test.dart` fails if a part of a sheet has no task.
 
 ## Android download
-Open [Releases](../../releases) and select the newest UB-Read.apk.
+Open [Releases](../../releases) and select the newest UB-Read.apk. It is made for 64-bit phones, which are nearly all phones since about 2017. Only if a phone refuses it, take UB-Read-all-phones.apk from the same release: it runs on every processor, but is almost three times as large. Both update the same app.
 
 Every push that changes the reader or the shared content triggers the build and widget tests. Main-branch builds publish a GitHub release only after an APK is signed and verified with the permanent release keystore. The reader installs separately from the older UB Learn App (com.ub.sololearn), using application ID com.ub.ub_learn_plus.
 

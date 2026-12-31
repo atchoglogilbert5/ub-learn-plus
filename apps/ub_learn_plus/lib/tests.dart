@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:ub_content/ub_content.dart';
 import 'package:ub_ui/ub_ui.dart';
 import 'diagram_view.dart';
+import 'figure_view.dart';
 import 'look.dart';
 import 'progress.dart';
 import 'progress_store.dart';
@@ -256,6 +257,7 @@ class _TestPanelState extends State<TestPanel> {
         const SizedBox(height: 6),
         MathText(item.question.explanation, style: TextStyle(color: look.ink, fontSize: 16, height: 1.5)),
         _RereadLink(widget.script, item.question),
+        if (_helpFor(run.items, run.at) case final figure?) ...[const SizedBox(height: 6), FigureView(figure)],
       ],
       const SizedBox(height: 14),
       if (_isFinal) Row(spacing: 12, children: [
@@ -268,9 +270,16 @@ class _TestPanelState extends State<TestPanel> {
     ];
   }
 
+  // The drawing for the answer of a question. The same one is not shown again for the next questions.
+  Figure? _helpFor(List<TestItem> items, int at) {
+    final figure = figureOf(widget.script, items[at].question);
+    return items.take(at).any((item) => figureOf(widget.script, item.question) == figure) ? null : figure;
+  }
+
   List<Widget> _result(Look look, List<TestItem> items) {
     final rules = TestRules.forQuestions(items.map((item) => item.question), widget.section);
     final right = items.where((item) => item.correct).toList();
+    final wrong = items.where((item) => !item.correct).toList();
     final score = right.length;
     final passed = score >= rules.pass;
     final small = TextStyle(color: look.ink, fontSize: 15, height: 1.45);
@@ -281,11 +290,12 @@ class _TestPanelState extends State<TestPanel> {
       Text('${_state.late ? 'Time is up. ' : ''}$score of ${items.length} correct. You need ${rules.pass} to pass.',
         textAlign: TextAlign.center, style: TextStyle(color: look.muted)),
       const SizedBox(height: 14),
-      for (final item in items.where((item) => !item.correct)) ...[
+      for (final (i, item) in wrong.indexed) ...[
         Divider(height: 25, thickness: 1, color: look.line),
         MathText(item.question.text, style: small.copyWith(fontSize: 16, fontWeight: FontWeight.w600)),
         if (item.question.code case final code?) ...[const SizedBox(height: 8), CodeBox(code)],
         if (item.question.diagram case final diagram?) ...[const SizedBox(height: 8), DiagramView(diagram)],
+        if (item.question.figure case final figure?) ...[const SizedBox(height: 8), FigureView(figure)],
         const SizedBox(height: 6),
         MathText(item.answered ? 'You: ${item.answer}' : 'You: no answer', style: small.copyWith(color: look.wrong)),
         const SizedBox(height: 2),
@@ -293,6 +303,7 @@ class _TestPanelState extends State<TestPanel> {
         const SizedBox(height: 6),
         MathText(item.question.explanation, style: small),
         _RereadLink(widget.script, item.question),
+        if (_helpFor(wrong, i) case final figure?) ...[const SizedBox(height: 4), FigureView(figure)],
       ],
       if (right.isNotEmpty) ...[
         Divider(height: 25, thickness: 1, color: look.line),
@@ -335,6 +346,7 @@ class QuestionView extends StatelessWidget {
         style: TextStyle(color: look.ink, fontSize: 20, height: 1.4, fontWeight: FontWeight.w600))),
       if (question.code case final code?) ...[const SizedBox(height: 14), CodeBox(code)],
       if (question.diagram case final diagram?) ...[const SizedBox(height: 14), DiagramView(diagram)],
+      if (question.figure case final figure?) ...[const SizedBox(height: 14), FigureView(figure)],
       const SizedBox(height: 20),
       if (question.isTyped) ...[
         Text('Your answer', style: TextStyle(color: look.muted)),

@@ -119,6 +119,7 @@ const mathematik1SheetQuestions = r'''
 
 # 1.4
 ? Rule: if a card has a consonant on one side, it has an odd number on the other. You see B, E, 3 and 6. Which cards must you turn over?
+@ cards
 + B and 6
 - B and 3
 - Only B
@@ -127,6 +128,7 @@ const mathematik1SheetQuestions = r'''
 
 # 1.4
 ? Rule: whoever drinks beer is at least 18. One guest drinks beer, one drinks juice, one is 25 and one is 15. Whom must you check?
+@ guests
 + The beer drinker and the 15-year-old
 - The beer drinker and the 25-year-old
 - Only the beer drinker
@@ -484,6 +486,7 @@ const mathematik1SheetQuestions = r'''
 
 # 2.6 (3)
 ? $f\colon \{1\} \to \{1,2\}$ with $f(1)=1$, and $g\colon \{1,2\} \to \{1\}$ with $g(1)=g(2)=1$. What do they show?
+@ maps_injective
 + $g \circ f$ can be injective although $g$ is not
 - $g \circ f$ can be injective although $f$ is not
 - $g \circ f$ can be surjective although $g$ is not
@@ -500,6 +503,7 @@ const mathematik1SheetQuestions = r'''
 
 # 2.6 (4)
 ? $f\colon \{1\} \to \{1,2,3\}$ with $f(1)=2$, and $g\colon \{1,2,3\} \to \{5\}$ with $g(x)=5$. What do they show?
+@ maps_surjective
 + $g \circ f$ can be surjective although $f$ is not
 - If $g \circ f$ is surjective, then $f$ is surjective
 - $g \circ f$ can be surjective although $g$ is not
@@ -508,6 +512,7 @@ const mathematik1SheetQuestions = r'''
 
 # 3.1
 ? $R=\{(1,1),(2,2),(3,3),(1,2),(2,3)\}$ on $\{1,2,3\}$. Which properties does it have?
+@ relation_chain
 + Only reflexive
 - Reflexive and transitive
 - Reflexive and symmetric
@@ -516,6 +521,7 @@ const mathematik1SheetQuestions = r'''
 
 # 3.1
 ? Why is $R=\{(1,2),(2,1)\}$ on $\{1,2\}$ not transitive?
+@ relation_pair
 + $(1,1)$ is missing
 - $(2,1)$ is the reverse of $(1,2)$
 - It has only two pairs
@@ -524,6 +530,7 @@ const mathematik1SheetQuestions = r'''
 
 # 3.1
 ? $R=\{(1,3)\}$ on $\{1,2,3\}$. Which properties does it have?
+@ relation_single
 + Only transitive
 - None of reflexive, symmetric, transitive
 - Only symmetric
@@ -532,6 +539,7 @@ const mathematik1SheetQuestions = r'''
 
 # 3.1
 ? $R=\emptyset$ on $\{1,2\}$. Which properties does it have?
+@ relation_empty
 + Symmetric and transitive, but not reflexive
 - Reflexive, symmetric and transitive
 - None of the three
@@ -540,6 +548,7 @@ const mathematik1SheetQuestions = r'''
 
 # 3.1
 ? $R=\{(1,1),(2,2),(3,3),(4,4),(3,4),(4,3)\}$ on $\{1,2,3,4\}$. Which properties does it have?
+@ relation_loops
 + Reflexive, symmetric and transitive
 - Reflexive and symmetric, but not transitive
 - Only symmetric
@@ -548,6 +557,7 @@ const mathematik1SheetQuestions = r'''
 
 # 3.1
 ? $R=\{(1,4),(4,1),(2,3)\}$ on $\{1,2,3,4\}$. Which properties does it have?
+@ relation_none
 + None of the three
 - Only symmetric
 - Only transitive
@@ -826,6 +836,7 @@ const mathematik1SheetQuestions = r'''
 
 # 4.2
 ? List $\mathbb{Z}$ as $0, 1, -1, 2, -2, \ldots$ with 0 at position 1. At which position is $-3$?
+@ integers
 = 7
 ! The list is 0, 1, $-1$, 2, $-2$, 3, $-3$. Every integer gets one position, so $\mathbb{Z}$ is countable.
 
@@ -905,6 +916,7 @@ const mathematik1SheetQuestions = r'''
 
 # 4.4 (1)
 ? The injective map $f(1)=a$, $f(2)=c$ from $\{1,2\}$ to $\{a,b,c\}$ sends each subset $X$ to the set $f(X)$ of its images. Which subset is not reached?
+@ image_map
 + $\{a,b\}$
 - $\{a,c\}$
 - $\{c\}$
@@ -921,6 +933,7 @@ const mathematik1SheetQuestions = r'''
 
 # 4.4 (2)
 ? $f\colon \{1,2,3\} \to P(\{1,2,3\})$ has $f(1)=\{1,2\}$, $f(2)=\{3\}$, $f(3)=\emptyset$. Which set does Cantor's diagonal argument produce?
+@ cantor
 + $\{2,3\}$
 - $\{1\}$
 - $\{1,2,3\}$
@@ -1448,16 +1461,19 @@ const mathematik1SheetQuestions = r'''
 
 # 6.5
 ? 2 students sit on 2 of 3 seats. After the break both sit down again, nobody on the same seat as before. How many ways are there?
+@ seats_3
 = 3
 ! $3 \cdot 2 - 2 \cdot 2 + 1 = 3$: all ways, minus one student back on the old seat, plus both back.
 
 # 6.5
 ? 3 students sit on 3 of 5 seats. After the break all sit down again, nobody on the same seat as before. How many ways are there?
+@ seats_5
 = 32
 ! $5 \cdot 4 \cdot 3 - 3 \cdot (4 \cdot 3) + 3 \cdot 3 - 1 = 60-36+9-1=32$.
 
 # 6.5
 ? 3 students sit on 3 of 4 seats. After the break all sit down again, nobody on the same seat as before. How many ways are there?
+@ seats_4
 = 11
 ! All ways: $4 \cdot 3 \cdot 2=24$. Inclusion–exclusion: $24-3 \cdot (3 \cdot 2)+3 \cdot 2-1=11$.
 
@@ -1522,6 +1538,7 @@ const mathematik1SheetQuestions = r'''
 
 # 7.1 (1)
 ? $z=3-4i$. What are the conjugate and the modulus?
+@ complex_modulus
 + $3+4i$ and 5
 - $-3+4i$ and 5
 - $3+4i$ and 7
@@ -1538,6 +1555,7 @@ const mathematik1SheetQuestions = r'''
 
 # 7.1 (2)
 ? What are the polar coordinates of $z=\sqrt{3}+i$?
+@ complex_polar
 + $r=2$, $\varphi=\frac{\pi}{6}$
 - $r=2$, $\varphi=\frac{\pi}{3}$
 - $r=4$, $\varphi=\frac{\pi}{6}$

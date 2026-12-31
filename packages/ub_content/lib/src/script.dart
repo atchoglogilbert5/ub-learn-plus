@@ -1,4 +1,5 @@
 import 'diagram.dart';
+import 'figure.dart';
 import 'models.dart';
 import 'relational.dart';
 
@@ -46,10 +47,10 @@ List<Block> titled(String number, List<(String, List<Block>)> parts) => [
   for (final (i, (title, blocks)) in parts.indexed) ...[HeadingBlock('$number:h${i + 1}', i + 1, title), ...blocks],
 ];
 
-/// A drawing that the reader app knows by name.
+/// A drawing with a line of text below it.
 class FigureBlock extends Block {
-  final String name;
-  const FigureBlock(super.id, this.name);
+  final Figure figure;
+  const FigureBlock(super.id, this.figure);
 }
 
 /// An E-R diagram.
@@ -80,6 +81,18 @@ class Lesson {
     this.worked, this.worksheetLabel = '', this.worksheet = const [], this.worksheetEnglish = const [],
     this.worksheetUrl,
   });
+  Lesson _with(Map<String, Figure> figures) {
+    // The drawings have ids of their own, so that highlights in the texts keep their place.
+    List<Block> add(List<Block> blocks) => [
+      for (final block in blocks) ...[block, if (figures[block.id] case final figure?) FigureBlock('${block.id}:figure', figure)],
+    ];
+    Example both(Example example) => Example(add(example.problem), add(example.solution));
+    return Lesson(
+      number: number, title: title, general: add(general), examples: [for (final (label, example) in examples) (label, both(example))],
+      worked: worked == null ? null : both(worked!), worksheetLabel: worksheetLabel, worksheet: worksheet,
+      worksheetEnglish: worksheetEnglish, worksheetUrl: worksheetUrl,
+    );
+  }
   Iterable<Block> get _general => [
     ...general,
     for (final (_, example) in examples) ...[...example.problem, ...example.solution],
@@ -109,7 +122,11 @@ class Script {
     for (final term in glossary.keys)
       term: RegExp(r'\b' + RegExp.escape(term) + r'(?:s|es)?\b', caseSensitive: false),
   };
-  Script(this.course, this.sheets, this.glossary, {this.label = 'Blatt', this.heading = 'Übungsblatt'});
+  /// Each of the [figures] stands behind the block whose id is its key.
+  Script(this.course, List<ScriptSheet> sheets, this.glossary, {this.label = 'Blatt', this.heading = 'Übungsblatt', Map<String, Figure> figures = const {}}) :
+    sheets = figures.isEmpty ? sheets : [
+      for (final sheet in sheets) ScriptSheet(sheet.title, [for (final lesson in sheet.lessons) lesson._with(figures)], number: sheet.number),
+    ];
   int numberOf(int sheet) => sheets[sheet].number ?? sheet + 1;
 }
 

@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ub_content/src/tests/figures.dart';
 import 'package:ub_content/ub_content.dart';
 
 /// The parts of an Aufgabe, read from the text of the sheet: '(1)', '(2)', ...
@@ -95,6 +96,22 @@ void main() {
     final question = parseQuestions('# 1.1 a)\n? x\n```er\nentity A 0 0\nrelation r 1 0\nA [1..*] -- r\n```\n= 1\n! y', likeSheet: true).single;
     expect(question.code, isNull);
     expect(question.diagram!.lines.single.range, '[1..*]');
+  });
+  test('questions and answers have drawings', () {
+    expect({for (final all in questions.values) for (final question in all) ?question.figure}, questionFigures.values.toSet(), reason: 'a drawing is not used');
+    for (final MapEntry(key: name, value: Figure(:caption, :height, :marks)) in questionFigures.entries) {
+      expect(caption, matches(RegExp(r'^[A-Z].*[.]$')), reason: name);
+      expect(height, inInclusiveRange(30, 260), reason: name);
+      for (final text in [caption, for (final mark in marks) if (mark is Note) mark.text]) { expect(r'$'.allMatches(text).length.isEven, isTrue, reason: '$name: $text'); }
+    }
+    for (final MapEntry(key: id, value: script) in scripts.entries) {
+      for (final question in questions[id]!) {
+        final lesson = placeOf(script, question).lesson;
+        // Lessons whose only drawings are E-R diagrams have nothing to add.
+        expect(figureOf(script, question) != null, lesson.theory.any((block) => block is FigureBlock), reason: '$id ${question.lesson}');
+      }
+    }
+    expect(() => parseQuestions('# 1.1\n? x\n@ nothing\n= 1\n! y'), throwsFormatException);
   });
   test('typed answers do not depend on how a number is written', () {
     Question typed(String answer) => parseQuestions('# 1.1\n? x\n= $answer\n! y').single;

@@ -491,6 +491,7 @@ const formalLogicPracticeQuestions = r'''
 
 # 4.2 (b)
 ? The root of a tree has infinitely many children. Below child number $n$ hangs a single path of length $n$. What is true?
+@ infinite_children
 + The tree is infinite but has no infinite branch
 - König's lemma gives an infinite branch
 - The tree is finite
@@ -546,6 +547,7 @@ const formalLogicPracticeQuestions = r'''
 
 # 4.4
 ? $T$ is a path that goes on forever to the right, $T'$ one that goes on forever in both directions. Which is a subtree of the other?
+@ endless_paths
 + $T$ is a subtree of $T'$, but not the other way round
 - $T'$ is a subtree of $T$, but not the other way round
 - Each is a subtree of the other
@@ -768,11 +770,13 @@ const formalLogicPracticeQuestions = r'''
 
 # 6.3 (a)
 ? $R=\{(1,2),(2,3)\}$ on $\{1,2,3\}$. How many pairs must you add at least to make it reflexive and transitive?
+@ pairs_chain
 = 4
 ! You need $(1,1)$, $(2,2)$, $(3,3)$ and $(1,3)$.
 
 # 6.3 (a)
 ? Euclidean means that $xRy$ and $xRz$ imply $yRz$. Which pair is missing in $R=\{(1,2)\}$ on $\{1,2\}$?
+@ pairs_single
 + $(2,2)$
 - $(1,1)$
 - $(2,1)$
@@ -1361,11 +1365,13 @@ const formalLogicPracticeQuestions = r'''
 
 # 10.3
 ? The edges are $1 \to 2$, $1 \to 3$, $2 \to 3$ and $3 \to 3$. $P$ holds only at 3. At how many worlds is $\Box P$ true?
+@ worlds_loop
 = 2
 ! 2 and 3 only see 3. World 1 also sees 2, where $P$ is false.
 
 # 10.3
 ? The edges are $1 \to 2$ and $2 \to 3$. $P$ holds only at 3. Where is $\diamond \diamond P$ true?
+@ worlds_line
 + Only at 1
 - Only at 2
 - At 1 and 2
@@ -1374,6 +1380,7 @@ const formalLogicPracticeQuestions = r'''
 
 # 10.3 (a)
 ? The worlds are 0 to 4, and each world sees all larger ones. $A$ holds at the even numbers. Where is $\diamond \Box A$ true?
+@ worlds_even
 + At 0, 1, 2 and 3
 - At all worlds
 - Only at 4
@@ -1382,6 +1389,7 @@ const formalLogicPracticeQuestions = r'''
 
 # 10.3 (b)
 ? The worlds are 0 to 4, and each world sees all larger ones. $A$ holds at the even numbers. Where is $\Box \diamond A$ true?
+@ worlds_even
 + Only at 4
 - At 0, 1, 2 and 3
 - At all worlds
@@ -1390,6 +1398,7 @@ const formalLogicPracticeQuestions = r'''
 
 # 10.3 (c)
 ? The worlds are 0 to 4, and each world sees all larger ones. $B$ holds at the numbers below 3. What are the values of $\diamond \Box B$ at 0 and at 4?
+@ worlds_small
 + True at 0, false at 4
 - False at 0, true at 4
 - True at both
@@ -1398,6 +1407,7 @@ const formalLogicPracticeQuestions = r'''
 
 # 10.3 (d)
 ? The worlds are 0 to 4, and each world sees all larger ones. $A$ holds at the even numbers, $B$ at the numbers below 3. What are the values of $\Box (B \Rightarrow A)$ at 0 and at 2?
+@ worlds_both
 + False at 0, true at 2
 - True at 0, false at 2
 - True at both
@@ -1481,6 +1491,7 @@ const formalLogicPracticeQuestions = r'''
 
 # 11.2 (a)
 ? The tableau has the worlds $w \to u \to v$ and no other edges. At $w$ stands $\Box R$. Where do you add $R$?
+@ worlds_box
 + Only at $u$
 - At $u$ and $v$
 - At $w$, $u$ and $v$
@@ -1545,6 +1556,7 @@ const formalLogicPracticeQuestions = r'''
 
 # 11.4 (a)
 ? The only edges are $w \to u$ and $u \to v$. Where must $P$ hold, so that $\Box P \Rightarrow \Box \Box P$ is false at $w$?
+@ worlds_transitive
 + At $u$, but not at $v$
 - At $v$, but not at $u$
 - At $u$ and $v$
@@ -1561,6 +1573,7 @@ const formalLogicPracticeQuestions = r'''
 
 # 11.4 (b)
 ? The edges are $1 \to 2$, $2 \to 3$ and $3 \to 4$. How many edges are missing for a transitive frame?
+@ worlds_four
 = 3
 ! The edges $1 \to 3$, $2 \to 4$ and $1 \to 4$ are missing.
 

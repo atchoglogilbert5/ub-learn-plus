@@ -177,6 +177,7 @@ const vwlQuestions = r'''
 
 # 3.2.2
 ? The price is above the equilibrium. What happens?
+@ high_price
 + There is excess supply
 - There is excess demand
 - Supply and demand are equal
@@ -211,11 +212,13 @@ const vwlQuestions = r'''
 
 # 3.4.2
 ? Someone would pay €50 for a ticket and gets it for €35. How large is the consumer surplus in euros?
+@ ticket
 = 15
 ! Willingness to pay minus price: 50 − 35 = 15.
 
 # 3.5.1
 ? Demand is $p = 40 - q$ and the marginal cost is 10. Which quantity does a monopolist choose?
+@ monopoly
 = 15
 ! Marginal revenue is $40 - 2q$, and $40 - 2q = 10$ gives $q = 15$.
 
@@ -261,6 +264,7 @@ const vwlQuestions = r'''
 
 # 4.2.1
 ? Three equal groups rank A>B>C, B>C>A and C>A>B. Which option wins A against B?
+@ condorcet
 + A
 - B
 - C
@@ -277,6 +281,7 @@ const vwlQuestions = r'''
 
 # 4.2.2
 ? The majority prefers A to B, B to C and C to A. What can decide the final winner?
+@ majorities
 + The order of the votes
 - The names of the options
 - The age of the voters
@@ -293,6 +298,7 @@ const vwlQuestions = r'''
 
 # 4.3.1
 ? First votes: A 40 %, B 35 %, C 25 %. All C voters prefer B to A. Who wins the runoff?
+@ first_votes
 + B
 - A
 - C
@@ -317,6 +323,7 @@ const vwlQuestions = r'''
 
 # 5.1.1
 ? Both choose A: (4,4). Both choose B: (3,3). Different choices: (0,0). How many Nash equilibria in pure strategies are there?
+@ game_coordination
 = 2 | two
 ! At (A,A) and at (B,B) nobody gains by switching alone.
 
@@ -338,6 +345,7 @@ const vwlQuestions = r'''
 
 # 5.2.1
 ? Cooperating together gives (3,3), defecting together (1,1), and defecting alone gives 5 to the defector and 0 to the other. What does each player get in equilibrium?
+@ game_dilemma
 = 1
 ! Defecting is better against both choices, so both defect.
 
@@ -359,6 +367,7 @@ const vwlQuestions = r'''
 
 # 5.3.1
 ? A trip brings the driver €12 and causes €20 of delay to others. What is the net effect for society in euros?
+@ delay
 = -8
 ! 12 − 20 = −8. The trip is attractive only for the driver.
 
@@ -380,6 +389,7 @@ const vwlQuestions = r'''
 
 # 6.1.1
 ? You win €100 with probability 0.3 and nothing otherwise. What is the expected value in euros?
+@ lottery
 = 30
 ! 0.3 × 100 = 30. This amount can never actually occur.
 
@@ -393,6 +403,7 @@ const vwlQuestions = r'''
 
 # 6.1.2
 ? Wealth is €100 or €900, each with probability 0.5, and $u(w) = \sqrt{w}$. What is the expected utility?
+@ wealth
 = 20
 ! 0.5 × 10 + 0.5 × 30 = 20.
 
@@ -453,6 +464,7 @@ const vwlQuestions = r'''
 
 # 7.1.1
 ? A household has assets of €60,000 and debts of €25,000. What is its net wealth in euros?
+@ net_wealth
 = 35000
 ! 60,000 − 25,000 = 35,000.
 
@@ -466,6 +478,7 @@ const vwlQuestions = r'''
 
 # 7.2.1
 ? What is the median of the incomes €1,000, €1,300, €1,600, €2,000 and €6,000, in euros?
+@ incomes
 = 1600
 ! It is the middle value of the ordered list.
 
@@ -503,6 +516,7 @@ const vwlQuestions = r'''
 
 # 7.4.1
 ? Incomes are €1,200 and €4,200. A tax of €500 on the higher income pays for a transfer to the lower one. What is the new gap in euros?
+@ transfer
 = 2000
 ! 3,700 − 1,700 = 2,000. The gap shrinks by twice the transfer.
 
@@ -569,6 +583,7 @@ const vwlQuestions = r'''
 
 # 8.3.1
 ? Research costs €2 million, society gains €5 million, the firm gains €1 million. What will a firm that looks only at profit do?
+@ research
 + Not do the research
 - Do the research
 - Do twice as much research
@@ -614,6 +629,7 @@ const vwlQuestions = r'''
 
 # 10.2.1
 ? Three neighbours value a lamp at €50, €80 and €60. It costs €170. What is the net surplus in euros?
+@ lamp
 = 20
 ! 190 − 170 = 20, so it is worth building.
 
@@ -643,6 +659,7 @@ const vwlQuestions = r'''
 
 # 10.4.1
 ? The values are €150, €60 and €60, the cost is €240 and is shared equally. What does a majority vote decide?
+@ vote_values
 + No, although the project is worthwhile
 - Yes, and the project is worthwhile
 - No, and the project is not worthwhile

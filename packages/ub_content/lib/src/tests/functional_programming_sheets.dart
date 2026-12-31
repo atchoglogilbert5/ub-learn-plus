@@ -591,6 +591,7 @@ istLang (Film _ _ m) = m > 120
 data Baum a = Leer
             | Knoten (Baum a) a (Baum a)
 ```
+@ tree_small
 + `Knoten (Knoten Leer 2 Leer) 5 (Knoten Leer 8 Leer)`
 - `Knoten 2 5 8`
 - `Knoten 5 (Knoten Leer 2 Leer) (Knoten Leer 8 Leer)`
@@ -599,6 +600,7 @@ data Baum a = Leer
 
 # 3.2 2.
 ? The root is 8. Its left child is 3, its right child is 9, and 3 has the right child 5. What is the post-order traversal?
+@ tree_right_child
 + `[5,3,9,8]`
 - `[3,5,8,9]`
 - `[8,3,5,9]`
@@ -615,6 +617,7 @@ data Baum a = Leer
 
 # 3.2 2.
 ? The root is 6. Its left child is 4 with the children 1 and 5, its right child is 9. What is the pre-order traversal?
+@ tree_five
 + `[6,4,1,5,9]`
 - `[1,4,5,6,9]`
 - `[1,5,4,9,6]`
@@ -623,6 +626,7 @@ data Baum a = Leer
 
 # 3.2 2.
 ? The root is 6. Its left child is 4 with the children 1 and 7, its right child is 9. Is it a binary search tree?
+@ tree_seven
 + No, 7 stands in the left subtree of 6
 - Yes, every child is smaller on the left and larger on the right
 - No, 9 has no children

@@ -5,6 +5,8 @@ import 'exercises.dart';
 import 'exercises_english.dart';
 import 'extra_theory.dart';
 import 'fallback_theory.dart';
+import 'figures.dart';
+import 'practice_figures.dart';
 import 'formulae.dart';
 import 'general_problems.dart';
 import 'glossary.dart';
@@ -32,7 +34,7 @@ final Script mathematik1Script = Script(mathematik1, [
     ScriptSheet(sheets[i].title, [
       for (var j = 0; j < sheets[i].topics.length; j++) _lesson('${i + 1}.${j + 1}', j + 1, sheets[i].topics[j]),
     ]),
-], mathsGlossary);
+], mathsGlossary, figures: {...mathsFigures, ...mathsPracticeFigures});
 
 Lesson _lesson(String number, int task, Topic topic) {
   final paragraphs = topic.body.split('\n\n');
@@ -52,7 +54,7 @@ Lesson _lesson(String number, int task, Topic topic) {
     for (var f = 0; f < maths.length; f++)
       if (!_targetFormulae.contains('$number:$f')) MathBlock('$number:f$f', maths[f]),
     if (tables[number] != null) TableBlock('$number:table', tables[number]!),
-    if (number == '7.1') const FigureBlock('7.1:plane', 'complex plane'),
+    if (number == '7.1') FigureBlock('7.1:plane', complexPlane),
   ];
   return Lesson(
     number: number, title: topic.title,

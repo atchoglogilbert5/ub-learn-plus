@@ -564,6 +564,7 @@ Recipe(recipeID, author,
        title, minutes)
 Vote(cookID, recipeID, text, points)
 ```
+@ cooks
 + Titles and minutes of all recipes with at least one vote
 - Titles and minutes of all recipes
 - Titles and minutes of all recipes without a vote
@@ -634,6 +635,7 @@ Recipe(recipeID, author,
        title, minutes)
 Vote(cookID, recipeID, text, points)
 ```
+@ cooks
 + The number of cooks who voted for all recipes
 - The number of recipes that all cooks voted for
 - The number of votes of each cook
@@ -812,6 +814,7 @@ Recipe(recipeID, author,
        title, minutes)
 Vote(cookID, recipeID, text, points)
 ```
+@ cooks
 + $⟦[cookID]𝒢[avg(points)](Vote)⟧$
 - $⟦[recipeID]𝒢[avg(points)](Vote)⟧$
 - $⟦[cookID]𝒢[avg(points)](π[cookID, points](Vote))⟧$
@@ -866,6 +869,19 @@ E2 [0..*] -- R1
 
 # 3.3
 ? R has the attribute H and connects E1 (key A) `[0..*]` with E2 (key B) `[1..*]`. Which relation results for R?
+```er
+key A 0 0
+attribute H 1.4 0
+key B 2.8 0
+entity E1 0 1
+relation R 1.4 1
+entity E2 2.8 1
+E1 -- A
+R -- H
+E2 -- B
+E1 [0..*] -- R
+E2 [1..*] -- R
+```
 + $⟦R(‹A›, ‹B›, H)⟧$
 - $⟦R(‹A›, B, H)⟧$
 - $⟦R(‹H›, A, B)⟧$
@@ -874,6 +890,25 @@ E2 [0..*] -- R1
 
 # 3.3
 ? E3 is weak with the discriminator D and the attribute F. Its owner is E1 with the key A. E3 is connected by a many-to-many relationship set S with E4 (key C). Which relation results for S?
+```er
+key A 0 0
+partial D 2.2 0
+attribute F 3.2 0
+entity E1 0 1
+identifying R 1.4 1
+weak E3 2.8 1
+key C 0 2.1
+entity E4 1.3 2.1
+relation S 2.8 2.1
+E1 -- A
+E3 -- D
+E3 -- F
+E4 -- C
+E1 [0..*] -- R
+E3 [1..1] -- R
+E3 [0..*] -- S
+E4 [0..*] -- S
+```
 + $⟦S(‹A›, ‹D›, ‹C›)⟧$
 - $⟦S(‹D›, ‹C›)⟧$
 - $⟦S(‹A›, ‹C›)⟧$
@@ -882,6 +917,19 @@ E2 [0..*] -- R1
 
 # 3.3
 ? E4 is a special E1 (ISA). E1 has the key A and the attribute B, E4 has its own attribute L. Which relation results for E4?
+```er
+key A 0 0
+attribute B 0 1.1
+entity E1 1.3 0
+isa ISA 1.3 1.1
+entity E4 2.6 1.1
+attribute L 2.6 0
+E1 -- A
+E1 -- B
+ISA -- E1
+ISA -- E4
+E4 -- L
+```
 + $⟦E4(‹A›, L)⟧$
 - $⟦E4(‹L›)⟧$
 - $⟦E4(‹A›, B, L)⟧$
@@ -890,6 +938,21 @@ E2 [0..*] -- R1
 
 # 3.3
 ? Both sides of R1 have `[1..1]`. E1 has A (key) and B, E2 has C (key) and D. Which translation keeps both lower limits without a second foreign key?
+```er
+key A 0 0
+attribute B 0.9 0
+key C 2.3 0
+attribute D 3.2 0
+entity E1 0.3 1
+relation R1 1.6 1
+entity E2 2.9 1
+E1 -- A
+E1 -- B
+E2 -- C
+E2 -- D
+E1 [1..1] -- R1
+E2 [1..1] -- R1
+```
 + One relation with A, B, C and D, in which A is the key and C is unique
 - Two relations without a foreign key
 - Three relations E1, E2 and R1 with the key (A, C)
@@ -991,6 +1054,7 @@ WHERE ...
 
 # 4.1 b)
 ? `Plan.direction` refers to `Stop(name)` with `ON UPDATE CASCADE`. The stop "Mitte" is renamed "Zentrum". What happens?
+@ bus_rename
 + All directions "Mitte" become "Zentrum"
 - All rows with the direction "Mitte" are deleted
 - The DBMS refuses the new name
@@ -1067,6 +1131,7 @@ Vehicle(vehicle, line)
 Plan(vehicle, minute,
      direction, stop)
 ```
+@ bus_plan
 + `SELECT DISTINCT stop FROM Plan NATURAL JOIN Vehicle NATURAL JOIN Line WHERE line = 7 OR colour = 'green'`
 - `SELECT DISTINCT stop FROM Plan NATURAL JOIN Vehicle NATURAL JOIN Line WHERE line = 7 AND colour = 'green'`
 - `SELECT DISTINCT stop FROM Plan WHERE line = 7 OR colour = 'green'`
@@ -1198,6 +1263,7 @@ Vehicle(vehicle, line)
 Plan(vehicle, minute,
      direction, stop)
 ```
+@ bus_plan
 + `SELECT line FROM Plan NATURAL JOIN Vehicle WHERE stop = 'Mitte'`
 - `SELECT line FROM Vehicle WHERE stop = 'Mitte'`
 - `SELECT line FROM Plan NATURAL JOIN Vehicle WHERE stop = 'Mitte' AND stop = 'Hafen'`
@@ -1294,6 +1360,7 @@ Vehicle(vehicle, line)
 Plan(vehicle, minute,
      direction, stop)
 ```
+@ bus_plan
 + `Plan a, Plan b, Vehicle v`
 - `Plan a, Vehicle v`
 - `Plan a, Vehicle v, Vehicle w`

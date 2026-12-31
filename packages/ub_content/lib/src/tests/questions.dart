@@ -1,8 +1,10 @@
 import '../diagram.dart';
+import '../figure.dart';
 import '../relational.dart';
 import '../script.dart';
 import 'bwl.dart';
 import 'databases_sheets.dart';
+import 'figures.dart';
 import 'formal_logic_practice.dart';
 import 'functional_programming_sheets.dart';
 import 'mathematik_1_sheets.dart';
@@ -23,6 +25,8 @@ class Question {
   final String? code;
   /// An E-R diagram below the question.
   final Diagram? diagram;
+  /// A drawing below the question. It shows what the question says, never the answer.
+  final Figure? figure;
   /// The correct option comes first; tests show them shuffled. Empty for typed answers.
   final List<String> options;
   /// Every accepted answer to type. The first one is shown as the solution.
@@ -30,7 +34,7 @@ class Question {
   final String explanation;
   /// Whether it is a task like the one with the same number on the exercise sheet.
   final bool likeSheet;
-  const Question({required this.lesson, this.part, this.sheetParts = const [], required this.text, this.code, this.diagram, this.options = const [],
+  const Question({required this.lesson, this.part, this.sheetParts = const [], required this.text, this.code, this.diagram, this.figure, this.options = const [],
     this.typed = const [], required this.explanation, this.likeSheet = false});
 
   bool get isTyped => typed.isNotEmpty;
@@ -60,6 +64,7 @@ String _plain(String answer) {
 ///                        are separated by a semicolon, and 1.2 alone is the whole Aufgabe
 ///     ? question         maths between dollar signs, code between backticks;
 ///                        code of its own follows between ``` lines, an E-R diagram between ```er and ```
+///     @ name             the name of a drawing for the question, see questionFigures
 ///     + correct option
 ///     - wrong option     three times
 ///     = 8 | eight        instead of the options: the answers to type
@@ -70,6 +75,7 @@ List<Question> parseQuestions(String source, {bool likeSheet = false}) => [
 
 Question _parse(String block, bool likeSheet) {
   String? lesson, text, explanation;
+  Figure? figure;
   final correct = <String>[], wrong = <String>[], typed = <String>[], code = <String>[];
   var inCode = false, isDiagram = false;
   for (final line in block.split('\n')) {
@@ -84,6 +90,7 @@ Question _parse(String block, bool likeSheet) {
     switch (line[0]) {
       case '#' when lesson == null: lesson = value;
       case '?' when text == null: text = value;
+      case '@' when figure == null: figure = questionFigures[value] ?? (throw FormatException('Unknown drawing', value));
       case '+' when correct.isEmpty: correct.add(value);
       case '-': wrong.add(value);
       case '=' when typed.isEmpty: typed.addAll(value.split(' | ').map((one) => one.trim()));
@@ -98,7 +105,7 @@ Question _parse(String block, bool likeSheet) {
   if (place == null) throw FormatException('Unknown lesson in a question', lesson);
   return Question(lesson: place[1]!, part: likeSheet ? null : place[2],
     sheetParts: likeSheet ? place[2]?.split('; ') ?? const [] : const [], text: text,
-    code: code.isEmpty || isDiagram ? null : code.join('\n'), diagram: isDiagram ? Diagram.parse(code.join('\n')) : null,
+    code: code.isEmpty || isDiagram ? null : code.join('\n'), diagram: isDiagram ? Diagram.parse(code.join('\n')) : null, figure: figure,
     options: [...correct, ...wrong], typed: typed, explanation: explanation, likeSheet: likeSheet);
 }
 
@@ -124,4 +131,14 @@ final Map<String, List<Question>> questions = {
   if (part == null) return (lesson: lesson, title: '$number ${lesson.title}', block: null);
   final heading = lesson.general.whereType<HeadingBlock>().firstWhere((one) => '${one.position}' == part);
   return (lesson: lesson, title: '$number.$part ${heading.title}', block: heading.id);
+}
+
+/// The drawing that helps to understand the answer: the one at the place of [placeOf],
+/// or else one of the same lesson. Null if the lesson has none.
+Figure? figureOf(Script script, Question question) {
+  final (:lesson, title: _, :block) = placeOf(script, question);
+  final near = question.likeSheet ? [...lesson.worked!.problem, ...lesson.worked!.solution]
+    : lesson.general.skip(block == null ? 0 : lesson.general.indexWhere((one) => one.id == block) + 1).takeWhile((one) => one is! HeadingBlock);
+  final examples = [for (final (_, example) in lesson.examples) ...[...example.problem, ...example.solution]];
+  return [...near, ...examples, ...lesson.general].whereType<FigureBlock>().firstOrNull?.figure;
 }

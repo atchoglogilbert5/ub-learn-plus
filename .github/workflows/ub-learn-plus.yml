@@ -75,18 +75,33 @@ jobs:
             ~/.gradle/wrapper
           key: gradle-flutter-3.50.3-${{ hashFiles('apps/ub_learn_plus/pubspec.yaml') }}
           restore-keys: gradle-flutter-3.50.3-
-      - name: Build separately installable APK
+      # UB-Read.apk holds only the code for 64-bit ARM processors, which nearly all phones have.
+      # UB-Read-all-phones.apk holds the code for every processor and is almost three times as large.
+      - name: Build separately installable APKs
         env:
           UB_AUTH_ORIGIN: ${{ vars.UB_AUTH_ORIGIN }}
           UB_GITHUB_CLIENT_ID: ${{ vars.UB_GITHUB_CLIENT_ID }}
         working-directory: apps/ub_learn_plus
         run: |
-          for wait in 60 120 240 0; do
-            flutter build apk --release --dart-define="UB_AUTH_ORIGIN=$UB_AUTH_ORIGIN" --dart-define="UB_GITHUB_CLIENT_ID=$UB_GITHUB_CLIENT_ID" && exit 0
-            [ "$wait" -gt 0 ] && echo "Build failed, retrying in $wait seconds" && sleep "$wait"
-          done
-          exit 1
-      - name: Sign and verify APK with permanent Android key
+          build() {
+            for wait in 60 120 240 0; do
+              flutter build apk --release --split-debug-info=build/symbols --dart-define="UB_AUTH_ORIGIN=$UB_AUTH_ORIGIN" --dart-define="UB_GITHUB_CLIENT_ID=$UB_GITHUB_CLIENT_ID" "$@" && return 0
+              [ "$wait" -gt 0 ] && echo "Build failed, retrying in $wait seconds" && sleep "$wait"
+            done
+            return 1
+          }
+          apk=build/app/outputs/flutter-apk/app-release.apk
+          mkdir -p ../../unsigned
+          build
+          cp "$apk" ../../unsigned/UB-Read-all-phones.apk
+          build --target-platform android-arm64
+          cp "$apk" ../../unsigned/UB-Read.apk
+          # Both can run on a 64-bit phone, and the small one is really small.
+          for file in ../../unsigned/*.apk; do unzip -l "$file" > files.txt; grep -q 'lib/arm64-v8a/libflutter.so' files.txt; grep -q 'lib/arm64-v8a/libapp.so' files.txt; done
+          rm files.txt
+          ls -l ../../unsigned
+          test "$(stat -c%s ../../unsigned/UB-Read.apk)" -lt 35000000
+      - name: Sign and verify both APKs with permanent Android key
         if: github.ref == 'refs/heads/main'
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -104,15 +119,17 @@ jobs:
           apksigner=$(find "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools" -type f -name apksigner | sort -V | tail -n 1)
           test -x "$apksigner"
           mkdir -p dist
-          "$apksigner" sign --ks "$keystore" \
-            --ks-key-alias "$ANDROID_KEY_ALIAS" \
-            --ks-pass env:ANDROID_KEYSTORE_PASSWORD \
-            --key-pass env:ANDROID_KEY_PASSWORD \
-            --v4-signing-enabled false \
-            --out dist/UB-Read.apk \
-            apps/ub_learn_plus/build/app/outputs/flutter-apk/app-release.apk
-          "$apksigner" verify --verbose --print-certs dist/UB-Read.apk
-          test -s dist/UB-Read.apk
+          for file in UB-Read.apk UB-Read-all-phones.apk; do
+            "$apksigner" sign --ks "$keystore" \
+              --ks-key-alias "$ANDROID_KEY_ALIAS" \
+              --ks-pass env:ANDROID_KEYSTORE_PASSWORD \
+              --key-pass env:ANDROID_KEY_PASSWORD \
+              --v4-signing-enabled false \
+              --out "dist/$file" \
+              "unsigned/$file"
+            "$apksigner" verify --verbose --print-certs "dist/$file"
+            test -s "dist/$file"
+          done
       - name: Publish APK download
         if: github.ref == 'refs/heads/main'
         env:
@@ -120,9 +137,9 @@ jobs:
         run: |
           tag="ub-learn-plus-${GITHUB_SHA:0:8}"
           if gh release view "$tag" >/dev/null 2>&1; then
-            gh release upload "$tag" dist/UB-Read.apk --clobber
+            gh release upload "$tag" dist/UB-Read.apk dist/UB-Read-all-phones.apk --clobber
           else
-            gh release create "$tag" dist/UB-Read.apk --target "$GITHUB_SHA" --title "UB Read · Android preview" --notes "Courses and theory for studying. Signed with the permanent UB Read Android release key." --latest
+            gh release create "$tag" dist/UB-Read.apk dist/UB-Read-all-phones.apk --target "$GITHUB_SHA" --title "UB Read · Android preview" --notes "Courses and theory for studying. Install UB-Read.apk. Only if your phone refuses it, take UB-Read-all-phones.apk, which is larger. Both are signed with the permanent UB Read Android release key." --latest
           fi
       # Configure these OAuth secrets for the AG5 Google account in
       # repository Settings > Secrets and variables > Actions.

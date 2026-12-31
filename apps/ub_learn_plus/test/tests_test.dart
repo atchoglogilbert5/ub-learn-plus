@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ub_content/ub_content.dart';
+import 'package:ub_learn_plus/figure_view.dart';
 import 'package:ub_learn_plus/main.dart';
 import 'package:ub_learn_plus/progress.dart';
 import 'package:ub_learn_plus/progress_store.dart';
@@ -255,7 +256,9 @@ void main() {
     await tester.pumpAndSettle();
     final before = position(tester);
     await press(tester, link);
-    expect(find.text(question.lesson), findsOneWidget);
+    // The exercise itself stands at the top. The title of its lesson can be far above it.
+    final block = placeOf(scripts['functional_programming']!, question).block!;
+    expect(tester.getTopLeft(find.byKey(ValueKey(block))).dy, inInclusiveRange(60, 200));
     expect(find.text('Start reading'), findsNothing);
     expect(find.byType(TestPanel), findsNothing);
     await press(tester, find.byType(BackButton));
@@ -386,6 +389,27 @@ void main() {
       expect(testPassed(store, mathematik1, 1), right == sheetRules.pass);
     });
   }
+
+  testWidgets('a question shows its drawing, and the one for the answer only after the check and only once', (tester) async {
+    phone(tester);
+    final script = scripts['vwl']!, store = await ProgressStore.open();
+    final games = questions['vwl']!.where((q) => q.lesson == '5.1').toList();
+    final asked = games.firstWhere((q) => q.figure != null), help = figureOf(script, asked)!;
+    final run = RunningTest(5, DateTime.now().add(const Duration(minutes: 20)), [
+      for (final question in [asked, games.firstWhere((q) => q.figure == null)]) TestItem(question, question.options, question.solution)]);
+    final state = TestState()..open = true..run = run;
+    Future<List<Figure>> drawings() async {
+      await tester.pumpWidget(MaterialApp(home: Scaffold(body: SingleChildScrollView(child: TestPanel(script, 5, store, state, key: UniqueKey(), started: true, onScore: () {})))));
+      return [for (final view in tester.widgetList<FigureView>(find.byType(FigureView))) view.figure];
+    }
+    expect(await drawings(), [asked.figure]);
+    run.check();
+    expect(await drawings(), [asked.figure, help]);
+    run..goTo(1)..check();
+    expect(figureOf(script, run.items[1].question), help);
+    expect(await drawings(), isEmpty);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 
   testWidgets('links from a question open the exact part of the script', (tester) async {
     phone(tester);
