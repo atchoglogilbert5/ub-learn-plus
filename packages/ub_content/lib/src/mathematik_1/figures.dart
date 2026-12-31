@@ -209,6 +209,10 @@ final Map<String, Figure> mathsFigures = {
   '9.2:p0': Figure(r'$B$ acts first although it stands on the right: $(AB)x=A(Bx)$.', 62, graphMarks(const {
     'x': Node(r'$x$', 34, 38, width: 44, tint: Tint.soft, fill: .1, size: 14), 'b': Node(r'$Bx$', 172, 38, width: 50, tint: Tint.blue, fill: .14, size: 14), 'a': Node(r'$ABx$', 314, 38, width: 60, tint: Tint.teal, fill: .14, size: 14),
   }, const [Link('x', 'b', label: r'first $B$'), Link('b', 'a', label: r'then $A$')])),
+  '9.4:t15': Figure(r'$P$ leads from the coordinates in $B$ to the standard coordinates, and $P^{-1}$ leads back.', 96, graphMarks(const {
+    'b': Node(r'$[u]_B$', 62, 42, width: 84, height: 38, tint: Tint.orange, fill: .14, size: 14, note: 'coordinates in B', side: Side.below),
+    'e': Node(r'$u$', 288, 42, width: 84, height: 38, tint: Tint.blue, fill: .14, size: 14, note: 'standard coordinates', side: Side.below),
+  }, const [Link('b', 'e', label: r'$P$', bend: 16), Link('e', 'b', label: r'$P^{-1}$', bend: 16)])),
   '9.4:example0': plot(r'The coordinates $(2,3)$ mean: 2 steps along $b_1$ and 3 along $b_2$. That is the point $(5,3)$.', [
     for (var j = 0; j <= 3; j++) path([(j * 1.0, j * 1.0), (j + 2.0, j * 1.0)], tint: Tint.soft, width: .8), for (var i = 0; i <= 2; i++) path([(i * 1.0, 0), (i + 3.0, 3)], tint: Tint.soft, width: .8),
     for (var i = 0; i < 2; i++) path([(i * 1.0, 0), (i + 1.0, 0)], arrow: true), for (var i = 0; i < 3; i++) path([(2.0 + i, i * 1.0), (3.0 + i, i + 1.0)], tint: Tint.orange, arrow: true),

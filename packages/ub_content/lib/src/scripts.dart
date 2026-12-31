@@ -1,6 +1,9 @@
 import 'courses.dart';
 import 'databases/script.dart';
 import 'economics/bwl.dart';
+import 'economics/bwl_1.dart';
+import 'economics/bwl_2.dart';
+import 'economics/bwl_3.dart';
 import 'economics/bwl_figures.dart';
 import 'economics/glossary.dart';
 import 'economics/titles.dart';
@@ -23,7 +26,8 @@ final Map<String, Script> scripts = {
     mathematik1Script,
     functionalProgrammingScript,
     _fromTopics(formalLogic, formalLogicSheets, glossary, {...logicFigures, ...logicPracticeFigures}),
-    _fromTopics(bwl, bwlSheets, economicsGlossary, bwlFigures, bwlTitles),
+    Script(bwl, [bwl1, bwl2, bwl3, ..._oldSheets(bwlSheets.skip(3), bwlTitles)], economicsGlossary, label: 'Einheit', heading: 'Einheit',
+      figures: {...bwl1Figures, ...bwl2Figures, ...bwl3Figures, ...bwlFigures}),
     _fromTopics(vwl, vwlSheets, economicsGlossary, vwlFigures, vwlTitles),
     databasesScript,
   ]) script.course.id: script,
@@ -39,6 +43,10 @@ Script _fromTopics(Course course, List<Sheet> sheets, Map<String, String> glossa
       for (final (j, topic) in sheet.topics.indexed) _lesson('${sectionNumber(sheet, i)}.${j + 1}', topic, titles),
     ]),
 ], glossary, label: sectionLabel(course), heading: isTheoryOnly(course) ? sectionLabel(course) : 'Übungsblatt', figures: figures);
+
+List<ScriptSheet> _oldSheets(Iterable<Sheet> sheets, Map<String, List<String>> titles) => [
+  for (final sheet in sheets) ScriptSheet(sheet.title, number: sheet.number, [for (final (j, topic) in sheet.topics.indexed) _lesson('${sheet.number}.${j + 1}', topic, titles)]),
+];
 
 Lesson _lesson(String number, Topic topic, Map<String, List<String>> titles) {
   Example example(String id, String problem, String solution) =>

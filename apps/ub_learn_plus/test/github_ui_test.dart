@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -26,6 +27,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(MadeWith), findsOneWidget);
     expect(find.text('ChatGPT (Codex)'), findsOneWidget);
+    // The version stands above the credit and is the one the app is built with.
+    expect(File('pubspec.yaml').readAsStringSync(), contains('version: $appVersion+'));
+    expect(tester.getTopLeft(find.text('Version $appVersion')).dy, lessThan(tester.getTopLeft(find.text('Made with')).dy));
     expect(find.text('Claude (Code)'), findsOneWidget);
     expect(tester.getTopLeft(find.byType(MadeWith)).dy,
       greaterThanOrEqualTo(tester.getBottomLeft(find.byKey(const ValueKey('course-artificial_intelligence'))).dy));

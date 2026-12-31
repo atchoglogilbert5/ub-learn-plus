@@ -18,6 +18,12 @@ class TextBlock extends Block {
   const TextBlock(super.id, this.text);
 }
 
+/// A point of a list, or with a [number] a step of a method.
+class PointBlock extends TextBlock {
+  final String number;
+  const PointBlock(super.id, super.text, {this.number = ''});
+}
+
 class MathBlock extends Block {
   final String tex;
   const MathBlock(super.id, this.tex);
@@ -66,6 +72,9 @@ class Example {
 
 class Lesson {
   final String number, title, worksheetLabel;
+  // Where a course follows a lecture: the page in its PDF, and what this page says.
+  final String? page;
+  final List<Block> slide;
   final List<Block> general;
   // The original task, and the same task in English, which is shown first.
   final List<Block> worksheet, worksheetEnglish;
@@ -79,7 +88,7 @@ class Lesson {
   const Lesson({
     required this.number, required this.title, required this.general, required this.examples,
     this.worked, this.worksheetLabel = '', this.worksheet = const [], this.worksheetEnglish = const [],
-    this.worksheetUrl,
+    this.worksheetUrl, this.page, this.slide = const [],
   });
   Lesson _with(Map<String, Figure> figures) {
     // The drawings have ids of their own, so that highlights in the texts keep their place.
@@ -90,11 +99,11 @@ class Lesson {
     return Lesson(
       number: number, title: title, general: add(general), examples: [for (final (label, example) in examples) (label, both(example))],
       worked: worked == null ? null : both(worked!), worksheetLabel: worksheetLabel, worksheet: worksheet,
-      worksheetEnglish: worksheetEnglish, worksheetUrl: worksheetUrl,
+      worksheetEnglish: worksheetEnglish, worksheetUrl: worksheetUrl, page: page, slide: add(slide),
     );
   }
   Iterable<Block> get _general => [
-    ...general,
+    ...slide, ...general,
     for (final (_, example) in examples) ...[...example.problem, ...example.solution],
   ];
   Iterable<Block> get _practice => [...?worked?.problem, ...?worked?.solution];
@@ -131,9 +140,10 @@ class Script {
 }
 
 /// Reads the plain format in which lessons are written: paragraphs separated by
-/// blank lines, `## Title` on its own line, `$$ formula $$` on its own line, tables with `|` (a bar inside
+/// blank lines, `## Title` on its own line, points of a list with `- ` and steps of a method with `#1. ` on one line each, `$$ formula $$` on its own line, tables with `|` (a bar inside
 /// a cell is written `\|`) and code between ``` lines. The word after ``` says how the course's check in tool/ tests it;
 /// ```er starts an E-R diagram, see Diagram. Relational algebra is written between ⟦ and ⟧, see relational.
+final _step = RegExp(r'^#(\d+\.) +');
 List<Block> parseBlocks(String id, String source) {
   final blocks = <Block>[];
   var titles = 0;
@@ -146,6 +156,10 @@ List<Block> parseBlocks(String id, String source) {
     if (line.startsWith('## ')) {
       titles++;
       blocks.add(HeadingBlock('${id}h$titles', titles, line.substring(3)));
+    } else if (line.startsWith('- ')) {
+      blocks.add(PointBlock(next(), line.substring(2).trim()));
+    } else if (_step.firstMatch(line) case final match?) {
+      blocks.add(PointBlock(next(), line.substring(match.end), number: match[1]!));
     } else if (line.startsWith('```')) {
       final end = lines.indexWhere((l) => l.trim() == '```', i + 1);
       if (end < 0) throw FormatException('Unclosed code block in $id', source);
@@ -167,7 +181,7 @@ List<Block> parseBlocks(String id, String source) {
       blocks.add(TableBlock(next(), rows));
     } else {
       final text = <String>[];
-      while (i < lines.length && lines[i].trim().isNotEmpty && !lines[i].trim().startsWith('```')) {
+      while (i < lines.length && lines[i].trim().isNotEmpty && !lines[i].trim().startsWith(RegExp(r'```|- |#\d+\. '))) {
         text.add(lines[i].trim());
         i++;
       }
@@ -176,6 +190,48 @@ List<Block> parseBlocks(String id, String source) {
     }
   }
   return blocks;
+}
+
+/// Builds a lecture from its pages. Each page begins with a line
+///
+///     = 9 | English title | German title on the slide
+///
+/// The number is the page in the PDF, so page 9 of lecture 1 is section 1.9. `= 24-25` stands for pages with the
+/// same content, `= 9 (10)` for a page on which another number is printed. Below stands first what the slide says,
+/// mostly as points, and after a line `---` the explanation. `--- example` or `--- exam` (a task from an old exam)
+/// and `--- solution` begin a worked example. Tests may only ask what the slides say.
+ScriptSheet lecture(int number, String title, String source) => ScriptSheet(title, number: number, [
+  for (final page in source.trim().split(RegExp(r'^(?== \d)', multiLine: true))) _page(number, page),
+]);
+
+Lesson _page(int lecture, String source) {
+  final lines = source.trim().split('\n'), head = [for (final part in lines.first.substring(2).split(' | ')) part.trim()];
+  final place = RegExp(r'^(\d+)(?:-(\d+))?(?: \((\d+)(?:-(\d+))?\))?$').firstMatch(head.first);
+  if (place == null || head.length != 3) throw FormatException('Unknown page in lecture $lecture', lines.first);
+  final number = '$lecture.${place[1]}', slide = StringBuffer(), general = StringBuffer(), examples = <(String, StringBuffer, StringBuffer)>[];
+  var part = slide;
+  for (final line in lines.skip(1)) {
+    switch (line.trim()) {
+      case '---': part = general;
+      case '--- example' || '--- exam':
+        examples.add((line.trim() == '--- exam' ? 'Old exam task' : 'Example', StringBuffer(), StringBuffer()));
+        part = examples.last.$2;
+      case '--- solution': part = examples.last.$3;
+      default: part.writeln(line);
+    }
+  }
+  final pages = place[2] == null ? 'Page ${place[1]}' : 'Pages ${place[1]}–${place[2]}';
+  final printed = switch ((place[3], place[4])) {
+    (null, _) => '', (final one?, null) => ' (number $one on the slide)', (final one?, final last?) => ' (numbers $one–$last on the slides)'};
+  return Lesson(
+    number: number, title: head[1],
+    page: '$pages$printed · ${head[2]}',
+    slide: parseBlocks('$number:s', '$slide'), general: parseBlocks('$number:x', '$general'),
+    examples: [
+      for (final (i, (label, problem, solution)) in examples.indexed)
+        (label, Example(parseBlocks('$number:e${i}p', '$problem'), parseBlocks('$number:e${i}s', '$solution'))),
+    ],
+  );
 }
 
 /// Builds a lesson from texts in that format.

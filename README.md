@@ -56,6 +56,8 @@ The tests are part of the script: one at the end of each sheet (unit, lecture), 
 Attempts are not limited and the best score counts. It is stored on the scale of the first version (8 and 20 questions), so that results of all devices stay comparable. A running test is kept when the reader scrolls on or leaves the app. The rules are in `apps/ub_learn_plus/lib/progress.dart`. The questions are in `packages/ub_content/lib/src/tests/`, one file per course; `questions.dart` there explains the format. Mathematics I, Functional Programming and Formal Logic have no questions on general theory. Each task names the part of the Aufgabe it is like (`# 1.2 (3)`), the app shows it above the question (Like Aufgabe 2 (3)), and `questions_test.dart` fails if a part of a sheet has no task.
 
 ## Android download
+Every push to `main` is a release and needs a new version: raise `version` in `apps/ub_learn_plus/pubspec.yaml` and `appVersion` in `home.dart`, which the home page shows above the credit. A small fix raises the last number, a new feature the middle one.
+
 Open [Releases](../../releases) and select the newest UB-Read.apk. It is made for 64-bit phones, which are nearly all phones since about 2017. Only if a phone refuses it, take UB-Read-all-phones.apk from the same release: it runs on every processor, but is almost three times as large. Both update the same app.
 
 Every push that changes the reader or the shared content triggers the build and widget tests. Main-branch builds publish a GitHub release only after an APK is signed and verified with the permanent release keystore. The reader installs separately from the older UB Learn App (com.ub.sololearn), using application ID com.ub.ub_learn_plus.

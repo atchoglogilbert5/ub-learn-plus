@@ -279,6 +279,14 @@ Figure chain(String caption, List<(String, String)> items, {double boxHeight = 3
   Figure(caption, 12 + boxHeight + items.map((one) => one.$2.isEmpty ? 0 : _lines(one.$2)).reduce(math.max) * 15 + 8,
     chainMarks(items, boxHeight: boxHeight, arrows: arrows, tints: tints, size: size));
 
+/// Events on a line of time: the place from 0 to 1, the year above and a text below.
+Figure timeline(String caption, List<(double, String, String)> events, {double height = 92, List<Tint> tints = const []}) => Figure(caption, height, [
+  const Stroke([(4, 34), (346, 34)], tint: Tint.soft, arrow: true),
+  for (final (i, (at, year, text)) in events.indexed) ...[
+    Oval(4 + at * 330, 34, 5, 5, tint: tints.elementAtOrNull(i) ?? Tint.blue, fill: 1, line: false),
+    Note(year, 4 + at * 330, 26, side: Side.above, bold: true, size: 12), Note(text, 4 + at * 330, 42, side: Side.below, size: 11.5)],
+]);
+
 /// Boxes below each other, each with a text on its right.
 Figure ladder(String caption, List<(String, String)> items, {double box = 130, double step = 50, bool arrows = true, List<Tint> tints = const []}) =>
   Figure(caption, items.length * step - (step - 32) + 4, [

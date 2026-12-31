@@ -13,6 +13,7 @@ import 'glossary.dart';
 import 'matching_examples.dart';
 import 'sheets.dart';
 import 'tables.dart';
+import 'theory.dart';
 import 'titles.dart';
 import 'worked_examples.dart';
 
@@ -58,7 +59,7 @@ Lesson _lesson(String number, int task, Topic topic) {
   ];
   return Lesson(
     number: number, title: topic.title,
-    general: theoryTitles[number] == null ? general : titled(number, [
+    general: mathsTheory[number] != null ? parseBlocks('$number:t', mathsTheory[number]!) : theoryTitles[number] == null ? general : titled(number, [
       for (final (title, names) in theoryTitles[number]!)
         (title, [for (final name in names) general.singleWhere((block) => block.id.endsWith(':$name'))]),
     ]),

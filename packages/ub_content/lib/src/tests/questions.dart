@@ -1,4 +1,7 @@
 import '../diagram.dart';
+import '../economics/bwl_1.dart';
+import '../economics/bwl_2.dart';
+import '../economics/bwl_3.dart';
 import '../figure.dart';
 import '../relational.dart';
 import '../script.dart';
@@ -115,7 +118,7 @@ final Map<String, List<Question>> questions = {
   'mathematik_1': parseQuestions(mathematik1SheetQuestions, likeSheet: true),
   'functional_programming': parseQuestions(functionalProgrammingSheetQuestions, likeSheet: true),
   'formal_logic': parseQuestions(formalLogicPracticeQuestions, likeSheet: true),
-  'bwl': parseQuestions(bwlQuestions),
+  'bwl': parseQuestions('$bwl1Questions\n$bwl2Questions\n$bwl3Questions\n$bwlQuestions'),
   'vwl': parseQuestions(vwlQuestions),
   'databases': parseQuestions(databasesSheetQuestions, likeSheet: true),
 };
@@ -140,5 +143,5 @@ Figure? figureOf(Script script, Question question) {
   final near = question.likeSheet ? [...lesson.worked!.problem, ...lesson.worked!.solution]
     : lesson.general.skip(block == null ? 0 : lesson.general.indexWhere((one) => one.id == block) + 1).takeWhile((one) => one is! HeadingBlock);
   final examples = [for (final (_, example) in lesson.examples) ...[...example.problem, ...example.solution]];
-  return [...near, ...examples, ...lesson.general].whereType<FigureBlock>().firstOrNull?.figure;
+  return [...near, ...examples, ...lesson.slide, ...lesson.general].whereType<FigureBlock>().firstOrNull?.figure;
 }

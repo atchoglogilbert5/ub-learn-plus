@@ -34,12 +34,14 @@ class _Part {
   final _Kind kind;
   final int entry;
   final Block? block;
+  // What the page of a lecture says is one part with several blocks.
+  final List<Block> slide;
   final _Build? build;
   // The sheet number of a test, null for the final test.
   final int? section;
-  const _Part(this.entry, _Build this.build, [this.block]) : kind = _Kind.text, section = null;
-  const _Part.end(this.entry) : kind = _Kind.end, block = null, build = null, section = null;
-  const _Part.test(this.entry, this.section) : kind = _Kind.test, block = null, build = null;
+  const _Part(this.entry, _Build this.build, [this.block, this.slide = const []]) : kind = _Kind.text, section = null;
+  const _Part.end(this.entry) : kind = _Kind.end, block = null, slide = const [], build = null, section = null;
+  const _Part.test(this.entry, this.section) : kind = _Kind.test, block = null, slide = const [], build = null;
 }
 class _Index {
   final Script script;
@@ -70,6 +72,7 @@ class _Index {
     TableBlock(:final rows) => 50 * rows.length,
     DiagramBlock() || FigureBlock() => 250,
   };
+  int _lengthOf(_Part part) => part.slide.fold(_length(part.block), (sum, block) => sum + _length(block));
   // Titles and labels of a lesson count this much together.
   static const _titles = 400;
   late final List<double> starts = () {
@@ -84,14 +87,14 @@ class _Index {
     final counts = List.filled(entries.length, 0), sums = List.filled(entries.length, 0.0);
     for (final part in parts.where((part) => part.kind == _Kind.text)) {
       counts[part.entry]++;
-      sums[part.entry] += _length(part.block);
+      sums[part.entry] += _lengthOf(part);
     }
     final result = <double>[], done = List.filled(entries.length, 0.0);
     for (final part in parts) {
       final i = part.entry, from = starts[i], to = starts[i + 1];
       if (part.kind != _Kind.text) { result.add(to); continue; }
       result.add(from + (to - from) * done[i]);
-      done[i] += (_length(part.block) + _titles / counts[i]) / (sums[i] + _titles);
+      done[i] += (_lengthOf(part) + _titles / counts[i]) / (sums[i] + _titles);
     }
     return result..add(1);
   }();
@@ -612,7 +615,9 @@ class _LessonView extends StatelessWidget {
     void lead(String label) => add((_, view, ink, _) => view._lead(label, ink));
     void title(String text) => add((_, view, ink, _) => Padding(padding: const EdgeInsets.only(top: 16), child: view._title(text, ink)));
     void blocks(List<Block> all, {bool links = true}) {
-      for (final block in all) { add((context, view, ink, dark) => view._block(context, block, ink, dark, links: links), block); }
+      for (final (i, block) in all.indexed) {
+        add((context, view, ink, dark) => view._block(context, block, ink, dark, links: links, next: all.elementAtOrNull(i + 1)), block);
+      }
     }
     void task(Example example) {
       lead('Problem');
@@ -621,6 +626,7 @@ class _LessonView extends StatelessWidget {
       blocks(example.solution);
     }
     add((_, view, ink, dark) => view._header(ink, dark));
+    if (lesson.page != null) parts.add(_Part(entry, (context, view, ink, dark) => view._slide(context, ink, dark), null, lesson.slide));
     blocks(lesson.general);
     for (final (label, example) in lesson.examples) {
       add((_, view, ink, _) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -726,8 +732,30 @@ class _LessonView extends StatelessWidget {
       const SizedBox(height: 5),
       Text(lesson.title, style: TextStyle(fontSize: 21, fontWeight: FontWeight.w700, color: ink)),
       const SizedBox(height: 10),
-      _title('General theory', ink),
+      if (lesson.page == null) _title('General theory', ink),
     ]);
+  }
+
+  // What the page of the lecture says stands in a frame of its own, apart from the explanation below.
+  Widget _slide(BuildContext context, Color ink, bool dark) {
+    final accent = dark ? _ReadingScreenState.blue : const Color(0xff0369a1);
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.fromLTRB(13, 11, 13, 4),
+      decoration: BoxDecoration(
+        color: dark ? const Color(0xff0a1720) : const Color(0xfff1f8fd),
+        border: Border.all(color: accent.withValues(alpha: .35)), borderRadius: BorderRadius.circular(10)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Padding(padding: const EdgeInsets.only(top: 1, right: 7), child: Icon(Icons.slideshow_rounded, size: 17, color: accent)),
+          Expanded(child: Text(lesson.page!, style: TextStyle(color: accent, fontSize: 13, height: 1.35, fontWeight: FontWeight.w700))),
+        ]),
+        const SizedBox(height: 7),
+        for (final (i, block) in lesson.slide.indexed)
+          _block(context, block, ink, dark, next: lesson.slide.elementAtOrNull(i + 1), slide: true),
+      ]),
+    );
   }
 
   Widget _lead(String label, Color ink) => Padding(
@@ -735,20 +763,30 @@ class _LessonView extends StatelessWidget {
     child: Text(label, style: TextStyle(color: ink, fontWeight: FontWeight.w700, fontSize: 14)),
   );
 
-  Widget _block(BuildContext context, Block block, Color ink, bool dark, {bool links = true}) {
+  Widget _point(Block block, bool dark, Widget text) => block is! PointBlock ? text : Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    if (block.number.isEmpty) Container(width: 6, height: 6, margin: const EdgeInsets.fromLTRB(2, 10.5, 10, 0),
+      decoration: BoxDecoration(color: dark ? _ReadingScreenState.blue : const Color(0xff0369a1), shape: BoxShape.circle))
+    else SizedBox(width: 24, child: Text(block.number, style: TextStyle(color: dark ? _ReadingScreenState.blue : const Color(0xff0369a1),
+      fontSize: _textSize, height: 1.65, fontWeight: FontWeight.w700))),
+    Expanded(child: text),
+  ]);
+
+  Widget _block(BuildContext context, Block block, Color ink, bool dark, {bool links = true, bool slide = false, Block? next}) {
+    // The line before a list is its title.
+    final title = block is! PointBlock && next is PointBlock;
     final id = block.id;
     final terms = index.termsOf(lesson);
     return Padding(
       padding: EdgeInsets.only(top: block is HeadingBlock && block.position > 1 ? 9 : 0,
-        bottom: switch (block) {TableBlock() || DiagramBlock() => 14, FigureBlock() => 18, HeadingBlock() => 7, _ => 11}),
+        bottom: switch (block) {_ when title => 5, PointBlock() when next is PointBlock => 5, TableBlock() || DiagramBlock() => 14, FigureBlock() => 18, HeadingBlock() => 7, _ => 11}),
       child: switch (block) {
         HeadingBlock(:final position, :final title) => Semantics(header: true, child: MathText('${lesson.number}.$position  $title',
           key: ValueKey(id), style: TextStyle(color: ink, fontSize: _textSize, height: 1.35, fontWeight: FontWeight.w700))),
-        TextBlock(:final text) => _LinkedTheory(
-          key: ValueKey(id), index: index, text: text, ink: ink, dark: dark, marks: marks[id] ?? [],
+        TextBlock(:final text) => _point(block, dark, _LinkedTheory(
+          key: ValueKey(id), index: index, text: text, ink: ink, dark: dark, bold: title && slide, marks: marks[id] ?? [],
           onTerm: links ? (term) => _showDefinitions(context, terms, single: term) : null,
           onMark: (start, end, add) => onMark(id, start, end, add),
-        ),
+        )),
         MathBlock(:final tex) => _Formula(expression: tex, marked: marks.containsKey(id), onTap: () => onFormula(id)),
         CodeBlock(:final code, :final highlighted) => _Code(key: ValueKey(id), code: code, highlighted: highlighted,
           marked: marks.containsKey(id), onTap: () => onFormula(id)),
@@ -770,12 +808,12 @@ class _LinkedTheory extends StatefulWidget {
   final _Index index;
   final String text;
   final Color ink;
-  final bool dark;
+  final bool dark, bold;
   final List<List<int>> marks;
   // Null turns glossary links off.
   final void Function(String)? onTerm;
   final void Function(int, int, bool) onMark;
-  const _LinkedTheory({super.key, required this.index, required this.text, required this.ink, required this.dark,
+  const _LinkedTheory({super.key, required this.index, required this.text, required this.ink, required this.dark, this.bold = false,
     required this.marks, this.onTerm, required this.onMark});
   @override
   State<_LinkedTheory> createState() => _LinkedTheoryState();
@@ -858,7 +896,7 @@ class _LinkedTheoryState extends State<_LinkedTheory> {
           offset += text.length;
       }
     }
-    return TextSpan(style: TextStyle(color: widget.ink, fontSize: size, height: 1.65), children: spans);
+    return TextSpan(style: TextStyle(color: widget.ink, fontSize: size, height: 1.65, fontWeight: widget.bold ? FontWeight.w600 : null), children: spans);
   }
   @override
   Widget build(BuildContext context) {
@@ -984,12 +1022,20 @@ class _TheoryTable extends StatelessWidget {
     final child = MathText(text, style: style, textAlign: TextAlign.center, softWrap: !formula);
     return formula ? FittedBox(fit: BoxFit.scaleDown, child: child) : child;
   }
+  // Columns are equally wide, unless a word is too long for that. Then the longest word decides.
+  Map<int, TableColumnWidth>? get _widths {
+    final words = [for (var c = 0; c < data.first.length; c++) [
+      for (final row in data) if (!row[c].contains(r'$')) for (final word in row[c].split(RegExp(r'[\s–-]'))) word.length].fold(5, math.max)];
+    if (words.every((length) => length * 7 < 330 / words.length)) return null;
+    return {for (final (c, length) in words.indexed) c: FlexColumnWidth(length.toDouble())};
+  }
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final ink = dark ? Colors.white : const Color(0xff152332);
     final blue = dark ? const Color(0xff38bdf8) : const Color(0xff0369a1);
     return Table(
+        columnWidths: _widths,
         border: TableBorder.all(color: blue.withValues(alpha: .3), borderRadius: BorderRadius.circular(8)),
         defaultVerticalAlignment: TableCellVerticalAlignment.middle,
         children: [
