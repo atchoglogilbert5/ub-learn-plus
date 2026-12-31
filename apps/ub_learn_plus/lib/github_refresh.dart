@@ -21,19 +21,34 @@ class GithubRefresh extends StatefulWidget {
 enum _Phase { idle, pull, load, done }
 
 class _GithubRefreshState extends State<GithubRefresh> with TickerProviderStateMixin {
+  final _remaining = <PullCover>[];
+  PullCover? _previous;
+  late PullCover _cover;
+
+  // Pick once per pull. Show all designs before repeating one.
+  void _nextCover() {
+    if (_remaining.isEmpty) {
+      _remaining.addAll(PullCover.values);
+      _remaining.shuffle();
+      if (_remaining.last == _previous) _remaining.insert(0, _remaining.removeLast());
+    }
+    _cover = _remaining.removeLast();
+    _previous = _cover;
+  }
+
   // How far the page is pulled down, in pixels.
   late final _sheet = AnimationController.unbounded(vsync: this, value: 0)..addListener(_moved);
   late final Ticker _ticker = createTicker(_tick);
   late final _physics = _PullPhysics(_drag);
   final _time = ValueNotifier(0.0);
   _Phase _phase = _Phase.idle;
-  bool _synced = false, _success = false, _choosing = false, _pushedBack = false;
+  bool _synced = false, _success = false, _pushedBack = false;
   // When the current phase began, in seconds of the ticker.
   double _since = 0;
   // What was shown when loading ended; from there the cover fills up.
   CoverMoment _ending = const CoverMoment();
 
-  // The cover shows at least one full run of its animation, and leaves time for the settings.
+  // The cover shows at least one full run of its animation.
   static const _shortest = CoverMoment.round, _full = .9;
   double get _open => MediaQuery.paddingOf(context).top + 126;
 
@@ -61,7 +76,7 @@ class _GithubRefreshState extends State<GithubRefresh> with TickerProviderStateM
   void _tick(Duration elapsed) {
     _time.value = elapsed.inMicroseconds / Duration.microsecondsPerSecond;
     final time = _time.value - _since;
-    if (_choosing || _pushedBack) return;
+    if (_pushedBack) return;
     if (_phase == _Phase.load && _synced && time >= _shortest) {
       _ending = CoverMoment.loading(time);
       _enter(_Phase.done);
@@ -76,7 +91,10 @@ class _GithubRefreshState extends State<GithubRefresh> with TickerProviderStateM
       if (_phase == _Phase.load || _phase == _Phase.done) return offset;
       final own = math.min(math.max(0.0, list.pixels - list.minScrollExtent), offset);
       if (own == offset) return offset;
-      if (_phase == _Phase.idle) _phase = _Phase.pull;
+      if (_phase == _Phase.idle) {
+        _nextCover();
+        _phase = _Phase.pull;
+      }
       // The page follows the finger, and becomes heavy once it is far enough.
       _sheet.value = math.min(_sheet.value + (offset - own) * (_sheet.value < _open ? .75 : .25), _open + 70);
       return own;
@@ -117,18 +135,6 @@ class _GithubRefreshState extends State<GithubRefresh> with TickerProviderStateM
     }
   }
 
-  Future<void> _settings() async {
-    _choosing = true;
-    await choosePullCover(context);
-    if (!mounted) return;
-    _choosing = false;
-    // The chosen cover shows its animation once before the page moves back.
-    if (_sheet.value > 0) {
-      _enter(_Phase.load);
-      _sheet.animateTo(_open, duration: const Duration(milliseconds: 220), curve: Curves.easeOut);
-    }
-  }
-
   CoverMoment _moment() {
     final time = _time.value - _since;
     if (MediaQuery.disableAnimationsOf(context) && _phase != _Phase.pull) return const CoverMoment();
@@ -152,7 +158,7 @@ class _GithubRefreshState extends State<GithubRefresh> with TickerProviderStateM
       onPointerUp: _released,
       onPointerCancel: _released,
       child: AnimatedBuilder(
-        animation: Listenable.merge([_sheet, _time, pullCover]),
+        animation: Listenable.merge([_sheet, _time]),
         child: page,
         builder: (context, page) {
           final pulled = math.max(0.0, _sheet.value), corner = math.min(pulled, 28.0);
@@ -168,15 +174,7 @@ class _GithubRefreshState extends State<GithubRefresh> with TickerProviderStateM
                 child: Stack(fit: StackFit.expand, children: [
                   // The cover ends behind the round corners of the page.
                   RepaintBoundary(child: CustomPaint(key: const ValueKey('pull-cover'),
-                    painter: CoverPainter(pullCover.value, _moment(), top: top, hidden: corner))),
-                  // Only while the cover works, never while the finger still pulls.
-                  if ((_phase == _Phase.load || _phase == _Phase.done) && pulled > top + 48) Positioned(top: top + 2, right: 4, child: IconButton(
-                    onPressed: _settings,
-                    tooltip: 'Change cover',
-                    icon: const Icon(Icons.settings, size: 21, color: Colors.white),
-                    style: IconButton.styleFrom(fixedSize: const Size(36, 36), padding: EdgeInsets.zero,
-                      tapTargetSize: MaterialTapTargetSize.padded, backgroundColor: const Color(0x80000000)),
-                  )),
+                    painter: CoverPainter(_cover, _moment(), top: top, hidden: corner))),
                 ]),
               )),
               Transform.translate(offset: Offset(0, pulled), child: ClipRRect(

@@ -6,7 +6,6 @@ import 'package:ub_content/ub_content.dart';
 import 'progress.dart';
 import 'progress_circle.dart';
 import 'progress_store.dart';
-import 'pull_covers.dart';
 import 'reader.dart';
 import 'status.dart';
 import 'github_progress.dart';
@@ -16,7 +15,10 @@ import 'github_refresh.dart';
 import 'github_ui.dart';
 import 'look.dart';
 
-/// The credit at the bottom of the home page. Names only: the logos need permission.
+/// The version in pubspec.yaml. A small fix raises the last number, a new feature the middle one.
+const appVersion = '2.0.0';
+
+/// The version and the credit at the bottom of the home page. Names only: the logos need permission.
 class MadeWith extends StatelessWidget {
   const MadeWith({super.key});
   @override
@@ -32,6 +34,8 @@ class MadeWith extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(top: 32),
       child: Column(children: [
+        Text('Version $appVersion', style: TextStyle(color: look.muted, fontSize: 13)),
+        const SizedBox(height: 14),
         Text('Made with', style: TextStyle(color: look.muted, fontSize: 13)),
         const SizedBox(height: 10),
         Wrap(spacing: 8, runSpacing: 8, alignment: WrapAlignment.center,
@@ -95,7 +99,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Future<void> _refresh() async {
     final prefs = await SharedPreferences.getInstance();
     loadProgressLook(prefs);
-    loadPullCover(prefs);
     final store = await ProgressStore.open();
     if (!mounted) return;
     await GithubProgressSync.instance.initialize(store);
