@@ -6,8 +6,8 @@ import 'package:flutter/services.dart';
 import 'github_progress.dart';
 import 'pull_covers.dart';
 
-/// Pulling down at the top moves the whole page down like a sheet of paper. An
-/// animated cover appears behind it while the progress store is synchronized.
+/// Pulling down at the top moves the whole page down like a sheet of paper. A cover
+/// appears behind it and fills up while the progress store is synchronized.
 class GithubRefresh extends StatefulWidget {
   const GithubRefresh({super.key, required this.background, required this.builder, this.afterRefresh, this.atStart = false});
   /// The colour of the page.
@@ -48,11 +48,11 @@ class _GithubRefreshState extends State<GithubRefresh> with TickerProviderStateM
   bool _synced = false, _success = false, _pushedBack = false;
   // When the current phase began, in seconds of the ticker.
   double _since = 0;
-  // What was shown when loading ended; from there the cover fills up.
-  CoverMoment _ending = const CoverMoment();
+  // How much of the cover is filled, and how much is added in a second.
+  double _filled = 0, _speed = 0;
 
-  // The cover shows at least one full run of its animation.
-  static const _shortest = CoverMoment.round, _full = .9;
+  // Seconds in which a cover fills up at most this fast, and how long it stays afterwards.
+  static const _shortest = 1.8, _stay = .8;
   double get _open => MediaQuery.paddingOf(context).top + 126;
 
   @override
@@ -84,6 +84,7 @@ class _GithubRefreshState extends State<GithubRefresh> with TickerProviderStateM
   void _moved() {
     if (_sheet.value > 0) {
       if (!_ticker.isActive) { _time.value = _since = 0; _ticker.start(); }
+      if (_phase == _Phase.pull) _filled = math.min(_sheet.value / _open, 1.0) * CoverMoment.pulled;
     } else if (_ticker.isActive) {
       _ticker.stop();
       _pushedBack = false;
@@ -95,13 +96,25 @@ class _GithubRefreshState extends State<GithubRefresh> with TickerProviderStateM
   void _enter(_Phase phase) => setState(() { _phase = phase; _since = _time.value; });
 
   void _tick(Duration elapsed) {
+    final before = _time.value;
     _time.value = elapsed.inMicroseconds / Duration.microsecondsPerSecond;
-    final time = _time.value - _since;
-    if (_pushedBack) return;
-    if (_phase == _Phase.load && _synced && time >= _shortest) {
-      _ending = CoverMoment.loading(time);
-      _enter(_Phase.done);
-    } else if (_phase == _Phase.done && time >= _full && !_sheet.isAnimating) { _close(); }
+    if (_phase == _Phase.load) {
+      _fill(_time.value - before);
+      if (_synced && !_pushedBack && (!_success || _filled >= 1)) _enter(_Phase.done);
+    } else if (_phase == _Phase.done) {
+      // After a problem the cover empties again, so it never looks finished.
+      if (!_success) _filled = math.max(0.0, _filled - (_time.value - before) / _stay);
+      if (!_pushedBack && _time.value - _since >= _stay && !_sheet.isAnimating) _close();
+    }
+  }
+
+  // The cover is as full as the synchronization is done. While GitHub has not answered yet it
+  // goes on more and more slowly, so it never stands still and is only full at the very end.
+  void _fill(double seconds) {
+    final ready = _synced && _success, done = ready ? 1.0 : GithubProgressSync.instance.progress;
+    final wanted = _filled < done ? 1 / _shortest : math.max(0.0, math.min(done + .28, .95) - _filled) * .8;
+    _speed += (wanted - _speed) * math.min(1, seconds * 12);
+    _filled = math.min(ready ? 1.0 : .95, _filled + _speed * seconds);
   }
 
   void _close() => _sheet.animateTo(0, duration: const Duration(milliseconds: 320), curve: Curves.easeInOutCubic);
@@ -138,6 +151,8 @@ class _GithubRefreshState extends State<GithubRefresh> with TickerProviderStateM
 
   Future<void> _refresh({bool atStart = false}) async {
     _synced = _success = false;
+    _speed = 0;
+    if (atStart) _filled = 0;
     _enter(_Phase.load);
     _sheet.animateTo(_open, duration: Duration(milliseconds: atStart ? 420 : 220), curve: Curves.easeOut);
     final sync = GithubProgressSync.instance;
@@ -158,20 +173,8 @@ class _GithubRefreshState extends State<GithubRefresh> with TickerProviderStateM
     }
   }
 
-  CoverMoment _moment() {
-    final time = _time.value - _since;
-    if (MediaQuery.disableAnimationsOf(context) && _phase != _Phase.pull) return const CoverMoment();
-    switch (_phase) {
-      case _Phase.load: return CoverMoment.loading(time);
-      case _Phase.done:
-        final rest = Curves.easeOut.transform((time / .35).clamp(0.0, 1.0));
-        return CoverMoment(from: _ending.from * (1 - rest), to: _ending.to + (1 - _ending.to) * rest, time: _ending.time + time,
-          note: rest < 1 || !_success ? '' : '100%');
-      case _Phase.idle || _Phase.pull:
-        final part = (_sheet.value / _open).clamp(0.0, 1.0);
-        return CoverMoment(to: part, note: '${(part * 100).floor()}%');
-    }
-  }
+  // On phones without animations only the filling moves.
+  CoverMoment _moment() => CoverMoment(_filled, time: MediaQuery.disableAnimationsOf(context) ? 0 : _time.value);
 
   @override
   Widget build(BuildContext context) {

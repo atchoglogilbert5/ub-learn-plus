@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -32,6 +34,36 @@ Future<TestGesture> pull(WidgetTester tester, double distance) async {
     await tester.pump(const Duration(milliseconds: 16));
   }
   return finger;
+}
+
+/// A synchronization that goes on when the test says so.
+class SlowSync extends Fake implements GithubProgressSync {
+  final end = Completer<bool>();
+  @override
+  double progress = 0;
+  @override
+  bool starting = false;
+  @override
+  final state = ValueNotifier(SyncState.synced);
+  @override
+  final status = ValueNotifier('Synced with GitHub');
+  @override
+  final revision = ValueNotifier(0);
+  @override
+  bool get connected => true;
+  @override
+  bool get configured => true;
+  @override
+  Future<void> initialize(ProgressStore store) async {}
+  @override
+  Future<bool> syncNow() => end.future;
+}
+
+SlowSync useSlowSync() {
+  final real = GithubProgressSync.instance, slow = SlowSync();
+  GithubProgressSync.instance = slow;
+  addTearDown(() => GithubProgressSync.instance = real);
+  return slow;
 }
 
 void main() {
@@ -171,14 +203,89 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  double part(WidgetTester tester) => (tester.widget<CustomPaint>(cover).painter! as CoverPainter).now.part;
+
+  testWidgets('the cover fills with the synchronization and is only full at its end', (tester) async {
+    phone(tester);
+    final sync = useSlowSync();
+    await tester.pumpWidget(const MathsReader());
+    await tester.pumpAndSettle();
+    final finger = await pull(tester, 240), parts = [part(tester)];
+    expect(parts.last, inInclusiveRange(.1, CoverMoment.pulled));
+    await finger.up();
+    Future<void> wait(double seconds) async {
+      for (var i = 0; i < seconds * 20; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+        parts.add(part(tester));
+      }
+    }
+    // GitHub has not answered yet: it goes on, but not far.
+    await wait(1);
+    expect(parts.last, greaterThan(parts.first));
+    await wait(20);
+    expect(parts.last, lessThan(.3));
+    sync.progress = .4;
+    await wait(1);
+    expect(parts.last, inInclusiveRange(.4, .68));
+    sync.progress = .7;
+    await wait(20);
+    expect(parts.last, inInclusiveRange(.7, .951));
+    sync.end.complete(true);
+    await wait(.5);
+    expect(parts.last, 1);
+    for (var i = 1; i < parts.length; i++) { expect(parts[i], greaterThanOrEqualTo(parts[i - 1]), reason: 'never backwards'); }
+    await frames(tester, 1.5);
+    expect(cover, findsNothing);
+    expect(find.byType(SnackBar), findsNothing);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('a quick synchronization still fills the whole cover', (tester) async {
+    phone(tester);
+    final sync = useSlowSync();
+    await tester.pumpWidget(const MathsReader());
+    await tester.pumpAndSettle();
+    sync.end.complete(true);
+    await (await pull(tester, 240)).up();
+    await frames(tester, .5);
+    expect(part(tester), inInclusiveRange(.2, .6));
+    await frames(tester, 1.5);
+    expect(part(tester), 1);
+    await frames(tester, 1.5);
+    expect(cover, findsNothing);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('after a problem the cover empties and never looks finished', (tester) async {
+    phone(tester);
+    final sync = useSlowSync();
+    await tester.pumpWidget(const MathsReader());
+    await tester.pumpAndSettle();
+    await (await pull(tester, 240)).up();
+    sync.progress = .4;
+    await frames(tester, 1);
+    final reached = part(tester);
+    expect(reached, greaterThan(.4));
+    sync.end.complete(false);
+    var most = 0.0;
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+      most = math.max(most, part(tester));
+    }
+    expect(most, lessThan(reached + .05));
+    expect(part(tester), lessThan(reached));
+    await frames(tester, 1.5);
+    expect(cover, findsNothing);
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('every cover can be drawn at any moment and in any size', (tester) async {
     addTearDown(tester.view.reset);
     tester.view.devicePixelRatio = 1;
     for (final size in const [Size(280, 20), Size(320, 150), Size(412, 200), Size(1200, 260)]) {
       tester.view.physicalSize = size;
       for (final one in PullCover.values) {
-        for (final now in [const CoverMoment(to: 0, note: '0%'), const CoverMoment(to: .4, note: '40%'), const CoverMoment(note: '100%'),
-          for (var time = 0.0; time < 6; time += .7) CoverMoment.loading(time)]) {
+        for (final now in [for (final part in const [0.0, .05, .15, .4, .73, .95, 1.0]) for (final time in const [0.0, .8, 3.1]) CoverMoment(part, time: time)]) {
           await tester.pumpWidget(SizedBox.expand(child: CustomPaint(painter: CoverPainter(one, now, top: 32, hidden: 28))));
           expect(tester.takeException(), isNull, reason: '${one.name} $size');
         }
