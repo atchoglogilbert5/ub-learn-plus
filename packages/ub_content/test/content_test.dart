@@ -124,8 +124,14 @@ void main() {
       for (final lesson in script.sheets.expand((sheet) => sheet.lessons)) {
         final reason = '${script.course.id} ${lesson.number}', general = lesson.general;
         final titles = general.whereType<HeadingBlock>().toList();
-        expect([for (final title in titles) title.position], [for (var i = 1; i <= titles.length; i++) i], reason: reason);
-        expect(titles.length, isNot(1), reason: reason);
+        // The titles are counted on every level, and none is left out.
+        final numbers = <int>[];
+        for (final title in titles) {
+          final last = title.level > numbers.length ? 0 : numbers[title.level - 1];
+          expect(title.level, lessThanOrEqualTo(numbers.length + 1), reason: '$reason ${title.title}');
+          numbers..length = title.level - 1 ..add(last + 1);
+          expect(title.position, numbers.join('.'), reason: reason);
+        }
         expect({for (final title in titles) title.title}, hasLength(titles.length), reason: reason);
         if (titles.isNotEmpty) expect(general.first, isA<HeadingBlock>(), reason: reason);
         for (final (i, block) in general.indexed) {
@@ -150,7 +156,9 @@ void main() {
     }
     for (final MapEntry(:key, value: figures) in all.entries) {
       final blocks = scripts[key]!.sheets.expand((sheet) => sheet.lessons).expand((lesson) => lesson.blocks).toList();
-      final placed = [for (final block in blocks) if (block is FigureBlock && block.id.endsWith(':figure')) block.id.replaceAll(':figure', '')];
+      // A drawing stands behind the text with its key, or where the text calls it by its name.
+      final placed = [for (final block in blocks) if (block is FigureBlock)
+        if (block.id.endsWith(':figure')) block.id.replaceAll(':figure', '') else if (RegExp(r'^([\d.]+):\w*@(.+)$').firstMatch(block.id) case final name?) '${name[1]}:${name[2]}'];
       expect(placed, unorderedEquals(figures.keys), reason: key);
       expect(figures.length, greaterThan(20), reason: key);
       for (final (i, block) in blocks.indexed) {
@@ -190,6 +198,11 @@ void main() {
     final titled = parseBlocks('x', '## One\n\nfirst\n\n## Two\n\nsecond');
     expect(titled.map((b) => b.id), ['xh1', 'x0', 'xh2', 'x1']);
     expect((titled[2] as HeadingBlock).title, 'Two');
+    final levels = parseBlocks('9.4:t', '## A\none\n### B\ntwo\n@ grid\nthree\n#### C\nfour\n### D\nfive\n## E\nsix');
+    expect([for (final block in levels.whereType<HeadingBlock>()) block.position], ['1', '1.1', '1.1.1', '1.2', '2']);
+    expect([for (final block in levels.whereType<TextBlock>()) block.id], [for (var i = 0; i < 6; i++) '9.4:t$i']);
+    expect((levels.whereType<FigurePlace>().single.id, levels.whereType<FigurePlace>().single.key), ('9.4:t@grid', '9.4:grid'));
+    expect(() => parseBlocks('x', '### A\n\none'), throwsFormatException);
   });
   test('every course has a unique id and a picture', () {
     expect(courses.map((c) => c.id).toSet(), hasLength(courses.length));

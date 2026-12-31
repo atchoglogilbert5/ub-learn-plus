@@ -42,22 +42,31 @@ class TableBlock extends Block {
   const TableBlock(super.id, this.rows);
 }
 
-/// A title inside the general theory. The first one of lesson 3.1 is shown as 3.1.1.
+/// A title inside the general theory. The first one of lesson 3.1 is shown as 3.1.1, and the
+/// second title below it as 3.1.1.2. The German name can stand in brackets at the end.
 class HeadingBlock extends Block {
-  final int position;
+  /// The number inside the lesson, for example '1' or '1.2'.
+  final String position;
   final String title;
   const HeadingBlock(super.id, this.position, this.title);
+  int get level => '.'.allMatches(position).length + 1;
 }
 
 /// Puts a numbered title in front of each group of blocks.
 List<Block> titled(String number, List<(String, List<Block>)> parts) => [
-  for (final (i, (title, blocks)) in parts.indexed) ...[HeadingBlock('$number:h${i + 1}', i + 1, title), ...blocks],
+  for (final (i, (title, blocks)) in parts.indexed) ...[HeadingBlock('$number:h${i + 1}', '${i + 1}', title), ...blocks],
 ];
 
 /// A drawing with a line of text below it.
 class FigureBlock extends Block {
   final Figure figure;
   const FigureBlock(super.id, this.figure);
+}
+
+/// The place of a drawing in a text. The [Script] puts the drawing with this key there.
+class FigurePlace extends FigureBlock {
+  final String key;
+  const FigurePlace(String id, this.key) : super(id, const Figure('', 0, []));
 }
 
 /// An E-R diagram.
@@ -94,7 +103,9 @@ class Lesson {
   Lesson _with(Map<String, Figure> figures) {
     // The drawings have ids of their own, so that highlights in the texts keep their place.
     List<Block> add(List<Block> blocks) => [
-      for (final block in blocks) ...[block, if (figures[block.id] case final figure?) FigureBlock('${block.id}:figure', figure)],
+      for (final block in blocks)
+        if (block is FigurePlace) FigureBlock(block.id, figures[block.key] ?? (throw FormatException('No drawing ${block.key}')))
+        else ...[block, if (figures[block.id] case final figure?) FigureBlock('${block.id}:figure', figure)],
     ];
     Example both(Example example) => Example(add(example.problem), add(example.solution));
     return Lesson(
@@ -141,22 +152,30 @@ class Script {
 }
 
 /// Reads the plain format in which lessons are written: paragraphs separated by
-/// blank lines, `## Title` on its own line, points of a list with `- ` and steps of a method with `#1. ` on one line each, `$$ formula $$` on its own line, tables with `|` (a bar inside
+/// blank lines, `## Title` on its own line with `###` and `####` for the titles below it, `@ name` for the drawing
+/// 'lesson:name', points of a list with `- ` and steps of a method with `#1. ` on one line each, `$$ formula $$` on its own line, tables with `|` (a bar inside
 /// a cell is written `\|`) and code between ``` lines. The word after ``` says how the course's check in tool/ tests it;
 /// ```er starts an E-R diagram, see Diagram. Relational algebra is written between ⟦ and ⟧, see relational.
-final _step = RegExp(r'^#(\d+\.) +');
+final _step = RegExp(r'^#(\d+\.) +'), _title = RegExp(r'^(#{2,4}) +(.+)$');
 List<Block> parseBlocks(String id, String source) {
-  final blocks = <Block>[];
-  var titles = 0;
-  // Titles do not count, so that highlights keep their place when one is added.
-  String next() => '$id${blocks.length - titles}';
+  final blocks = <Block>[], numbers = <int>[];
+  var titles = 0, drawings = 0;
+  // Titles and drawings do not count, so that highlights keep their place when one is added.
+  String next() => '$id${blocks.length - titles - drawings}';
   final lines = relational(source).trim().split('\n');
   for (var i = 0; i < lines.length; i++) {
     final line = lines[i].trim();
     if (line.isEmpty) continue;
-    if (line.startsWith('## ')) {
+    if (_title.firstMatch(line) case final match?) {
+      final level = match[1]!.length - 1;
+      if (level > numbers.length + 1) throw FormatException('A title without the one above it in $id', line);
+      final last = level > numbers.length ? 0 : numbers[level - 1];
+      numbers..length = level - 1 ..add(last + 1);
       titles++;
-      blocks.add(HeadingBlock('${id}h$titles', titles, line.substring(3)));
+      blocks.add(HeadingBlock('${id}h$titles', numbers.join('.'), match[2]!));
+    } else if (line.startsWith('@ ')) {
+      drawings++;
+      blocks.add(FigurePlace('$id@${line.substring(2)}', '${id.split(':').first}:${line.substring(2)}'));
     } else if (line.startsWith('- ')) {
       blocks.add(PointBlock(next(), line.substring(2).trim()));
     } else if (_step.firstMatch(line) case final match?) {
@@ -184,7 +203,7 @@ List<Block> parseBlocks(String id, String source) {
       blocks.add(TableBlock(next(), rows));
     } else {
       final text = <String>[];
-      while (i < lines.length && lines[i].trim().isNotEmpty && !lines[i].trim().startsWith(RegExp(r'```|- |#\d+\. '))) {
+      while (i < lines.length && lines[i].trim().isNotEmpty && !lines[i].trim().startsWith(RegExp(r'```|- |@ |#\d+\. |##'))) {
         text.add(lines[i].trim());
         i++;
       }

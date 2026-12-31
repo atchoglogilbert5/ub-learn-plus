@@ -777,11 +777,10 @@ class _LessonView extends StatelessWidget {
     final id = block.id;
     final terms = index.termsOf(lesson);
     return Padding(
-      padding: EdgeInsets.only(top: block is HeadingBlock && block.position > 1 ? 9 : 0,
+      padding: EdgeInsets.only(top: block is HeadingBlock && block.position != '1' ? (block.level == 1 ? 16 : 8) : 0,
         bottom: switch (block) {_ when title => 5, PointBlock() when next is PointBlock => 5, TableBlock() || DiagramBlock() => 14, FigureBlock() => 18, HeadingBlock() => 7, _ => 11}),
       child: switch (block) {
-        HeadingBlock(:final position, :final title) => Semantics(header: true, child: MathText('${lesson.number}.$position  $title',
-          key: ValueKey(id), style: TextStyle(color: ink, fontSize: _textSize, height: 1.35, fontWeight: FontWeight.w700))),
+        HeadingBlock() => _Heading(lesson.number, block, ink, dark, key: ValueKey(id)),
         TextBlock(:final text) => _point(block, dark, _LinkedTheory(
           key: ValueKey(id), index: index, text: text, ink: ink, dark: dark, bold: title && slide, marks: marks[id] ?? [],
           onTerm: links ? (term) => _showDefinitions(context, terms, single: term) : null,
@@ -795,6 +794,24 @@ class _LessonView extends StatelessWidget {
         DiagramBlock(:final diagram) => DiagramView(diagram),
       },
     );
+  }
+}
+
+/// A numbered title of the theory. The German name stands behind it in lighter print, or below it if there is no room.
+class _Heading extends StatelessWidget {
+  final String number;
+  final HeadingBlock block;
+  final Color ink;
+  final bool dark;
+  const _Heading(this.number, this.block, this.ink, this.dark, {super.key});
+  static final _german = RegExp(r'^(.+?) (\([^()$`]+\))$');
+  @override
+  Widget build(BuildContext context) {
+    final match = _german.firstMatch(block.title), size = switch (block.level) { 1 => 18.0, 2 => 16.5, _ => 15.5 };
+    return Semantics(header: true, child: MergeSemantics(child: Wrap(spacing: 6, crossAxisAlignment: WrapCrossAlignment.end, children: [
+      MathText('$number.${block.position}  ${match?[1] ?? block.title}', style: TextStyle(color: ink, fontSize: size, height: 1.35, fontWeight: FontWeight.w700)),
+      if (match != null) Text(match[2]!, style: TextStyle(color: dark ? const Color(0xffa3adb8) : const Color(0xff5b6875), fontSize: size - 2, height: 1.5)),
+    ])));
   }
 }
 
