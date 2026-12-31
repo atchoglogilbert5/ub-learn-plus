@@ -69,6 +69,8 @@ The DBMS guarantees four properties for every transaction.
 | Isolation (Isolation) | Parallel transactions do not disturb each other |
 | Durability (Dauerhaftigkeit) | Confirmed changes are never lost |
 
+@ atomic
+
 ## Judging a statement
 A true-or-false task always mixes a term with a property. Separate the two.
 
@@ -143,6 +145,8 @@ Two kinds of changes are dangerous. The DBMS checks both.
 | Insert or change a referring row | The new value may not exist |
 | Delete or change a referenced row | Existing references may lead nowhere |
 
+@ broken
+
 ### Constructing an example
 A good example needs two tables and one link.
 
@@ -183,6 +187,8 @@ Course -- title
 Student -- attends
 attends -- Course
 ```
+
+@ pairs
 
 ### Overview of the symbols
 Every symbol answers one question.
@@ -252,6 +258,8 @@ The grammar of a requirement already shows the symbol.
 ### Entity set or attribute
 Ask whether the thing has properties that you want to store. If a species is only a word, it is an attribute of the animal. If a species has its own number and habitat, it is an entity set.
 
+@ decide
+
 ### Attribute of a relationship set
 Some properties belong to neither side alone. When a keeper feeds an animal, the time describes this feeding. So it is drawn at the diamond.
 
@@ -290,6 +298,8 @@ A cardinality (Kardinalität) limits how often one entity takes part in a relati
 - The minimum (Untergrenze) says how many partners one entity has at least. 0 means that it may have none.
 - The maximum (Obergrenze) says how many it has at most. A star means that there is no limit.
 - No range at a line means `[0..*]`.
+
+@ allowed
 
 ### Reading direction
 The range next to an entity set belongs to one entity of this set. In the diagram a student attends 1 to 6 seminars, and a seminar has 5 to 30 students.
@@ -353,6 +363,8 @@ Some sentences pass through two relationship sets, such as all persons who touch
 #2. For the maximum, multiply it by the maximum of the second step.
 #3. For the minimum, take the smallest first number and let the second partners be shared.
 #4. A minimum of 0 or a maximum of star in one step usually decides the result.
+
+@ steps
 ''',
   '2.2': r'''
 ## Special attributes
@@ -382,6 +394,8 @@ Theatre -- seats
 A weak entity set (schwache Entitätsmenge) has no key of its own. Its entities can only be identified together with another entity, the owner (Besitzer). A seat number like 12 exists in every hall, so a seat needs its hall.
 
 It is drawn as a double rectangle. The connection to the owner is a double diamond, the identifying relationship set (identifizierende Beziehungsmenge). Every weak entity has exactly one owner, so its range is `[1..1]`.
+
+@ seats
 
 ### Discriminator
 The discriminator (Diskriminator) is the attribute that tells apart the weak entities of the same owner. It is underlined with a dotted line.
@@ -488,6 +502,8 @@ $$ ⟦HallSeat(‹name›, ‹number›, floor, row)⟧ $$
 
 The price is redundancy (Redundanz): the floor of a hall is repeated for each of its seats.
 
+@ repeated
+
 ### Separate relations with a check
 Keep two relations and add a rule: every key of the owner must occur in the weak relation. The DBMS must check this rule at the end of a transaction (Transaktion), because the owner and its first weak entity cannot be inserted at the same moment.
 
@@ -537,6 +553,8 @@ Two tables can be connected through their columns or compared row by row.
 ### Cartesian product
 The Cartesian product (kartesisches Produkt) $\times$ puts every row of the first table next to every row of the second. With 4 and 6 rows it has 24 rows. Most of them do not belong together, so a selection usually follows.
 
+@ product
+
 ### Natural join
 The natural join (natürlicher Verbund) $\bowtie$ puts two rows together if they agree in all columns with the same name. Such a column appears once. A row without a partner disappears.
 
@@ -560,6 +578,8 @@ Union (Vereinigung) $\cup$, intersection (Schnitt) $\cap$ and difference (Differ
 The difference answers questions with "not" or "none". First take all, then remove those that have what is forbidden.
 
 @ t0
+
+@ sets
 
 ### Division
 The division (Division) $\div$ answers questions with "for all". $R\div S$ gives the values that occur in $R$ together with every single row of $S$.
@@ -596,6 +616,8 @@ An expression is read from the inside to the outside.
 #3. Follow every operation outwards and change this sentence.
 #4. Translate difference as "without", division as "all" and grouping as "for each".
 #5. Name the remaining columns and give the result in one short sentence. Do not describe the single operations.
+
+@ inside
 ''',
   '3.2': r'''
 ## Planning a query
@@ -610,6 +632,8 @@ Collect the attributes that the question mentions. Write down their tables and t
 
 ### Keeping the key
 Carry the key until the end. Two persons can have the same name, and a projection on the name would merge them too early.
+
+@ names
 
 ## Extreme values
 Questions with "longest", "shortest" or "most" look for rows with an extreme value (Extremwert). Several rows can share it, and all of them belong to the result.
@@ -670,6 +694,8 @@ A relation contains no equal rows. If you project on director and minutes before
 #4. Join back and project on the attributes in the question.
 
 The order matters. The best rating of all may belong to a film that is not the shortest.
+
+@ twoSteps
 ''',
   '3.3': r'''
 ## Rules for the translation
@@ -687,6 +713,8 @@ Every part of an E-R diagram has its place in the relational model. The ranges d
 A cell holds only one value. So the values go into a separate relation with the key of the entity. Both columns together are the key.
 
 $$ ⟦Phone(‹matrNr›, ‹phone›)⟧ $$
+
+@ phones
 
 ## Relationship sets
 For a relationship set, look only at the two maxima. A maximum of 1 means that one side has a single partner.
@@ -752,6 +780,8 @@ WHERE    condition for single rows
 GROUP BY columns that form the groups
 HAVING   condition for whole groups;
 ```
+
+@ clauses
 
 ### Comparison with the algebra
 The clauses do the work of the operations from 3.1.
@@ -856,6 +886,8 @@ The type (Datentyp) sets the domain of a column.
 ### Primary key of several columns
 A key of one column can stand behind the column. A key of several columns gets its own line: `PRIMARY KEY (ship, minute)`. Only the combination must be unique then.
 
+@ combined
+
 ## Rules for one column
 Most rules concern the values of a single column.
 
@@ -902,6 +934,8 @@ CHECK (NOT (code LIKE '%X%' AND code LIKE '%Y%'))
 ```
 
 One of the two letters alone is still allowed. `NOT LIKE '%X%' AND NOT LIKE '%Y%'` would be too strict.
+
+@ both
 
 ## Foreign keys
 `FOREIGN KEY (hall) REFERENCES Hall(hall)` allows only values that exist in the other table. Two columns may refer to the same table, for example a start and a destination. Each one needs its own line.
@@ -952,6 +986,8 @@ An alias (Alias) is a short name for a table, for example `Timetable t`. It is n
 
 ### Conditions with AND and OR
 `AND` is evaluated before `OR`. Put brackets around alternatives when another condition follows. A harbour that fulfils both alternatives, or is visited several times, appears several times. `DISTINCT` removes the repetitions.
+
+@ brackets
 
 ## Counting in groups
 `GROUP BY` forms one group for each value, as in 3.4.
@@ -1033,6 +1069,8 @@ DELETE FROM Ship WHERE line = 3;
 ```
 
 If other tables refer to these rows, the referential actions from 4.1 decide what happens there.
+
+@ deleted
 
 ### Changing values
 `UPDATE` names the table, `SET` the new value and `WHERE` the rows. The new value can be calculated from the old one.
@@ -1116,6 +1154,8 @@ Without a condition every row meets every row, also itself.
 
 @ roles
 
+@ meetings
+
 ### Connecting the two roles
 The condition must say which two rows belong to the same trip.
 
@@ -1135,6 +1175,8 @@ $$! \text{ready}\le\text{departure}<\text{arrival} $$
 At the start, equality is allowed: whoever is ready in minute 5 catches the ship of minute 5. Between departure and arrival equality is not allowed.
 
 @ t1
+
+@ times
 
 ### Places as conditions
 The names of the start and the destination are fixed values. Each one belongs to its own copy: the start to `a.harbour`, the destination to `b.harbour`.

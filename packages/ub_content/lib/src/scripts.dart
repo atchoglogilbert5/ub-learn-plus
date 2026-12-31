@@ -1,3 +1,4 @@
+import 'economics/outline.dart';
 import 'economics/bwl_1.dart';
 import 'economics/bwl_2.dart';
 import 'economics/bwl_3.dart';
@@ -37,8 +38,8 @@ final Map<String, Script> scripts = {
     mathematik1Script,
     functionalProgrammingScript,
     _fromTopics(formalLogic, formalLogicSheets, glossary, {...logicFigures, ...logicPracticeFigures}),
-    Script(bwl, slidesOnly([bwl1, bwl2, bwl3, bwl4, bwl5, bwl6, bwl7, bwl8, bwl9]), const {}, label: 'Einheit', heading: 'Einheit', figures: bwlFigures),
-    Script(vwl, slidesOnly([vwl1, vwl2, vwl3, vwl4, vwl5, vwl6, vwl7, vwl8, vwl10]), const {}, label: 'Termin', heading: 'Termin', figures: vwlFigures),
+    Script(bwl, slidesOnly([bwl1, bwl2, bwl3, bwl4, bwl5, bwl6, bwl7, bwl8, bwl9], bwlFigures, bwlOutline, bwlLastPoints), const {}, label: 'Einheit', heading: 'Einheit', figures: bwlFigures),
+    Script(vwl, slidesOnly([vwl1, vwl2, vwl3, vwl4, vwl5, vwl6, vwl7, vwl8, vwl10], vwlFigures, vwlOutline), const {}, label: 'Termin', heading: 'Termin', figures: vwlFigures),
     databasesScript,
   ]) script.course.id: script,
 };

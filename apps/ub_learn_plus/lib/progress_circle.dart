@@ -90,7 +90,9 @@ class ProgressCircle extends StatelessWidget {
           builder: (context, chosen, _) {
             final shown = look ?? chosen;
             return CustomPaint(
-              painter: _LookPainter(shown, progress.clamp(0.0, 1.0), _accent(dark), ink, dark),
+              painter: _LookPainter(shown, progress.clamp(0.0, 1.0), _accent(dark), ink, dark,
+                // Beside the small pictures of the popup there is no room for it.
+                target: look == null ? DefaultTextStyle.of(context).style : null),
               child: Padding(
                 padding: EdgeInsets.all(size * .16),
                 child: Center(child: FittedBox(
@@ -117,7 +119,9 @@ class _LookPainter extends CustomPainter {
   final double progress;
   final Color accent, ink;
   final bool dark;
-  const _LookPainter(this.look, this.progress, this.accent, this.ink, this.dark);
+  /// The style of the percentage beside the flag. Null leaves it out.
+  final TextStyle? target;
+  const _LookPainter(this.look, this.progress, this.accent, this.ink, this.dark, {this.target});
 
   static const _middle = Offset(80, 80);
   // A tiny tolerance, so that exactly 30 percent counts as passed.
@@ -174,6 +178,7 @@ class _LookPainter extends CustomPainter {
     canvas.drawPath(Path()..addPolygon([
       for (final (x, y) in const [(-4.0, -8.0), (7.0, -8.0), (4.0, -4.0), (7.0, 0.0), (-4.0, 0.0)]) flag + Offset(x, y),
     ], true), Paint()..color = accent);
+    if (target != null) _percentage(canvas, next);
     // It stops just before the flag, so that the two never cover each other.
     final here = _at(math.min(progress, next - .047));
     _hole(canvas, here, 10.5);
@@ -181,11 +186,24 @@ class _LookPainter extends CustomPainter {
     canvas.drawCircle(here, 4, Paint()..color = accent);
   }
 
+  // How much the flag stands for, outside the ring beside it.
+  void _percentage(Canvas canvas, double next) {
+    final text = TextPainter(textDirection: TextDirection.ltr, text: TextSpan(text: '${(next * 100).round()}%',
+      style: target!.copyWith(color: accent, fontSize: 25, height: 1, fontWeight: FontWeight.w600)))..layout();
+    final way = Offset.fromDirection(2 * math.pi * next - math.pi / 2);
+    // At the top and at the bottom it stands beside the flag, on the side away from the reading position.
+    final center = way.dx.abs() < .1
+      ? way.dy < 0 ? Offset(96 + text.width / 2, -3) : Offset(68 - text.width / 2, 166)
+      : _middle + way * (82 + way.dx.abs() * text.width / 2 + way.dy.abs() * text.height / 2);
+    text.paint(canvas, center - Offset(text.width / 2, text.height / 2));
+    text.dispose();
+  }
+
   @override
   void paint(Canvas canvas, Size size) {
     canvas.save();
     canvas.scale(size.width / 160);
-    canvas.saveLayer(const Rect.fromLTWH(-4, -4, 168, 168), Paint());
+    canvas.saveLayer(const Rect.fromLTWH(-70, -20, 300, 200), Paint());
     switch (look) {
       case ProgressLook.classic: _ring(canvas);
       case ProgressLook.water: _water(canvas);
@@ -195,5 +213,5 @@ class _LookPainter extends CustomPainter {
     canvas.restore();
   }
   @override
-  bool shouldRepaint(_LookPainter old) => old.look != look || old.progress != progress || old.dark != dark;
+  bool shouldRepaint(_LookPainter old) => old.look != look || old.progress != progress || old.dark != dark || old.target != target;
 }

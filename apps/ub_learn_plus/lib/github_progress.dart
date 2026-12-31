@@ -9,6 +9,7 @@ import 'github_oauth.dart';
 import 'progress.dart';
 import 'progress_store.dart';
 import 'status.dart';
+import 'unclear.dart';
 
 typedef Json = Map<String, dynamic>;
 
@@ -59,6 +60,7 @@ Json progressSnapshot(ProgressStore store, {Json? previous}) {
         for (final section in [if (script != null) for (var i = 0; i < script.sheets.length; i++) script.numberOf(i), null])
           '${section ?? 'final'}': {'data': store.result(course, section), 'updatedAt': store.resultUpdated(course, section)},
       },
+      if (store.unclear(course) case final marks when marks.isNotEmpty) 'unclear': unclearToJson(marks),
     };
   }
   return {'version': 1, 'courses': entries};
@@ -95,6 +97,10 @@ Future<void> mergeProgress(ProgressStore store, Json cloud) async {
         }
       }
     }
+    if (row['unclear'] case final marks?) {
+      if (marks is! Json) throw const FormatException('Invalid marks');
+      unclearFromJson(marks);
+    }
     final score = row['finalTest'];
     if (score != null && (score is! int || score < 0 || score > storedFinal)) {
       throw const FormatException('Invalid final score');
@@ -107,6 +113,7 @@ Future<void> mergeProgress(ProgressStore store, Json cloud) async {
     await store.mergeReading(course, position: (read['position'] as num?)?.toDouble(),
       updated: read['updatedAt'] as int, started: row['started'] as bool,
       read: read['completed'] as bool);
+    if (row['unclear'] case final marks?) await store.mergeUnclear(course, unclearFromJson(marks));
     final script = scripts[course.id];
     if (script != null) {
       for (var i = 0; i < script.sheets.length; i++) {

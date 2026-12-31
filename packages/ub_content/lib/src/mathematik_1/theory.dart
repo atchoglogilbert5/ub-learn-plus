@@ -15,6 +15,8 @@ A second negation (doppelte Verneinung) reverses the first. Starting at 0 gives 
 
 $$! \neg(\neg A)\equiv A $$
 
+@ double
+
 ## Conjunction
 The conjunction (Konjunktion) $A\land B$ says both statements hold. One false input is enough to make it false.
 
@@ -26,6 +28,8 @@ The disjunction (Disjunktion) $A\lor B$ says at least one statement holds. This 
 ## Implication
 The implication (Implikation) $A\Rightarrow B$ promises $B$ whenever $A$ holds. If $A$ is false the rule makes no promise, so both values of $B$ are allowed.
 
+@ promise
+
 ## Biconditional
 A biconditional (Äquivalenz) $A\Leftrightarrow B$ requires both directions. It is true when the two values match, including when both are 0.
 
@@ -34,14 +38,20 @@ A biconditional (Äquivalenz) $A\Leftrightarrow B$ requires both directions. It 
 ## Truth table
 A truth table (Wahrheitstafel) records every possible choice of inputs. Each additional letter doubles the number of rows because it can be 0 or 1.
 
+@ doubling
+
 ### Construction of the rows
 #1. Count distinct letters. For $n$ letters draw $2^n$ rows. Three letters need eight rows.
 #2. Fill $A$ with four zeros and four ones. For $B$ alternate pairs of zeros and ones. For $C$ alternate single zeros and ones.
 #3. Give each inner expression a column. For $A\Rightarrow(B\land C)$ calculate $B\land C$ first.
 #4. Use the result as the right input of the arrow. For $(1,1,0)$ the bracket gives 0, so the arrow gives 0.
 
+@ rows
+
 ### Logical equivalence
 Two expressions are logically equivalent (logisch äquivalent) if their final columns agree on every row. They can both be false. A single row with different results disproves equivalence.
+
+@ same
 
 ### De Morgan’s law
 “Not both” means at least one of the two statements fails. For example, when $A$ alone holds, the conjunction fails and $\neg B$ is true. Both sides below give 1.
@@ -61,6 +71,30 @@ The rule is broken only if the condition is true and the conclusion is false. If
 
 @ regions
 
+### From a sentence to a formula
+A sentence written with letters and signs is called a formula (aussagenlogische Formel). The letters stand for simple statements. The signs $\neg,\land,\lor,\Rightarrow,\Leftrightarrow$ replace the words between them.
+
+#1. Find the simple statements. Each one must be true or false by itself.
+#2. Give each statement a letter without “not”. Write down what the letter means.
+#3. Look at the words between the statements. They decide the sign.
+#4. For a rule, ask first: what is the condition? It stands on the left of the arrow.
+#5. Put brackets around parts that belong together.
+#6. Read the formula aloud and compare it with the sentence.
+
+@ sentence
+
+| Words in the sentence | Formula |
+| not $A$, it is false that $A$ | $\neg A$ |
+| $A$ and $B$, $A$ but $B$ | $A\land B$ |
+| $A$ or $B$ | $A\lor B$ |
+| if $A$, then $B$ | $A\Rightarrow B$ |
+| $B$ if $A$ | $A\Rightarrow B$ |
+| $A$ only if $B$ | $A\Rightarrow B$ |
+| $A$ exactly if $B$ | $A\Leftrightarrow B$ |
+| neither $A$ nor $B$ | $\neg A\land\neg B$ |
+
+The words “if” and “only if” point in different directions. “I go swimming if the sun shines” is $S\Rightarrow G$. “I go swimming only if the sun shines” is $G\Rightarrow S$.
+
 ## Converse
 The converse (Umkehrung) exchanges the two parts: $L\Rightarrow D$. It is a new statement with its own truth value.
 
@@ -78,6 +112,8 @@ $$! (A\Rightarrow B)\equiv(\neg B\Rightarrow\neg A) $$
 
 In the example: "If it does not have four legs, it is no dog."
 
+@ outside
+
 ## Drawing conclusions
 Two conclusions from a true rule $A\Rightarrow B$ are allowed, and two are not.
 
@@ -87,6 +123,8 @@ Two conclusions from a true rule $A\Rightarrow B$ are allowed, and two are not.
 | $B$ | nothing about $A$ |
 | $\neg A$ | nothing about $B$ |
 
+@ conclusions
+
 ### Proof by contradiction
 The proof by contradiction (Widerspruchsbeweis) shows why the second row is right. It assumes the opposite and finds something impossible.
 
@@ -95,6 +133,8 @@ The proof by contradiction (Widerspruchsbeweis) shows why the second row is righ
 #3. Use the rule. It gives $B$.
 #4. Name the contradiction: $B$ and $\neg B$ cannot both be true.
 #5. Reject the assumption. So $\neg A$ holds.
+
+@ contradiction
 
 ## Comparing two statements
 A truth table decides whether two statements are equivalent.
@@ -124,15 +164,33 @@ One even factor makes the product even because its factor of 2 remains in the pr
 #2. Examine the gap between the factors. An odd gap changes parity, so exactly one factor is even for every $n$.
 #3. Write the product as $2k$ and combine it with the constant. For example, $2k+5=2(k+2)+1$.
 
+@ product
+
 ## Prime number
 A prime number (Primzahl) is a whole number greater than 1 with exactly two positive divisors, 1 and itself. Being odd alone is insufficient.
 
 @ factors
 
 ### Refutation of a prime number claim
-#1. Substitute small natural numbers into the proposed expression.
-#2. For each result look for a divisor strictly between 1 and the result.
-#3. When you find one, show the multiplication and give the original input. For example, $2\cdot 3+3=9=3\cdot 3$.
+To refute a claim (widerlegen) means to show that it is false. A claim such as “for every $n$ the number $6n+5$ is prime” promises something for every single $n$. So one $n$ with a result that is not prime is enough. This $n$ is the counterexample.
+
+A result is not prime if it can be written as a product of two whole numbers that are both greater than 1. For example, $35=5\cdot 7$.
+
+#1. Insert $n=1,2,3,\ldots$ into the expression, one after the other.
+#2. Test each result: can it be divided by 2, 3, 5 or 7 without a remainder? If not, go on with the next $n$.
+#3. Stop at the first result that can be divided.
+#4. Write the answer in three parts: the $n$, the calculation and the product.
+
+@ search
+
+The finished answer: “The claim is false. For $n=5$ the result is $6\cdot 5+5=35=5\cdot 7$, and this is no prime number.”
+
+The four prime numbers at the beginning prove nothing. They only show that the claim is true for these four $n$.
+
+### Short way to a counterexample
+Often you can choose $n$ so that both terms have a common factor. In $6n+5$ the number 5 stands alone. If you choose $n=5$, both terms contain the factor 5, and it can be taken out.
+
+$$ 6\cdot 5+5=(6+1)\cdot 5=7\cdot 5 $$
 ''',
   '1.4': r'''
 ## Testing a rule
@@ -181,8 +239,12 @@ A predicate (Prädikat) describes a property or relation with open places. In $p
 ## Universal quantifier
 The universal quantifier (Allquantor) $\forall b$ means “for every pot $b$”. For a fixed lid $a$, check every pot. One poor fit is enough to reject $\forall b\,p(a,b)$.
 
+@ forAll
+
 ## Existential quantifier
 The existential quantifier (Existenzquantor) $\exists a$ means “there is at least one lid $a$”. For a fixed pot $b$, a single fitting lid proves $\exists a\,p(a,b)$. Other lids may fit too.
+
+@ exists
 
 ### Order of the quantifiers
 Read from left to right. In $\forall b\,\exists a$ you see the pot before choosing a lid. In $\exists a\,\forall b$ you commit to one lid before seeing any pot.
@@ -201,6 +263,8 @@ Negating a quantifier (Quantorennegation) changes the kind of choice. “Not all
 |$\forall x\,P(x)$|$\exists x\,\neg P(x)$|
 |$\exists x\,P(x)$|$\forall x\,\neg P(x)$|
 
+@ kinds
+
 ### Negation of a nested statement
 #1. Put one negation in front of the whole statement.
 #2. Move it inward. Change each quantifier it crosses to the other kind, keeping the variables in order.
@@ -209,6 +273,8 @@ Negating a quantifier (Quantorennegation) changes the kind of choice. “Not all
 For example, “no lid fits every pot” allows each lid to fail on a different pot.
 
 $$! \neg\exists a\,\forall b\,p(a,b)\equiv\forall a\,\exists b\,\neg p(a,b) $$
+
+@ noLid
 ''',
   '1.6': r'''
 ## Tautology
@@ -225,6 +291,8 @@ For a nested implication, you can often avoid writing all eight rows. Work from 
 #4. If one choice works, verify it in the original formula as a counterexample. If every choice forces a letter to be both 0 and 1, the formula is a tautology.
 
 For instance, to make $A\Rightarrow(B\Rightarrow A)$ false, the outer arrow needs $A=1$. The inner arrow must be false, which needs $A=0$. No row can meet both requirements.
+
+@ force
 ''',
   '2.1': r'''
 ## Set
@@ -234,6 +302,8 @@ A set (Menge) is a collection of different elements. $x\in A$ means that $x$ bel
 $A$ is a subset (Teilmenge) of $B$ if every element of $A$ also belongs to $B$.
 
 $$! A\subseteq B\iff\forall x:\ (x\in A\Rightarrow x\in B) $$
+
+@ subset
 
 ### Equality of sets
 Two sets are equal (gleich) if they have the same elements. This means that each one is a subset of the other.
@@ -269,6 +339,8 @@ $$! (A\cup B)\cap C=(A\cap C)\cup(B\cap C) $$
 
 The same laws hold for $\lor$ and $\land$. This is the reason why they hold for sets.
 
+@ three
+
 ## Proof by elements
 A proof by elements (Elementbeweis) compares the membership conditions of both sides.
 
@@ -287,6 +359,8 @@ From $A\cup B=A\cup C$ alone you cannot conclude $B=C$. Inside $A$ the sets $B$ 
 | Position of $x$ | Union with $A$ | Intersection with $A$ |
 | $x\in A$ | says nothing about $B$ | shows whether $x\in B$ |
 | $x\notin A$ | shows whether $x\in B$ | says nothing about $B$ |
+
+@ cancel
 
 ### Carrying out the cases
 Prove one inclusion. The other one follows by exchanging the roles.
@@ -313,6 +387,8 @@ The set $M$ is not negated. "Not for all real numbers" still speaks about real n
 An implication is false in only one case: the condition holds, but the conclusion does not. So its negation is no implication, but an "and".
 
 $$! \neg(A\Rightarrow B)\iff A\land\neg B $$
+
+@ broken
 
 ## Negation of comparisons
 At the end the negation reaches a comparison. It can be written without the sign $\neg$.
@@ -343,6 +419,8 @@ Do not try to guess the result in words. Change one sign after the other.
 #5. Check that no forbidden sign is left. Read the result aloud.
 
 For example, $\forall x\in\mathbb{R}\ \exists y\in\mathbb{Z}:y>x$ becomes $\exists x\in\mathbb{R}\ \forall y\in\mathbb{Z}:y\le x$.
+
+@ steps
 ''',
   '2.3': r'''
 ## Sets and logic
@@ -358,6 +436,8 @@ The conditions inside a statement describe a set.
 
 ### Set difference
 The set difference (Differenzmenge) $A\setminus B$ contains the elements of $A$ that are not in $B$. The order matters: $\{1,2\}\setminus\{2,3\}=\{1\}$, but $\{2,3\}\setminus\{1,2\}=\{3\}$.
+
+@ differences
 
 ## Existence as a set relation
 The empty set (leere Menge) $\emptyset$ has no element. So "there is an $x$ with this property" says that the set of these $x$ is not empty.
@@ -377,6 +457,8 @@ $$! \forall x:\ (x\in S\Rightarrow x\in T)\iff S\subseteq T $$
 
 ### Condition with two parts
 If the left side of the implication contains two conditions, first unite them to one set. Two conditions joined with $\land$ give an intersection. This whole set stands on the left of $\subseteq$.
+
+@ two
 
 ### Disjoint sets
 Two sets are disjoint (disjunkt) if they have no common element. Then "being in $S$" excludes "being in $T$".
@@ -416,6 +498,8 @@ For each element of $A$ there are two choices: it belongs to the subset or not. 
 $$! |P(A)|=2^{|A|} $$
 
 @ t0
+
+@ choices
 
 ## Elements and subsets
 The elements of a power set are sets. For $A=\{1,2\}$ the following holds:
@@ -466,8 +550,12 @@ One example is enough to refute a statement (Gegenbeispiel).
 ## Function
 A function (Abbildung, Funktion) $f\colon A\to B$ gives every $x\in A$ exactly one value $f(x)\in B$. $A$ is the domain (Definitionsmenge) and $B$ the codomain (Zielmenge).
 
+@ valid
+
 ### Image and preimage
 $f(x)$ is the image (Bild) of $x$. Every $x$ with $f(x)=y$ is a preimage (Urbild) of $y$. An element $y$ can have no preimage, one or several.
+
+@ preimages
 
 ## Properties of a function
 The number of preimages decides about all three properties.
@@ -549,6 +637,8 @@ In the other direction only a part of the information can be recovered.
 ### What the first function must do
 Suppose $f$ sends two different elements to the same value. Then $g$ gets the same input twice and cannot separate them any more. So a loss in the first step can never be repaired.
 
+@ lost
+
 ### What the second function must do
 If an element of $C$ is reached at the end, it is a value of $g$. So a surjective composition says something about $g$. It does not say that $f$ reaches all of $B$: $g$ may ignore elements of $B$ that $f$ misses.
 
@@ -580,6 +670,8 @@ $$! R\subseteq M\times M $$
 ### Drawing a relation
 Every element of $M$ is a point. Every pair $(x,y)$ is an arrow from $x$ to $y$. A pair $(x,x)$ is a loop (Schleife).
 
+@ draw
+
 ## Properties of a relation
 Each property is a rule for all elements. One exception destroys it.
 
@@ -608,6 +700,8 @@ The points $x$ and $z$ may be equal. If there are arrows from $x$ to $y$ and bac
 Symmetry and transitivity are implications. They only say something if there is an arrow. Without a matching arrow the condition is false, and the rule holds automatically (leere Aussage).
 
 Reflexivity is different. It has no condition, so it demands loops as soon as $M$ is not empty. Always compare with $M$, not only with the pairs in $R$.
+
+@ empty
 
 ## Checking a finite relation
 Go through the pairs in a fixed order, so that you forget none.
@@ -649,6 +743,8 @@ Each fact about divisibility gives one property.
 #3. Transitive: assume $a-b=km$ and $b-c=lm$. Add both equations, so that $b$ disappears.
 #4. In each case name the new factor and say that it is a whole number.
 
+@ add
+
 ## Equivalence class
 The equivalence class (Äquivalenzklasse) of $a$ contains all elements that are related to $a$. The element $a$ is a representative (Vertreter) of its class.
 
@@ -666,6 +762,8 @@ Two classes are either equal or disjoint. $[a]=[b]$ holds exactly if $a\,R\,b$. 
 
 ### Partition of the set
 The classes together contain every element exactly once. An equivalence relation divides a set into classes (Zerlegung).
+
+@ partition
 
 ## Finding all classes
 Use the possible remainders.
@@ -699,6 +797,8 @@ Both parts are necessary. Without the base case the chain never starts, without 
 In a sum up to $k+1$ the first $k$ terms are the sum that is already known. Only one term is new.
 
 $$! \underbrace{a_1+\ldots+a_k}_{\text{known}}+a_{k+1} $$
+
+@ newTerm
 
 ### New term
 The new term is found by inserting $k+1$ into the formula of the terms. For even numbers $2n$ it is $2(k+1)=2k+2$, not $2k+1$.
@@ -738,6 +838,8 @@ $$! a\mid b\iff\exists k\in\mathbb{N}:\ b=k\cdot a $$
 
 So $4\mid20$, because $20=5\cdot4$. But $4\nmid10$.
 
+@ groups
+
 ## Properties of divisibility
 Every proof replaces "divides" by the equation $b=ka$ and calculates.
 
@@ -746,6 +848,8 @@ Every number divides itself with the factor 1.
 
 ### Transitive
 If $a\mid b$ and $b\mid c$, there are two equations. Insert one into the other. The new factor is the product of both factors.
+
+@ chain
 
 ### Symmetric or not
 Symmetric would mean that $a\mid b$ always gives $b\mid a$. A small number and a true multiple of it are enough to test this.
@@ -756,6 +860,8 @@ A relation is antisymmetric (antisymmetrisch) if arrows in both directions are p
 $$! a\,R\,b\land b\,R\,a\Rightarrow a=b $$
 
 Antisymmetric is not the opposite of symmetric. Equality has both properties.
+
+@ oneWay
 
 ### Product equal to one
 If $b=ka$ and $a=lb$, then $a=lk\cdot a$ and so $lk=1$. With natural numbers this is possible only for $l=k=1$. In $\mathbb{Z}$ the factors $-1$ would also be allowed.
@@ -843,6 +949,8 @@ An estimate (Abschätzung) replaces a value by a smaller one. Several estimates 
 
 $$! \text{left side}\ge\text{middle}\ge\text{target} $$
 
+@ chain
+
 ### Multiplying an inequality
 If both sides are multiplied by a positive number, the sign stays. From $a\ge b$ follows $2a\ge2b$.
 
@@ -852,6 +960,8 @@ Each power (Potenz) is twice the one before.
 $$! 2^{k+1}=2\cdot2^{k}=2^{k}+2^{k} $$
 
 So the hypothesis for $2^{k}$ can be used directly.
+
+@ doubling
 
 ### Growth
 A linear expression grows by the same amount in each step, while a power doubles. After a few steps the power is far ahead.
@@ -896,6 +1006,8 @@ A recursive definition (rekursive Definition) names the initial value (Anfangswe
 ### Explicit formula
 An explicit formula (explizite Formel) gives $a_n$ directly from $n$. For $a_0=4$, $a_{n+1}=a_n+3$ it is $a_n=4+3n$.
 
+@ twoWays
+
 ## Geometric sequence
 A geometric sequence (geometrische Folge) multiplies by the same factor $q$ in each step. After $n$ steps the factor has been used $n$ times.
 
@@ -903,6 +1015,8 @@ $$! a_{n+1}=q\cdot a_n\Rightarrow a_n=a_0\cdot q^{n} $$
 
 ### Guessing a formula
 Do not calculate the terms completely, but keep the factors visible: $a_0,\ a_0q,\ a_0q^{2},\ a_0q^{3}$. The exponent is equal to the index.
+
+@ factors
 
 ### Proof of the formula
 The guess is proved by induction. In the base case use $q^{0}=1$. In the step, start with the recursive rule, insert the hypothesis for $a_k$ and use $q\cdot q^{k}=q^{k+1}$.
@@ -935,6 +1049,8 @@ The initial value appears only in the factor $b_0-s$. The base $q$ and the fixed
 - If $b_0=s$, the factor is 0 and the sequence is constant.
 - If $b_0>s$ and $q>1$, the sequence grows. If $b_0<s$, it falls.
 
+@ start
+
 ## Finding and proving a formula
 First find the formula, then prove it.
 
@@ -954,6 +1070,8 @@ Two sets have the same cardinality (gleichmächtig) if there is a bijection betw
 
 A part of an infinite set can be as large as the whole set. With $n\mapsto n+5$ the numbers from 6 on are as many as all natural numbers.
 
+@ pairs
+
 ### Countable
 A set is countably infinite (abzählbar unendlich) if it has a bijection with $\mathbb{N}$. In other words: all its elements can be written in one list, so that each one has a finite place in it.
 
@@ -965,8 +1083,12 @@ A list must reach every element after finitely many steps. This is the main diff
 ### Taking turns
 Two lists are united by taking elements in turn: the first of $X$, the first of $Y$, the second of $X$, and so on. If one list were written completely first, the other one would never begin. The positive and the negative numbers can be listed in this way.
 
+@ turns
+
 ### Finite blocks
 If every element of a list belongs to a finite block, write one block after the other. For $X\times\{p,q\}$ each block contains the two pairs with the same first element.
+
+@ blocks
 
 ### Diagonal method
 Pairs of natural numbers form an infinite table. Its diagonals are finite. In each diagonal the sum of both numbers is the same. So all pairs, and with them all fractions, can be listed (Cantors erstes Diagonalverfahren).
@@ -1038,6 +1160,8 @@ Assume the formula for $k$ and $k+1$ and prove it for $k+2$.
 
 $$! A(0),\ A(1),\quad A(k)\land A(k+1)\Rightarrow A(k+2) $$
 
+@ two
+
 ## Proof of an explicit formula
 The characteristic equation does the main work.
 
@@ -1063,6 +1187,8 @@ A function $f\colon A\to B$ can also be applied to subsets. The image of a subse
 $$! f(X)=\{f(x)\mid x\in X\} $$
 
 So $f$ gives a new function from $P(A)$ to $P(B)$ that sends $X$ to $f(X)$.
+
+@ imageSet
 
 ### Different subsets
 Two different subsets $X\ne Y$ differ in at least one element, for example $x\in X$ and $x\notin Y$. If $f$ is injective, no other element has the image $f(x)$. So $f(x)$ lies in $f(X)$, but not in $f(Y)$.
@@ -1097,6 +1223,8 @@ The diagonal argument (Diagonalverfahren) is written as a contradiction.
 
 ## No largest cardinality
 The theorem can be used for every set, also for a power set. $A,\ P(A),\ P(P(A)),\ldots$ become larger and larger. If somebody names a largest set, its power set refutes the claim.
+
+@ growing
 ''',
   '4.5': r'''
 ## Functions with the values 0 and 1
@@ -1125,6 +1253,8 @@ For $E=\{1,4\}$ the number is $2+16=18$.
 ### Uniqueness
 The code is a number in the binary system. The digits 1 stand exactly at the places from $E$. Every number has only one binary representation, so different sets have different codes. This gives an injection into the natural numbers.
 
+@ digits
+
 ### At least infinitely many
 A set with an injection into $\mathbb{N}$ could still be finite. The sets $\{1\},\{2\},\{3\},\ldots$ are infinitely many different ones. Together both facts give a countably infinite set.
 
@@ -1152,6 +1282,8 @@ Compare the set with subsets of $\mathbb{N}$.
   '4.6': r'''
 ## Structure of an induction proof
 An induction proof is a chain of steps: $A(1)\Rightarrow A(2)\Rightarrow A(3)\Rightarrow\ldots$ If only one of these steps is broken, everything behind it is unproved.
+
+@ broken
 
 ### Step for every k
 The induction step must work for every $k\ge1$, also for the smallest one. A proof that uses a picture of a large group easily forgets the small cases.
@@ -1202,6 +1334,8 @@ The result of the operation always lies in the set again (Abgeschlossenheit).
 
 $$! \forall a,b\in G:\ a*b\in G $$
 
+@ closed
+
 ### Associativity
 Brackets may be moved (Assoziativität). The order of the elements stays the same.
 
@@ -1247,6 +1381,8 @@ With the minimum, $\min(a,b)\le a$ always holds. If $a$ is smaller than the neut
 ## Structures between set and group
 A set with a closed and associative operation is a semigroup (Halbgruppe). With a neutral element it is a monoid (Monoid). With inverses it is a group.
 
+@ nested
+
 ## Testing a structure
 Check the axioms in this order and stop at the first failure if only "group or not" is asked.
 
@@ -1275,6 +1411,8 @@ $$! n=m\,(r-1)+1 $$
 
 With 4 boxes and $r=3$ these are $4\cdot2+1=9$ objects.
 
+@ worst
+
 ### Objects and boxes
 The most important step is the choice. The objects (Objekte) are the things that are distributed, for example people. The boxes (Schubfächer) are the possible values, for example the colours of their shirts.
 
@@ -1287,6 +1425,8 @@ Each thing can be chosen at most once. The number of ways to choose $k$ of $n$ t
 $$! \binom{n}{k}=\frac{n!}{k!\,(n-k)!}=\frac{n(n-1)\cdots(n-k+1)}{k!} $$
 
 The numerator counts ordered selections. Each selection appears there $k!$ times, so we divide.
+
+@ orders
 
 ### With repetition
 Now a kind may be chosen several times. Write $k$ stars for the chosen things and $n-1$ bars that separate the $n$ kinds. Every selection is one arrangement of stars and bars.
@@ -1306,6 +1446,8 @@ Often the forbidden cases are easier to count (Gegenereignis).
 $$! \text{allowed}=\text{all}-\text{forbidden} $$
 
 "At most two of the same kind" among three things forbids only one pattern: all three are of the same kind. For each kind there is exactly one such selection.
+
+@ opposite
 
 ## Choosing the method
 Answer three questions about the task.
@@ -1355,6 +1497,8 @@ Describe the elements of $H$ by a form with a letter. Then the calculation is sh
 ### Sets with one direction
 A subset with only positive elements is closed under addition, but the inverses are missing. So closure alone is not enough.
 
+@ oneSide
+
 ### Condition with the modulus
 For complex numbers the modulus (Betrag) of a product is the product of the moduli. A condition on $|z|$ can be tested with this rule.
 
@@ -1373,12 +1517,16 @@ First name the operation and its neutral element in $G$.
 ## Ring
 A ring (Ring) has two closed operations. Addition forms a commutative group (abelsche Gruppe). Multiplication is associative and distributes over addition. This course allows rings without a multiplicative identity.
 
+@ laws
+
 ## Distributive laws
 The distributive laws (Distributivgesetze) apply on both sides.
 
 $$! a(b+c)=ab+ac $$
 
 $$! (a+b)c=ac+bc $$
+
+@ rectangle
 
 ## Additive identity
 The additive identity (Nullelement) leaves every element unchanged under the first operation. Call it $e$. If the operation is union, $e$ must add no elements, so it is the empty set.
@@ -1429,6 +1577,8 @@ $$! a\le b\Rightarrow a+c\le b+c $$
 
 $$! a\ge0\land b\ge0\Rightarrow a\cdot b\ge0 $$
 
+@ shift
+
 ### Three cases
 For every $a$ exactly one of these cases holds (Trichotomie): $a>0$, $a=0$ or $a<0$. Most proofs split into these cases.
 
@@ -1439,6 +1589,8 @@ Nothing else may be used without a proof. The following facts are needed most of
 If $a<0$, add $-a$ to both sides. This gives $0<-a$.
 
 $$! a<0\iff-a>0 $$
+
+@ mirror
 
 ### Minus times minus
 In every field $(-a)\cdot(-b)=a\cdot b$ holds. So $a$ and $-a$ have the same square.
@@ -1516,6 +1668,8 @@ $$! \binom{n}{2}\cdot(2^{k}-2) $$
 
 For words with three letters from five letters this is $10\cdot(8-2)=60$.
 
+@ twoSigns
+
 ### Exactly and at most
 "At most two" also contains the sequences with one sign. Read the word exactly before you subtract or add.
 
@@ -1547,6 +1701,8 @@ Multiply the numbers of possibilities (Produktregel). For a team of 2 and a team
 $$! \binom{9}{2}\cdot\binom{7}{3}=36\cdot35=1260 $$
 
 The persons who are left need no choice.
+
+@ twoTeams
 
 ### Order of the choices
 It does not matter which team is chosen first: $\binom{9}{3}\cdot\binom{6}{2}=84\cdot15=1260$ gives the same.
@@ -1586,6 +1742,8 @@ A partition (Partition, Zerlegung) divides a set into subsets, called blocks (Bl
 
 The blocks have no names and no order. $\{1,2\},\{3\}$ and $\{3\},\{1,2\}$ are the same partition.
 
+@ conditions
+
 ## Stirling number of the second kind
 The Stirling number (Stirling-Zahl zweiter Art) $S(n,k)$ is the number of partitions of a set with $n$ elements into exactly $k$ blocks.
 
@@ -1608,6 +1766,8 @@ $$ S(4,2)=\frac{1}{2}\left(-2\cdot1^{4}+1\cdot2^{4}\right)=\frac{14}{2}=7 $$
 
 ### Meaning of the factor
 The sum counts the distributions to $k$ boxes with names, without an empty box. Without names, every partition was counted $k!$ times. So the formula divides by $k!$.
+
+@ names
 
 ## Balls and boxes
 Different balls (Bälle) in identical boxes (Kisten) are a partition. A box with its balls is a block.
@@ -1646,6 +1806,8 @@ Let $p\mid x$. Then the sum $x+y$ is divisible exactly if $y$ is divisible. The 
 $$! p\mid x\Rightarrow(p\mid x+y\iff p\mid y) $$
 
 For $p=5$: $10+7$ is not divisible by 5, because 10 is and 7 is not.
+
+@ parts
 
 ## Prime number
 A prime number (Primzahl) has exactly two positive divisors, 1 and itself. So it cannot be divided among several factors.
@@ -1732,6 +1894,8 @@ Each entry is calculated from the row above: the number to the upper left plus $
 | 3 | 1 | 3 | 1 | |
 | 4 | 1 | 7 | 6 | 1 |
 
+@ triangle
+
 ## Writing the proof
 Use words for the ideas and formulas for the numbers.
 
@@ -1746,6 +1910,8 @@ Use words for the ideas and formulas for the numbers.
 $|A|$ is the number of elements of a finite set $A$. Common elements are counted twice in $|A|+|B|$. They must be subtracted once.
 
 $$! |A\cup B|=|A|+|B|-|A\cap B| $$
+
+@ twoSets
 
 ## Inclusion–exclusion for three sets
 The principle of inclusion and exclusion (Siebformel, Inklusion–Exklusion) corrects the count step by step.
@@ -1778,6 +1944,8 @@ The formula contains eight numbers. If seven are known, the eighth can be calcul
 Of 40 people 25 like tea, 20 coffee and 10 milk. 8 like tea and coffee, 5 tea and milk, 3 all three. Everybody likes something. How many like coffee and milk?
 
 $$ 40=25+20+10-8-5-x+3\Rightarrow x=5 $$
+
+@ filled
 
 ## Solving a task with three sets
 Translate every number before you calculate.
@@ -1879,6 +2047,8 @@ For 23 in base 4:
 
 The result is $(113)_4$.
 
+@ divisions
+
 ### Second way with place values
 Find the largest place value that fits into the number. Take it as often as possible and continue with the rest. For 23 in base 4: once 16, rest 7. Once 4, rest 3. Three times 1.
 
@@ -1916,6 +2086,8 @@ Polar coordinates (Polarkoordinaten) describe $z$ by its distance $r$ from 0 and
 
 $$! z=r\,(\cos\varphi+i\sin\varphi),\qquad r=|z| $$
 
+@ polar
+
 ### Finding the angle
 For $a\ne0$ the tangent of $\varphi$ is $\frac{b}{a}$. Calculate the angle and look at the quadrant of the point. For $-1+\sqrt{3}\,i$ the point lies at the upper left, $r=2$ and $\varphi=\frac{2\pi}{3}$.
 
@@ -1932,6 +2104,8 @@ For a power, take the power of the length and the multiple of the angle.
 $$! z^{n}=r^{n}\,(\cos n\varphi+i\sin n\varphi) $$
 
 For small exponents you can also square several times: $z^{4}=(z^{2})^{2}$.
+
+@ powers
 
 ## Quadratic equation
 In $\mathbb{C}$ every quadratic equation (quadratische Gleichung) $w^{2}+pw+q=0$ has solutions. Complete the square (quadratische Ergänzung).
@@ -2060,6 +2234,8 @@ Use $a=r\cos\varphi$ and $b=r\sin\varphi$. These values are needed most often.
 | $\frac{\pi}{2}$ | 0 | 1 |
 
 For other quadrants the numbers are the same, only the signs change. Left of the imaginary axis the cosine is negative, below the real axis the sine is negative.
+
+@ triangle
 
 ## Solving a power equation
 Do not calculate with $(a+bi)^{n}$, but with lengths and angles.
@@ -2283,6 +2459,8 @@ The same equations appear again, now with another right side.
 #5. Check: insert the factors and multiply out.
 
 For $b_1=1$, $b_2=1+x$ and $p=5+2x$ in $P_1$ we get $\lambda_2=2$ and $\lambda_1=3$.
+
+@ system
 ''',
   '8.2': r'''
 ## Linear map
@@ -2330,6 +2508,8 @@ $$! \dim\ker f+\dim\operatorname{im}f=\dim V $$
 ### Consequence for the size
 A linear map from a larger into a smaller space can never be injective. A linear map from a smaller into a larger space can never be surjective.
 
+@ sizes
+
 ## Examining a linear map
 The example is $f(x,y,z)=(x-z,2x-2z)$.
 
@@ -2347,6 +2527,8 @@ Let $U$ and $W$ be subspaces of the same space $V$. From them, new subspaces can
 
 ### Intersection
 The intersection (Durchschnitt) $U\cap W$ contains the vectors that lie in both. It is always a subspace and contains at least the zero vector.
+
+@ planes
 
 ### Sum
 The sum (Summe) contains all sums of a vector from $U$ and a vector from $W$.
@@ -2412,6 +2594,8 @@ $$! f(\lambda v)=\lambda f(v) $$
 
 ### Additive
 The first condition is called additive (additiv). It does not matter whether you add before or after the map.
+
+@ additive
 
 ### Homogeneous
 The second condition is called homogeneous (homogen). A factor can be taken in front of the map.
@@ -2519,6 +2703,8 @@ $$! F=\begin{pmatrix}\vert&&\vert\\f(e_1)&\cdots&f(e_n)\\\vert&&\vert\end{pmatri
 ### Size of the matrix
 The number of columns is the dimension of the domain. The number of rows is the dimension of the codomain. A map from $\mathbb{R}^{4}$ to $\mathbb{R}^{2}$ has a $2\times4$ matrix.
 
+@ size
+
 ### Reading the matrix from the formula
 Each component of the formula gives one row. For $f(x,y)=(4x-y,3y)$ the rows are $(4,-1)$ and $(0,3)$. A missing variable gives a 0.
 
@@ -2571,6 +2757,8 @@ The product is a linear combination of the columns (Linearkombination der Spalte
 $$! Av=v_1\cdot\text{column}_1+v_2\cdot\text{column}_2+\ldots+v_n\cdot\text{column}_n $$
 
 For the columns $(1,3)$, $(2,1)$ and $v=(2,-1)$ this is $2\cdot(1,3)-(2,1)=(0,5)$.
+
+@ columnView
 
 ## Multiplying by a unit vector
 The unit vector (Einheitsvektor) $e_j$ has a 1 at place $j$ and zeros everywhere else. In the column view all factors except one are 0.
@@ -2627,6 +2815,8 @@ Many rules are the same as for numbers, but not all of them.
 
 ### Not commutative
 Matrix multiplication is not commutative (nicht kommutativ). In $AB$ the rows come from $A$, in $BA$ from $B$. In the example above the other order gives $\begin{pmatrix}4&14\\1&3\end{pmatrix}$.
+
+@ orders
 
 ### One example is enough
 To refute a general rule, one counterexample suffices. For particular matrices $AB=BA$ can still be true, for example if one of them is the identity matrix.
@@ -2694,6 +2884,8 @@ $$! \begin{pmatrix}a&b\\c&d\end{pmatrix}\begin{pmatrix}p&q\\r&s\end{pmatrix}=\be
 ### Column view
 Column $j$ of $AB$ is $A$ times column $j$ of $B$. So each column can be calculated on its own.
 
+@ column
+
 ## Matrix and map
 Every matrix $A$ gives a linear map $f_A(x)=Ax$. Its standard representation matrix (Standarddarstellungsmatrix) is $A$ itself, because $f_A(e_j)$ is column $j$ of $A$.
 
@@ -2748,6 +2940,8 @@ $$! f(b_1)=\lambda_1b_1,\ f(b_2)=\lambda_2b_2\Rightarrow M=\begin{pmatrix}\lambd
 
 A good basis can make a map much simpler. In the standard basis the same map may have a matrix without any zero.
 
+@ diagonal
+
 ## Finding the matrix in one basis
 The example is $f(x,y)=(3x+y,2y)$ with $b_1=(1,0)$ and $b_2=(1,-1)$.
 
@@ -2773,10 +2967,14 @@ The determinant (Determinante) measures signed area scaling. A zero value means 
 
 $$! \det\begin{pmatrix}a&b\\c&d\end{pmatrix}=ad-bc $$
 
+@ area
+
 ## Inverse matrix
 An inverse matrix (inverse Matrix) reverses a transformation. If $A$ takes $x$ to $y$, multiplying $y$ by $A^{-1}$ gives $x$ again. Multiplying in either order must give the identity matrix.
 
 $$! A^{-1}A=AA^{-1}=I $$
+
+@ undo
 
 ### Inversion of a 2×2 matrix
 The four entries change places or signs before scaling (Matrixinversion).
@@ -2876,6 +3074,8 @@ $$! A\,A^{-1}=A^{-1}A=I $$
 If $A$ and $B$ are invertible, their product is too. The order turns round, like taking off shoes before socks.
 
 $$! (AB)^{-1}=B^{-1}A^{-1} $$
+
+@ shoes
 
 ### Matrix and map
 $A$ represents the linear map $f$. It is invertible exactly if $f$ is an isomorphism.
@@ -3026,6 +3226,8 @@ For a map from $\mathbb{R}^{2}$ to $\mathbb{R}^{2}$ there are only three cases. 
 | 1 | a line through 0 | a line through 0 |
 | 0 | whole plane | only 0 |
 
+@ cases
+
 ## Dependent rows and columns
 In a $2\times2$ matrix the rows are dependent exactly if the columns are dependent. Then the determinant is 0 and the rank is smaller than 2.
 
@@ -3147,6 +3349,8 @@ If the space in the middle is larger than the first one, nothing has to be lost:
 
 $$! \operatorname{rank}(GF)\le\min(\operatorname{rank}G,\operatorname{rank}F) $$
 
+@ narrow
+
 ## Calculating the matrix of a composition
 The example is $f(x,y)=(x,2y,x)$ and $g(a,b,c)=(a-c,b)$.
 
@@ -3174,6 +3378,8 @@ Gaussian elimination (Gauß-Verfahren) makes the system simpler without changing
 - exchange two rows,
 - multiply a row by a number other than 0,
 - add a multiple of one row to another row.
+
+@ rowStep
 
 ### Echelon form
 In the row echelon form (Zeilenstufenform) every row begins further to the right than the row above it. The first entry of a row that is not 0 is called a pivot (Pivot).

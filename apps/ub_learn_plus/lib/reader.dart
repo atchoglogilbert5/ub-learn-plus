@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
@@ -19,6 +18,7 @@ import 'github_progress.dart';
 import 'github_refresh.dart';
 import 'status.dart';
 import 'tests.dart';
+import 'unclear.dart';
 
 // Reading progress is weighted by text length, so it never depends on estimated list heights.
 class _Entry {
@@ -57,7 +57,7 @@ class _Index {
   ];
   late final List<_Part> parts = [
     for (final (i, entry) in entries.indexed) ...[
-      ..._LessonView.partsOf(i, entry.lesson),
+      ..._LessonView.partsOf(i, entry),
       // The text ends here; only tests follow.
       if (i == entries.length - 1) _Part.end(i),
       if (entry.last) _Part.test(i, script.numberOf(entry.sheet)),
@@ -110,6 +110,14 @@ class _Index {
     return index;
   }
 
+  late final _blocks = {for (final entry in entries) for (final block in entry.lesson.blocks) block.id: (entry.lesson, block)};
+  /// The words of a mark.
+  String wordsOf(String id, List<List<int>> ranges) {
+    if (_blocks[id] case (final lesson, final block)?) return unclearText(lesson, block, ranges);
+    final lesson = entries.where((entry) => titleId(entry.lesson) == id).firstOrNull?.lesson;
+    return lesson == null ? '' : unclearText(lesson, null, ranges);
+  }
+
   // A plain substring check rules out most terms before running their slower regex.
   Iterable<MapEntry<String, RegExp>> _matchersIn(String text) {
     final lower = text.toLowerCase();
@@ -140,9 +148,7 @@ class _Index {
 }
 typedef _Link = ({int start, int end, String term});
 
-// Highlights and the last course are kept in the preferences, progress in the database.
-// Mathematics I keeps the key from the time when it was the only course.
-String marksKeyFor(Course course) => course.id == mathematik1.id ? 'reader.unclear.v3' : 'reader.unclear.v3.${course.id}';
+// The last course is kept in the preferences.
 const lastCourseKey = 'reader.lastCourse';
 // Index of the sheet that a stored reading progress falls into.
 int sheetAtProgress(Script script, double progress) {
@@ -150,8 +156,8 @@ int sheetAtProgress(Script script, double progress) {
   return index.entries[index.entryAt(progress)].sheet;
 }
 
-// Where the menu leads: to a sheet, to the test of a sheet, or without a sheet to the final test.
-typedef _Target = ({int? sheet, bool test});
+// Where the menu leads: to a sheet, to the test of a sheet, without a sheet to the final test, or to what is not clear.
+typedef _Target = ({int? sheet, bool test, bool unclear});
 
 class ReadingScreen extends StatefulWidget {
   final Script script;
@@ -179,7 +185,8 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
   final Map<int?, TestState> _tests = {};
   int _anchor = 0; // The part placed at scroll offset zero.
   int _near = 0; // The part that was last at the top of the screen.
-  final Map<String, List<List<int>>> _marks = {};
+  // The ranges of what is not clear, by block.
+  Map<String, List<List<int>>> _marks = const {};
   SharedPreferences? _prefs;
   ProgressStore? _store;
   // The test that was opened from the menu. Going there skips the text before
@@ -216,20 +223,23 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
     _store = store;
     _status = statusOf(_course, store);
     _loadMastery(store);
+    for (final (:from, :to, :ranges) in movedMarks(widget.script, store.unclear(_course))) {
+      unawaited(store.saveUnclear(_course, from, const [], ''));
+      unawaited(store.saveUnclear(_course, to, ranges, _index.wordsOf(to, ranges)));
+    }
+    _loadMarks();
+    store.unclearRevision.addListener(_loadMarks);
     if (_tracking) unawaited(prefs.setString(lastCourseKey, _course.id));
     final saved = savedProgress(store, _course);
-    try {
-      final stored = jsonDecode(prefs.getString(marksKeyFor(_course)) ?? '{}') as Map<String, dynamic>;
-      for (final entry in stored.entries) {
-        _marks[entry.key] = (entry.value as List).map((range) =>
-          (range as List).map((n) => (n as num).toInt()).toList()).where((r) => r.length == 2).toList();
-      }
-    } catch (_) { _marks.clear(); }
     // Also covers readers who had reached the end before completion was stored.
     if (saved >= 0.999999) _markCompleted();
     final review = _entries.indexWhere((entry) => entry.lesson.number == widget.review);
     final block = widget.reviewBlock == null ? -1 : _parts.indexWhere((part) => part.block?.id == widget.reviewBlock);
-    _goTo(review < 0 ? saved : block < 0 ? _starts[review] : _index.partStarts[block]);
+    _goTo(review < 0 ? saved : _index.partStarts[block >= 0 ? block
+      : _parts.indexWhere((part) => part.entry == review) + (_LessonView._hasTopics(_entries[review]) ? 1 : 0)]);
+    if (widget.review == null && _marks.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) _showUnclear(); });
+    }
     if (review >= 0 && block >= 0) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         final target = _itemKeys[block].currentContext;
@@ -267,9 +277,29 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
     final store = _store;
     if (store != null && !_restoring && _tracking) unawaited(store.savePosition(_course, _progress.value));
   }
-  void _saveMarks() {
-    final prefs = _prefs;
-    if (prefs != null) unawaited(prefs.setString(marksKeyFor(_course), jsonEncode(_marks)));
+  void _loadMarks() {
+    final store = _store;
+    if (!mounted || store == null) return;
+    setState(() => _marks = {
+      for (final MapEntry(:key, :value) in store.unclear(_course).entries) if (value.ranges.isNotEmpty) key: value.ranges,
+    });
+  }
+  void _setMark(String id, List<List<int>> ranges) {
+    if (_store case final store?) unawaited(store.saveUnclear(_course, id, ranges, _index.wordsOf(id, ranges)));
+  }
+  // What is not clear yet: every time the course is opened, and from the menu.
+  void _showUnclear() {
+    final store = _store;
+    if (store == null) return;
+    final before = {..._marks};
+    unawaited(showUnclear(context,
+      entries: unclearEntries(widget.script, store.unclear(_course)),
+      isOn: (id) => _marks.containsKey(id),
+      onSwitch: (id) => _setMark(id, _marks.containsKey(id) ? const [] : before[id]!),
+      // The page below keeps its place, so that Back leads there again.
+      onOpen: (entry) => Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => ReadingScreen(widget.script, review: lessonOfMark(entry.id), reviewBlock: entry.id))),
+    ));
   }
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
@@ -370,7 +400,9 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
   }
   void _select(_Target target) {
     final sheet = target.sheet;
-    if (target.test) {
+    if (target.unclear) {
+      _showUnclear();
+    } else if (target.test) {
       _goToTest(sheet == null ? null : widget.script.numberOf(sheet));
     } else if (sheet != null) {
       _skippedTo = null;
@@ -383,56 +415,46 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
     PopupMenuItem<_Target> item(String key, String text, _Target target) => PopupMenuItem(
       key: ValueKey('menu-$key'), value: target, height: 44,
       padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
-      child: Text(text, style: TextStyle(color: target.test ? accent : ink, fontSize: 15, height: 1.3, fontWeight: FontWeight.w500)),
+      child: Text(text, style: TextStyle(color: target.unclear ? Look(context).danger : target.test ? accent : ink, fontSize: 15, height: 1.3, fontWeight: FontWeight.w500)),
     );
     return [
+      if (_marks.isNotEmpty) item('unclear', 'Not clear yet: ${_marks.length}', (sheet: null, test: false, unclear: true)),
       for (final (i, sheet) in script.sheets.indexed) ...[
-        item('$i', '${script.label} ${script.numberOf(i)} · ${sheet.title}', (sheet: i, test: false)),
-        if (widget.review == null) item('test-$i', 'Test ${script.numberOf(i)}', (sheet: i, test: true)),
+        item('$i', '${script.label} ${script.numberOf(i)} · ${sheet.title}', (sheet: i, test: false, unclear: false)),
+        if (widget.review == null) item('test-$i', 'Test ${script.numberOf(i)}', (sheet: i, test: true, unclear: false)),
       ],
-      if (widget.review == null) item('final', 'Final test', (sheet: null, test: true)),
+      if (widget.review == null) item('final', 'Final test', (sheet: null, test: true, unclear: false)),
     ];
   }
   void _jump(int sheet) => _goTo(_starts[_entries.indexWhere((e) => e.sheet == sheet)]);
   void _editMark(String id, int start, int end, bool add) {
     if (end <= start || start < 0) return;
-    setState(() {
-      final ranges = List<List<int>>.from(_marks[id] ?? []);
-      if (add) {
-        ranges.add([start, end]);
-        ranges.sort((a,b) => a[0].compareTo(b[0]));
-        final merged = <List<int>>[];
-        for (final r in ranges) {
-          if (merged.isNotEmpty && r[0] <= merged.last[1]) {
-            if (r[1] > merged.last[1]) merged.last[1] = r[1];
-          } else { merged.add(List<int>.from(r)); }
-        }
-        _marks[id] = merged;
-      } else {
-        final kept = <List<int>>[];
-        for (final r in ranges) {
-          if (r[1] <= start || r[0] >= end) { kept.add(r); }
-          else {
-            if (r[0] < start) kept.add([r[0], start]);
-            if (r[1] > end) kept.add([end, r[1]]);
-          }
-        }
-        if (kept.isEmpty) { _marks.remove(id); } else { _marks[id] = kept; }
+    final before = _marks[id] ?? const <List<int>>[], ranges = <List<int>>[];
+    // Cut the part out everywhere, and for a new mark put it in as a whole.
+    for (final [from, to] in before) {
+      if (from < start) ranges.add([from, math.min(to, start)]);
+      if (to > end) ranges.add([math.max(from, end), to]);
+    }
+    if (add) {
+      ranges..add([start, end])..sort((a, b) => a[0].compareTo(b[0]));
+      for (var i = ranges.length - 1; i > 0; i--) {
+        if (ranges[i][0] <= ranges[i - 1][1]) ranges[i - 1] = [ranges[i - 1][0], ranges.removeAt(i)[1]];
       }
-    });
-    _saveMarks();
+    }
+    _setMark(id, ranges);
+    if (!add) return;
+    ScaffoldMessenger.of(context)..hideCurrentSnackBar()..showSnackBar(SnackBar(
+      content: const Text('Marked as not clear', style: TextStyle(color: Colors.white)), backgroundColor: const Color(0xff26303a),
+      duration: const Duration(seconds: 4), persist: false,
+      action: SnackBarAction(label: 'Undo', textColor: blue, onPressed: () => _setMark(id, before))));
   }
-  void _toggleFormula(String id) {
-    setState(() {
-      if (_marks.containsKey(id)) { _marks.remove(id); }
-      else { _marks[id] = [[0, 1]]; }
-    });
-    _saveMarks();
-  }
+  // Titles, formulas and code are marked as a whole.
+  void _toggleMark(String id) => _setMark(id, _marks.containsKey(id) ? const [] : const [[0, 1]]);
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     GithubProgressSync.instance.revision.removeListener(_refreshStatus);
+    _store?.unclearRevision.removeListener(_loadMarks);
     _saveTimer?.cancel();
     _saveProgress();
     _scroll.removeListener(_scheduleUpdate);
@@ -473,7 +495,7 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
           constraints: const BoxConstraints(maxWidth: 760),
           child: SizedBox(width: double.infinity, child: Align(alignment: Alignment.topLeft, heightFactor: 1,
             child: _LessonView(index: _index, entry: _entries[part.entry], part: part,
-              mastery: _mastery[_entries[part.entry].lesson.number], marks: _marks, onMark: _editMark, onFormula: _toggleFormula))),
+              mastery: _mastery[_entries[part.entry].lesson.number], marks: _marks, onMark: _editMark, onToggle: _toggleMark))),
         )),
       ),
     });
@@ -519,7 +541,7 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
               // Looking around in a course that was not started is no progress.
               final shown = widget.review == null && !_tracking ? 0.0 : progress;
               return Padding(
-                padding: const EdgeInsets.symmetric(vertical: 6),
+                padding: const EdgeInsets.only(top: 10, bottom: 6),
                 child: Center(
                   heightFactor: 1,
                   // Holding the circle changes its look, so the menu's hint must not open then.
@@ -553,7 +575,7 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
               key: const ValueKey('search-theory'), icon: const Icon(Icons.search), color: ink, tooltip: 'Search the theory',
               onPressed: () {
                 final entry = _entries[_index.entryAt(_progress.value)];
-                _LessonView(index: _index, entry: entry, part: _parts.first, mastery: null, marks: _marks, onMark: _editMark, onFormula: _toggleFormula)
+                _LessonView(index: _index, entry: entry, part: _parts.first, mastery: null, marks: _marks, onMark: _editMark, onToggle: _toggleMark)
                   ._showDefinitions(context, _index.termsOf(entry.lesson));
               },
             )),
@@ -603,7 +625,7 @@ class BlankScriptScreen extends StatelessWidget {
       body: GithubRefresh(background: background, builder: (context, physics) => SafeArea(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Stack(alignment: Alignment.center, children: [
-            const Padding(padding: EdgeInsets.symmetric(vertical: 6), child: ProgressCircle(0)),
+            const Padding(padding: EdgeInsets.only(top: 10, bottom: 6), child: ProgressCircle(0)),
             Positioned(left: 4, child: BackButton(color: ink)),
           ]),
           Expanded(child: ListView(
@@ -627,34 +649,45 @@ class _LessonView extends StatelessWidget {
   final Mastery? mastery;
   final Map<String, List<List<int>>> marks;
   final MarkCallback onMark;
-  final void Function(String) onFormula;
-  const _LessonView({required this.index, required this.entry, required this.part, required this.mastery, required this.marks, required this.onMark, required this.onFormula});
+  final void Function(String) onToggle;
+  const _LessonView({required this.index, required this.entry, required this.part, required this.mastery, required this.marks, required this.onMark, required this.onToggle});
   Lesson get lesson => entry.lesson;
 
   /// The parts of a lesson in the order of the page.
-  static List<_Part> partsOf(int entry, Lesson lesson) {
-    final parts = <_Part>[];
+  // A lecture begins with its title and its topics. They are a part of their own, so that a link to its first page leads past them.
+  static bool _hasTopics(_Entry entry) => entry.first && entry.lesson.place != null;
+  static List<_Part> partsOf(int entry, _Entry of) {
+    final lesson = of.lesson, parts = <_Part>[];
     void add(_Build build, [Block? block]) => parts.add(_Part(entry, build, block));
-    void lead(String label) => add((_, view, ink, _) => view._lead(label, ink));
-    void title(String text) => add((_, view, ink, _) => Padding(padding: const EdgeInsets.only(top: 16), child: view._title(text, ink)));
+    void lead(String label, {bool example = false}) => add((_, view, ink, dark) => view._lead(label, ink, dark, example: example));
+    void title(String text) => add((_, view, ink, _) => Padding(padding: const EdgeInsets.only(top: 24), child: view._title(text, ink)));
     void blocks(List<Block> all, {bool links = true}) {
       for (final (i, block) in all.indexed) {
         add((context, view, ink, dark) => view._block(context, block, ink, dark, links: links, next: all.elementAtOrNull(i + 1)), block);
       }
     }
-    void task(Example example) {
-      lead('Problem');
-      blocks(example.problem);
-      lead('Solution');
-      blocks(example.solution);
+    void task(Example task, {bool example = false}) {
+      lead('Problem', example: example);
+      blocks(task.problem);
+      lead('Solution', example: example);
+      blocks(task.solution);
+    }
+    if (_hasTopics(of)) {
+      add((context, view, ink, dark) {
+        final accent = dark ? _ReadingScreenState.blue : const Color(0xff0369a1);
+        return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [view._unit(ink, accent), view._contents(context, ink, accent)]);
+      });
     }
     add((context, view, ink, dark) => view._header(context, ink, dark));
     if (lesson.page != null) parts.add(_Part(entry, (context, view, ink, dark) => view._slide(context, ink, dark), null, lesson.slide));
-    blocks(lesson.general);
-    for (final (label, example) in lesson.examples) {
-      add((_, view, ink, _) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Divider(color: ink.withValues(alpha: .18), height: 20), view._lead(label, ink)]));
-      task(example);
+    // Each example stands behind the part of the theory that it belongs to.
+    for (final (i, (:block, :example)) in lesson.explained.indexed) {
+      if (block != null) {
+        add((context, view, ink, dark) => view._block(context, block, ink, dark, next: lesson.explained.elementAtOrNull(i + 1)?.block), block);
+      } else if (example case (final label, final task_)?) {
+        lead(label);
+        task(task_, example: true);
+      }
     }
     if (lesson.worksheet.isNotEmpty || lesson.worksheetUrl != null) title('Original worksheet · ${lesson.worksheetLabel}');
     if (lesson.worksheet.isNotEmpty) {
@@ -677,6 +710,15 @@ class _LessonView extends StatelessWidget {
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     return part.build!(context, this, dark ? const Color(0xffeeeeee) : const Color(0xff152332), dark);
+  }
+
+  /// Leads to the part of the theory about this term, or shows its definition if there is none.
+  void _explain(BuildContext context, List<String> terms, String term) {
+    final part = index.script.partFor(term);
+    if (part == null) return _showDefinitions(context, terms, single: term);
+    // The page below keeps its place, so that Back leads there again.
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => ReadingScreen(index.script, review: part.lesson.number, reviewBlock: part.heading.id)));
   }
 
   // Without a [single] term: a search through all definitions and the whole theory of the course.
@@ -740,65 +782,119 @@ class _LessonView extends StatelessWidget {
     for (final (i, block) in found.blocks.indexed) _block(context, block, ink, dark, links: false, next: found.blocks.elementAtOrNull(i + 1)),
   ]);
 
+  // The sizes of the titles, from the largest to the smallest: sheet 27, lesson 23, the three parts of a lesson 20,
+  // titles of the theory 18, 17 and 16, and the leads 17 or, inside an example, 14. The text has 16.
   Widget _title(String text, Color ink) => Padding(
     padding: const EdgeInsets.only(bottom: 10),
-    child: Text(text, style: TextStyle(color: ink, fontSize: 17, fontWeight: FontWeight.w800)),
+    child: Semantics(header: true, child: Text(text, style: TextStyle(color: ink, fontSize: 20, height: 1.3, fontWeight: FontWeight.w800))),
   );
 
+  // The title of a sheet or lecture.
+  Widget _unit(Color ink, Color accent) {
+    final script = index.script;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.only(bottom: 15, top: 8),
+      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: accent.withValues(alpha: .45)))),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('${script.heading.toUpperCase()} ${script.numberOf(entry.sheet)}', style: TextStyle(color: ink,
+          fontWeight: FontWeight.w800, letterSpacing: 1.0, fontSize: 12)),
+        const SizedBox(height: 8),
+        Text(script.sheets[entry.sheet].title, style: TextStyle(color: ink, fontSize: 27, fontWeight: FontWeight.w800)),
+      ]),
+    );
+  }
+
   Widget _header(BuildContext context, Color ink, bool dark) {
-    final script = index.script, accent = dark ? _ReadingScreenState.blue : const Color(0xff0369a1);
+    final accent = dark ? _ReadingScreenState.blue : const Color(0xff0369a1);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      if (entry.first) Container(
-        width: double.infinity,
-        padding: const EdgeInsets.only(bottom: 15, top: 8),
-        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: accent.withValues(alpha: .45)))),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('${script.heading.toUpperCase()} ${script.numberOf(entry.sheet)}', style: TextStyle(color: ink,
-            fontWeight: FontWeight.w800, letterSpacing: 1.0, fontSize: 12)),
-          const SizedBox(height: 8),
-          Text(script.sheets[entry.sheet].title, style: TextStyle(color: ink, fontSize: 25, fontWeight: FontWeight.w800)),
-        ]),
+      if (entry.first && lesson.place == null) _unit(ink, accent),
+      // The topic that begins with this page of a lecture.
+      if (lesson.topic case (final number, final title)?) Padding(
+        padding: const EdgeInsets.only(top: 26),
+        child: Semantics(header: true, child: Text('$number  $title', style: TextStyle(color: ink, fontSize: 24, height: 1.25, fontWeight: FontWeight.w800))),
       ),
-      const SizedBox(height: 23),
+      SizedBox(height: lesson.topic == null ? 23 : 16),
       Row(spacing: 7, children: [
-        Text(lesson.number, style: TextStyle(color: ink, fontWeight: FontWeight.w700, letterSpacing: 1.0)),
+        Text(lesson.shown, style: TextStyle(color: ink, fontWeight: FontWeight.w700, letterSpacing: 1.0)),
         if (mastery case final one? when one != Mastery.open) ...[
           Container(width: 10, height: 10, margin: const EdgeInsets.only(left: 6), decoration: BoxDecoration(color: Look(context).of(one), shape: BoxShape.circle)),
           Expanded(child: Text(one.label, style: TextStyle(color: Look(context).of(one), fontSize: 13, fontWeight: FontWeight.w600))),
         ],
       ]),
       const SizedBox(height: 5),
-      Text(lesson.title, style: TextStyle(fontSize: 21, fontWeight: FontWeight.w700, color: ink)),
-      const SizedBox(height: 10),
+      _marked(titleId(lesson), (on) => Text(lesson.title,
+        style: TextStyle(fontSize: _depth > 2 ? 20 : 23, height: 1.25, fontWeight: FontWeight.w800, color: on ? Look(context).danger : ink))),
+      SizedBox(height: lesson.page == null ? 18 : 10),
       if (lesson.page == null) _title('General theory', ink),
     ]);
   }
 
-  // What the page of the lecture says stands in a frame of its own, apart from the explanation below.
+  // How many numbers the place has: 2 for a sheet's lesson or a topic, 3 for a page inside a topic.
+  int get _depth => lesson.shown.split('.').length;
+
+  /// The topics of a lecture, each one a way to its first page.
+  Widget _contents(BuildContext context, Color ink, Color accent) => Padding(
+    padding: const EdgeInsets.only(top: 10),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      for (final one in index.script.sheets[entry.sheet].lessons)
+        if (one.topic ?? (one.shown.split('.').length == 2 ? (one.shown, one.title) : null) case (final number, final title)?) InkWell(
+          key: ValueKey('topic-$number'),
+          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ReadingScreen(index.script, review: one.number))),
+          child: Padding(padding: const EdgeInsets.symmetric(vertical: 9), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            SizedBox(width: 46, child: Text(number, style: TextStyle(color: accent, fontSize: 15, height: 1.35, fontWeight: FontWeight.w700))),
+            Expanded(child: Text(title, style: TextStyle(color: ink, fontSize: 15, height: 1.35))),
+          ])),
+        ),
+    ]),
+  );
+
+  // A title with the switch that marks it as not clear.
+  Widget _marked(String id, Widget Function(bool on) title) => Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    Expanded(child: title(marks.containsKey(id))),
+    UnclearSwitch(marks.containsKey(id), () => onToggle(id), key: ValueKey('switch-$id')),
+  ]);
+
+  // What the page of the lecture says, below the name of the page.
   Widget _slide(BuildContext context, Color ink, bool dark) {
     final accent = dark ? _ReadingScreenState.blue : const Color(0xff0369a1);
-    return Container(
-      width: double.infinity,
-      margin: const EdgeInsets.only(bottom: 16),
-      padding: const EdgeInsets.fromLTRB(13, 11, 13, 4),
-      decoration: BoxDecoration(
-        color: dark ? const Color(0xff0a1720) : const Color(0xfff1f8fd),
-        border: Border.all(color: accent.withValues(alpha: .35)), borderRadius: BorderRadius.circular(10)),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 5),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Padding(padding: const EdgeInsets.only(top: 1, right: 7), child: Icon(Icons.slideshow_rounded, size: 17, color: accent)),
-          Expanded(child: Text(lesson.page!, style: TextStyle(color: accent, fontSize: 13, height: 1.35, fontWeight: FontWeight.w700))),
-        ]),
+        Text(lesson.page!, style: TextStyle(color: accent, fontSize: 13, height: 1.35, fontWeight: FontWeight.w700)),
         const SizedBox(height: 7),
-        for (final (i, block) in lesson.slide.indexed)
-          _block(context, block, ink, dark, next: lesson.slide.elementAtOrNull(i + 1), slide: true),
+        ..._points(context, ink, dark),
       ]),
     );
   }
 
-  Widget _lead(String label, Color ink) => Padding(
+  /// The text of the page in its order: a line with a colon is a title, and what follows stands below it.
+  List<Widget> _points(BuildContext context, Color ink, bool dark) {
+    final result = <Widget>[], slide = lesson.slide;
+    bool leads(int i) => slide[i] is TextBlock && slide[i] is! PointBlock && ((slide[i] as TextBlock).text.endsWith(':') || slide.elementAtOrNull(i + 1) is PointBlock);
+    final numbered = [for (var i = 0; i < slide.length; i++) if (leads(i)) i].length > 1;
+    var part = 0;
+    for (final (i, block) in slide.indexed) {
+      final next = slide.elementAtOrNull(i + 1);
+      if (leads(i)) {
+        part++;
+        result.add(Padding(padding: EdgeInsets.only(top: i == 0 ? 0 : 7), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          if (numbered) Padding(padding: const EdgeInsets.only(right: 9), child: Text('${lesson.shown}.$part',
+            style: TextStyle(color: dark ? _ReadingScreenState.blue : const Color(0xff0369a1), fontSize: _textSize, height: 1.65, fontWeight: FontWeight.w700))),
+          Expanded(child: _block(context, block, ink, dark, next: next, slide: true)),
+        ])));
+      } else {
+        // Drawings, tables and formulas keep the whole width.
+        result.add(Padding(padding: EdgeInsets.only(left: block is! PointBlock ? 0 : (part > 0 ? 16 : 0) + (lesson.below.contains(block.id) ? 22 : 0)), child: _block(context, block, ink, dark, next: next, slide: true)));
+      }
+    }
+    return result;
+  }
+
+  Widget _lead(String label, Color ink, bool dark, {bool example = false}) => Padding(
     padding: const EdgeInsets.only(top: 5, bottom: 6),
-    child: Text(label, style: TextStyle(color: ink, fontWeight: FontWeight.w700, fontSize: 14)),
+    child: Text(label, style: TextStyle(color: example ? dark ? const Color(0xffa3adb8) : const Color(0xff5b6875) : ink,
+      fontWeight: FontWeight.w700, fontSize: example ? 14 : 17)),
   );
 
   Widget _point(Block block, bool dark, Widget text) => block is! PointBlock ? text : Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -818,15 +914,16 @@ class _LessonView extends StatelessWidget {
       padding: EdgeInsets.only(top: block is HeadingBlock && block.position != '1' ? (block.level == 1 ? 16 : 8) : 0,
         bottom: switch (block) {_ when title => 5, PointBlock() when next is PointBlock => 5, TableBlock() || DiagramBlock() => 14, FigureBlock() => 18, HeadingBlock() => 7, _ => 11}),
       child: switch (block) {
-        HeadingBlock() => _Heading(lesson.number, block, ink, dark, key: ValueKey(id)),
+        HeadingBlock() => _marked(id, (on) => _Heading(lesson.number, block, on ? Look(context).danger : ink, dark, key: ValueKey(id))),
         TextBlock(:final text) => _point(block, dark, _LinkedTheory(
-          key: ValueKey(id), index: index, text: text, ink: ink, dark: dark, bold: title && slide, marks: marks[id] ?? [],
-          onTerm: links ? (term) => _showDefinitions(context, terms, single: term) : null,
+          key: ValueKey(id), index: index, text: text, ink: ink, dark: dark, bold: slide && block is! PointBlock && (title || text.endsWith(':')) || slide && next != null && !lesson.below.contains(block.id) && lesson.below.contains(next.id), marks: marks[id] ?? [],
+          own: index.script.partOf(block),
+          onTerm: links ? (term) => _explain(context, terms, term) : null,
           onMark: (start, end, add) => onMark(id, start, end, add),
         )),
-        MathBlock(:final tex, :final important) => _Formula(expression: tex, important: important, marked: marks.containsKey(id), onTap: () => onFormula(id)),
+        MathBlock(:final tex, :final important) => _Formula(expression: tex, important: important, marked: marks.containsKey(id), onTap: () => onToggle(id)),
         CodeBlock(:final code, :final highlighted) => _Code(key: ValueKey(id), code: code, highlighted: highlighted,
-          marked: marks.containsKey(id), onTap: () => onFormula(id)),
+          marked: marks.containsKey(id), onTap: () => onToggle(id)),
         TableBlock(:final rows) => _TheoryTable(data: rows),
         FigureBlock(:final figure) => FigureView(figure),
         DiagramBlock(:final diagram) => DiagramView(diagram),
@@ -845,7 +942,7 @@ class _Heading extends StatelessWidget {
   static final _german = RegExp(r'^(.+?) (\([^()$`]+\))$');
   @override
   Widget build(BuildContext context) {
-    final match = _german.firstMatch(block.title), size = switch (block.level) { 1 => 18.0, 2 => 16.5, _ => 15.5 };
+    final match = _german.firstMatch(block.title), size = switch (block.level) { 1 => 18.0, 2 => 17.0, _ => 16.0 };
     return Semantics(header: true, child: MergeSemantics(child: Wrap(spacing: 6, crossAxisAlignment: WrapCrossAlignment.end, children: [
       MathText('$number.${block.position}  ${match?[1] ?? block.title}', style: TextStyle(color: ink, fontSize: size, height: 1.35, fontWeight: FontWeight.w700)),
       if (match != null) Text(match[2]!, style: TextStyle(color: dark ? const Color(0xffa3adb8) : const Color(0xff5b6875), fontSize: size - 2, height: 1.5)),
@@ -867,9 +964,11 @@ class _LinkedTheory extends StatefulWidget {
   final List<List<int>> marks;
   // Null turns glossary links off.
   final void Function(String)? onTerm;
+  // The part of the theory in which the text stands. A term that is explained right here is no link.
+  final TheoryPart? own;
   final void Function(int, int, bool) onMark;
   const _LinkedTheory({super.key, required this.index, required this.text, required this.ink, required this.dark, this.bold = false,
-    required this.marks, this.onTerm, required this.onMark});
+    required this.marks, this.onTerm, this.own, required this.onMark});
   @override
   State<_LinkedTheory> createState() => _LinkedTheoryState();
 }
@@ -908,7 +1007,7 @@ class _LinkedTheoryState extends State<_LinkedTheory> {
   // Marks count characters of the ordinary text; formulas drawn as widgets have none.
   TextSpan _linkedSpan() {
     const size = _textSize;
-    final markColor = widget.dark ? const Color(0xff174a80) : const Color(0xffbae6fd);
+    final markColor = unclearColor(widget.dark);
     final spans = <InlineSpan>[];
     var offset = 0;
     final linkColor = definitionColor(widget.dark);
@@ -918,7 +1017,8 @@ class _LinkedTheoryState extends State<_LinkedTheory> {
           final marked = widget.marks.any((range) => range[0] < offset && offset < range[1]);
           spans.add(texSpan(tex, size: size, color: widget.ink, background: marked ? markColor : null));
         case TextPiece(:final text, :final font):
-          final links = widget.onTerm == null || font != MathFont.none ? const <_Link>[] : widget.index.linksIn(text);
+          final links = widget.onTerm == null || font != MathFont.none ? const <_Link>[] : [
+            for (final link in widget.index.linksIn(text)) if (widget.own == null || widget.index.script.partFor(link.term) != widget.own) link];
           final tones = font == MathFont.code ? codeTones(text) : const <ToneRange>[];
           final bounds = <int>{0, text.length};
           for (final range in tones) { bounds.add(range.start); bounds.add(range.end); }
@@ -961,15 +1061,16 @@ class _LinkedTheoryState extends State<_LinkedTheory> {
         return AdaptiveTextSelectionToolbar.buttonItems(
           anchors: state.contextMenuAnchors,
           buttonItems: [
-            ...state.contextMenuButtonItems,
+            // First, because a phone shows only the first ones.
             if (end > start) ...[
-              ContextMenuButtonItem(label: 'Mark unclear', onPressed: () {
-                ContextMenuController.removeAny(); widget.onMark(start, end, true);
+              if (!widget.marks.any((range) => range[0] <= start && end <= range[1])) ContextMenuButtonItem(label: 'Not clear', onPressed: () {
+                ContextMenuController.removeAny(); state.clearSelection(); widget.onMark(start, end, true);
               }),
-              ContextMenuButtonItem(label: 'Clear highlight', onPressed: () {
-                ContextMenuController.removeAny(); widget.onMark(start, end, false);
+              if (widget.marks.any((range) => range[0] < end && start < range[1])) ContextMenuButtonItem(label: 'Undo not clear', onPressed: () {
+                ContextMenuController.removeAny(); state.clearSelection(); widget.onMark(start, end, false);
               }),
             ],
+            ...state.contextMenuButtonItems,
           ],
         );
       },
@@ -1002,7 +1103,7 @@ class _Formula extends StatelessWidget {
         width: double.infinity,
         padding: EdgeInsets.symmetric(vertical: important ? 14 : 10, horizontal: important ? 10 : 0),
         decoration: BoxDecoration(
-          color: marked ? const Color(0x2938bdf8) : null,
+          color: marked ? unclearColor(dark) : null,
           border: important ? Border.all(color: ink) : null,
           borderRadius: important ? BorderRadius.zero : BorderRadius.circular(8),
         ),
@@ -1037,7 +1138,7 @@ class _Code extends StatelessWidget {
         width: double.infinity,
         padding: const EdgeInsets.symmetric(vertical: 8),
         // Only code marked as unclear gets a background.
-        decoration: BoxDecoration(color: marked ? const Color(0x2938bdf8) : null, borderRadius: BorderRadius.circular(8)),
+        decoration: BoxDecoration(color: marked ? unclearColor(dark) : null, borderRadius: BorderRadius.circular(8)),
         child: LayoutBuilder(builder: (context, box) {
           // Every character of the font is 0.6 times as wide as the font size.
           final longest = code.split('\n').map((line) => line.length).reduce(math.max);

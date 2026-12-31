@@ -40,6 +40,39 @@ void main() {
     expect(restored.started(vwl), isFalse);
   });
 
+  test('what is not clear is synchronized, and so is undoing it', () async {
+    final phone = await ProgressStore.open();
+    await phone.saveUnclear(mathematik1, '1.1:title', const [[0, 1]], 'Title');
+    await phone.saveUnclear(mathematik1, '1.1:g0', const [[2, 5]], 'abc');
+    final first = jsonDecode(jsonEncode(progressSnapshot(phone))) as Json;
+    SharedPreferences.setMockInitialValues({});
+    ProgressStore.useMemory();
+    final tablet = await ProgressStore.open();
+    expect(tablet.unclear(mathematik1), isEmpty);
+    await mergeProgress(tablet, first);
+    expect(tablet.unclear(mathematik1)['1.1:g0']!.ranges, [[2, 5]]);
+    expect(jsonEncode(progressSnapshot(tablet)), jsonEncode(first));
+    await tablet.saveUnclear(mathematik1, '1.1:g0', const [], 'abc');
+    await mergeProgress(phone, jsonDecode(jsonEncode(progressSnapshot(tablet, previous: first))) as Json);
+    expect(phone.unclear(mathematik1)['1.1:g0']!.ranges, isEmpty);
+    // The older file does not bring the mark back.
+    await mergeProgress(phone, first);
+    expect(phone.unclear(mathematik1)['1.1:g0']!.ranges, isEmpty);
+    expect(phone.unclear(mathematik1)['1.1:title']!.ranges, [[0, 1]]);
+    // It is also kept without GitHub.
+    ProgressStore.useMemory();
+    expect((await ProgressStore.open()).unclear(mathematik1)['1.1:title']!.text, 'Title');
+    final broken = jsonDecode(jsonEncode(first)) as Json;
+    broken['courses'][mathematik1.id]['unclear'] = {'1.1:g0': {'ranges': [[5, 2]], 'text': '', 'updatedAt': 1}};
+    await expectLater(mergeProgress(phone, broken), throwsFormatException);
+  });
+
+  test('marks of a former version are kept', () async {
+    SharedPreferences.setMockInitialValues({'reader.unclear.v3': '{"1.1:g0":[[2,5]]}'});
+    ProgressStore.useMemory();
+    expect((await ProgressStore.open()).unclear(mathematik1)['1.1:g0']!.ranges, [[2, 5]]);
+  });
+
   test('GitHub refuses to publish to a public repository', () async {
     final store = await ProgressStore.open();
     var count = 0;

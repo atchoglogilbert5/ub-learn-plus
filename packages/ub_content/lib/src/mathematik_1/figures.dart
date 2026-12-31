@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import '../figure.dart';
 import '../figure_kinds.dart';
+import 'more_figures.dart';
 
 final complexPlane = plot(r'The number $z=a+bi$ is a point. $|z|$ is its distance from 0, and $\bar{z}$ is its mirror image.', [
   guide(4, 3, onX: 'a', onY: 'b'), path([(0, 0), (4, 3)], arrow: true), path([(0, 0), (4, -3)], tint: Tint.orange, arrow: true),
@@ -34,6 +35,7 @@ Figure coordinateSquare(String caption, List<String> corners, String map, String
 
 /// The drawings of Mathematics I, by the block behind which they stand.
 final Map<String, Figure> mathsFigures = {
+  ...moreMathsFigures,
   '7.1:t0': complexPlane,
   '9.4:inversion': grid('The diagonal entries swap places. The other two change sign.', [
     ['a   b', 'd   −b'], ['c   d', '−c   a'],
@@ -267,9 +269,6 @@ final Map<String, Figure> mathsFigures = {
     'n': Node(r'$\mathbb{R}^{n}$', 40, 34, look: Look.box, width: 62, height: 36, tint: Tint.blue, fill: .14, size: 15), 'm': Node(r'$\mathbb{R}^{m}$', 175, 34, look: Look.box, width: 62, height: 36, tint: Tint.soft, fill: .1, size: 15), 'p': Node(r'$\mathbb{R}^{p}$', 310, 34, look: Look.box, width: 62, height: 36, tint: Tint.teal, fill: .14, size: 15),
   }, const [Link('n', 'm', label: r'$F$'), Link('m', 'p', label: r'$G$'), Link('n', 'p', bend: 25, label: r'$GF$', side: Side.below, tint: Tint.orange)])),
   // Lessons whose theory is short: what the picture shows is said in the text or in its example.
-  '1.1:deMorgan': Figure('The shaded region excludes only the overlap. Everywhere else at least one statement is false.', 96, [
-    ...pairMarks(175,34,r'$\neg(A\land B)$',left:true,right:true,rest:true),
-  ]),
   '1.3:example0': Figure('8 splits into pairs, so it is even. In 9 one dot is left over, so it is odd.', 92, [
     for (final (start, count) in const [(30.0, 8), (206.0, 9)]) ...[
       for (var i = 0; i < count; i++) Oval(start + (i ~/ 2) * 26, i.isEven ? 20.0 : 44.0, 7, 7, tint: count == 9 && i == 8 ? Tint.orange : Tint.blue, fill: .85, line: false),
@@ -365,8 +364,9 @@ final Map<String, Figure> mathsFigures = {
   '1.4:cards': grid('Each column is one guest. Only beer and the age 16 can hide the broken case.', const [
     ['under 18', 'under 18', 'beer', 'beer'], ['check', 'leave', 'check', 'leave'],
   ], columns: const ['Beer', 'Juice', 'Age 16', 'Age 25'], rows: const ['Worst case', 'Decision'], names: 84, row: 34, marked: const {(1, 0), (1, 2)}),
-  '2.1:morgan': Figure('What lies outside the union lies outside A and outside B. Outside the intersection there is more.', 92, [
-    ...pairMarks(84, 34, r'$(A\cup B)^{c}$', rest: true), ...pairMarks(266, 34, r'$(A\cap B)^{c}$', left: true, right: true, rest: true),
+  '2.1:morgan': Figure('Above: the two complements. Below left: blue in both pictures above. Below right: blue in at least one of them.', 188, [
+    ...pairMarks(84, 34, r'$A^{c}$', right: true, rest: true), ...pairMarks(266, 34, r'$B^{c}$', left: true, rest: true),
+    ...pairMarks(84, 130, r'$A^{c}\cap B^{c}=(A\cup B)^{c}$', rest: true), ...pairMarks(266, 130, r'$A^{c}\cup B^{c}=(A\cap B)^{c}$', left: true, right: true, rest: true),
   ]),
   '2.2:line': Figure(r'The point 3 belongs to $x\ge 3$. Every number lies in exactly one of the two parts.', 92, [
     ...scaleMarks((x) => 20 + x * 50, 50, const [0, 1, 2, 3, 4, 5, 6]),
@@ -518,7 +518,7 @@ final Map<String, Figure> mathsFigures = {
     Note('1', 96, 50, size: 15), Note('2', 175, 50, size: 15, bold: true), Note('3', 254, 50, size: 15),
   ]),
   '8.4:zero': Figure('Left: a stretching keeps the zero point. Right: a translation moves it, so it is not linear.', 136, [
-    ...plotMarks([path(const [(0, 0), (1, 1)], width: 3, label: r'$v$', side: Side.right), path(const [(0, 0), (2, 2)], arrow: true, tint: Tint.orange, label: r'$f(v)$', side: Side.right), dot(0, 0, label: '0', side: Side.belowRight)], minX: -1, maxX: 3, minY: -.8, maxY: 2.4, left: 6, right: 146, top: 16, bottom: 130),
+    ...plotMarks([path(const [(0, 0), (2, 2)], arrow: true, tint: Tint.orange, label: r'$f(v)$', side: Side.right), path(const [(0, 0), (1, 1)], width: 4, arrow: true, label: r'$v$', side: Side.belowRight), dot(0, 0, label: '0', side: Side.belowRight)], minX: -1, maxX: 3, minY: -.8, maxY: 2.4, left: 6, right: 146, top: 16, bottom: 130),
     ...plotMarks([path(const [(0, 0), (0, 1.5)], arrow: true, tint: Tint.orange), dot(0, 0, label: '0', side: Side.belowRight), dot(0, 1.5, label: r'$f(0)$', side: Side.right, tint: Tint.orange)], minX: -1, maxX: 3, minY: -.8, maxY: 2.4, left: 194, right: 334, top: 16, bottom: 130),
   ]),
   '8.5:factors': Figure('The map exchanges the basis vectors by their images. The factors 2 and 1 stay the same.', 146, [
@@ -592,7 +592,7 @@ final Map<String, Figure> mathsFigures = {
   ]),
   '10.6:echelon': Figure('The pivots are orange. The third column has none, so its variable is free.', 104, [
     ...matrixMarks(const [['1', '1', '1'], ['0', '1', '−1'], ['0', '0', '0']], 122, 40, marked: const {(0, 0), (1, 1)}, tint: Tint.orange),
-    for (final (i, name) in const ['x', 'y', 'z'].indexed) Note(name, 141 + i * 30.0, 80, side: Side.below), const Note('free', 216, 88, side: Side.right, size: 12), const Note('zero row', 232, 64, side: Side.right, size: 12),
+    for (final (i, name) in const ['x', 'y', 'z'].indexed) Note(name, 141 + i * 30.0, 80, side: Side.below), const Note('free', 214, 90, side: Side.right, size: 12), const Note('zero row', 232, 64, side: Side.right, size: 12),
   ]),
   '3.6:growth': plot(r'$3n$ is larger at first. From $n=4$ on the powers of two are ahead, and the distance grows.', [
     path([for (var n = 1; n < 6; n++) (n * 1.0, math.pow(2, n) * 1.0)], label: r'$2^{n}$', side: Side.right), path([for (var n = 1; n < 6; n++) (n * 1.0, n * 3.0)], tint: Tint.orange, label: r'$3n$', side: Side.right),

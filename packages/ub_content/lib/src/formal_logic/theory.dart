@@ -61,6 +61,33 @@ One table answers all questions.
 #6. For equivalence, compare the final columns of both formulas in every row.
 ''',
   '1.2': r'''
+## From a sentence to a formula
+To translate a sentence (formalisieren), replace its simple statements by letters and the words between them by connectives. The result is a formula of propositional logic (aussagenlogische Formel).
+
+#1. Find the simple statements. Each one must be true or false by itself.
+#2. Give each statement a letter without “not”. Write down what the letter means.
+#3. Look at the words between the statements. They decide the connective.
+#4. Put brackets around parts that belong together.
+#5. Read the formula aloud and compare it with the sentence.
+
+@ sentence
+
+### Words and connectives
+Different words can mean the same connective. “But” has the same truth value as “and”.
+
+| Words in the sentence | Formula |
+| not $A$, it is false that $A$ | $\neg A$ |
+| $A$ and $B$, $A$ but $B$ | $A\land B$ |
+| $A$ or $B$ | $A\lor B$ |
+| if $A$, then $B$ | $A\Rightarrow B$ |
+| $B$ if $A$ | $A\Rightarrow B$ |
+| $A$ only if $B$ | $A\Rightarrow B$ |
+| $A$ exactly if $B$ | $A\Leftrightarrow B$ |
+| neither $A$ nor $B$ | $\neg A\land\neg B$ |
+
+### Direction of the arrow
+“If” marks the condition. “Only if” marks something necessary, and that stands on the right of the arrow. “I wear a coat only if it is cold” is $W\Rightarrow C$. “I wear a coat if it is cold” is $C\Rightarrow W$.
+
 ## Truth-tellers and liars
 In these puzzles everybody belongs to one of two types. One type always tells the truth (Wahrheitssager), the other one always lies (Lügner).
 
@@ -199,6 +226,8 @@ Look at the valuation in which all atoms are 1. If every permitted connective gi
 
 In the same way you can look at the row with only zeros: $\land,\lor,\oplus$ give 0 there.
 
+@ allOnes
+
 ## Working on such a task
 First decide what has to be shown.
 
@@ -253,6 +282,8 @@ $$! F\Rightarrow G\equiv\neg F\lor G $$
 
 A negated implication then becomes $\neg(F\Rightarrow G)\equiv F\land\neg G$.
 
+@ negated
+
 ## Proof with a truth table
 Use this way only for few atoms.
 
@@ -300,6 +331,8 @@ The implication has neither property.
 ## Counting ones
 For the biconditional $\Leftrightarrow$ and for $\oplus$ it helps to count the inputs with the value 1. If the result only depends on whether this number is even or odd, the position of the brackets cannot matter.
 
+@ count
+
 ## Proof or counterexample
 A proof needs all rows, a counterexample needs only one.
 
@@ -328,6 +361,8 @@ $$! F\text{ is a tautology}\iff\neg F\text{ is unsatisfiable} $$
 
 "$F$ is no tautology" does not mean that $F$ is unsatisfiable. It only says that at least one row is 0.
 
+@ swap
+
 ## Different valuations
 Two satisfiable formulas can have their ones in different rows. Then no single row satisfies both. In the same way two formulas can cover all rows together, although neither of them does it alone.
 
@@ -343,6 +378,8 @@ In one fixed row, a disjunction with the value 1 has a part with the value 1. Bu
 If $F\Rightarrow G$ is a tautology, then $G$ is true in every row in which $F$ is true. You then say that $G$ follows from $F$ (logische Folgerung).
 
 $$! F\Rightarrow G\text{ is a tautology}\iff\text{no row has }F=1\text{ and }G=0 $$
+
+@ noRow
 
 ## Proof or counterexample
 Always go back to the valuations.
@@ -386,6 +423,8 @@ $F\oplus G$ demands different values. In a chain of such conditions the value ch
 
 ### Even and odd circles
 In a circle of conditions "neighbours are different" the changes must fit together. With an even number of steps you come back to the first value. With an odd number of steps you do not, so the conditions contradict each other.
+
+@ rings
 
 ## Finding such formulas
 Think of each formula as one condition.
@@ -441,6 +480,8 @@ Finish one step completely before the next one begins.
 
 For $\neg(A\Rightarrow B)\lor C$ this gives $(A\land\neg B)\lor C$, a DNF. The distributive law then gives the CNF $(A\lor C)\land(\neg B\lor C)$.
 
+@ way
+
 ## Size of a truth table
 With $n$ different atoms the table has $2^{n}$ rows. A normal form can be found without it. But the distributive law copies parts, so the result can become very long.
 ''',
@@ -481,6 +522,8 @@ Marked atoms have the value 1 in every satisfying valuation.
 ### Smallest model
 If all other atoms get the value 0, the result satisfies the formula. It is the smallest model (kleinstes Modell).
 
+@ model
+
 ### Further models
 Atoms without a mark are not forced to be 0. Set them to 1 one after the other and check all rules again. In the example above $C=1$ breaks the prohibition, so there is only one valuation: $A=B=1$, $C=0$.
 ''',
@@ -510,6 +553,8 @@ $$! (B\Rightarrow\neg A)\equiv\neg(A\land B)\equiv(A\land B\Rightarrow0) $$
 | Words | Formula |
 | $A$ if $B$ | $B\Rightarrow A$ |
 | $A$ only if $B$ | $A\Rightarrow B$ |
+
+@ direction
 
 ## Solving with the marking algorithm
 The algorithm from 3.2 finds who must come.
@@ -559,6 +604,8 @@ A clause is a tautology exactly if it contains an atom and its negation. Otherwi
 
 $$! A\lor\neg A\lor\ldots $$
 
+@ opposite
+
 ## Run time
 The run time (Laufzeit) is measured by the length $n$ of the formula. It is polynomial (polynomiell) if it is at most a power such as $n^{2}$. A truth table needs $2^{k}$ rows for $k$ atoms, so it is not polynomial.
 
@@ -598,6 +645,8 @@ Some conclusions are used so often that they have names.
 | Modus tollens | $F\Rightarrow G$, $\neg G$ | $\neg F$ |
 | Chain (Kettenschluss) | $F\Rightarrow G$, $G\Rightarrow H$ | $F\Rightarrow H$ |
 
+@ ponens
+
 ## Proof by cases
 A literal is either true or false in each valuation. If the conclusion is reached in both cases, it always holds (Fallunterscheidung).
 
@@ -617,6 +666,8 @@ Look at one arbitrary valuation in which all premises are true.
 
 ### Refuting a consequence
 One valuation is enough in which all premises are 1 and the conclusion is 0. For example, $F$ does not follow from $F\Rightarrow G$ and $G$. Take $F=0$ and $G=1$.
+
+@ refute
 ''',
   '4.2': r'''
 ## Tree with a root
@@ -667,6 +718,8 @@ Put the infinity into the width, not into the depth.
 #2. Keep the branches below them as short as necessary.
 #3. Determine the longest path, also the one from one leaf through the middle to another leaf.
 #4. Check that the graph is connected and has no circle.
+
+@ wide
 ''',
   '4.3': r'''
 ## Infinite set of formulas
@@ -691,6 +744,8 @@ For $A_{i+1}\Rightarrow A_i$ a 1 is passed on to the left: if $A_5=1$, then $A_4
 
 ### Place of the change
 If only one direction of change is allowed, the sequence can change at most once. So a valuation is described completely by the place where this happens. Do not forget the two sequences that never change.
+
+@ sequences
 
 ## Compactness theorem
 An infinite set is satisfiable exactly if each finite part of it is satisfiable (Endlichkeitssatz, Kompaktheitssatz). So a contradiction always appears within finitely many formulas.
@@ -733,6 +788,8 @@ Look for something that $S$ has and $T$ does not have.
 
 ### Degree as an obstacle
 A vertex keeps all its edges in the copy. So its degree in $T$ is at least as large. If $S$ has a vertex of degree 4 and all degrees in $T$ are at most 3, then $S$ is no subtree.
+
+@ degree
 
 ### Number and distance of branching points
 Between two vertices of a tree there is only one path. So distances stay the same in the copy. If $S$ has more branching points (Verzweigungen) than $T$, there is no copy either.
@@ -784,6 +841,8 @@ Resolution finds every contradiction (Resolutionssatz).
 
 $$! F\text{ is unsatisfiable}\iff\{\}\text{ can be derived} $$
 
+@ derive
+
 ## Applying the resolution calculus
 Keep a clean list, so that you miss no pair.
 
@@ -831,6 +890,8 @@ A resolution proof (Resolutionsbeweis) is drawn as a tree. The clauses stand at 
 
 @ proof
 
+@ example
+
 ## Carrying out the proof
 Use short clauses first, because their resolvents are short too.
 
@@ -861,6 +922,8 @@ A resolvent loses one literal from each parent. The rest is united.
 $$! |R|\le(|K_1|-1)+(|K_2|-1) $$
 
 Two clauses of length 3 can give a resolvent of length 4. So in general clauses can grow. For short clauses the formula shows that this does not happen.
+
+@ grow
 
 ## Number of possible clauses
 With $n$ atoms there are $2n$ literals. A clause is a set of literals. So the number of clauses with exactly $k$ literals is a binomial coefficient.
@@ -927,6 +990,8 @@ If $K\subseteq L$, every valuation for $K$ also satisfies $L$. This relation is 
 
 ### Literal with only one sign
 A literal is pure (reines Literal) if its opposite occurs nowhere. Then it can be set to 1 without harming any other clause.
+
+@ pure
 
 ### Clause that is always true
 A clause with $A$ and $\neg A$ is satisfied by every valuation. It gives no information.
@@ -1047,6 +1112,8 @@ Each property demands certain arrows.
 | Symmetric (symmetrisch) | $(x,y)\in R\Rightarrow(y,x)\in R$ |
 | Transitive (transitiv) | $(x,y),(y,z)\in R\Rightarrow(x,z)\in R$ |
 
+@ three
+
 ### Equivalence relation
 A relation with all three properties is an equivalence relation (Äquivalenzrelation).
 
@@ -1060,6 +1127,8 @@ Transitivity demands the arrow from the start to the end. Circularity (zirkulär
 
 ### Points may be equal
 In both conditions $x$, $y$ and $z$ do not have to be different. You may insert the same element twice. With reflexivity, a loop can serve as one of the two arrows. This is a very useful trick.
+
+@ loop
 
 ## Correct use of a property
 A property is an implication. You may use it only if all arrows on its left side are given.
@@ -1104,6 +1173,8 @@ If a relation says "$f(a)=f(b)$" for some function $f$, it is always an equivale
 $$! a\,R\,b\iff f(a)=f(b) $$
 
 For example, "the same last digit" is an equivalence relation on $\mathbb{N}$.
+
+@ digit
 
 ## Equivalence classes
 The class (Äquivalenzklasse) of $a$ contains everything that is related to $a$.
@@ -1162,8 +1233,12 @@ Look at the structure from the outside to the inside.
 ### Partial formulas
 All parts that are formulas themselves are partial formulas (Teilformeln). For $\exists x\,(P(x)\land Q(a))$ these are the whole formula, $P(x)\land Q(a)$, $P(x)$ and $Q(a)$. The terms $x$ and $a$ do not belong to them.
 
+@ parts
+
 ### All terms
 Also list the terms inside other terms. In $R(x,f(g(a)))$ the terms are $x$, $a$, $g(a)$ and $f(g(a))$.
+
+@ terms
 
 ### Matrix
 The matrix (Matrix) is what remains if all quantifiers with their variables are crossed out.
@@ -1206,6 +1281,21 @@ $\exists x\,F(x)$ (Existenzquantor) is true if there is at least one suitable el
 | Formula | To prove it | To refute it |
 | $\forall x\,F(x)$ | every element | one element |
 | $\exists x\,F(x)$ | one element | every element |
+
+@ quantifiers
+
+### “All” and “some” in a sentence
+Two patterns appear in almost every sentence about a group. Let $C(x)$ mean “$x$ is a cat” and $M(x)$ “$x$ likes milk”.
+
+| Sentence | Formula |
+| All cats like milk. | $\forall x\,(C(x)\Rightarrow M(x))$ |
+| Some cats like milk. | $\exists x\,(C(x)\land M(x))$ |
+| No cat likes milk. | $\forall x\,(C(x)\Rightarrow\neg M(x))$ |
+| Not all cats like milk. | $\exists x\,(C(x)\land\neg M(x))$ |
+
+“All” goes with $\Rightarrow$, because only the cats are asked. $\forall x\,(C(x)\land M(x))$ would say that everything is a cat. “Some” goes with $\land$, because one element must have both properties.
+
+@ allSome
 
 ## Two quantifiers
 Read from the left to the right.
@@ -1252,6 +1342,8 @@ $$! \exists y\,\forall x\,P(x,y)\models\forall x\,\exists y\,P(x,y) $$
 ### Exchanged roles
 $\forall x\,\exists y\,P(x,y)$ says: every $x$ has an outgoing arrow. If the quantified variables change their roles, the statement can speak about incoming arrows instead. These are different conditions.
 
+@ incoming
+
 ## Quantifiers and connectives
 Some quantifiers can be distributed over a connective.
 
@@ -1294,6 +1386,8 @@ Ask for $n$ elements and say that they are different in pairs (paarweise verschi
 $$! \exists x\,\exists y\,\neg(x=y)\qquad\text{at least 2 elements} $$
 
 For $n$ elements there are $\binom{n}{2}$ inequalities.
+
+@ differ
 
 ### At most n elements
 Say that all elements are among $n$ chosen ones. The chosen ones may be equal.
@@ -1350,6 +1444,8 @@ Two equal quantifiers can be joined only with the suitable connective.
 $$! \forall x\,F\land\forall x\,G\equiv\forall x\,(F\land G) $$
 
 $$! \exists x\,F\lor\exists x\,G\equiv\exists x\,(F\lor G) $$
+
+@ join
 
 ### Moving a quantifier outwards
 If $x$ does not occur freely in $G$, the bracket can be extended. This holds for $\forall$ and $\exists$, and for $\land$ and $\lor$.
@@ -1424,6 +1520,8 @@ Keep this order. Otherwise you get unnecessary functions or mistakes.
 #6. Replace the variables of $\exists$ from the left to the right by new constants or functions.
 #7. Bring the matrix into CNF.
 
+@ steps
+
 ### Implication with a quantifier on the left
 In $\forall x\,F\Rightarrow G$ the quantifier belongs only to the left side. Because $\forall x\,F$ is negated, it becomes $\exists x\,\neg F$ at the front.
 ''',
@@ -1432,6 +1530,8 @@ In $\forall x\,F\Rightarrow G$ the quantifier belongs only to the left side. Bec
 A formula is valid (allgemeingültig) if it is true in every structure. It is satisfiable (erfüllbar) if it is true in at least one structure.
 
 To refute "valid", one structure is enough. To prove "satisfiable", one structure is enough too.
+
+@ groups
 
 ## Formula without negation
 Some formulas contain only $\land,\lor,\forall,\exists$ and atomic formulas. They have no $\neg$ and no $\Rightarrow$. Such a formula is called positive (positive Formel).
@@ -1536,6 +1636,8 @@ A unifier (Unifikator) is a substitution that makes two expressions equal. The m
 - Two different constants or function symbols cannot become equal: $a$ and $b$, or $f(x)$ and $g(y)$.
 - A variable cannot be replaced by a term that contains it: $x$ and $f(x)$ (Vorkommenstest).
 
+@ fit
+
 ## Resolution step in predicate logic
 Take a literal in one clause and its negation in the other one. Unify the atoms, apply the substitution everywhere, and unite the rest.
 
@@ -1599,6 +1701,8 @@ The example is the valid formula $\forall x\,P(x)\Rightarrow P(a)$.
 #3. Unify: $[x/a]$.
 #4. Form the resolvent. Here it is the empty clause.
 #5. Conclude: $\neg F$ is unsatisfiable, so $F$ is valid.
+
+@ proof
 ''',
   '9.3': r'''
 ## Rules about oneself
@@ -1652,6 +1756,8 @@ Insert the constant into both places.
 ## Identity
 In logic with identity (Identität) $s=t$ means that both terms name the same object. Two different constants may name the same object.
 
+@ names
+
 ### Rules for equality
 Equality is reflexive, symmetric and transitive. Equal objects can also be exchanged in every formula.
 
@@ -1681,6 +1787,8 @@ Names of persons become constants.
 
 ### Everybody includes the person
 "Everybody" runs through the whole universe. So also the person with the name $m$ is included. This special case often connects two sentences.
+
+@ everybody
 
 ## Herbrand universe
 The Herbrand universe (Herbrand-Universum) contains all terms without variables that can be built from the constants and function symbols of the formula.
@@ -1784,6 +1892,8 @@ The words "always", "never" and "at some time" show the operator.
 ### Position of the negation
 "Not always" and "always not" are different. $\neg\Box R$ allows some days with rain. $\Box\neg R$ allows none.
 
+@ negation
+
 ### Rules about all times
 "Whenever $F$, then $G$" is a rule for every point in time: $\Box(F\Rightarrow G)$. If the present should be included, add $F\Rightarrow G$ with $\land$.
 
@@ -1827,6 +1937,8 @@ In $\diamond\Box F$ the inner operator is evaluated in the worlds that the outer
 
 ### Possible and necessary
 $\diamond\Box F$ says: I can reach a world from which $F$ always holds. $\Box\diamond F$ says: from each world that I reach, $F$ can be reached again.
+
+@ inner
 
 ### Table of truth values
 Write one column for each world and one row for each partial formula. The inner formulas come first. For $A$ true only in the worlds 1 and 3:
@@ -1944,6 +2056,8 @@ Work like in a tree from the leaves to the root.
 #6. The number at the outermost sign is the modal rank.
 
 For $\diamond(A\land\Box\neg\diamond B)$: $\diamond B$ has 1, $\neg\diamond B$ has 1, $\Box\neg\diamond B$ has 2, the conjunction has 2, and the whole formula has 3.
+
+@ tree
 ''',
   '11.2': r'''
 ## Tableau for modal logic
@@ -1996,6 +2110,8 @@ A good order avoids double work.
 #7. If a path stays open, give the structure and check the formula in it.
 
 For $\diamond A\land\Box\neg A$ we get $sRt$, $t:A$ and $t:\neg A$. The only path is closed, so the formula is unsatisfiable.
+
+@ contradiction
 ''',
   '11.3': r'''
 ## Tautology with the modal tableau
@@ -2023,6 +2139,8 @@ $$! F\Leftrightarrow G\equiv(F\land G)\lor(\neg F\land\neg G) $$
 $$! \neg(F\Leftrightarrow G)\equiv(F\land\neg G)\lor(\neg F\land G) $$
 
 The negation branches into two cases. Each one belongs to one direction of the equivalence. Both must be closed.
+
+@ cases
 
 ### Letters for formulas
 $F$ and $G$ can stand for whole formulas. A path is also closed if it contains $t:F$ and $t:\neg F$ for the same formula $F$.

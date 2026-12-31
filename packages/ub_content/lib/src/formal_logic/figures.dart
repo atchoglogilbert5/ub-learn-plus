@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import '../figure.dart';
 import '../figure_kinds.dart';
+import 'more_figures.dart';
 
 const _p = Branch(r'$P$', [], Tint.blue, .14), _q = Branch(r'$Q$', [], Tint.blue, .14);
 
@@ -22,6 +23,7 @@ List<Mark> world(double x, List<(String, double, double)> objects, String holds)
 
 /// The drawings of Formal Logic, by the block behind which they stand.
 final Map<String, Figure> logicFigures = {
+  ...moreLogicFigures,
   '1.1:generalExample': tree('Each node is the root of one subformula: four nodes, four subformulas.',
     const Branch(r'$\land$', [_p, Branch(r'$\neg$', [_q])])),
   '1.3:t0': Figure(r'$F\oplus G$ is true where exactly one of the two holds, so not in the middle.', 92, const [
@@ -129,7 +131,6 @@ final Map<String, Figure> logicFigures = {
     const Note('CNF', 80, 142, bold: true), const Note('DNF', 265, 142, bold: true),
   ]),
   '3.3:workedExample': chain('The mark reaches P, but P is forbidden. So the three conditions contradict each other.', const [(r'$O$', 'fact'), (r'$P$', 'must be true'), (r'$\neg P$', 'forbidden')], tints: const [Tint.teal, Tint.teal, Tint.orange]),
-  '3.4:workedExample': chain('One term without a conflict is enough for a DNF.', const [(r'$A\land\neg B$', 'no conflict'), (r'$B\land\neg B$', 'conflict'), (r'$C\land\neg C$', 'conflict')], arrows: false, tints: const [Tint.teal, Tint.orange, Tint.orange]),
   '4.1:workedExample': Figure('What is true above the line makes the sentence below it true.', 104, const [
     Note(r'$H$', 40, 28), Note(r'$H\Rightarrow J$', 106, 28), Stroke([(16, 42), (148, 42)]), Note(r'$J$', 82, 58), Note('modus ponens', 82, 76, side: Side.below, size: 12, bold: true),
     Note(r'$P\lor Q$', 220, 28), Note(r'$\neg Q\lor R$', 300, 28), Stroke([(188, 42), (336, 42)]), Note(r'$P\lor R$', 262, 58), Note('resolution', 262, 76, side: Side.below, size: 12, bold: true),
@@ -180,8 +181,10 @@ final Map<String, Figure> logicFigures = {
   '1.3:count': tree('Three leaves and two connectives with two parts. The negation adds no leaf.', const Branch(r'$\lor$', [Branch(r'$\land$', [Branch(r'$A$', [], Tint.blue, .14), Branch(r'$B$', [], Tint.blue, .14)], Tint.orange, .2), Branch(r'$\neg$', [Branch(r'$A$', [], Tint.blue, .14)])], Tint.orange, .2)),
   '1.4:nor': grid('NOR of a formula with itself reverses the value. So it replaces the negation.', const [['0', '1', '1'], ['1', '0', '0']],
     columns: const [r'$F$', r'$F\downarrow F$', r'$\neg F$'], row: 30, marked: const {(0, 1), (0, 2)}),
-  '2.1:t1': Figure('Left: not both. Right: neither of them. The coloured parts belong to the formulas.', 92, [
-    ...pairMarks(84, 34, r'$\neg F\lor\neg G$', left: true, right: true, rest: true, a: 'F', b: 'G'), ...pairMarks(266, 34, r'$\neg F\land\neg G$', rest: true, a: 'F', b: 'G'),
+  '2.1:t1': Figure('Above: the two negations. Below left: blue in both pictures above. Below right: blue in at least one of them.', 188, [
+    ...pairMarks(84, 34, r'$\neg F$', right: true, rest: true, a: 'F', b: 'G'), ...pairMarks(266, 34, r'$\neg G$', left: true, rest: true, a: 'F', b: 'G'),
+    ...pairMarks(84, 130, r'$\neg F\land\neg G\equiv\neg(F\lor G)$', rest: true, a: 'F', b: 'G'),
+    ...pairMarks(266, 130, r'$\neg F\lor\neg G\equiv\neg(F\land G)$', left: true, right: true, rest: true, a: 'F', b: 'G'),
   ]),
   '2.1:absorb': Figure(r'The part $F\land G$ already lies inside $F$. So it adds nothing.', 92, pairMarks(175, 34, r'$F\lor(F\land G)$', left: true, middle: true, a: 'F', b: 'G')),
   '2.2:swap': grid('Only the coloured rows change when the two parts are exchanged. NAND passes the test.', const [['0', '0', '1'], ['0', '1', '1'], ['1', '0', '1'], ['1', '1', '0']],

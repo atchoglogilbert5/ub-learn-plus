@@ -16,7 +16,7 @@ import 'github_ui.dart';
 import 'look.dart';
 
 /// The version in pubspec.yaml. A small fix raises the last number, a new feature the middle one.
-const appVersion = '2.5.0';
+const appVersion = '2.6.0';
 
 /// The version and the credit at the bottom of the home page. Names only: the logos need permission.
 class MadeWith extends StatelessWidget {
@@ -25,18 +25,27 @@ class MadeWith extends StatelessWidget {
   Widget build(BuildContext context) {
     final look = Look(context);
     Widget chip(String name) => Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
         color: look.dark ? const Color(0xff15191e) : Colors.white,
         border: Border.all(color: look.line), borderRadius: BorderRadius.circular(8)),
-      child: Text(name, style: TextStyle(color: look.ink, fontSize: 13)),
+      child: Text(name, style: TextStyle(color: look.ink, fontSize: 11.5)),
     );
     return Padding(
       padding: const EdgeInsets.only(top: 32),
       child: Column(children: [
-        Text('Version $appVersion', style: TextStyle(color: look.muted, fontSize: 13)),
+        LayoutBuilder(builder: (context, box) => Row(children: [
+          Expanded(child: Divider(color: look.line, height: 1)),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            // With very large text it shrinks, so that the lines stay visible.
+            child: ConstrainedBox(constraints: BoxConstraints(maxWidth: box.maxWidth - 60), child: FittedBox(fit: BoxFit.scaleDown,
+              child: Text('UB Read $appVersion', style: TextStyle(color: look.ink, fontSize: 23, fontWeight: FontWeight.w700)))),
+          ),
+          Expanded(child: Divider(color: look.line, height: 1)),
+        ])),
         const SizedBox(height: 14),
-        Text('Made with', style: TextStyle(color: look.muted, fontSize: 13)),
+        Text('Made with', style: TextStyle(color: look.muted, fontSize: 12)),
         const SizedBox(height: 10),
         Wrap(spacing: 8, runSpacing: 8, alignment: WrapAlignment.center,
           children: [chip('ChatGPT (Codex)'), chip('Claude (Code)')]),

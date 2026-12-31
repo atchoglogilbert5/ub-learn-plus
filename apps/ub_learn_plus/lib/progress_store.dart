@@ -1,6 +1,9 @@
+import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:ub_content/ub_content.dart';
+import 'unclear.dart';
 
 typedef _Reading = ({double? position, bool started, bool read, int positionUpdated});
 // A running test, or the result of the last one, and when it was changed.
@@ -9,12 +12,15 @@ typedef _Test = ({int? best, _Dated running, _Dated result});
 const _Dated _never = (data: null, updated: 0);
 
 /// A session-only view of the GitHub data. No new progress is written to SQLite
-/// or preferences. The former local database is read once for a safe migration.
+/// or preferences, only the marks of what is not clear. The former local database is read once for a safe migration.
 class ProgressStore {
   ProgressStore._(this.live);
   final bool live;
   final _reading = <String, _Reading>{};
   final _tests = <(String, int), _Test>{};
+  // What is not clear, by course and block. A copy on the phone also keeps it without a connection to GitHub.
+  final _unclear = <String, Map<String, Unclear>>{};
+  final unclearRevision = ValueNotifier<int>(0);
   String? _legacyPath;
   bool _migrationFinished = false;
   void Function()? onChanged;
@@ -31,6 +37,12 @@ class ProgressStore {
     final store = ProgressStore._(!_inMemory);
     final old = await _fromPreferences();
     store._load(old.reading, old.tests);
+    final prefs = await SharedPreferences.getInstance();
+    for (final script in scripts.values) {
+      try {
+        store._unclear[script.course.id] = unclearFromJson(jsonDecode(prefs.getString(marksKeyFor(script.course)) ?? '{}'));
+      } catch (_) { /* A damaged copy is no reason to stay closed. */ }
+    }
     if (!_inMemory) {
       final path = '${await getDatabasesPath()}/progress.db';
       if (await databaseExists(path)) {
@@ -123,6 +135,24 @@ class ProgressStore {
     if (notify) onChanged?.call();
   }
 
+  Map<String, Unclear> unclear(Course course) => _unclear[course.id] ?? const {};
+  /// Empty [ranges] undo the mark.
+  Future<void> saveUnclear(Course course, String id, List<List<int>> ranges, String text) async {
+    final old = unclear(course)[id];
+    if ('${old?.ranges ?? const []}' == '$ranges') return;
+    await _setUnclear(course, {id: (ranges: ranges, text: text, updated: _nextTime(old?.updated ?? 0))});
+    onChanged?.call();
+  }
+  Future<void> mergeUnclear(Course course, Map<String, Unclear> marks) => _setUnclear(course, {
+    for (final MapEntry(:key, :value) in marks.entries) if (value.updated > (unclear(course)[key]?.updated ?? 0)) key: value,
+  });
+  Future<void> _setUnclear(Course course, Map<String, Unclear> changed) async {
+    if (changed.isEmpty) return;
+    final marks = _unclear[course.id] = {...unclear(course), ...changed};
+    unclearRevision.value++;
+    await (await SharedPreferences.getInstance()).setString(marksKeyFor(course), jsonEncode(unclearToJson(marks)));
+  }
+
   Future<void> mergeReading(Course course, {required double? position,
     required int updated, required bool started, required bool read}) async {
     final useRemote = position != null &&
@@ -151,6 +181,7 @@ class ProgressStore {
 const readerProgressKey = 'reader.progress.v2';
 // Mathematics I keeps the key from the time when it was the only course.
 String progressKeyFor(Course course) => course.id == mathematik1.id ? readerProgressKey : '$readerProgressKey.${course.id}';
+String marksKeyFor(Course course) => course.id == mathematik1.id ? 'reader.unclear.v3' : 'reader.unclear.v3.${course.id}';
 String completedKeyFor(Course course) => 'course.completed.${course.id}';
 String startedKeyFor(Course course) => 'course.started.${course.id}';
 String bestKeyFor(Course course, int? section) => 'test.best.${course.id}.${section ?? 'final'}';

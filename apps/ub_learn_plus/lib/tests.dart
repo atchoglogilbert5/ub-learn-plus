@@ -366,7 +366,7 @@ class _ExerciseResults extends StatelessWidget {
         constraints: const BoxConstraints(minHeight: 52), decoration: box(color),
         padding: const EdgeInsets.fromLTRB(12, 9, 6, 9),
         child: Row(children: [
-          Expanded(child: Text('${one.lesson}  ${lessonOf(script, one.lesson).title}', style: const TextStyle(fontSize: 15, height: 1.35, fontWeight: FontWeight.w600))),
+          Expanded(child: Text('${lessonOf(script, one.lesson).shown}  ${lessonOf(script, one.lesson).title}', style: const TextStyle(fontSize: 15, height: 1.35, fontWeight: FontWeight.w600))),
           const SizedBox(width: 10),
           Text('${one.right} of ${one.count}', style: TextStyle(color: color, fontSize: 15, fontWeight: FontWeight.w600)),
           Icon(Icons.chevron_right, size: 22, color: look.muted),
@@ -376,7 +376,7 @@ class _ExerciseResults extends StatelessWidget {
     Widget number(ExerciseResult one, Color color) => Semantics(button: true, child: InkWell(
       onTap: () => open(one), borderRadius: BorderRadius.circular(8),
       child: Container(constraints: const BoxConstraints(minWidth: 52, minHeight: 44), decoration: box(color), padding: const EdgeInsets.symmetric(horizontal: 8),
-        child: Center(widthFactor: 1, heightFactor: 1, child: Text(one.lesson, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)))),
+        child: Center(widthFactor: 1, heightFactor: 1, child: Text(lessonOf(script, one.lesson).shown, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)))),
     ));
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       for (final mastery in Mastery.values)

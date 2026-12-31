@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:math' as math;
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,6 +14,7 @@ import 'package:ub_learn_plus/progress_store.dart';
 import 'package:ub_learn_plus/reader.dart';
 import 'package:ub_learn_plus/status.dart';
 import 'package:ub_learn_plus/tests.dart';
+import 'package:ub_learn_plus/unclear.dart';
 import 'package:ub_ui/ub_ui.dart';
 
 Future<void> openMaths(WidgetTester tester) async {
@@ -57,7 +59,7 @@ void main() {
     SharedPreferences.setMockInitialValues(mathsStarted);
     ProgressStore.useMemory();
   });
-  testWidgets('top progress circle stays fixed, inline definition opens and reading position saves', (tester) async {
+  testWidgets('top progress circle stays fixed, a blue word opens its theory and reading position saves', (tester) async {
     tester.binding.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
     addTearDown(tester.binding.platformDispatcher.clearPlatformBrightnessTestValue);
     await openMaths(tester);
@@ -83,9 +85,12 @@ void main() {
     final boxes = renderer.getBoxesForSelection(TextSelection(baseOffset: offset, extentOffset: offset + 'truth value'.length));
     await tester.tapAt(renderer.localToGlobal(boxes.first.toRect().center));
     await tester.pumpAndSettle();
-    expect(find.text('truth value'), findsWidgets);
-    expect(find.text('All definitions'), findsOneWidget);
-    await tester.tap(find.text('All definitions'));
+    // The theory explains this word, so the tap leads there and not to a popup.
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(tester.widget<ReadingScreen>(find.byType(ReadingScreen).last).reviewBlock, scripts['mathematik_1']!.partFor('truth value')!.heading.id);
+    await tester.tap(find.byType(BackButton).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('search-theory')));
     await tester.pumpAndSettle();
     expect(find.text('Technical definitions'), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'cardinality');
@@ -348,7 +353,7 @@ void main() {
     await tester.tap(code);
     await tester.pumpAndSettle();
     final prefs = await SharedPreferences.getInstance();
-    expect(jsonDecode(prefs.getString('reader.unclear.v3.functional_programming')!), {'1.2:es1': [[0, 1]]});
+    expect((jsonDecode(prefs.getString('reader.unclear.v3.functional_programming')!) as Map)['1.2:es1']['ranges'], [[0, 1]]);
     for (var i = 0; i < 400 && value() < 1; i++) {
       controller.jumpTo(math.min(controller.offset + 600, controller.position.maxScrollExtent));
       await tester.pump();
@@ -412,6 +417,7 @@ void main() {
     await openMaths(tester);
     Future<void> mark(String id, String word) async {
       final theory = find.byKey(ValueKey(id));
+      await tester.scrollUntilVisible(theory, 1000, scrollable: find.byType(Scrollable).first);
       await tester.ensureVisible(theory);
       await tester.pumpAndSettle();
       final renderer = tester.renderObject<RenderParagraph>(find.descendant(of: theory, matching: find.byType(RichText)).first);
@@ -420,10 +426,10 @@ void main() {
       final box = renderer.getBoxesForSelection(TextSelection(baseOffset: at, extentOffset: at + word.length)).first;
       await tester.longPressAt(renderer.localToGlobal(box.toRect().center));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Mark unclear'));
+      await tester.tap(find.text('Not clear'));
       await tester.pumpAndSettle();
       final stored = (await SharedPreferences.getInstance()).getString('reader.unclear.v3')!;
-      final range = (jsonDecode(stored)[id] as List).single as List;
+      final range = (jsonDecode(stored)[id]['ranges'] as List).single as List;
       expect(renderer.text.toPlainText(includePlaceholders: false).substring(range[0] as int, range[1] as int), word);
     }
     await mark('1.1:g0', 'sentence');
@@ -431,6 +437,102 @@ void main() {
     await openMenu(tester, '1');
     await mark('2.1:g0', 'collection');
     await mark('2.1:ms0', 'exactly');
+  });
+  testWidgets('titles and text are marked as not clear, shown whenever the course opens, and undone', (tester) async {
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await openMaths(tester);
+    // Nothing is marked, so nothing opens.
+    expect(find.byKey(const ValueKey('unclear-title')), findsNothing);
+    final store = await ProgressStore.open();
+    final title = find.byKey(const ValueKey('switch-1.1:title'));
+    await tester.tap(title);
+    await tester.pumpAndSettle();
+    expect(find.descendant(of: title, matching: find.text('? Not clear')), findsOneWidget);
+    expect(store.unclear(mathematik1)['1.1:title']!.text, scripts['mathematik_1']!.sheets.first.lessons.first.title);
+    // The same switch undoes it.
+    await tester.tap(title);
+    await tester.pumpAndSettle();
+    expect(store.unclear(mathematik1)['1.1:title']!.ranges, isEmpty);
+    await tester.tap(title);
+    final text = find.byKey(const ValueKey('1.1:g0'));
+    await tester.scrollUntilVisible(text, 100, scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    Future<void> hold() async {
+      final renderer = tester.renderObject<RenderParagraph>(find.descendant(of: text, matching: find.byType(RichText)).first);
+      final at = renderer.text.toPlainText().indexOf('sentence');
+      final box = renderer.getBoxesForSelection(TextSelection(baseOffset: at, extentOffset: at + 8)).first;
+      await tester.longPressAt(renderer.localToGlobal(box.toRect().center));
+      await tester.pumpAndSettle();
+    }
+    await hold();
+    await tester.tap(find.text('Not clear'));
+    await tester.pumpAndSettle();
+    expect(store.unclear(mathematik1)['1.1:g0']!.text, 'sentence');
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(store.unclear(mathematik1)['1.1:g0']!.ranges, isEmpty);
+    await hold();
+    await tester.tap(find.text('Not clear'));
+    await tester.pumpAndSettle();
+    // Every time the course opens, the list shows both.
+    await tester.pumpWidget(const SizedBox.shrink());
+    await openMaths(tester);
+    expect(find.text('Not clear yet: 2'), findsOneWidget);
+    expect(find.text('“sentence”'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('unclear-switch-1.1:title')));
+    await tester.pumpAndSettle();
+    expect(find.text('Not clear yet: 1'), findsOneWidget);
+    // A line leads to its place.
+    await tester.tap(find.byKey(const ValueKey('unclear-1.1:g0')));
+    await tester.pumpAndSettle();
+    expect(text.hitTestable(), findsOneWidget);
+    await tester.tap(find.byType(BackButton).last);
+    await tester.pumpAndSettle();
+    await openMenu(tester, 'unclear');
+    expect(find.text('Not clear yet: 1'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+  testWidgets('a mark follows its words when a new version moves them', (tester) async {
+    final lesson = scripts['mathematik_1']!.sheets.first.lessons.first;
+    final word = lesson.theory.whereType<TextBlock>().firstWhere((block) => block.text.contains('sentence'));
+    final marks = {'1.1:zz9': (ranges: [[0, 8]], text: 'sentence', updated: 5), '1.1:zz8': (ranges: [[0, 4]], text: 'qqqq', updated: 5)};
+    final moved = movedMarks(scripts['mathematik_1']!, marks).single;
+    expect((moved.from, moved.to), ('1.1:zz9', word.id));
+    // Words that are gone still lead to their lesson.
+    expect(unclearEntries(scripts['mathematik_1']!, marks).map((entry) => entry.number), everyElement('1.1'));
+  });
+  testWidgets('the titles have the right sizes, and a blue word without theory opens its definition', (tester) async {
+    useHighScreen(tester);
+    await openMaths(tester);
+    final lesson = scripts['mathematik_1']!.sheets.first.lessons.first;
+    for (final (size, title) in [(23.0, lesson.title), (20.0, 'General theory')]) {
+      expect(tester.widget<Text>(find.text(title).first).style!.fontSize, size);
+    }
+    // Every blue word on the screen leads to the theory or has a definition.
+    final script = scripts['mathematik_1']!;
+    TapGestureRecognizer? link;
+    for (final sheet in ['0', '1', '2', '4']) {
+      if (sheet != '0') await openMenu(tester, sheet);
+      for (final rich in tester.widgetList<RichText>(find.byType(RichText))) {
+        rich.text.visitChildren((span) {
+          if (span is TextSpan && span.recognizer is TapGestureRecognizer) {
+            final term = script.glossary.keys.where((term) => term.toLowerCase() == span.text!.toLowerCase()).firstOrNull;
+            if (term != null && script.partFor(term) == null) link ??= span.recognizer! as TapGestureRecognizer;
+          }
+          return link == null;
+        });
+      }
+      if (link != null) break;
+    }
+    expect(link, isNotNull);
+    link!.onTap!();
+    await tester.pumpAndSettle();
+    expect(find.text('All definitions'), findsOneWidget);
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
   });
   testWidgets('the search button finds words, German names and methods in the theory', (tester) async {
     await openMaths(tester);
@@ -509,6 +611,7 @@ void main() {
   });
   testWidgets('a lesson shows titles, then the task in English and German, then the practice', (tester) async {
     useHighScreen(tester);
+    tester.view.physicalSize = const Size(800, 16000);
     await tester.pumpWidget(const MathsReader());
     await tester.pumpAndSettle();
     await tester.tap(find.text('Start'));
@@ -624,7 +727,13 @@ void main() {
       expect(find.byType(ReadingScreen), findsOneWidget);
       await startReading(tester);
       expect(find.text(heading), findsOneWidget);
-      expect(find.text(scripts[course.id]!.sheets.first.lessons.first.page!), findsOneWidget);
+      // A lecture begins with its topics, and each one leads to its first page.
+      final first = scripts[course.id]!.sheets.first.lessons.first;
+      await tester.tap(find.byKey(const ValueKey('topic-1.1')));
+      await tester.pumpAndSettle();
+      expect(find.text(first.page!).hitTestable(), findsOneWidget);
+      await tester.tap(find.byType(BackButton).last);
+      await tester.pumpAndSettle();
       expect(find.text('General theory'), findsNothing);
       expect(find.text('Practice'), findsNothing);
       expect(find.textContaining('Original worksheet'), findsNothing);

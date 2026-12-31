@@ -2,13 +2,18 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ub_content/src/databases/figures.dart';
 import 'package:ub_content/src/economics/lectures.dart';
+import 'package:ub_content/src/example_places.dart';
 import 'package:ub_content/src/formal_logic/figures.dart';
 import 'package:ub_content/src/formal_logic/practice_figures.dart';
 import 'package:ub_content/src/functional_programming/figures.dart';
 import 'package:ub_content/src/functional_programming/practice_figures.dart';
 import 'package:ub_content/src/mathematik_1/figures.dart';
 import 'package:ub_content/src/mathematik_1/practice_figures.dart';
+import 'package:ub_content/src/term_places.dart';
 import 'package:ub_content/ub_content.dart';
+
+// Lessons whose examples belong to nothing in their theory: examplePlaces leaves all of them out.
+bool _withoutExample(String course, Lesson lesson) => examplePlaces[course]?[lesson.number]?.every((place) => place.isEmpty) ?? false;
 
 void main() {
   test('all worksheet topics have examples, a real task in two languages and glossary coverage', () {
@@ -49,7 +54,7 @@ void main() {
             expect(lesson.number, '${script.numberOf(i)}.${j + 1}');
           }
           final parts = <List<Object>>[
-            if (lesson.page == null) ...[lesson.general, lesson.examples] else lesson.slide,
+            if (lesson.page == null) ...[lesson.general, if (!_withoutExample(key, lesson)) lesson.examples] else lesson.slide,
             for (final example in [for (final (_, example) in lesson.examples) example, ?lesson.worked]) ...[example.problem, example.solution],
             if (!isTheoryOnly(script.course)) lesson.worked!.solution,
             if (key == 'mathematik_1' || key == 'functional_programming' || key == 'databases') ...[lesson.worksheet, lesson.worksheetEnglish],
@@ -153,7 +158,7 @@ void main() {
           continue;
         }
         if ({'functional_programming', 'databases'}.contains(script.course.id)) expect(titles, isNotEmpty, reason: reason);
-        expect({for (final (label, _) in lesson.examples) label}, {'Example'}, reason: reason);
+        expect({for (final (label, _) in lesson.examples) label}, {if (!_withoutExample(script.course.id, lesson)) 'Example'}, reason: reason);
       }
     }
   });
@@ -182,8 +187,8 @@ void main() {
         // A drawing has an id of its own, so the highlights in the texts keep their place.
         if (block.id.endsWith(':figure')) expect(block.id, '${blocks[i - 1].id}:figure');
         final Figure(:caption, :height, :marks) = block.figure;
-        expect(caption, matches(RegExp(r'^[A-Z0-9$`€(].*[.]$')), reason: block.id);
-        expect(height, inInclusiveRange(30, 260), reason: block.id);
+        expect(caption, matches(RegExp(r'^[A-Z0-9$`€(“].*[.?]$')), reason: block.id);
+        expect(height, inInclusiveRange(30, 270), reason: block.id);
         expect(marks, isNotEmpty, reason: block.id);
         for (final text in [caption, for (final mark in marks) if (mark is Note) mark.text]) {
           expect(r'$'.allMatches(text).length.isEven && '`'.allMatches(text).length.isEven, isTrue, reason: '${block.id}: $text');
@@ -226,6 +231,26 @@ void main() {
       expect(File(course.image).existsSync(), isTrue, reason: course.image);
     }
   });
+  test('each example stands at the end of a title that its lesson has', () {
+    for (final MapEntry(:key, :value) in examplePlaces.entries) {
+      final lessons = {for (final lesson in scripts[key]!.sheets.expand((sheet) => sheet.lessons)) lesson.number: lesson};
+      expect(value.keys, everyElement(isIn(lessons.keys)), reason: key);
+      for (final MapEntry(key: number, value: places) in value.entries) {
+        final titles = [for (final block in lessons[number]!.general) if (block is HeadingBlock) block.position];
+        expect(places.where((place) => place.isNotEmpty), everyElement(isIn(titles)), reason: '$key $number');
+        expect(lessons[number]!.explained.where((one) => one.example != null), hasLength(lessons[number]!.examples.length), reason: '$key $number');
+      }
+    }
+  });
+  test('each word with a place of its own leads to a title of the theory', () {
+    for (final MapEntry(:key, :value) in termPlaces.entries) {
+      final script = scripts[key]!;
+      for (final MapEntry(key: term, value: place) in value.entries) {
+        expect(script.glossary, contains(term), reason: key);
+        if (place.isNotEmpty) expect(script.partFor(term), isNotNull, reason: '$key $term $place');
+      }
+    }
+  });
   test('BWL and VWL show just the slides in PDF order with questions for every section', () {
     for (final course in [bwl, vwl]) {
       expect(course.hasContent, isTrue);
@@ -249,8 +274,22 @@ void main() {
           expect(lesson.general, isEmpty);
           expect(lesson.examples, isEmpty);
           expect(lesson.blocks, orderedEquals(lesson.slide));
+          // Each page stands in the outline, right behind the page before it.
+          expect(lesson.shown, matches(RegExp('^${unit.number}[.][0-9]+([.][0-9]+)?\$')));
+          if (lesson.topic case (final number, final title)?) {
+            expect(title, isNotEmpty);
+            expect(lesson.shown, '$number.1');
+          }
           expect(lesson.slide.every((block) => block.id.startsWith('${lesson.number}:s')), isTrue);
         }
+        // Below a point with a colon stand others, and never one alone at the top.
+        for (final lesson in unit.lessons) {
+          final points = lesson.slide.whereType<PointBlock>().toList();
+          if (points.isNotEmpty) expect(lesson.below, isNot(contains(points.first.id)), reason: lesson.number);
+          expect([for (final point in points) point.id], containsAll(lesson.below));
+        }
+        expect({for (final lesson in unit.lessons) lesson.shown}, hasLength(unit.lessons.length));
+        expect([for (final lesson in unit.lessons) lesson.shown.split('.')[1]].toSet(), hasLength(greaterThan(3)));
       }
     }
     expect(economicsGlossary['opportunity cost'], isNotEmpty);

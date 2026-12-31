@@ -200,6 +200,8 @@ void main() {
     await frames(tester, .5);
     expect(cover, findsOneWidget);
     await frames(tester, 5);
+    // The ring beside the GitHub logo turns until the synchronization ends.
+    sync.state.value = SyncState.signedOut;
     await tester.pumpAndSettle();
   });
 

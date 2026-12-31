@@ -18,6 +18,8 @@ $$! \{\text{form}\mid\text{condition}\} $$
 
 There are two typical ways. A condition selects elements: $\{n\in\mathbb{N}\mid n<100\}$. A form creates them: $\{2n\mid n\in\mathbb{N}\}$ is the set of all even numbers.
 
+@ rule
+
 ## Cartesian product
 The Cartesian product (kartesisches Produkt) $A\times B$ contains all ordered pairs with the first part from $A$ and the second part from $B$.
 
@@ -92,6 +94,8 @@ A free variable (freie Variable) has no lambda of its own. Its value comes from 
 
 Only the letters in the brackets of $f(\ldots)$ are parameters. All other letters in the formula stay free, even if they are called $x$.
 
+@ roles
+
 ## Several parameters
 A lambda expression takes one parameter. Several parameters are handled by putting lambdas inside each other.
 
@@ -124,6 +128,8 @@ In an application (Funktionsanwendung) the argument (Argument) stands directly b
 Application groups to the left. In $f\,x\,y$ the function $f$ first gets $x$, and the result gets $y$.
 
 $$! f\,x\,y=(f\,x)\,y $$
+
+@ left
 
 ### Matching function and argument
 The brackets show how far a lambda reaches. Its body goes as far to the right as possible. In $(\lambda x\to\ldots)\,4$ the argument 4 belongs to $\lambda x$.
@@ -169,6 +175,8 @@ Write every intermediate step on its own line.
 #3. Replace all bound occurrences by the argument. Put the argument in brackets if it is not a single value.
 #4. Repeat until no application is left.
 #5. Do the arithmetic at the end.
+
+@ lines
 ''',
   '1.4': r'''
 ## Type signature
@@ -209,6 +217,8 @@ second (_, y) = y
 ```
 
 This function never looks inside the values, so it works for all types. This is called polymorphism (Polymorphie).
+
+@ letters
 
 ### Type class
 A type class (Typklasse) is a group of types that share certain operations. If a function uses such an operation, the signature needs a condition before `=>`.
@@ -369,6 +379,8 @@ A recursive function (rekursive Funktion) uses itself in its own definition. It 
 ### Base case
 The base case (Basisfall) gives a result without a further call. Without it the calculation would never end.
 
+@ endless
+
 ### Recursive case
 The recursive case (Rekursionsfall) calls the function with a smaller input. Each call must come closer to the base case.
 
@@ -455,6 +467,8 @@ The recursion also continues after a skipped element. That is why all occurrence
 ### Counting
 If the result is a number, the empty list gives 0. A hit adds 1 to the result of the rest, anything else adds nothing.
 
+@ hits
+
 ## Recursion on two lists
 Two lists can be taken apart at the same time with the patterns `(x:xs)` and `(y:ys)`. The heads always have the same position (Position).
 
@@ -501,6 +515,8 @@ The function `filter` keeps the elements of a list that fulfil a condition. The 
 ghci> filter (> 3) [5,1,4,2]
 [5,4]
 ```
+
+@ keep
 
 ### Predicate
 A predicate (Prädikat) is a function with the result `Bool`, such as `even` or `(> 3)`. It is passed to `filter` as an argument.
@@ -585,6 +601,8 @@ An operation is associative (assoziativ) if brackets do not matter: $(a\oplus b)
 ### When they differ
 Division and subtraction are not associative. For `[8,2]` and the base value 1, `foldr (/)` calculates $8:(2:1)=4$, but `foldl (/)` calculates $(1:8):2=0.0625$.
 
+@ divide
+
 ## Finding a fold
 Start from the recursive definition.
 
@@ -644,6 +662,8 @@ brand (Bike b _)  = b
 brand (Car b _ _) = b
 ```
 
+@ apart
+
 ### Different rules for the forms
 Each form can have its own rule. The equations still have the same result type.
 
@@ -697,6 +717,8 @@ The top node is the root (Wurzel). The nodes directly below are its children (Ki
 ### Tree as a value
 In Haskell a leaf is a node with two empty subtrees, for example `Node Empty 8 Empty`. A missing child must be written as `Empty`. Write the leaves first and then put them into their parent.
 
+@ empty
+
 ## Tree traversal
 A traversal (Traversierung) visits every node once and gives a list. The three orders differ only in when the root is visited. The left subtree always comes before the right one.
 
@@ -740,6 +762,8 @@ A list is strictly increasing (strikt aufsteigend) if each element is smaller th
 - An empty list and a list with one element are always sorted.
 - Otherwise check the first pair and continue with the list that starts at the second element. If you removed both, the comparison between the pairs would be missing.
 
+@ neighbours
+
 ## Function composition
 The composition (Komposition) `f . g` joins two functions to a new one. First `g` is applied, then `f` to its result.
 
@@ -772,6 +796,8 @@ A list comprehension (Listenkomprehension, Listenbeschreibung) describes a list 
 ```
 
 The set $\{2n\mid n\in\{1,2,3\}\}$ becomes `[2*n | n <- [1..3]]`. A list keeps the order and repeated values, a set does not.
+
+@ parts
 
 ### Generator
 A generator (Generator) `x <- list` takes the values from a list one after the other. For each value the output is calculated once.
@@ -850,6 +876,8 @@ halves xs = [x `div` 2 | x <- xs]
 ### Selecting before changing
 A guard tests the variable, not the output. So `[x + 1 | x <- xs, even x]` tests the old value `x`. If the condition concerns the new value, the calculation must appear in the guard too.
 
+@ before
+
 ### Limits of a range
 Every generator needs a finite range. Think about which numbers can lead to a permitted result. For squares below 50 the numbers up to 7 are enough, because $7^2=49$ and $8^2=64$.
 
@@ -878,6 +906,8 @@ Pairs with $x<y$ contain each combination only once. There are two equal ways.
 
 The first number changes slowly, so its generator stands first.
 
+@ smaller
+
 ## Position in a list
 The position (Index) of an element is its distance from the beginning. Counting starts at 0.
 
@@ -904,6 +934,8 @@ bigPositions xs =
 ```
 
 Comparing with an element of any type needs `Eq a =>`.
+
+@ index
 
 ## Writing the function
 Fill in the three places one after the other.
@@ -947,6 +979,8 @@ An expression is a tree (Ausdrucksbaum). The numbers are leaves (`Val`), the ope
 
 ## Validity and evaluation
 Not every operation is allowed for all numbers. Intermediate results must be positive whole numbers.
+
+@ allowed
 
 ### Two separate functions
 `valid` says whether an operation is allowed. `apply` calculates it. Because both have one equation for each operation, a new constructor needs a new equation in both.
@@ -1035,6 +1069,8 @@ solutions ns n =
 
 The result of `solutions` passes through this chain: `choices`, then `exprs`, then the test with `eval`. A change of the input lists changes which numbers are used.
 
+@ cuts
+
 ## Adding an operation
 A new operation (neue Operation) affects every function that lists the operations.
 
@@ -1103,6 +1139,8 @@ Both parts are sorted in the same way.
 #4. An empty list or a list with one element is finished.
 #5. Join: sorted left part, pivot, sorted right part.
 
+@ levels
+
 ## Effort
 The effort (Aufwand) is the number of comparisons. It depends not only on the length $n$, but also on the order of the input.
 
@@ -1115,6 +1153,8 @@ The number of comparisons depends on how far each new element must move. This de
 $$! 1+2+\ldots+(n-1)=\frac{n(n-1)}{2} $$
 
 A search from the left end turns the two cases around. So always say where the search begins.
+
+@ passes
 
 ### Effort of quicksort
 Quicksort is good if the pivot divides the list into two halves. Then there are only about $\log_2n$ levels with at most $n$ comparisons each.
@@ -1187,6 +1227,8 @@ quickSort (p:xs) =
 
 ### Each element exactly once
 The guards `x < p` and `x >= p` exclude each other and cover all cases. The pivot itself is not in `xs`. If it were tested again, the recursion would never end, because one part would not become smaller.
+
+@ sides
 
 ### Another pivot
 Any element may be the pivot (Pivotelement). Two things must change together: the pivot, and the list of the other elements.
@@ -1261,12 +1303,16 @@ Repeated values (doppelte Werte) must be kept when sorting. The task decides on 
 ## In-order traversal
 The traversal has one equation for each constructor. The empty tree gives `[]`, a leaf gives a list with one value, and a node joins three lists with `++`.
 
+@ reading
+
 ## Building the tree with foldr
 `foldr f start list` applies `f` to each element and the result so far. If the start value is the empty tree and `f` inserts an element, the result is a tree with all values.
 
 $$! \text{foldr}\;\text{insert}\;\text{empty}\;[a,b,c]=\text{insert}\,a\,(\text{insert}\,b\,(\text{insert}\,c\,\text{empty})) $$
 
 The last element is inserted first and becomes the root. The shape of the tree depends on this, the sorted list does not.
+
+@ fold
 
 ### Shape and effort
 The shape (Form) of the tree depends on the order of the values. If they are already sorted, the tree becomes a chain, and each insertion passes all earlier values.
@@ -1308,6 +1354,8 @@ hideDigits text =
 ghci> hideDigits "Room 12"
 "Room ##"
 ```
+
+@ replace
 
 ### Same type in both branches
 Both results of the `if` are characters. So the replacement stands in single quotes. A string in double quotes would give a list of texts.
@@ -1386,6 +1434,8 @@ ghci> map (`div` 10) [37,52]
 [3,5]
 ```
 
+@ sections
+
 ## Finding the right test
 Say the condition as a sentence that begins with "for all" or "there is".
 
@@ -1437,6 +1487,8 @@ Haskell has no loop command. An action calls itself again at the end (rekursive 
 
 ### State
 The state (Zustand) is everything that the next round must know. Variables cannot be changed in Haskell. So the next call simply gets new arguments, for example a longer list or a smaller number.
+
+@ rounds
 
 ### Derived values
 Not everything needs its own parameter. The number of rounds so far is the length of the list of inputs. The remaining number is the maximum minus this length. This works only if the maximum itself is not reduced.

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'github_progress.dart';
@@ -35,12 +36,71 @@ class GithubButton extends StatelessWidget {
         onPressed: onPressed,
         tooltip: 'GitHub progress: $label',
         icon: Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(icon, color: color, size: 18),
+          SyncBadge(turning: state == SyncState.syncing, color: Look(context).accent, child: Icon(icon, key: ValueKey(icon), color: color, size: 18)),
           const SizedBox(width: 8),
           const GithubMark(),
         ]),
       );
     });
+}
+
+/// A ring that turns while progress is saved or loaded. It always ends its turn, so that a quick sync can be seen too;
+/// then the [child] with the result grows in its place.
+class SyncBadge extends StatefulWidget {
+  final bool turning;
+  final Color color;
+  final Widget child;
+  const SyncBadge({super.key, required this.turning, required this.color, required this.child});
+  @override
+  State<SyncBadge> createState() => _SyncBadgeState();
+}
+
+class _SyncBadgeState extends State<SyncBadge> with SingleTickerProviderStateMixin {
+  // It must also turn where the phone shortens other animations: standing still, it would look like a picture.
+  late final _turn = AnimationController(vsync: this, duration: const Duration(milliseconds: 900), animationBehavior: AnimationBehavior.preserve);
+  late bool _ring = widget.turning;
+  @override
+  void initState() {
+    super.initState();
+    if (_ring) _turn.repeat();
+  }
+  @override
+  void didUpdateWidget(SyncBadge old) {
+    super.didUpdateWidget(old);
+    if (widget.turning == old.turning) return;
+    if (widget.turning) {
+      _ring = true;
+      _turn.repeat();
+    } else {
+      _turn.forward().then((_) { if (mounted && !widget.turning) setState(() => _ring = false); });
+    }
+  }
+  @override
+  void dispose() {
+    _turn.dispose();
+    super.dispose();
+  }
+  @override
+  Widget build(BuildContext context) => SizedBox(width: 18, height: 18, child: AnimatedSwitcher(
+    duration: const Duration(milliseconds: 260), switchInCurve: Curves.easeOutBack,
+    transitionBuilder: (child, animation) => ScaleTransition(scale: animation, child: child),
+    child: _ring ? RepaintBoundary(key: const ValueKey('ring'), child: CustomPaint(size: const Size(18, 18), painter: _RingPainter(_turn, widget.color))) : widget.child,
+  ));
+}
+
+class _RingPainter extends CustomPainter {
+  final Animation<double> turn;
+  final Color color;
+  _RingPainter(this.turn, this.color) : super(repaint: turn);
+  @override
+  void paint(Canvas canvas, Size size) {
+    final ring = (Offset.zero & size).deflate(2), line = Paint()..style = PaintingStyle.stroke..strokeWidth = 2.4..strokeCap = StrokeCap.round;
+    canvas.drawOval(ring, line..color = color.withValues(alpha: .25));
+    // The arc grows and shrinks once in every turn.
+    canvas.drawArc(ring, turn.value * 2 * math.pi - math.pi / 2, math.pi * (.45 + .75 * math.sin(turn.value * math.pi)), false, line..color = color);
+  }
+  @override
+  bool shouldRepaint(_RingPainter old) => old.color != color;
 }
 
 /// The frame of the GitHub popups, in the centre of the screen.

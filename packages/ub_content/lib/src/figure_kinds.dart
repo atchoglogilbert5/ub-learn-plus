@@ -391,3 +391,35 @@ Figure quantifierOrder(String caption, String each, String all, {required String
 ]);
 
 String _index(String name) => '\$${name[0]}_${name[1]}\$';
+
+// ---- Tables of truth values and rows of dots.
+
+/// A table whose cells can have different colours, with remarks below groups of its columns.
+Figure logicTable(String caption, List<String> columns, List<String> rows, {Map<(int, int), Tint> tints = const {}, List<(int, int, String, Tint)> under = const [],
+    double row = 25, List<double> weights = const []}) {
+  final cells = [for (final one in rows) one.split(' ')], count = columns.length;
+  final parts = weights.isEmpty ? List.filled(count, 1.0) : weights, unit = 350 / parts.reduce((a, b) => a + b);
+  double x(int c) => parts.take(c).fold(0.0, (sum, one) => sum + one) * unit;
+  final bottom = 24 + row * rows.length;
+  return Figure(caption, bottom + (under.isEmpty ? 2 : 12 + 15.0 * under.map((one) => _lines(one.$3)).reduce(math.max)), [
+    for (final (c, name) in columns.indexed) Note(name, x(c) + parts[c] * unit / 2, 11, size: 12.5, bold: true),
+    for (final (r, line) in cells.indexed) for (final (c, text) in line.indexed) ...[
+      Box(x(c) + 2, 24 + r * row + 1.5, parts[c] * unit - 4, row - 3, tint: tints[(r, c)] ?? Tint.soft, fill: tints[(r, c)] == null ? .07 : .25, line: false, radius: 4),
+      Note(text, x(c) + parts[c] * unit / 2, 24 + (r + .5) * row, bold: tints[(r, c)] != null),
+    ],
+    for (final (from, to, text, tint) in under) ...[
+      Stroke([(x(from) + 4, bottom + 2), (x(from) + 4, bottom + 6), (x(to + 1) - 4, bottom + 6), (x(to + 1) - 4, bottom + 2)], tint: tint),
+      Note(text, (x(from) + x(to + 1)) / 2, bottom + 6, side: Side.below, size: 12, gap: 3),
+    ],
+  ]);
+}
+
+/// The same colour for whole columns of a table.
+Map<(int, int), Tint> tintColumns(int rows, Map<int, Tint> columns) => {for (var r = 0; r < rows; r++) for (final MapEntry(:key, :value) in columns.entries) (r, key): value};
+
+/// Dots in a row from left to right.
+List<Mark> dotMarks(double x, double y, int count, {double step = 18, double r = 6, Tint tint = Tint.blue, Set<int> marked = const {}, Tint mark = Tint.orange}) =>
+  [for (var i = 0; i < count; i++) Oval(x + i * step, y, r, r, tint: marked.contains(i) ? mark : tint, fill: .85, line: false)];
+
+/// Lines of text below each other, each with a formula in a box and a remark on its right.
+Figure steps(String caption, List<(String, String)> items, {double box = 190, List<Tint> tints = const [], double step = 44}) => ladder(caption, items, box: box, step: step, tints: tints);

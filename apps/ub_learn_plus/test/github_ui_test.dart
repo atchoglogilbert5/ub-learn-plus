@@ -29,7 +29,7 @@ void main() {
     expect(find.text('ChatGPT (Codex)'), findsOneWidget);
     // The version stands above the credit and is the one the app is built with.
     expect(File('pubspec.yaml').readAsStringSync(), contains('version: $appVersion+'));
-    expect(tester.getTopLeft(find.text('Version $appVersion')).dy, lessThan(tester.getTopLeft(find.text('Made with')).dy));
+    expect(tester.getTopLeft(find.text('UB Read $appVersion')).dy, lessThan(tester.getTopLeft(find.text('Made with')).dy));
     expect(find.text('Claude (Code)'), findsOneWidget);
     expect(tester.getTopLeft(find.byType(MadeWith)).dy,
       greaterThanOrEqualTo(tester.getBottomLeft(find.byKey(const ValueKey('course-artificial_intelligence'))).dy));
@@ -88,5 +88,19 @@ void main() {
     expect(find.text('Sign in with GitHub'), findsOneWidget);
     await show(tester, SyncState.signedOut, connected: false, configured: false);
     expect(find.text('Sign in with GitHub'), findsNothing);
+  });
+  testWidgets('the ring beside the logo turns while syncing and then becomes the result', (tester) async {
+    Widget badge(bool turning) => MaterialApp(home: SyncBadge(turning: turning, color: Colors.blue, child: const Icon(Icons.check_circle)));
+    await tester.pumpWidget(badge(true));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(tester.hasRunningAnimations, isTrue);
+    expect(find.byIcon(Icons.check_circle), findsNothing);
+    // A quick sync still shows its whole turn.
+    await tester.pumpWidget(badge(false));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.byIcon(Icons.check_circle), findsNothing);
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.check_circle), findsOneWidget);
+    expect(tester.hasRunningAnimations, isFalse);
   });
 }

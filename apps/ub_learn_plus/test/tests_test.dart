@@ -441,7 +441,7 @@ void main() {
         expect(tester.getBottomLeft(find.text(place.lesson.page!)).dy,
             lessThan(tester.view.physicalSize.height / tester.view.devicePixelRatio));
       }
-      final target = place.block == null ? find.text(place.lesson.number) : find.byKey(ValueKey(place.block!));
+      final target = place.block == null ? find.text(place.lesson.shown) : find.byKey(ValueKey(place.block!));
       final top = tester.getTopLeft(target).dy;
       expect(top, inInclusiveRange(0, 260), reason: '${place.title} at $top');
       expect(tester.takeException(), isNull);

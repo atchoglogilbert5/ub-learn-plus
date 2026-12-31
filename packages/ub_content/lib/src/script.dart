@@ -1,7 +1,9 @@
 import 'diagram.dart';
+import 'example_places.dart';
 import 'figure.dart';
 import 'models.dart';
 import 'relational.dart';
+import 'term_places.dart';
 
 // What a course looks like in the reader. All courses share this structure;
 // each course folder builds its own script.
@@ -85,22 +87,31 @@ class Lesson {
   // Where a course follows a lecture: the page in its PDF, and what this page says.
   final String? page;
   final List<Block> slide;
+  // The place of this page in the order of the lecture, for example '5.2.1', and the topic that begins with it.
+  final String? place;
+  final (String number, String title)? topic;
+  // The points that stand below another point.
+  final Set<String> below;
+  /// The number that readers see.
+  String get shown => place ?? number;
   final List<Block> general;
   // The original task, and the same task in English, which is shown first.
   final List<Block> worksheet, worksheetEnglish;
   // Examples below the general theory, each with its heading.
   final List<(String, Example)> examples;
+  // The title of the theory at whose end each example stands, see examplePlaces. Without places they stand at the end.
+  final List<String> places;
   // The official sheet with the original task, where the app does not contain its text.
   final String? worksheetUrl;
   // The practice task: the original one with other values, part by part.
   final Example? worked;
   // Practice and worksheet are left out where a course has none.
-  const Lesson({
+  Lesson({
     required this.number, required this.title, required this.general, required this.examples,
     this.worked, this.worksheetLabel = '', this.worksheet = const [], this.worksheetEnglish = const [],
-    this.worksheetUrl, this.page, this.slide = const [],
+    this.worksheetUrl, this.page, this.slide = const [], this.places = const [], this.place, this.topic, this.below = const {},
   });
-  Lesson _with(Map<String, Figure> figures) {
+  Lesson _with(Map<String, Figure> figures, List<String> places) {
     // The drawings have ids of their own, so that highlights in the texts keep their place.
     List<Block> add(List<Block> blocks) => [
       for (final block in blocks)
@@ -109,14 +120,32 @@ class Lesson {
     ];
     Example both(Example example) => Example(add(example.problem), add(example.solution));
     return Lesson(
-      number: number, title: title, general: add(general), examples: [for (final (label, example) in examples) (label, both(example))],
+      number: number, title: title, general: add(general), examples: [for (final (i, (label, example)) in examples.indexed) if (places.isEmpty || places[i] != '') (label, both(example))],
+      places: [for (final place in places) if (place != '') place],
       worked: worked == null ? null : both(worked!), worksheetLabel: worksheetLabel, worksheet: worksheet,
-      worksheetEnglish: worksheetEnglish, worksheetUrl: worksheetUrl, page: page, slide: add(slide),
+      worksheetEnglish: worksheetEnglish, worksheetUrl: worksheetUrl, page: page, slide: add(slide), place: place, topic: topic, below: below,
     );
   }
+  /// The general theory in the order of the page: its blocks, and each example behind the text it belongs to.
+  late final List<({Block? block, (String, Example)? example})> explained = () {
+    final result = <({Block? block, (String, Example)? example})>[];
+    var title = '';
+    void close() {
+      for (final (i, example) in examples.indexed) { if (places.isNotEmpty && places[i] == title) result.add((block: null, example: example)); }
+    }
+    for (final block in general) {
+      if (block is HeadingBlock) {
+        close();
+        title = block.position;
+      }
+      result.add((block: block, example: null));
+    }
+    close();
+    return [...result, if (places.isEmpty) for (final example in examples) (block: null, example: example)];
+  }();
   Iterable<Block> get _general => [
-    ...slide, ...general,
-    for (final (_, example) in examples) ...[...example.problem, ...example.solution],
+    ...slide,
+    for (final (:block, :example) in explained) ...[?block, ...?example?.$2.problem, ...?example?.$2.solution],
   ];
   Iterable<Block> get _practice => [...?worked?.problem, ...?worked?.solution];
   Iterable<Block> get theory => [..._general, ..._practice];
@@ -167,8 +196,8 @@ class Script {
   };
   /// Each of the [figures] stands behind the block whose id is its key.
   Script(this.course, List<ScriptSheet> sheets, this.glossary, {this.label = 'Blatt', this.heading = 'Übungsblatt', Map<String, Figure> figures = const {}}) :
-    sheets = figures.isEmpty ? sheets : [
-      for (final sheet in sheets) ScriptSheet(sheet.title, [for (final lesson in sheet.lessons) lesson._with(figures)], number: sheet.number),
+    sheets = [
+      for (final sheet in sheets) ScriptSheet(sheet.title, [for (final lesson in sheet.lessons) lesson._with(figures, examplePlaces[course.id]?[lesson.number] ?? const [])], number: sheet.number),
     ];
   late final List<TheoryPart> theoryParts = [
     for (final sheet in sheets) for (final lesson in sheet.lessons)
@@ -193,6 +222,23 @@ class Script {
     }
     return (terms: const [], parts: const []);
   }
+  final Map<String, TheoryPart?> _parts = {};
+  /// The part of the theory that explains a [term] of the glossary, or null if none does: the part with this title,
+  /// else the first one that names the term together with its German name, else one with the term in its title.
+  TheoryPart? partFor(String term) => _parts.putIfAbsent(term, () {
+    if (termPlaces[course.id]?[term] case final place?) return theoryParts.where((part) => '${part.lesson.number}:${part.heading.position}' == place).firstOrNull;
+    String plain(String text) => searchable(text).replaceAll('’', "'").replaceAll(RegExp(r' \(.*\)$'), '').trim();
+    final word = plain(term), forms = {word, '${word}s', '${word}es', if (word.endsWith('s')) word.substring(0, word.length - 1),
+      if (word.endsWith('y')) '${word.substring(0, word.length - 1)}ies', if (word.endsWith('ies')) '${word.substring(0, word.length - 3)}y'};
+    final some = '(?:${[for (final form in forms) RegExp.escape(form)].join('|')})';
+    final named = RegExp('(?<![a-z])$some \\((?!for |see |that |then |also |or |and |a |the )[a-z][^()]*\\)'), within = RegExp('(?<![a-z])$some(?![a-z])');
+    return theoryParts.where((part) => forms.contains(plain(part.heading.title))).firstOrNull
+      ?? theoryParts.where((part) => named.hasMatch(part._text)).firstOrNull
+      ?? theoryParts.where((part) => within.hasMatch(plain(part.heading.title))).firstOrNull;
+  });
+  late final Map<String, TheoryPart> _partOf = {for (final part in theoryParts) for (final block in part.blocks) block.id: part};
+  /// The part of the theory in which a block stands.
+  TheoryPart? partOf(Block block) => _partOf[block.id];
   int numberOf(int sheet) => sheets[sheet].number ?? sheet + 1;
 }
 
