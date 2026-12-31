@@ -3,25 +3,17 @@ import 'package:flutter/material.dart';
 import 'package:ub_ui/ub_ui.dart';
 
 /// The covers behind the page. Each one shows computer science and business at the same
-/// time. One of them shows when the page is pulled down, and its animation is the only sign of loading.
+/// time. One of them shows when the page is pulled down, and it fills up as the loading goes on.
 enum PullCover { bits, terminal, network, stock, sorting, decisions, market, circuit, coins, database, blockchain }
 
-/// What a cover shows at one moment. The part from [from] to [to] is lit, both
-/// between 0 and 1; [time] in seconds moves the small things.
+/// What a cover shows at one moment. The first [part] of it is filled, between 0 and 1.
+/// [time] in seconds moves the small things.
 class CoverMoment {
-  final double from, to, time;
-  /// The text at the end of the bar in the terminal.
-  final String note;
-  const CoverMoment({this.from = 0, this.to = 1, this.time = 0, this.note = ''});
+  final double part, time;
+  const CoverMoment(this.part, {this.time = 0});
 
-  /// Seconds until the loading animation repeats itself.
-  static const round = 2.6;
-  /// While loading, a full cover empties from the left and then fills again.
-  factory CoverMoment.loading(double time) {
-    final at = (time / round * 2 + 1) % 2;
-    double ease(double x) => Curves.easeInOut.transform(x.clamp(0.0, 1.0));
-    return CoverMoment(from: ease(at - 1), to: ease(at), time: time);
-  }
+  /// This much is filled while the page is pulled down. The loading fills the rest.
+  static const pulled = .15;
 }
 
 const _yellow = Color(0xfffdc454), _blue = Color(0xff38bdf8), _green = Color(0xff4ade80), _red = Color(0xfff87171),
@@ -75,7 +67,7 @@ class CoverPainter extends CustomPainter {
     canvas.restore();
   }
 
-  bool _lit(double x) => now.to > 0 && x >= now.from && x <= now.to;
+  bool _lit(double x) => now.part > 0 && x <= now.part;
   void _fill(Canvas canvas, Size size, Color color) => canvas.drawRect(Offset.zero & size, Paint()..color = color);
 
   // A growing chart whose columns are made of 0 and 1.
@@ -108,23 +100,20 @@ class CoverPainter extends CustomPainter {
     _line(canvas, points, _yellow, 2 * scale, 4.5 * scale);
   }
 
-  // The lit part of a line, with a dot at its end. It moves smoothly between two points.
+  // The filled part of a line, with a dot at its end. It moves smoothly between two points.
   void _line(Canvas canvas, List<Offset> points, Color color, double width, double dot) {
-    if (now.to <= now.from) return;
-    Offset at(double part) {
-      final place = part * (points.length - 1), i = math.min(place.floor(), points.length - 2);
-      return Offset.lerp(points[i], points[i + 1], place - i)!;
-    }
-    final start = at(now.from), end = at(now.to);
-    final path = Path()..moveTo(start.dx, start.dy);
-    for (final point in points) { if (point.dx > start.dx && point.dx < end.dx) path.lineTo(point.dx, point.dy); }
+    if (now.part <= 0) return;
+    final place = now.part * (points.length - 1), i = math.min(place.floor(), points.length - 2);
+    final end = Offset.lerp(points[i], points[i + 1], place - i)!;
+    final path = Path()..moveTo(points.first.dx, points.first.dy);
+    for (final point in points) { if (point.dx < end.dx) path.lineTo(point.dx, point.dy); }
     path.lineTo(end.dx, end.dy);
     canvas.drawPath(path, Paint()..color = color ..style = PaintingStyle.stroke ..strokeWidth = width
       ..strokeCap = StrokeCap.round ..strokeJoin = StrokeJoin.round);
     canvas.drawCircle(end, dot * (1 + .12 * math.sin(now.time * 7)), Paint()..color = color);
   }
 
-  // A command that is typed while the page is pulled. Its bar grows like a profit.
+  // A command that is typed while the page is pulled. Then it runs, and its bar grows like a profit.
   void _terminal(Canvas canvas, Size size, double scale, double middle) {
     _fill(canvas, size, const Color(0xff0a1018));
     final left = 24 * scale, y = middle - 35 * scale, font = 13.5 * scale;
@@ -133,24 +122,23 @@ class CoverPainter extends CustomPainter {
     }
     const command = 'git pull profit';
     final letter = font * .6, text = Offset(left, y + 18 * scale);
-    // The command is complete after the first third of the pull, and stays.
-    final typed = now.from > 0 ? command.length : (now.to * 3 * command.length).floor().clamp(0, command.length);
-    final loading = now.time > 0 && now.note.isEmpty;
+    final typed = (now.part / CoverMoment.pulled * command.length).floor().clamp(0, command.length);
+    final done = ((now.part - CoverMoment.pulled) / (1 - CoverMoment.pulled)).clamp(0.0, 1.0);
     _text(canvas, r'$', text, font, _green);
-    _text(canvas, command.substring(0, loading ? command.length : typed), text + Offset(letter * 2, 0), font, _white, bold: false);
+    _text(canvas, command.substring(0, typed), text + Offset(letter * 2, 0), font, _white, bold: false);
     if (now.time * 1.6 % 1 < .6) {
-      final end = text + Offset(letter * (2 + (loading ? command.length : typed)) + 2 * scale, 1.5 * scale);
+      final end = text + Offset(letter * (2 + typed) + 2 * scale, 1.5 * scale);
       canvas.drawRect(end & Size(letter * .9, font * 1.05), Paint()..color = _white.withValues(alpha: .75));
     }
     const count = 24;
     final ground = text.dy + 58 * scale, step = 11 * scale;
     canvas.drawLine(Offset(left, ground + scale), Offset(left + count * step, ground + scale), Paint()..color = const Color(0xff33465a) ..strokeWidth = scale);
     for (var i = 0; i < count; i++) {
-      final lit = _lit((i + .5) / count), high = (5 + 22 * i / count + (i * 7 % 5) * 1.4 + (lit ? 1.2 * math.sin(now.time * 5 + i) : 0)) * scale;
+      final lit = (i + .5) / count <= done, high = (5 + 22 * i / count + (i * 7 % 5) * 1.4 + (lit ? 1.2 * math.sin(now.time * 5 + i) : 0)) * scale;
       canvas.drawRect(Rect.fromLTRB(left + i * step, ground - high, left + i * step + 8 * scale, ground), Paint()..color = lit ? _blue : const Color(0xff1c2a38));
     }
-    _text(canvas, now.note.isEmpty ? '+€' : now.note, Offset(left + count * step + 8 * scale, ground - 19 * scale), font,
-      now.note.isNotEmpty || _lit(1) ? _yellow : const Color(0xff33465a));
+    _text(canvas, '${(done * 100).floor()}%', Offset(left + count * step + 8 * scale, ground - 19 * scale), font,
+      done > 0 ? _yellow : const Color(0xff33465a));
   }
 
   // Code and money as one network, through which the data runs.
@@ -168,12 +156,11 @@ class CoverPainter extends CustomPainter {
       final from = at(a), to = at(b), start = place(a), length = place(b) - start;
       canvas.drawLine(from, to, Paint()..color = const Color(0xff3a305c) ..strokeWidth = 1.5 * scale);
       // Only the part that the light has reached.
-      final low = ((now.from - start) / length).clamp(0.0, 1.0), high = ((now.to - start) / length).clamp(0.0, 1.0);
-      if (high <= low) continue;
-      canvas.drawLine(Offset.lerp(from, to, low)!, Offset.lerp(from, to, high)!,
-        Paint()..color = _violet ..strokeWidth = 2 * scale ..strokeCap = StrokeCap.round);
+      final high = ((now.part - start) / length).clamp(0.0, 1.0);
+      if (high <= 0) continue;
+      canvas.drawLine(from, Offset.lerp(from, to, high)!, Paint()..color = _violet ..strokeWidth = 2 * scale ..strokeCap = StrokeCap.round);
       final data = (now.time * .8 + i * .37) % 1;
-      if (now.time > 0 && data > low && data < high) canvas.drawCircle(Offset.lerp(from, to, data)!, 3 * scale, Paint()..color = _white);
+      if (now.time > 0 && data < high) canvas.drawCircle(Offset.lerp(from, to, data)!, 3 * scale, Paint()..color = _white);
     }
     for (final (i, node) in _nodes.indexed) {
       final lit = _lit(place(i)), radius = 14.5 * scale;
@@ -200,7 +187,7 @@ class CoverPainter extends CustomPainter {
     for (var i = 0; i < count; i++) {
       final lit = _lit(i / (count - 1)), x = 20 * scale + i * step;
       // The newest candle still changes its price.
-      final last = lit && now.time > 0 && !_lit((i + 1) / (count - 1)) && now.to < 1;
+      final last = lit && now.time > 0 && !_lit((i + 1) / (count - 1)) && now.part < 1;
       final open = _prices[i], close = _prices[i + 1] + (last ? .05 * math.sin(now.time * 11) : 0);
       final color = !lit ? const Color(0xff223e58) : close >= open ? _green : _red;
       final high = math.min(y(open), y(close)), low = math.max(y(open), y(close));
@@ -212,10 +199,10 @@ class CoverPainter extends CustomPainter {
   // Draws something twice: dark everywhere, and bright where the light is.
   void _twice(Canvas canvas, Size size, double start, double width, void Function(bool lit) draw) {
     draw(false);
-    if (now.to <= now.from) return;
+    if (now.part <= 0) return;
     canvas.save();
-    // At both ends the light also reaches what stands beside the first and the last point.
-    canvas.clipRect(Rect.fromLTRB(now.from <= 0 ? 0 : start + now.from * width, 0, now.to >= 1 ? size.width : start + now.to * width, size.height));
+    // At the end the light also reaches what stands beside the last point.
+    canvas.clipRect(Rect.fromLTRB(0, 0, now.part >= 1 ? size.width : start + now.part * width, size.height));
     draw(true);
     canvas.restore();
   }
@@ -236,26 +223,21 @@ class CoverPainter extends CustomPainter {
   void _sorting(Canvas canvas, Size size, double scale, double middle) {
     _fill(canvas, size, const Color(0xff0b1020));
     final count = _bars.length, step = (size.width - 36 * scale) / count, ground = middle + 46 * scale;
-    _text(canvas, 'sales.sort()', Offset(20 * scale, middle - 49 * scale), 11.5 * scale, now.from <= 0 && now.to < 1 ? _blue : const Color(0xff3f6d92), bold: false);
+    _text(canvas, 'sales.sort()', Offset(20 * scale, middle - 49 * scale), 11.5 * scale, now.part < 1 ? _blue : const Color(0xff3f6d92), bold: false);
     void bar(double place, int value, Color color, Color name) {
       final x = 18 * scale + (place + .5) * step, high = ground - (8 + value / count * 68) * scale;
       canvas.drawRRect(RRect.fromLTRBR(x - step * .37, high, x + step * .37, ground, Radius.circular(3 * scale)), Paint()..color = color);
       _text(canvas, '€${value * 10}', Offset(x, high - 7 * scale), 9.5 * scale, name, center: true);
     }
     const dark = Color(0xff2a3654), dim = Color(0xff5b6b92);
-    if (now.from > 0) {
-      // The bars fall back into their old order behind the light.
-      for (var i = 0; i < count; i++) {
-        final old = now.from * count > i + .5;
-        bar(i.toDouble(), old ? _bars[i] : i + 1, old ? dark : _green, old ? dim : _white);
+    final done = now.part * count, at = math.min(done.floor(), count - 1), part = Curves.easeInOut.transform((done - at).clamp(0.0, 1.0));
+    // The two bars that change places stand in front of the others.
+    for (final front in const [false, true]) {
+      for (var value = 1; value <= count; value++) {
+        final from = _orders[at].indexOf(value), to = _orders[at + 1].indexOf(value);
+        final moving = from != to && part > 0 && part < 1, sorted = value <= at || part == 1 && value == at + 1;
+        if (moving == front) bar(from + (to - from) * part, value, moving ? _yellow : sorted ? _green : dark, moving ? _yellow : sorted ? _white : dim);
       }
-      return;
-    }
-    final done = now.to * count, at = math.min(done.floor(), count - 1), part = Curves.easeInOut.transform((done - at).clamp(0.0, 1.0));
-    for (var value = 1; value <= count; value++) {
-      final from = _orders[at].indexOf(value), to = _orders[at + 1].indexOf(value);
-      final moving = from != to && part > 0 && part < 1, sorted = value <= at || part == 1 && value == at + 1;
-      bar(from + (to - from) * part, value, moving ? _yellow : sorted ? _green : dark, moving ? _yellow : sorted ? _white : dim);
     }
   }
 
@@ -304,12 +286,12 @@ class CoverPainter extends CustomPainter {
   void _market(Canvas canvas, Size size, double scale, double middle) {
     _fill(canvas, size, const Color(0xff101426));
     final start = size.width * .56, width = size.width * .37, floor = middle + 42 * scale, height = 84 * scale;
-    // The price goes up in steps while the light comes, and falls back behind it.
+    // The price goes up in steps.
     const steps = 7;
-    final part = now.from > 0 ? 1 - now.from : now.to, raised = part * steps, step = math.min(raised.floor(), steps);
-    final smooth = step + Curves.easeOut.transform(((raised - step) * 2.5).clamp(0.0, 1.0)), done = part >= 1;
+    final raised = now.part * steps, step = math.min(raised.floor(), steps);
+    final smooth = step + Curves.easeOut.transform(((raised - step) * 2.5).clamp(0.0, 1.0)), done = now.part >= 1;
     for (final (i, line) in _loop.indexed) {
-      final active = !done && part > 0 && (i == 1) == (raised % 1 < .55) && i < 2;
+      final active = !done && now.part > 0 && (i == 1) == (raised % 1 < .55) && i < 2;
       _text(canvas, line, Offset(18 * scale, middle + (i * 19 - 30) * scale), 11.5 * scale, active ? _white : const Color(0xff5a6ca0), bold: false);
     }
     Offset at(double quantity, double price) => Offset(start + quantity * width, floor - price * height);
@@ -386,7 +368,7 @@ class CoverPainter extends CustomPainter {
       final x = 14 * scale + (i + .5) * step, place = i / (count - 1), lit = _lit(place), one = bit == 1;
       if (lit) sum += bit << (count - 1 - i);
       // A coin turns around when the light reaches it.
-      final turn = now.from <= 0 ? ((now.to - place) * 7).clamp(0.0, 1.0) : 1.0, wide = lit ? (2 * turn - 1).abs() : 1.0;
+      final turn = ((now.part - place) * 7).clamp(0.0, 1.0), wide = lit ? (2 * turn - 1).abs() : 1.0;
       final center = Offset(x, middle - 22 * scale + (lit ? 1.5 * math.sin(now.time * 4 + i * .8) * scale : 0));
       final box = Rect.fromCenter(center: center, width: 2 * radius * math.max(wide, .12), height: 2 * radius);
       canvas.drawOval(box, Paint()..color = !lit ? const Color(0xff33280f) : one ? _yellow : const Color(0xff8a6a24));
@@ -419,7 +401,7 @@ class CoverPainter extends CustomPainter {
       final place = (i + .5) / _orderRows.length, lit = _lit(place), y = up + (i + 1) * high;
       if (lit) sum += price;
       // The row that is being read is brighter than the ones before.
-      final fresh = lit && now.from <= 0 && now.to < 1 ? math.max(0.0, 1 - (now.to - place) * 4.5) : 0.0;
+      final fresh = lit && now.part < 1 ? math.max(0.0, 1 - (now.part - place) * 4.5) : 0.0;
       canvas.drawRect(Rect.fromLTWH(start, y, width, high), Paint()..color = Color.lerp(lit ? const Color(0xff0f3b33) : const Color(0xff0b1f29), _green, fresh * .55)!);
       final color = lit ? _white : const Color(0xff4d7384);
       _text(canvas, name, Offset(start + 9 * scale, y + 2.5 * scale), 11 * scale, color, bold: false);
@@ -449,7 +431,7 @@ class CoverPainter extends CustomPainter {
       }
     }
     for (final (i, (hash, amount)) in _payments.indexed) {
-      final lit = _lit(part(i)), pop = lit && now.from <= 0 ? math.max(0.0, 1 - (now.to - part(i)) * 6) * (now.to < 1 || now.time > 0 ? 1 : 0) : 0.0;
+      final lit = _lit(part(i)), pop = lit ? math.max(0.0, 1 - (now.part - part(i)) * 6) : 0.0;
       final box = RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(x(i), middle), width: wide + 5 * pop * scale, height: high + 7 * pop * scale), Radius.circular(7 * scale));
       canvas.drawRRect(box, Paint()..color = lit ? const Color(0xff16305a) : const Color(0xff131d33));
       canvas.drawRRect(box, Paint()..color = lit ? Color.lerp(_blue, _white, pop)! : const Color(0xff2f3f63) ..style = PaintingStyle.stroke ..strokeWidth = 1.8 * scale);

@@ -74,7 +74,10 @@ void main() {
     await api.sync(store);
     final cloud = jsonDecode(utf8.decode(base64Decode(content!))) as Json;
     expect(cloud['courses'][bwl.id]['reading']['position'], .2);
-    await api.sync(store);
+    final steps = <double>[];
+    await api.sync(store, onProgress: steps.add);
     expect(writes, 1);
+    // The cover shows how far it is.
+    expect(steps, [.4, .7]);
   });
 }

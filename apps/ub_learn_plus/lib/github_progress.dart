@@ -151,15 +151,18 @@ class GithubProgressApi {
 
   Json _decode(http.Response response) => jsonDecode(utf8.decode(response.bodyBytes)) as Json;
 
-  Future<void> sync(ProgressStore store) async {
+  /// Every answer of GitHub is a step. [onProgress] gets how much is done then, from 0 to 1.
+  Future<void> sync(ProgressStore store, {void Function(double done)? onProgress}) async {
     final repo = await _request(_repoPath);
     if (repo.statusCode != 200 || _decode(repo)['private'] != true) {
       throw StateError('Private Learn Plus progress repository unavailable. Check the GitHub App installation and repository privacy.');
     }
+    onProgress?.call(.4);
     for (var attempt = 0; attempt < 4; attempt++) {
       final result = await _request(_filePath);
       final exists = result.statusCode == 200;
       if (!exists && result.statusCode != 404) throw StateError('GitHub read failed (${result.statusCode}).');
+      onProgress?.call(.7);
       final file = exists ? _decode(result) : null;
       final cloud = file == null ? null : jsonDecode(utf8.decode(base64Decode(
         (file['content'] as String).replaceAll(RegExp(r'\s'), '')))) as Json;
@@ -187,7 +190,8 @@ enum SyncState { signedOut, syncing, synced, problem }
 /// Remote-only persistence; the session remains readable while offline.
 class GithubProgressSync {
   GithubProgressSync._();
-  static final instance = GithubProgressSync._();
+  // Tests put their own synchronization here.
+  static GithubProgressSync instance = GithubProgressSync._();
   static const _storage = FlutterSecureStorage();
   static const _sessionKey = 'learn_plus_github_oauth_session';
   final status = ValueNotifier<String>('Not connected');
@@ -199,6 +203,8 @@ class GithubProgressSync {
   bool _pending = false;
   /// Whether the running synchronization belongs to the start of the app.
   bool starting = false;
+  /// How much of the running synchronization is done, from 0 to 1.
+  double progress = 0;
   Future<void>? _initialization;
   Future<bool>? _running;
   bool get connected => _session != null;
@@ -269,6 +275,7 @@ class GithubProgressSync {
 
   Future<bool> _performSync(GithubOAuthSession session, ProgressStore store) async {
     _pending = false;
+    progress = 0;
     status.value = 'Syncing…';
     state.value = SyncState.syncing;
     final client = http.Client();
@@ -277,9 +284,11 @@ class GithubProgressSync {
         session = session.browser ? await BrowserAuth(client).refresh(session) : await GithubDeviceAuth(client).refresh(session);
         await _storage.write(key: _sessionKey, value: jsonEncode(session.toJson()));
         _session = session;
+        progress = .2;
       }
-      await GithubProgressApi(session.accessToken, client).sync(store);
+      await GithubProgressApi(session.accessToken, client).sync(store, onProgress: (done) => progress = done);
       await store.finishLegacyMigration();
+      progress = 1;
       status.value = 'Synced with GitHub';
       state.value = SyncState.synced;
       revision.value++;
