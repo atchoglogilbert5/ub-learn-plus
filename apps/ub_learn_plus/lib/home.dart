@@ -6,7 +6,6 @@ import 'package:ub_content/ub_content.dart';
 import 'progress.dart';
 import 'progress_circle.dart';
 import 'progress_store.dart';
-import 'pull_covers.dart';
 import 'reader.dart';
 import 'status.dart';
 import 'github_progress.dart';
@@ -100,7 +99,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Future<void> _refresh() async {
     final prefs = await SharedPreferences.getInstance();
     loadProgressLook(prefs);
-    loadPullCover(prefs);
     final store = await ProgressStore.open();
     if (!mounted) return;
     await GithubProgressSync.instance.initialize(store);

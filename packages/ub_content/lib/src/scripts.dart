@@ -4,6 +4,8 @@ import 'economics/bwl.dart';
 import 'economics/bwl_1.dart';
 import 'economics/bwl_2.dart';
 import 'economics/bwl_3.dart';
+import 'economics/bwl_4.dart';
+import 'economics/bwl_5.dart';
 import 'economics/bwl_figures.dart';
 import 'economics/glossary.dart';
 import 'economics/titles.dart';
@@ -14,6 +16,7 @@ import 'formal_logic/figures.dart';
 import 'formal_logic/practice_figures.dart';
 import 'formal_logic/matching_examples.dart';
 import 'formal_logic/sheets.dart';
+import 'formal_logic/theory.dart';
 import 'functional_programming/script.dart';
 import 'mathematik_1/glossary.dart';
 import 'mathematik_1/script.dart';
@@ -26,8 +29,8 @@ final Map<String, Script> scripts = {
     mathematik1Script,
     functionalProgrammingScript,
     _fromTopics(formalLogic, formalLogicSheets, glossary, {...logicFigures, ...logicPracticeFigures}),
-    Script(bwl, [bwl1, bwl2, bwl3, ..._oldSheets(bwlSheets.skip(3), bwlTitles)], economicsGlossary, label: 'Einheit', heading: 'Einheit',
-      figures: {...bwl1Figures, ...bwl2Figures, ...bwl3Figures, ...bwlFigures}),
+    Script(bwl, [bwl1, bwl2, bwl3, bwl4, bwl5, ..._oldSheets(bwlSheets.skip(5), bwlTitles)], economicsGlossary, label: 'Einheit', heading: 'Einheit',
+      figures: {...bwl1Figures, ...bwl2Figures, ...bwl3Figures, ...bwl4Figures, ...bwl5Figures, ...bwlFigures}),
     _fromTopics(vwl, vwlSheets, economicsGlossary, vwlFigures, vwlTitles),
     databasesScript,
   ]) script.course.id: script,
@@ -57,7 +60,7 @@ Lesson _lesson(String number, Topic topic, Map<String, List<String>> titles) {
     final matching = formalLogicExamples[number]!;
     return Lesson(
       number: number, title: topic.title,
-      general: [TextBlock('$number:general', topic.body)],
+      general: parseBlocks('$number:t', logicTheory[number]!),
       examples: [
         ('Example', example('generalExample', topic.generalProblem, topic.generalAnswer)),
         ('Example', example('workedExample', topic.workedProblem, topic.workedAnswer)),

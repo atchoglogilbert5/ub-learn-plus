@@ -71,41 +71,6 @@ final Map<String, Figure> bwlFigures = {
     guide(30, 4, onX: '30,000', onY: '4,000'), dot(30, 4), words('10,000', 10, 0, side: Side.below, size: 12),
     words('average 13.33%', .6, 3.3, side: Side.right, size: 12), words('20% per\nextra euro', 24.5, 1.5, side: Side.center, size: 12),
   ], maxX: 48, maxY: 5.6, x: 'Income', y: 'Tax', left: 48, height: 200),
-  '4.1:p0': cycle('Controlling keeps this circle going.', ['Set objectives', 'Plan', 'Act', 'Compare with plan'], height: 165, rx: 105),
-  '4.1:example0': Figure('ROI has two levers: earn more per sale, or sell more with the same capital.', 142, [
-    ...graphMarks(const {
-      'r': Node('ROI 20%', 175, 20, look: Look.box, bold: true, tint: Tint.teal, fill: .15),
-      'm': Node('Margin 10%', 85, 78, look: Look.box, width: 130, tint: Tint.blue, fill: .13, note: 'profit 20,000\n÷ sales 200,000', side: Side.below),
-      't': Node('Turnover 2', 265, 78, look: Look.box, width: 130, tint: Tint.blue, fill: .13, note: 'sales 200,000\n÷ capital 100,000', side: Side.below),
-    }, const [Link('m', 'r'), Link('t', 'r')]),
-    const Note(r'$\times$', 175, 78, size: 16),
-  ]),
-  '4.2:example0': Figure('Left: what the money was used for. Right: where it came from. Both sides are €60,000.', 174, const [
-    Note('Assets', 86, 18, side: Side.above, bold: true, gap: 2), Note('Equity and liabilities', 264, 18, side: Side.above, bold: true, gap: 2),
-    Box(1, 22, 172, 82, tint: Tint.blue, fill: .16), Note('Equipment\n€35,000', 87, 63), Box(1, 107, 172, 58, tint: Tint.teal, fill: .16), Note('Cash\n€25,000', 87, 136),
-    Box(177, 22, 172, 118, tint: Tint.blue, fill: .16), Note('Equity\n€50,000', 263, 81), Box(177, 143, 172, 22, tint: Tint.orange, fill: .2), Note('Loan €10,000', 263, 154),
-  ]),
-  '4.3:example0': columns('The machine costs €12,000, but only one of its four years counts here.', [
-    column('Revenue', 15, '15,000'), column('Expenses', 7, '−8,000', from: 15, tint: Tint.orange), column('Depre-\nciation', 4, '−3,000', from: 7, tint: Tint.orange), column('Profit', 4, '4,000', tint: Tint.teal)], steps: true),
-  '4.4:example0': columns('How €10,000 in cash becomes €15,000.', [
-    column('Opening\ncash', 10, '10,000'), column('Operating', 17, '+7,000', from: 10, tint: Tint.teal), column('Investing', 11, '−6,000', from: 17, tint: Tint.orange),
-    column('Financing', 15, '+4,000', from: 11, tint: Tint.teal), column('Closing\ncash', 15, '15,000')], steps: true),
-  '5.1:p1': chain('Three questions about every cost.', const [('What?', 'cost type,\ne.g. wages'), ('Where?', 'cost centre,\ne.g. bakery'), ('For what?', 'cost object,\ne.g. one loaf')]),
-  '5.1:example0': plot('The rent stays the same. Only the flour grows with every loaf.', [
-    area([(0, 0), (0, 1000), (4000, 1000), (4000, 0)], tint: Tint.soft, fill: .2), area([(0, 1000), (4000, 3000), (4000, 1000)], tint: Tint.orange, fill: .25),
-    path([(0, 1000), (4000, 1000)], tint: Tint.soft), path([(0, 1000), (4000, 3000)], label: 'total cost', side: Side.aboveLeft),
-    guide(2000, 2000, onX: '2,000', onY: '2,000'), dot(2000, 2000), words('1,000', 0, 1000, side: Side.left, size: 12),
-    words('rent (fixed)', 1000, 520, size: 12), words('flour (variable)', 3080, 1480, size: 12),
-  ], maxX: 4300, maxY: 3300, x: 'Loaves', y: 'Euro', left: 48, height: 210),
-  '5.2:example0': columns('Half of the direct labour is added as overhead.', [
-    column('Material', 120, '€120'), column('Direct\nlabour', 200, '€80', from: 120), column('Overhead\n50%', 240, '€40', from: 200, tint: Tint.orange), column('Manufac-\nturing cost', 240, '€240', tint: Tint.teal)], steps: true),
-  '5.4:example0': plot('From 200 sales on, each further sale earns €15.', [
-    area([(200, 5000), (300, 7500), (300, 6000)], tint: Tint.teal, fill: .3), area([(0, 0), (0, 3000), (200, 5000)], tint: Tint.orange, fill: .22),
-    path([(0, 3000), (300, 6000)], tint: Tint.orange, label: 'cost', side: Side.right), path([(0, 0), (300, 7500)], label: 'revenue', side: Side.right),
-    guide(200, 5000, onX: '200', onY: '5,000'), dot(200, 5000), words('3,000', 0, 3000, side: Side.left, size: 12), words('loss', 42, 2150, size: 12), words('profit', 276, 6180, size: 11.5),
-  ], maxX: 352, maxY: 8000, x: 'Sales', y: 'Euro', left: 48, height: 230),
-  '5.5:example0': bars('Buying wins only if the €1,500 really disappear.', const [
-    ('Buy', 7000, '€7,000'), ('Make', 7500, '€7,500'), ('Make, €1,500\nremain anyway', 6000, '€6,000')], tints: [Tint.orange, Tint.blue, Tint.blue], names: 104, row: 36),
   '6.1:p0': Figure('Where the money for an investment comes from.', 160, graphMarks(const {
     'f': Node('Financing', 175, 18, look: Look.box, bold: true),
     'e': Node('External', 87, 72, look: Look.box, width: 110, tint: Tint.orange, fill: .13), 'i': Node('Internal', 263, 72, look: Look.box, width: 110, tint: Tint.blue, fill: .13),
@@ -182,9 +147,5 @@ final Map<String, Figure> bwlFigures = {
     'c': Node('Corporation', 78, 22, look: Look.box, width: 120, tint: Tint.blue, fill: .14, bold: true, note: 'corporation tax, trade tax', side: Side.below), 'o': Node('Owners', 280, 22, look: Look.box, width: 100, tint: Tint.teal, fill: .16, note: 'tax on distributions', side: Side.below),
     'p': Node('Partnership', 78, 96, look: Look.box, width: 120, tint: Tint.blue, fill: .14, bold: true, note: 'trade tax', side: Side.below), 'q': Node('Partners', 280, 96, look: Look.box, width: 100, tint: Tint.teal, fill: .16, note: 'income tax', side: Side.below),
   }, const [Link('c', 'o', label: 'distribution'), Link('p', 'q', label: 'profit')])),
-  '5.3:example0': Figure('Each block is one equivalent unit for €12,000 : 400 = €30. A deluxe unit needs two of them.', 86, [
-    for (final (i, (name, blocks, sum)) in const [('Basic', ['€30'], '= €30'), ('Deluxe', ['€30', '€30'], '= €60')].indexed) ...[
-      Note(name, 88, 21 + i * 44, side: Side.left, bold: true), ...cellMarks(blocks, 96, 4 + i * 44, width: 74, height: 34, tint: i == 0 ? Tint.blue : Tint.teal, fill: .2), Note(sum, 256, 21 + i * 44, side: Side.right, bold: true)],
-  ]),
   '8.1:p0': chain('An idea becomes an innovation only when it is really used.', const [('Invention', 'technical\nsolution'), ('Innovation', 'put into\npractice'), ('Imitation', 'taken over\nby others')], tints: const [Tint.blue, Tint.orange, Tint.teal]),
 };

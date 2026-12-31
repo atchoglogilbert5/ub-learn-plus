@@ -22,14 +22,77 @@ List<Mark> world(double x, List<(String, double, double)> objects, String holds)
 
 /// The drawings of Formal Logic, by the block behind which they stand.
 final Map<String, Figure> logicFigures = {
+  '1.1:t1': chain(r'Formula.', [(r'True implies false', ''), (r'False', '')], size: 11),
+  '1.1:t2': chain(r'Subformula.', [(r'A and not B', ''), (r'not B', ''), (r'B', '')], size: 11),
+  '1.1:t4': chain(r'Truth table.', [(r'1 atom', ''), (r'2 rows', ''), (r'2 atoms: 4', '')], size: 11),
+  '1.1:t5': chain(r'Tautology.', [(r'1,1,1,1', ''), (r'Always true', '')], size: 11),
+  '1.1:t6': chain(r'Satisfiability.', [(r'0,1,0,0', ''), (r'Witness row 2', '')], size: 11),
+  '1.2:t0': chain(r'Truth-teller constraint.', [(r'Speaker true', ''), (r'Claim true', '')], size: 11),
+  '1.2:t1': chain(r'Biconditional.', [(r'False, false', ''), (r'Agreement', '')], size: 11),
+  '1.3:t1': chain(r'Contradiction.', [(r'A versus not A', ''), (r'Never equal', '')], size: 11),
+  '1.3:t2': chain(r'Formula size.', [(r'One binary node', ''), (r'Two leaves', '')], size: 11),
+  '2.1:t0': chain(r'Absorption.', [(r'A and (A or B)', ''), (r'A', '')], size: 11),
+  '2.1:t1': chain(r"De Morgan's laws.", [(r'Not both', ''), (r'At least one false', '')], size: 11),
+  '2.2:t0': chain(r'Commutativity.', [(r'A then B', ''), (r'Swap', ''), (r'Compare', '')], size: 11),
+  '2.2:t1': chain(r'Associativity.', [(r'(AB)C', ''), (r'A(BC)', '')], size: 11),
+  '2.3:t1': chain(r'Countervaluation.', [(r'Premises 1', ''), (r'Conclusion 0', ''), (r'Refuted', '')], size: 11),
+  '2.4:t0': chain(r'Joint satisfiability.', [(r'Each pair passes', ''), (r'Check all three', '')], size: 11),
+  '3.1:t1': chain(r'Clause.', [(r'A or B', ''), (r'One true', ''), (r'Clause true', '')], size: 11),
+  '3.1:t2': chain(r'Conjunctive normal form.', [(r'OR groups', ''), (r'Join by AND', '')], size: 11),
+  '3.1:t3': chain(r'Disjunctive normal form.', [(r'AND groups', ''), (r'Join by OR', '')], size: 11),
+  '3.2:t0': chain(r'Horn clause.', [(r'Not A or B', ''), (r'A implies B', '')], size: 11),
+  '3.2:t3': chain(r'Marking algorithm.', [(r'Mark facts', ''), (r'Fire rules', ''), (r'Check goals', '')], size: 11),
+  '3.3:t0': chain(r'Rule system.', [(r'If A and B', ''), (r'Then C', '')], size: 11),
+  '3.4:t0': chain(r'Uniform assignment.', [(r'One positive each', ''), (r'All true works', '')], size: 11),
+  '3.4:t1': chain(r'Horn model intersection.', [(r'Two models', ''), (r'Shared truths', ''), (r'Test result', '')], size: 11),
+  '4.1:t0': chain(r'Sound inference.', [(r'True premises', ''), (r'True result', '')], size: 11),
+  '4.2:t1': chain(r'Finite branching.', [(r'Finite children', ''), (r'More levels', ''), (r'Infinite tree', '')], size: 11),
+  '4.3:t0': chain(r'Infinite chain of implications.', [(r'First true', ''), (r'Next true', ''), (r'All later true', '')], size: 11),
+  '4.4:t0': chain(r'Tree.', [(r'10 vertices', ''), (r'9 edges', '')], size: 11),
+  '5.1:t1': chain(r'Resolvent.', [(r'A or P', ''), (r'Not P or B', ''), (r'A or B', '')], size: 11),
+  '5.3:t0': chain(r'Clause coverage.', [(r'Choose A true', ''), (r'B false', ''), (r'Check clauses', '')], size: 11),
+  '5.4:t0': chain(r'Soundness of a rule variant.', [(r'Parents true', ''), (r'Child false', ''), (r'Unsound', '')], size: 11),
+  '6.1:t1': chain(r'Branching rule.', [(r'A or B', ''), (r'Branch A or B', '')], size: 11),
+  '6.1:t2': chain(r'Closed branch.', [(r'A and not A', ''), (r'Closed', '')], size: 11),
+  '6.2:t0': chain(r'Tableau refutation.', [(r'Negate goal', ''), (r'Expand', ''), (r'All closed?', '')], size: 11),
+  '6.3:t1': chain(r'Reflexivity.', [(r'a', ''), (r'a', '')], size: 11),
+  '6.3:t2': chain(r'Symmetry.', [(r'a to b', ''), (r'b to a', '')], size: 11),
+  '6.3:t3': chain(r'Transitivity.', [(r'a to b to c', ''), (r'a to c', '')], size: 11),
+  '6.3:t4': chain(r'Circularity.', [(r'a to b to c', ''), (r'c to a', '')], size: 11),
+  '6.4:t0': chain(r'Equivalence class.', [(r'Even integers', ''), (r'Class of zero', '')], size: 11),
+  '7.1:t0': chain(r'Term.', [(r'x', ''), (r'f(x)', ''), (r'f(f(x))', '')], size: 11),
+  '7.1:t2': chain(r'Interpretation.', [(r'Term', ''), (r'Object', ''), (r'Predicate test', '')], size: 11),
+  '7.2:t0': chain(r'Universal quantifier.', [(r'Every input', ''), (r'Test all', '')], size: 11),
+  '7.2:t2': chain(r'Model.', [(r'Structure', ''), (r'Sentence true', ''), (r'Model', '')], size: 11),
+  '7.4:t0': chain(r'Domain size.', [(r'4 objects', ''), (r'6 pairs', '')], size: 11),
+  '7.4:t2': chain(r'Distinction without equality.', [(r'P true', ''), (r'P false', ''), (r'Different objects', '')], size: 11),
+  '8.1:t0': chain(r'Quantifier duality.', [(r'Not every', ''), (r'Some fail', '')], size: 11),
+  '8.2:t1': chain(r'Skolem constant.', [(r'No dependency', ''), (r'New constant', '')], size: 11),
+  '8.2:t2': chain(r'Skolem function.', [(r'For every x', ''), (r'Witness f(x)', '')], size: 11),
+  '8.3:t0': chain(r'Positive formula.', [(r'All atoms false', ''), (r'All parts false', '')], size: 11),
+  '8.4:t0': chain(r'Bound-variable renaming.', [(r'Two binders x', ''), (r'Rename one y', '')], size: 11),
+  '9.1:t1': chain(r'Unification.', [(r'P(x) and P(a)', ''), (r'x becomes a', '')], size: 11),
+  '9.2:t0': chain(r'Countermodel.', [(r'Claim false', ''), (r'Countermodel', '')], size: 11),
+  '9.3:t0': chain(r'Self-reference.', [(r'R(x,y)', ''), (r'Set y to x', ''), (r'R(x,x)', '')], size: 11),
+  '9.4:t0': chain(r'Identity.', [(r'Two names', ''), (r'One object', '')], size: 11),
+  '9.4:t1': chain(r'Herbrand universe.', [(r'a', ''), (r'f(a)', ''), (r'f(f(a))', '')], size: 11),
+  '10.2:t1': chain(r'Necessity.', [(r'All successors', ''), (r'All true', ''), (r'Box true', '')], size: 11),
+  '10.2:t2': chain(r'Possibility.', [(r'One successor true', ''), (r'Diamond true', '')], size: 11),
+  '10.3:t0': chain(r'World evaluation.', [(r'No successors', ''), (r'Box true', '')], size: 11),
+  '10.4:t1': chain(r'Reflexive frame.', [(r'w sees w', ''), (r'Box P implies P', '')], size: 11),
+  '10.4:t2': chain(r'Symmetric frame.', [(r'w sees v', ''), (r'v sees w', '')], size: 11),
+  '11.1:t0': chain(r'Modal rank.', [(r'Atom 0', ''), (r'Diamond 1', ''), (r'Box outside 2', '')], size: 11),
+  '11.2:t1': chain(r'Diamond rule.', [(r'w: diamond P', ''), (r'New v: P', '')], size: 11),
+  '11.2:t2': chain(r'Box rule.', [(r'w: box P', ''), (r'All children: P', '')], size: 11),
+
   '1.1:generalExample': tree('Each node is the root of one subformula: four nodes, four subformulas.',
     const Branch(r'$\land$', [_p, Branch(r'$\neg$', [_q])])),
-  '1.3:general': Figure(r'$P\oplus Q$ is true where exactly one of the two holds, so not in the middle.', 92, const [
+  '1.3:t0': Figure(r'$P\oplus Q$ is true where exactly one of the two holds, so not in the middle.', 92, const [
     Overlap([Oval(143, 46, 62, 42)], outside: [Oval(207, 46, 62, 42)]), Overlap([Oval(207, 46, 62, 42)], outside: [Oval(143, 46, 62, 42)]), Oval(143, 46, 62, 42), Oval(207, 46, 62, 42),
     Note(r'only $P$', 113, 46), Note('both', 175, 46), Note(r'only $Q$', 237, 46),
   ]),
   '1.3:workedExample': tree(r'Five nodes, but $P$ stands there twice: four different subformulas.', const Branch(r'$\lor$', [Branch(r'$\land$', [_p, _p]), _q])),
-  '2.3:general': Figure('Every formula belongs to one of these three groups.', 100, const [
+  '2.3:t0': Figure('Every formula belongs to one of these three groups.', 100, const [
     Box(1, 2, 112, 48, tint: Tint.teal, fill: .16), Note('valid\nalways true', 57, 26, size: 12), Box(119, 2, 112, 48, tint: Tint.blue, fill: .16), Note('sometimes true', 175, 26, size: 12),
     Box(237, 2, 112, 48, tint: Tint.orange, fill: .16), Note('unsatisfiable\nnever true', 293, 26, size: 12),
     Stroke([(3, 58), (3, 66), (229, 66), (229, 58)], tint: Tint.soft), Note('satisfiable', 116, 66, side: Side.below, size: 12, bold: true),
@@ -42,7 +105,7 @@ final Map<String, Figure> logicFigures = {
     'x': Node('X', 40, 24, tint: Tint.teal, fill: .3, bold: true, note: 'fact', side: Side.below), 'y': Node('Y', 130, 24, tint: Tint.teal, fill: .3, bold: true, note: 'step 1', side: Side.below),
     'z': Node('Z', 220, 24, tint: Tint.teal, fill: .3, bold: true, note: 'step 2', side: Side.below), 'w': Node('W', 310, 24, tint: Tint.soft, bold: true, note: 'not marked', side: Side.below),
   }, const [Link('x', 'y'), Link('y', 'z')])),
-  '4.2:general': Figure('Infinitely many nodes, but only two below each one: then one path never ends.', 170, [
+  '4.2:t0': Figure('Infinitely many nodes, but only two below each one: then one path never ends.', 170, [
     ..._binary(175, 14, 88, 0, true), const Stroke([(331, 139), (341, 166)], tint: Tint.orange, width: 2.4, dashed: true, arrow: true),
   ]),
   '4.4:workedExample': Figure('The middle of the star has three neighbours. On the path every vertex has at most two.', 104, [
@@ -70,7 +133,7 @@ final Map<String, Figure> logicFigures = {
   '7.1:generalExample': tree('The predicate stands at the root. All below it are terms.', const Branch(r'$R$', [Branch(r'$f$', [Branch(r'$a$', [], Tint.blue, .14, 'constant')]), Branch(r'$x$', [], Tint.teal, .14, 'variable')], Tint.orange, .2), height: 160, loose: 3),
   '7.2:workedExample': Figure(r'Every $x$ has an arrow to a $y$ with $x+y=2$, so the sentence is true.', 132,
     mappingMarks(const ['0', '1', '2'], const ['0', '1', '2'], const [(0, 2), (1, 1), (2, 0)], left: 75, width: 200, top: 20, height: 110, fromName: r'$x$', toName: r'$y$')),
-  '7.3:general': quantifierOrder(r'Left: each $x$ may have its own $y$. Right: one $y$ must fit every $x$.', r'$\forall x\,\exists y$', r'$\exists y\,\forall x$', from: 'x', to: 'y'),
+  '7.3:t0': quantifierOrder(r'Left: each $x$ may have its own $y$. Right: one $y$ must fit every $x$.', r'$\forall x\,\exists y$', r'$\exists y\,\forall x$', from: 'x', to: 'y'),
   '7.4:workedExample': Figure('Each of the six lines stands for one inequality. Together: at least four objects.', 128, graphMarks(const {
     'a': Node('a', 115, 20, tint: Tint.blue, fill: .14), 'b': Node('b', 235, 20, tint: Tint.blue, fill: .14), 'c': Node('c', 115, 108, tint: Tint.blue, fill: .14), 'd': Node('d', 235, 108, tint: Tint.blue, fill: .14),
   }, [for (final (from, to) in const [('a', 'b'), ('a', 'c'), ('a', 'd'), ('b', 'c'), ('b', 'd'), ('c', 'd')]) Link(from, to, arrow: false, tint: Tint.orange)])),
@@ -105,12 +168,12 @@ final Map<String, Figure> logicFigures = {
     ...graphMarks(const {'w': Node('w', 128, 28, tint: Tint.blue, fill: .14, bold: true), 'u': Node('u', 252, 28, tint: Tint.orange, fill: .22, bold: true)}, const [Link('w', 'u')]),
     const Note('\$\\diamond(P\\land Q)\$\n\$\\Box\\neg Q\$', 108, 28, side: Side.left), const Note('\$P\$, \$Q\$\n\$\\neg Q\$', 270, 28, side: Side.right),
   ]),
-  '11.4:general': Figure('Two steps in a row need a direct shortcut.', 100, graphMarks(const {
+  '11.4:t0': Figure('Two steps in a row need a direct shortcut.', 100, graphMarks(const {
     'w': Node('w', 85, 78, tint: Tint.blue, fill: .14), 'u': Node('u', 175, 20, tint: Tint.blue, fill: .14), 'v': Node('v', 265, 78, tint: Tint.blue, fill: .14),
   }, const [Link('w', 'u'), Link('u', 'v'), Link('w', 'v', dashed: true, tint: Tint.orange)])),
   '1.2:generalExample': grid('Only one of the four cases opens the library: staff present and no alarm.', const [['open', 'closed'], ['closed', 'closed']],
     columns: const ['alarm off', 'alarm on'], rows: const ['staff present', 'no staff'], names: 92, row: 36, marked: const {(0, 0)}),
-  '1.4:general': ladder(r'With $\neg$ and $\land$ alone the other connectives can be written.', const [
+  '1.4:t0': ladder(r'With $\neg$ and $\land$ alone the other connectives can be written.', const [
     (r'$P\lor Q$', r'$\neg(\neg P\land\neg Q)$'), (r'$P\Rightarrow Q$', r'$\neg(P\land\neg Q)$'), (r'$P\Leftrightarrow Q$', r'$\neg(P\land\neg Q)\land\neg(Q\land\neg P)$')], box: 100, step: 42, arrows: false),
   '2.1:workedExample': Figure(r'$P\lor Q$ and $P\lor\neg Q$ share exactly the set $P$.', 86, [
     ...pairMarks(58, 28, r'$P\lor Q$', left: true, middle: true, right: true, a: 'P', b: 'Q', scale: .82), ...pairMarks(175, 28, r'$P\lor\neg Q$', left: true, middle: true, rest: true, a: 'P', b: 'Q', scale: .82),
@@ -137,7 +200,7 @@ final Map<String, Figure> logicFigures = {
   '4.3:workedExample': Figure('Neighbours must be equal. So only two valuations are left.', 74, [
     for (final (r, value) in const ['0', '1'].indexed) ...[...cellMarks([for (var i = 0; i < 7; i++) value], 48, 2 + r * 36, tint: r == 0 ? Tint.soft : Tint.blue), Note('…', 304, 16 + r * 36)],
   ]),
-  '5.2:general': chain('To show that H is valid, look for a contradiction in its negation.', const [(r'$H$', 'valid?'), (r'$\neg H$', 'negate'), ('CNF', 'clauses'), (r'$\{\}$', 'so H is valid')], tints: const [Tint.blue, Tint.blue, Tint.blue, Tint.teal]),
+  '5.2:t0': chain('To show that H is valid, look for a contradiction in its negation.', const [(r'$H$', 'valid?'), (r'$\neg H$', 'negate'), ('CNF', 'clauses'), (r'$\{\}$', 'so H is valid')], tints: const [Tint.blue, Tint.blue, Tint.blue, Tint.teal]),
   '5.3:workedExample': columns(r'Clauses over $n=3$ atoms, by their number of literals: there are at most 42.', [column('none', 1, '1'), column('one', 6, '6'), column('two', 15, '15'), column('three', 20, '20')], height: 150),
   '5.4:workedExample': Figure(r'In the coloured part $P\lor Q$ is true and $P$ is false. So the rule is not sound.', 92, pairMarks(175, 34, r'$Q$ without $P$', right: true, a: 'P', b: 'Q')),
   '6.2:workedExample': Figure(r'Left: $P$ meets $\neg P$, the claim is valid. Right: no conflict, so there is a countermodel.', 140, [

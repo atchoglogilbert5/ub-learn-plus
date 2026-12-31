@@ -37,7 +37,6 @@ void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({startedKeyFor(mathematik1): true});
     ProgressStore.useMemory();
-    pullCover.value = PullCover.bits;
   });
 
   final pages = <String, (Widget Function(), Finder)>{
@@ -69,7 +68,7 @@ void main() {
       expect(settings, findsNothing, reason: 'only while it works');
       await finger.up();
       await frames(tester, 1);
-      expect(settings, findsOneWidget);
+      expect(settings, findsNothing);
       // The cover is the only sign of loading.
       expect(find.byType(RefreshProgressIndicator), findsNothing);
       expect(find.byType(CircularProgressIndicator), findsNothing);
@@ -96,7 +95,7 @@ void main() {
     // Pushing the page up closes the cover while it still works.
     await (await pull(tester, 240)).up();
     await frames(tester, .5);
-    expect(settings, findsOneWidget);
+    expect(settings, findsNothing);
     finger = await pull(tester, -120);
     await finger.up();
     await frames(tester, .6);
@@ -108,7 +107,7 @@ void main() {
     list.jumpTo(0);
     await (await pull(tester, 240)).up();
     await frames(tester, .5);
-    expect(settings, findsOneWidget);
+    expect(settings, findsNothing);
     await frames(tester, 5);
     expect(cover, findsNothing);
     // In the middle of the page the list scrolls first.
@@ -120,35 +119,27 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('the settings button offers the four covers and keeps the choice', (tester) async {
+  testWidgets('a shuffled cycle shows every cover without a settings button', (tester) async {
     phone(tester);
     await tester.pumpWidget(const MathsReader());
     await tester.pumpAndSettle();
-    expect(PullCover.values.map((one) => one.label), ['Bits chart', 'Terminal', 'Network', 'Stock code']);
-    for (final chosen in [...PullCover.values.skip(1), PullCover.bits]) {
-      await (await pull(tester, 240)).up();
-      await frames(tester, .5);
-      await tester.tap(settings);
-      await frames(tester, 1);
-      expect(find.byType(Dialog), findsOneWidget);
-      for (final one in PullCover.values) { expect(find.byKey(ValueKey('cover-${one.name}')), findsOneWidget); }
-      // The page waits as long as the popup is open.
-      await frames(tester, 6);
-      expect(cover, findsOneWidget);
-      await tester.tap(find.byKey(ValueKey('cover-${chosen.name}')));
-      await frames(tester, .5);
-      expect(find.byType(Dialog), findsNothing);
-      expect(pullCover.value, chosen);
-      final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getString(pullCoverKey), chosen.name);
-      expect((tester.widget<CustomPaint>(cover).painter! as CoverPainter).cover, chosen);
-      await frames(tester, 5);
-      expect(cover, findsNothing);
-      // The next start of the app shows the same cover.
-      pullCover.value = PullCover.bits;
-      loadPullCover(prefs);
-      expect(pullCover.value, chosen);
-      await tester.pumpAndSettle();
+    PullCover? last;
+    for (var round = 0; round < 2; round++) {
+      final seen = <PullCover>{};
+      for (var i = 0; i < PullCover.values.length; i++) {
+        await (await pull(tester, 240)).up();
+        await frames(tester, .5);
+        expect(settings, findsNothing);
+        PullCover current() => (tester.widget<CustomPaint>(cover).painter! as CoverPainter).cover;
+        expect(current(), isNot(last));
+        last = current();
+        seen.add(last);
+        await frames(tester, .3);
+        expect(current(), last);
+        await frames(tester, 5);
+        await tester.pumpAndSettle();
+      }
+      expect(seen, unorderedEquals(PullCover.values));
     }
   });
 

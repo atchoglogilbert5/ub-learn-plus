@@ -26,7 +26,8 @@ class PointBlock extends TextBlock {
 
 class MathBlock extends Block {
   final String tex;
-  const MathBlock(super.id, this.tex);
+  final bool important;
+  const MathBlock(super.id, this.tex, {this.important = false});
 }
 
 class CodeBlock extends Block {
@@ -168,7 +169,9 @@ List<Block> parseBlocks(String id, String source) {
       i = end;
     } else if (line.startsWith(r'$$')) {
       if (line.length < 5 || !line.endsWith(r'$$')) throw FormatException('Formula must be one line in $id', line);
-      blocks.add(MathBlock(next(), line.substring(2, line.length - 2).trim()));
+      // $$! marks a defining formula or key result without changing its TeX.
+      final important = line.startsWith(r'$$! ');
+      blocks.add(MathBlock(next(), line.substring(important ? 4 : 2, line.length - 2).trim(), important: important));
     } else if (line.startsWith('|')) {
       final rows = <List<String>>[];
       while (i < lines.length && lines[i].trim().startsWith('|')) {
@@ -242,7 +245,7 @@ Lesson lesson(String number, String title, {
   String workedVersion = '',
 }) => Lesson(
   number: number, title: title,
-  general: parseBlocks('$number:g', general),
+  general: parseBlocks('$number:t', general),
   examples: [
     ('Example', Example(parseBlocks('$number:ep', example.$1), parseBlocks('$number:es', example.$2))),
   ],

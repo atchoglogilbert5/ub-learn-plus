@@ -96,7 +96,14 @@ List<TestItem> drawTest(Script script, int? section, [math.Random? source]) {
   final drawn = <Question>{};
   final sheets = questions[script.course.id]!.first.likeSheet;
   if (section != null) {
-    for (final pool in byLesson.values.where((pool) => pool.first.section == section)) { drawn.addAll(sheets ? pool : pool.take(3)); }
+    final pools = byLesson.values.where((pool) => pool.first.section == section);
+    if (script.course.id == 'bwl' || script.course.id == 'vwl') {
+      drawn.addAll(pools.map((pool) => pool.first));
+      final extra = pools.expand((pool) => pool.skip(1)).toList()..shuffle(random);
+      drawn.addAll(extra.take(math.max(0, 30 - drawn.length)));
+    } else {
+      for (final pool in pools) { drawn.addAll(sheets ? pool : pool.take(3)); }
+    }
   } else if (sheets) {
     for (final pool in byLesson.values) { drawn.addAll(pool.take((40 / byLesson.length).ceil())); }
   } else {

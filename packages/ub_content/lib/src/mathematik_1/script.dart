@@ -3,31 +3,14 @@ import '../models.dart';
 import '../script.dart';
 import 'exercises.dart';
 import 'exercises_english.dart';
-import 'extra_theory.dart';
-import 'fallback_theory.dart';
 import 'figures.dart';
 import 'practice_figures.dart';
-import 'formulae.dart';
 import 'general_problems.dart';
 import 'glossary.dart';
 import 'matching_examples.dart';
 import 'sheets.dart';
-import 'tables.dart';
 import 'theory.dart';
-import 'titles.dart';
 import 'worked_examples.dart';
-
-// Which paragraphs and formulas aim at the worksheet task. The reader does not show them.
-const _targetFirst = {'1.4','2.2','3.3','3.6','4.6','5.2','5.6','5.7','6.3','7.3','9.1','9.5','10.3'};
-const _generalSecond = {'2.4','2.6','3.4','3.5','5.1','5.4','5.5','8.3','8.5','8.7','8.8','9.5'};
-bool _isTarget(String number, int index) => index == 0
-    ? _targetFirst.contains(number)
-    : index == 1 && !_generalSecond.contains(number);
-const _targetFormulae = {'1.1:3','1.2:1','1.3:1','1.4:0','1.5:2','1.6:0',
-  '2.2:0','2.2:1','3.3:0','3.3:1','3.6:0','4.4:1','4.6:0',
-  '5.2:0','5.2:1','5.2:2','5.3:0','5.6:0','5.6:1','5.7:0',
-  '6.1:0','6.3:0','6.4:0','6.5:0','6.5:1','7.1:2','7.3:0','7.3:1',
-  '8.6:0','8.7:0','8.8:0','9.1:0','9.3:0','9.4:1','9.6:0','10.2:0','10.3:0','10.4:0','10.6:0'};
 
 /// Mathematics I for the reader, put together from the texts in this folder.
 final Script mathematik1Script = Script(mathematik1, [
@@ -38,31 +21,12 @@ final Script mathematik1Script = Script(mathematik1, [
 ], mathsGlossary, figures: {...mathsFigures, ...mathsPracticeFigures});
 
 Lesson _lesson(String number, int task, Topic topic) {
-  final paragraphs = topic.body.split('\n\n');
   final matching = matchingExamples[number]!;
-  final extra = extraTheory[number];
-  final maths = formulae[number] ?? const <String>[];
-  // The first paragraph of 8.2 was reworded, so old highlights must not apply.
-  final bodyId = number == '8.2' ? '8.2:aligned' : number;
   List<Block> taskText(String id, String text) => [TextBlock('$number:$id',
     text.replaceAllMapped(RegExp(r'\s+\((\d+)\)'), (match) => '\n\n(${match[1]!})'))];
-  final general = [
-    for (var p = 0; p < paragraphs.length; p++)
-      if (!_isTarget(number, p)) TextBlock('$bodyId:p$p', paragraphs[p]),
-    if (extra != null) TextBlock('$number:extra0', extra.first)
-    else if (paragraphs.indexed.every((one) => _isTarget(number, one.$1)))
-      TextBlock('$number:generalFallback', generalFallback[number] ?? r'A sentence with exactly one truth value, true or false. Example: $2+2=4$.'),
-    for (var f = 0; f < maths.length; f++)
-      if (!_targetFormulae.contains('$number:$f')) MathBlock('$number:f$f', maths[f]),
-    if (tables[number] != null) TableBlock('$number:table', tables[number]!),
-    if (number == '7.1') FigureBlock('7.1:plane', complexPlane),
-  ];
   return Lesson(
     number: number, title: topic.title,
-    general: mathsTheory[number] != null ? parseBlocks('$number:t', mathsTheory[number]!) : theoryTitles[number] == null ? general : titled(number, [
-      for (final (title, names) in theoryTitles[number]!)
-        (title, [for (final name in names) general.singleWhere((block) => block.id.endsWith(':$name'))]),
-    ]),
+    general: parseBlocks('$number:t', mathsTheory[number]!),
     examples: [('Example', Example(
       [TextBlock('$number:example0:problem', generalProblems[number]!)],
       [TextBlock('$number:example0', workedExamples[number]!.first)],

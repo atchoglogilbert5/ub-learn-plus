@@ -1,9 +1,5 @@
-import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import 'package:ub_ui/ub_ui.dart';
-import 'look.dart';
 
 /// The covers behind the page: computer science and business. One of them shows
 /// when the page is pulled down, and its animation is the only sign of loading.
@@ -12,13 +8,6 @@ enum PullCover {
   final String label;
   const PullCover(this.label);
 }
-
-const pullCoverKey = 'reader.pullCover';
-final pullCover = ValueNotifier(PullCover.bits);
-
-/// The cover is a setting of this phone and is not part of the synchronized progress.
-void loadPullCover(SharedPreferences prefs) =>
-  pullCover.value = PullCover.values.asNameMap()[prefs.getString(pullCoverKey)] ?? PullCover.bits;
 
 /// What a cover shows at one moment. The part from [from] to [to] is lit, both
 /// between 0 and 1; [time] in seconds moves the small things.
@@ -37,84 +26,6 @@ class CoverMoment {
     return CoverMoment(from: ease(at - 1), to: ease(at), time: time);
   }
 }
-
-/// Opens the popup in which the cover is chosen. All four move in it.
-Future<void> choosePullCover(BuildContext context) async {
-  final chosen = await showDialog<PullCover>(context: context, builder: (_) => const _CoverPopup());
-  if (chosen == null) return;
-  pullCover.value = chosen;
-  unawaited((await SharedPreferences.getInstance()).setString(pullCoverKey, chosen.name));
-}
-
-class _CoverPopup extends StatefulWidget {
-  const _CoverPopup();
-  @override
-  State<_CoverPopup> createState() => _CoverPopupState();
-}
-
-class _CoverPopupState extends State<_CoverPopup> with SingleTickerProviderStateMixin {
-  // Runs through full rounds of the loading animation, so its repetition is hardly seen.
-  static const _seconds = CoverMoment.round * 20;
-  late final _clock = AnimationController(vsync: this, duration: Duration(milliseconds: (_seconds * 1000).round()));
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) { _clock..stop() ..value = 0; }
-    else if (!_clock.isAnimating) { _clock.repeat(); }
-  }
-  @override
-  void dispose() {
-    _clock.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final look = Look(context);
-    return Dialog(
-      backgroundColor: look.dark ? const Color(0xff15191e) : Colors.white,
-      insetPadding: const EdgeInsets.all(20),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-      child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 380), child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(14, 18, 14, 14),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text('Cover', style: TextStyle(color: look.ink, fontSize: 17, fontWeight: FontWeight.w700)),
-          const SizedBox(height: 12),
-          for (final cover in PullCover.values) Padding(padding: const EdgeInsets.only(bottom: 8), child: _choice(look, cover)),
-        ]),
-      )),
-    );
-  }
-
-  Widget _choice(Look look, PullCover cover) {
-    final on = cover == pullCover.value;
-    return Semantics(button: true, selected: on, label: cover.label, excludeSemantics: true,
-      onTap: () => Navigator.pop(context, cover),
-      child: Material(
-        color: on ? look.selected : Colors.transparent,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12),
-          side: BorderSide(width: on ? 2 : 1, color: on ? look.accent : look.line)),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          key: ValueKey('cover-${cover.name}'),
-          onTap: () => Navigator.pop(context, cover),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            SizedBox(height: 84, child: RepaintBoundary(child: AnimatedBuilder(animation: _clock, builder: (_, _) => CustomPaint(
-              painter: CoverPainter(cover, CoverMoment.loading(_clock.value * _seconds)))))),
-            Padding(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8), child: Row(children: [
-              Expanded(child: Text(cover.label, style: TextStyle(color: look.ink, fontSize: 14,
-                fontWeight: on ? FontWeight.w600 : FontWeight.w400))),
-              if (on) Icon(Icons.check, size: 18, color: look.accent),
-            ])),
-          ]),
-        ),
-      ),
-    );
-  }
-}
-
-const _yellow = Color(0xfffdc454), _blue = Color(0xff38bdf8), _green = Color(0xff4ade80), _red = Color(0xfff87171),
-  _violet = Color(0xffa78bfa), _white = Color(0xfff0f4f8);
 
 /// Paints a cover. Its content stays in the middle of the visible part, between the
 /// status bar of the height [top] and the page, which hides [hidden] pixels at the bottom.
@@ -166,7 +77,7 @@ class CoverPainter extends CustomPainter {
     final row = 11 * scale, columns = math.max(8, (size.width / (15 * scale)).round()), width = size.width / columns;
     final rows = (size.height / row).ceil();
     double part(int column) => column / (columns - 1);
-    // The chart stays below the status bar and the settings button.
+    // The chart stays below the status bar.
     final room = math.max(row, size.height - top - 26 * scale);
     double heightOf(int column) {
       final x = part(column);

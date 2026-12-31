@@ -33,6 +33,14 @@ def module(scope):
 
 def ghc(source, *commands):
     with tempfile.TemporaryDirectory() as tmp:
+        # Keep lambda backslashes in Haskell source on Windows. The GHC launcher
+        # can rewrite them in -e arguments. Flush partial output before exceptions.
+        if sys.platform == 'win32' and commands:
+            source = source.replace('module Main where', 'module Main where\nimport qualified System.IO as CheckIO')
+            for i, expression in enumerate(commands):
+                body = expression if expression.startswith('print (') else 'print (' + expression + ')'
+                source += f'\nprobe{i} = CheckIO.hSetBuffering CheckIO.stdout CheckIO.NoBuffering >> ({body})\n'
+            commands = [f'probe{i}' for i in range(len(commands))]
         path = pathlib.Path(tmp) / 'Main.hs'; path.write_text(source)
         args = [a for c in commands for a in ('-e', c)] or ['-e', '()']
         run = subprocess.run(['ghc', '-v0', *args, str(path)], capture_output=True, text=True, timeout=60)
@@ -69,7 +77,7 @@ for path in sorted(folder.glob('blatt_*.dart')):
                 new = declarations(code)
                 scope = {**{n: t for n, t in scope.items() if n not in new}, **new}
             if kind in ('hs', 'ghci', 'eval'): jobs.append((number, kind, code, dict(scope)))
-with ThreadPoolExecutor(8) as pool:
+with ThreadPoolExecutor(2) as pool:
     problems = [p for p in pool.map(check, jobs) if p]
 print(counts, f'{len(jobs)} checked')
 print('Long lines:', *wide, sep='\n  ')

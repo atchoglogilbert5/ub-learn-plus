@@ -2,6 +2,8 @@ import '../diagram.dart';
 import '../economics/bwl_1.dart';
 import '../economics/bwl_2.dart';
 import '../economics/bwl_3.dart';
+import '../economics/bwl_4.dart';
+import '../economics/bwl_5.dart';
 import '../figure.dart';
 import '../relational.dart';
 import '../script.dart';
@@ -118,7 +120,7 @@ final Map<String, List<Question>> questions = {
   'mathematik_1': parseQuestions(mathematik1SheetQuestions, likeSheet: true),
   'functional_programming': parseQuestions(functionalProgrammingSheetQuestions, likeSheet: true),
   'formal_logic': parseQuestions(formalLogicPracticeQuestions, likeSheet: true),
-  'bwl': parseQuestions('$bwl1Questions\n$bwl2Questions\n$bwl3Questions\n$bwlQuestions'),
+  'bwl': parseQuestions('$bwl1Questions\n$bwl2Questions\n$bwl3Questions\n$bwl4Questions\n$bwl5Questions\n$bwlQuestions'),
   'vwl': parseQuestions(vwlQuestions),
   'databases': parseQuestions(databasesSheetQuestions, likeSheet: true),
 };

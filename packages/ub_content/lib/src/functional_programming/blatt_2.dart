@@ -2,38 +2,18 @@ import '../script.dart';
 
 final blatt2 = ScriptSheet('Recursion and folds', [
   lesson('2.1', 'Recursive functions', general: r'''
-## What recursion is
+## Recursion
+A recursive function (rekursive Funktion) calls itself on a smaller problem.
 
-A recursive function uses itself in its own definition. Haskell has no loops; repetition is written with recursion or with functions that hide it.
+## Base case
+A base case (Basisfall) returns directly. Factorial (Fakultät) uses one at zero.
 
-## Base case and recursive case
+## Recursive case
+The recursive case (Rekursionsfall) leaves an operation waiting for the smaller call.
 
-Every useful recursion has two parts. The base case gives a result directly. The recursive case reduces the problem to a smaller one and combines its result.
-
-The power $2^n$ can be defined by $p(0)=1$ and $p(n)=2\cdot p(n-1)$ for $n>0$:
-
-```hs
-power2 :: Integer -> Integer
-power2 0 = 1
-power2 n = 2 * power2 (n - 1)
-```
-
-## Evaluating step by step
-
-An evaluation first unfolds the calls down to the base case, then it calculates back up:
-
-```eval
-  power2 3
-= 2 * power2 2
-= 2 * (2 * power2 1)
-= 2 * (2 * (2 * power2 0))
-= 2 * (2 * (2 * 1))
-= 8
-```
-
-## Recursion and induction
-
-Recursion and mathematical induction belong together: the base case corresponds to the induction start, the recursive case to the induction step.
+#1. Substitute the current number for the lambda parameter.
+#2. Keep the outer product and reduce the input of the inner call.
+#3. Count each application. Stop at the requested depth or use the base case and work back.
 ''', example: (r'''
 How many times is `power2` called for the input 3, and which call ends the recursion?
 ''', r'''
@@ -102,48 +82,18 @@ $$ (\lambda n\to n\cdot f(n-1))\;5 $$
 ''')),
 
   lesson('2.2', 'Recursion on lists', general: r'''
-## Structure of a list
+## List decomposition
+The empty list is `[]`. The constructor (Konstruktor) `x:xs` separates a first element from the remaining list.
 
-A list is either empty, written `[]`, or it has a first element `x` in front of a remaining list `xs`, written `x:xs`. The operator `:` is called cons.
+## Element removal
+Removal (Entfernung) skips a matching head but continues searching the tail, so later matches disappear too.
 
-```ghci
-ghci> 1 : 2 : 3 : []
-[1,2,3]
-```
+## Position comparison
+Parallel recursion (parallele Rekursion) consumes one element from each list. Only aligned positions can contribute.
 
-## One equation per case
-
-Functions on lists follow this structure: one equation for `[]` and one for `(x:xs)`. The recursive call works on `xs`, which is one element shorter.
-
-```hs
-total :: [Int] -> Int
-total []     = 0
-total (x:xs) = x + total xs
-```
-
-```eval
-  total [4,1,7]
-= 4 + total [1,7]
-= 4 + (1 + total [7])
-= 4 + (1 + (7 + total []))
-= 4 + (1 + (7 + 0))
-= 12
-```
-
-## Lists as results
-
-The result can also be a list. Then the recursive case usually puts one element in front of the recursive result.
-
-```hs
-squares :: [Int] -> [Int]
-squares []     = []
-squares (x:xs) = x * x : squares xs
-```
-
-```ghci
-ghci> squares [1,2,3]
-[1,4,9]
-```
+#1. Give equality-comparable inputs an `Eq` constraint.
+#2. Return an empty result for removal on an empty list. For counting return zero when either list ends.
+#3. Compare the heads. Keep or skip one element for removal, or add one or zero for counting. Recurse on the tails.
 ''', example: (r'''
 Write a function that returns only the positive numbers of a list.
 ''', r'''
@@ -222,45 +172,15 @@ Implementieren Sie die folgenden Funktionen in Haskell mithilfe von Rekursion un
 ''')),
 
   lesson('2.3', 'Partial functions', general: r'''
-## Total and partial functions
+## Partial function
+A partial function (partielle Funktion) has no result for some allowed input. A missing pattern can fail only when evaluation reaches it.
 
-A total function returns a result for every input of its type. A partial function has inputs without a result: the program stops with an error or runs forever.
+## Predicate
+A predicate (Prädikat) returns a Boolean. A filter keeps exactly the elements where the predicate succeeds.
 
-## Missing cases
-
-The usual reason is a missing case in pattern matching. Haskell checks the equations from top to bottom; if none fits, it reports non-exhaustive patterns.
-
-```hs
-lastOne :: [a] -> a
-lastOne [x]    = x
-lastOne (_:xs) = lastOne xs
-```
-
-```ghci
-ghci> lastOne [4,5,6]
-6
-ghci> lastOne []
-*** Exception: Non-exhaustive patterns
-```
-
-## Partial library functions
-
-Some functions of the standard library are partial too: `head`, `tail`, `maximum` and `div` with 0.
-
-## Finding missing cases
-
-GHC finds missing cases when it is started with the option `-Wall`, or with `:set -Wall` in GHCi. It then shows the patterns that are not covered.
-
-## Safe results with `Maybe`
-
-A function can also return `Maybe a`: either `Just x` with a value or `Nothing`. This makes the missing result visible in the type.
-
-```hs
-safeLast :: [a] -> Maybe a
-safeLast []     = Nothing
-safeLast [x]    = Just x
-safeLast (_:xs) = safeLast xs
-```
+#1. Trace each nonempty input and note the retained heads.
+#2. Follow the last recursive call to the empty list. Check whether an equation matches.
+#3. Supply the missing empty case with an empty result and retrace the call.
 ''', example: (r'''
 Is the factorial function with the equations for 0 and for `n` total on `Int`?
 ''', r'''
@@ -346,45 +266,18 @@ filter even [1, 2, 3, 4, 5, 6]
 ''')),
 
   lesson('2.4', 'Folds and higher-order functions', general: r'''
-## Higher-order functions
+## Higher-order function
+A higher-order function (Funktion höherer Ordnung) accepts a function or returns one. A fold accepts an operation and a starting value.
 
-A higher-order function takes a function as an argument or returns one. The most common examples on lists are `map`, `filter` and the folds.
+## Right fold
+A right fold (Rechtsfaltung) replaces each list constructor with the operation and the empty list with the starting value.
 
-```ghci
-ghci> map (+1) [1,2,3]
-[2,3,4]
-ghci> filter odd [1,2,3]
-[1,3]
-```
+## Left fold
+A left fold (Linksfaltung) updates an accumulator (Akkumulator) with each element from the left.
 
-## The common pattern
-
-Many list functions have the same structure: a base value $v$ for the empty list and an operation that combines the first element with the recursive result.
-
-```text
-f []     = v
-f (x:xs) = op x (f xs)
-```
-
-## `foldr`
-
-The function `foldr` contains this recursion once and for all. Only `op` and `v` have to be supplied:
-
-```hs
-foldr :: (a -> b -> b) -> b -> [a] -> b
-foldr op v []     = v
-foldr op v (x:xs) = op x (foldr op v xs)
-```
-
-You can picture `foldr op v` as a replacement: every `:` becomes `op` and `[]` becomes `v`. The brackets close on the right.
-
-$$ \text{foldr}\;(\oplus)\;v\;[a,b,c] = a\oplus(b\oplus(c\oplus v)) $$
-
-## `foldl`
-
-`foldl` goes through the list from the left and carries an intermediate result with it. Its brackets close on the left.
-
-$$ \text{foldl}\;(\oplus)\;v\;[a,b,c] = ((v\oplus a)\oplus b)\oplus c $$
+#1. Choose the empty result, for example zero for a sum or an empty list for a filter.
+#2. Write the step using the element and the result for its tail. A filter keeps or skips according to the predicate.
+#3. For `foldr` put the recursive result on the right. For `foldl` carry the updated value forward. Write parentheses before evaluating.
 ''', example: (r'''
 Write the length of a list with `foldr`.
 ''', r'''

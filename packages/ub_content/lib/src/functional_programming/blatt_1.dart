@@ -2,28 +2,21 @@ import '../script.dart';
 
 final blatt1 = ScriptSheet('Sets, lambdas and first functions', [
   lesson('1.1', 'Sets and relations', general: r'''
-## Sets
-
-A set is a collection of distinct elements; order and repetition do not matter, so $\{1,2,2\}=\{2,1\}$. A small set is written by listing its elements. A larger set is described by a rule: $\{x\in M : P(x)\}$ is the set of all $x$ from $M$ for which the predicate $P(x)$ is true.
-
-Another form describes how each element is built: $\{2n : n\in\mathbb{N}\}$ is the set of all even natural numbers. Haskell copies this notation in its list comprehensions.
+## Set
+A set (Menge) lists distinct objects without order. Use braces for a short list and a rule for a whole family.
 
 ## Cartesian product
+The Cartesian product (kartesisches Produkt) consists of all ordered pairs, one choice from each set.
 
-The Cartesian product $A\times B$ contains all pairs $(a,b)$ with $a\in A$ and $b\in B$. In a pair the order matters: $(1,2)\ne (2,1)$.
+## Relation
+A relation (Relation) selects pairs satisfying a condition. An absolute difference accepts either order.
 
-## Relations
+## Transitivity
+Transitivity (Transitivität) requires a shortcut whenever two pairs share a middle value.
 
-A relation on $M$ is a subset $R\subseteq M\times M$. The statement $(x,y)\in R$ means that $x$ is related to $y$. For example, $<$ on the integers is the set of all pairs whose first entry is smaller.
-
-| Property | Meaning for all $x,y,z\in M$ |
-| Reflexive | $(x,x)\in R$ |
-| Symmetric | $(x,y)\in R \Rightarrow (y,x)\in R$ |
-| Transitive | $(x,y)\in R \land (y,z)\in R \Rightarrow (x,z)\in R$ |
-
-## Functions as relations
-
-A function is a special relation: every input is related to exactly one output. This is why sets and relations come first in a course about functions.
+#1. Name the allowed numbers. List finite choices or write a generating expression and its range.
+#2. For a pair condition, specify both variables and their restriction.
+#3. Assume the relation holds from a to b and b to c. Derive a to c or find a triple that breaks the rule.
 ''', example: (r'''
 Write the set of odd natural numbers below 10 by listing it and by a rule. Is $<$ on the integers transitive?
 ''', r'''
@@ -101,34 +94,21 @@ b) Untersuchen Sie die folgenden Relationen auf Transitivität und begründen Si
 ''')),
 
   lesson('1.2', 'Lambda expressions', general: r'''
-## Functions without a name
+## Lambda expression
+A lambda expression (Lambda-Ausdruck) gives an unnamed function. In Haskell `\x -> x + 1` takes an input and adds one.
 
-A lambda expression describes a function without giving it a name. In $\lambda x\to x+1$ the part before the arrow is the parameter, the part after it is the body, the value that is returned.
+## Bound variable
+A bound variable (gebundene Variable) gets its value from the enclosing parameter.
 
-The definition $f(x)=x+1$ and the expression $\lambda x\to x+1$ describe the same function. The first one also introduces the name $f$, the second one can be used directly, for example as an argument of another function.
+## Free variable
+A free variable (freie Variable) keeps its meaning from outside the expression.
 
-## Lambda in Haskell
+## Currying
+Currying (Curryfizierung) takes one argument at a time. A function can return another function waiting for the next argument.
 
-In Haskell the letter $\lambda$ is written as a backslash:
-
-```hs
-increase = \x -> x + 1
-```
-
-```ghci
-ghci> increase 4
-5
-ghci> (\x -> x + 1) 4
-5
-```
-
-## Several parameters: currying
-
-A lambda takes exactly one parameter. A function with two parameters is a function that returns another function: $\lambda x\to(\lambda y\to x+y)$. This technique is called currying. The short form $\lambda x\,y\to x+y$ means the same.
-
-## Bound and free variables
-
-A variable is bound if a surrounding $\lambda$ introduces it, otherwise it is free. In $\lambda x\to x+a$ the variable $x$ is bound and $a$ is free: its value must come from outside.
+#1. Copy the formal parameters in their original order after the backslash.
+#2. Put the body after the arrow. Keep any free names unchanged.
+#3. For nested lambdas add one binder per argument. Check the scope of each name.
 ''', example: (r'''
 Write $f(x)=3x$ and $g(x,y)=x-y$ as lambda expressions and in Haskell.
 ''', r'''
@@ -192,35 +172,21 @@ Schreiben Sie die folgenden Funktionen als Lambda-Ausdrücke:
 ''')),
 
   lesson('1.3', 'Function application', general: r'''
-## Applying a function
-
-Applying a function means giving it an argument. In Haskell and in the lambda calculus the argument simply stands behind the function: $f\,3$ instead of $f(3)$.
+## Function application
+Application (Funktionsanwendung) supplies an argument. `f x y` means `(f x) y`.
 
 ## Beta reduction
+A beta reduction (Beta-Reduktion) replaces the bound occurrences of a parameter by its argument.
 
-Evaluating $(\lambda x\to B)\,a$ takes one step: every free occurrence of $x$ in the body $B$ is replaced by the argument $a$, and the $\lambda x$ disappears. This step is called beta reduction.
-
-$$ (\lambda x\to 2x+1)\;4 \;=\; 2\cdot 4+1 \;=\; 9 $$
-
-## Partial application
-
-Application binds to the left: `f 1 2` means `(f 1) 2`. The first argument produces a new function, which then receives the second argument. Giving fewer arguments than possible is called partial application.
-
-```hs
-add = \x -> (\y -> x + y)
-addTen = add 10
-```
-
-```ghci
-ghci> add 3 4
-7
-ghci> addTen 5
-15
-```
+## Variable capture
+Capture (Variablenbindung) happens if a free name in the argument becomes bound by an inner lambda. Rename that inner parameter first.
 
 ## Normal form
+A normal form (Normalform) has no remaining reducible applications.
 
-An expression without any possible step is in normal form. If an evaluation ends at all, every order of steps leads to the same normal form.
+#1. Find a lambda with an argument. Mark the occurrences bound by that lambda.
+#2. Rename conflicting inner parameters consistently. Substitute the argument in parentheses.
+#3. Write the new expression after each replacement. Simplify the arithmetic when possible.
 ''', example: (r'''
 Evaluate $(\lambda x\to(\lambda y\to x\cdot y))\,3\,5$ step by step.
 ''', r'''
@@ -296,43 +262,24 @@ Werten Sie die folgenden Lambda-Ausdrücke schrittweise aus. Geben Sie dabei all
 ''')),
 
   lesson('1.4', 'Type signatures', general: r'''
-## Basic types
+## Type signature
+A type signature (Typsignatur) follows `::`. Arrows separate inputs and the final result. `Int` is a machine integer and `Bool` a truth value.
 
-Every expression in Haskell has a type, which says what kind of value it is. The sign `::` is read as "has type".
+## List type
+A list (Liste) contains values of one element type. `[Int]` describes a list of integers.
 
-| Type | Values |
-| `Int` | whole numbers of limited size |
-| `Integer` | whole numbers of any size |
-| `Double` | numbers with decimals |
-| `Bool` | `True`, `False` |
-| `Char` | one character: `'a'` |
-| `String` | text, the same as `[Char]` |
-| `[a]` | list of values of type `a` |
-| `(a, b)` | pair of an `a` and a `b` |
+## Tuple type
+A tuple (Tupel) has a fixed number of positions. Their types may differ.
 
-## Type signatures
+## Type variable
+A type variable (Typvariable) stands for any one type. Reusing the same letter requires the same type.
 
-The type signature of a function lists its parameters and its result, separated by `->`. The last type is always the result.
+## Type class
+A type class (Typklasse) specifies available operations. `Eq` permits equality, `Ord` ordering and `Num` arithmetic.
 
-```hs
-isLonger :: String -> Int -> Bool
-isLonger text n = length text > n
-```
-
-## Type variables
-
-A small letter such as `a` is a type variable and stands for any type. A function whose type contains type variables is polymorphic: it works in the same way for every type.
-
-```ghci
-ghci> :t length "abc"
-length "abc" :: Int
-ghci> :t fst
-fst :: (a, b) -> a
-```
-
-## Type classes
-
-A type class restricts a type variable to types that support certain operations. `Num a =>` allows arithmetic, `Eq a =>` allows `==`, `Ord a =>` allows `<`, and `Show a =>` allows printing.
+#1. List the inputs in order and determine the output shape.
+#2. Use independent variables for unrelated types. Add only constraints required by the operations.
+#3. Write one equation matching the input shape. For a first element check whether an empty list is allowed.
 ''', example: (r'''
 Which signatures fit a function that checks whether a number is even, and a function that returns the length of any list?
 ''', r'''
@@ -447,43 +394,18 @@ d) Implementieren Sie die Funktion `makePair` in Haskell.
 ''')),
 
   lesson('1.5', 'If, patterns and guards', general: r'''
-## Choosing between results
-
-Haskell offers several ways to choose between results. All of them are expressions: they have a value, and every branch must have the same type.
-
-## `if`, `then`, `else`
-
-The form `if c then a else b` needs a condition of type `Bool`. The `else` part is required because there must be a value in every case.
-
-```hs
-sign1 :: Int -> String
-sign1 n = if n < 0 then "minus"
-          else if n == 0 then "zero"
-          else "plus"
-```
+## Conditional expression
+An if expression (Fallunterscheidung) chooses one of two results of the same type. A nested test handles more cases.
 
 ## Pattern matching
-
-With pattern matching a function has several equations. Haskell tries them from top to bottom and uses the first one whose pattern fits. A pattern can be a fixed value, a variable that fits everything, or `_` for a value that is not needed.
-
-```hs
-sayNumber :: Int -> String
-sayNumber 0 = "zero"
-sayNumber 1 = "one"
-sayNumber _ = "many"
-```
+A pattern (Muster) checks the structure of an input. A literal matches itself and `_` accepts any value without binding it.
 
 ## Guards
+Guards (Wächter) test conditions from top to bottom. `otherwise` accepts the remaining inputs.
 
-Guards are conditions behind a vertical bar. They are also tested from top to bottom, and `otherwise` is just another name for `True`.
-
-```hs
-sign2 :: Int -> String
-sign2 n
-  | n < 0     = "minus"
-  | n == 0    = "zero"
-  | otherwise = "plus"
-```
+#1. Separate the overlapping case where both coordinates are zero.
+#2. Check each single zero before the catch-all case.
+#3. Express that order using nested tests, separate patterns or guards. Try one input from each case.
 ''', example: (r'''
 Write a function that returns the larger of two numbers, once with if and once with guards.
 ''', r'''
@@ -587,40 +509,15 @@ Implementieren Sie die Funktion auf drei verschiedene Arten:
 ''')),
 
   lesson('1.6', 'Boolean operators', general: r'''
-## The type `Bool`
+## Exclusive or
+Exclusive or (exklusives Oder) gives `True` exactly when the two Boolean inputs differ.
 
-The type `Bool` has exactly two values, `True` and `False`. They are constructors, so they can be used as patterns.
+## Truth table implementation
+A truth table (Wahrheitstabelle) specifies the result for every input pair.
 
-## And, or, not
-
-Haskell has the operators `&&` (and), `||` (or) and the function `not`. They could be defined by pattern matching like this:
-
-```hs
-myNot :: Bool -> Bool
-myNot True  = False
-myNot False = True
-
-myAnd :: Bool -> Bool -> Bool
-myAnd True True = True
-myAnd _    _    = False
-```
-
-## From a truth table to equations
-
-A truth table with two inputs has four rows. Every row can become one equation, and equations with the same result can often be joined with a variable or `_`.
-
-## Functions between their arguments
-
-A function with two parameters can be written between its arguments if its name is put in backquotes. The function `mod`, for example, is usually written between two numbers.
-
-## Lazy evaluation
-
-Pattern matching from top to bottom also saves work: `False && x` never looks at `x`. This is called lazy evaluation.
-
-```ghci
-ghci> False && (1 `div` 0 == 1)
-False
-```
+#1. List all four Boolean pairs.
+#2. Write each pair as two literal patterns and return the indicated value.
+#3. Merge identical outcomes with a wildcard only after testing the exceptions.
 ''', example: (r'''
 Define "or" by pattern matching with as few equations as possible.
 ''', r'''

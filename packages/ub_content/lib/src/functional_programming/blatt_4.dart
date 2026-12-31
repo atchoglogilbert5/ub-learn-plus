@@ -2,13 +2,22 @@ import '../script.dart';
 
 final blatt4 = ScriptSheet('Countdown and sorting', [
   lesson('4.1', 'The countdown problem', general: r'''
-## The game
+## Expression tree
+An expression tree (Ausdrucksbaum) stores numbers in leaves and arithmetic operations in internal nodes.
 
-In the countdown game some numbers and a target are given. The numbers are to be combined with arithmetic operations so that the result is the target. Every intermediate result must be a positive whole number.
+## Permutation
+A permutation (Permutation) reorders the complete input. Two equal numbers still occupy two positions.
 
-## The data types
+## Validity check
+The legality test (Gültigkeitsprüfung) rejects invalid operand combinations before evaluation.
 
-The program from the lecture solves this by brute force: it generates every possible expression and keeps those with the correct value. Operations and expressions are own data types.
+## Exponentiation
+A power (Potenz) here requires a base above one and an exponent from two through four.
+
+#1. Generate complete permutations, split each into nonempty sides and build subexpressions recursively.
+#2. Combine legal subresults. Keep trees that reach the target and use every input exactly once.
+#3. Add the power constructor to the operation list, display rule, validity test and arithmetic evaluation.
+#4. Test both boundary exponents and an invalid base.
 
 ```hs
 data Op = Add | Sub | Mul | Div
@@ -27,18 +36,6 @@ instance Show Expr where
     "(" ++ show l ++ show o ++ show r ++ ")"
 ```
 
-## Instances written by hand
-
-An instance such as `instance Show Op` says how a class works for a type. Here it is written by hand instead of using `deriving`, so that `Add` appears as a plus sign.
-
-## Expressions are trees
-
-An expression is a tree: `Val` is a leaf with a number, `App` is a node with an operation and two parts.
-
-## `valid` and `apply`
-
-`valid` decides whether an operation is allowed for two numbers, `apply` carries it out:
-
 ```hs
 valid :: Op -> Int -> Int -> Bool
 valid Add _ _ = True
@@ -53,10 +50,6 @@ apply Mul x y = x * y
 apply Div x y = x `div` y
 ```
 
-## `eval`
-
-`eval` returns a list: `[n]` for a valid expression with the value `n`, and `[]` if a step is not allowed. The empty list plays the role of a failure.
-
 ```hs
 eval :: Expr -> [Int]
 eval (Val n) = [n | n > 0]
@@ -64,10 +57,6 @@ eval (App o l r) =
   [apply o x y | x <- eval l, y <- eval r,
                  valid o x y]
 ```
-
-## The search
-
-The search consists of small functions. `perms` returns all orders of a list, `choices` all orders of all selections. `split` cuts a list into two nonempty parts in every possible way.
 
 ```hs
 subs :: [a] -> [[a]]
@@ -94,8 +83,6 @@ split [_]    = []
 split (x:xs) =
   ([x], xs) : [(x:ls, rs) | (ls, rs) <- split xs]
 ```
-
-`exprs` builds every expression that uses exactly the numbers of its list, in this order. `combine` connects two expressions with every operation.
 
 ```hs
 exprs :: [Int] -> [Expr]
@@ -234,27 +221,25 @@ solutions [2,3] 8  -- [(2^3)]
 ''')),
 
   lesson('4.2', 'Understanding sorting algorithms', general: r'''
-## Sorting
-
-Sorting means putting the elements of a list in order. The two algorithms here take the problem apart in different ways.
-
 ## Insertion sort
+Insertion sort (Sortieren durch Einfügen) grows a sorted prefix one input at a time.
 
-Insertion sort keeps a sorted list that is empty at the beginning. It takes one element after the other and inserts it at the correct position. To find this position, the new element is compared from the front until a larger or equal element appears.
+#1. Begin with an empty sorted list.
+#2. Insert the next value at its ordered position, keeping all other values.
+#3. Record the list after every insertion and count the comparisons.
 
 ## Quicksort
+Quicksort (Schnellsortieren) partitions around a pivot (Pivotelement).
 
-Quicksort chooses an element, the pivot. All smaller elements form the left part, all others the right part. Both parts are sorted in the same way, and then left part, pivot and right part are joined.
+#1. Remove the chosen pivot once.
+#2. Divide the rest into two sides. Assign ties consistently to one side.
+#3. Sort both sides recursively and place the pivot between them.
 
-## Comparing the effort
+## Comparison cost
+Effort (Aufwand) depends on where insertion begins and how balanced the partitions are. A first pivot on sorted distinct data leaves one empty side every time.
 
-The effort is measured by the number of comparisons for a list with $n$ elements:
-
-| Algorithm | Best case | Average | Worst case |
-| Insertion sort | $n$ | $n^2$ | $n^2$ |
-| Quicksort | $n\cdot\log n$ | $n\cdot\log n$ | $n^2$ |
-
-Constant factors are left out here, only the growth matters. For $n=1000$ the value of $n^2$ is a million, while $n\cdot\log_2 n$ is about ten thousand.
+#1. Count how far each insertion scans from its starting end.
+#2. Compare the sizes of both partitions at each recursive call. Repeated one-sided splits give quadratic work.
 ''', example: (r'''
 Carry out one step of quicksort for `[4,7,1,9]` with the first element as pivot.
 ''', r'''
@@ -331,9 +316,15 @@ c) Betrachten Sie die Listen `[1,2,3,4,5]`, `[5,4,3,2,1]` und `[3,1,5,2,4]`. Wel
 ''')),
 
   lesson('4.3', 'Implementing sorting algorithms', general: r'''
-## Insertion sort
+## Descending order
+Descending order (absteigende Reihenfolge) places larger elements first.
 
-Insertion sort needs two functions. `insert` puts one element into a list that is already sorted, `insertionSort` applies it to all elements.
+## Last pivot
+A last pivot (letztes Pivotelement) uses the final element of a nonempty list once.
+
+#1. For descending insertion reverse the comparison and keep duplicates.
+#2. For the last pivot handle the empty list first. Separate the last value from its prefix.
+#3. Partition only the prefix. Reuse 4.2 to combine the sorted parts.
 
 ```hs
 insert :: Ord a => a -> [a] -> [a]
@@ -347,33 +338,6 @@ insertionSort []     = []
 insertionSort (x:xs) =
   insert x (insertionSort xs)
 ```
-
-The class `Ord a` is needed because the elements are compared. `insert` relies on a condition: the given list must already be sorted.
-
-## Quicksort
-
-Quicksort can be written with two list comprehensions, almost exactly as it is described in words:
-
-```hs
-quickSort :: Ord a => [a] -> [a]
-quickSort []     = []
-quickSort (p:xs) =
-  quickSort smaller ++ [p] ++ quickSort larger
-  where
-    smaller = [x | x <- xs, x < p]
-    larger  = [x | x <- xs, x >= p]
-```
-
-```ghci
-ghci> insertionSort [3,1,2]
-[1,2,3]
-ghci> quickSort "haskell"
-"aehklls"
-```
-
-## Local names with `where`
-
-With `where` you give names to intermediate results. They may use the parameters of the equation, here `p` and `xs`.
 ''', example: (r'''
 Follow `insert 3 [1,2,4]` step by step.
 ''', r'''
@@ -482,30 +446,12 @@ quickSortLastPivot [4,2,5,1,3]
 ''')),
 
   lesson('4.4', 'Tree sort', general: r'''
-## The idea
+## Tree sort
+Tree sort (Baumsortierung) stores all values in a search tree before reading them in order. The sheet requires repeated values to survive.
 
-A binary search tree can be used for sorting. First all elements are inserted into the tree. Then an in-order traversal returns them in ascending order, because it visits smaller values before the node and larger values after it.
-
-## A tree with leaves
-
-A tree type can have a separate constructor for leaves:
-
-```hs
-data Baum a
-  = Blatt a
-  | Knoten (Baum a) a (Baum a)
-  deriving (Show)
-```
-
-This type has no empty tree, and every `Knoten` needs two subtrees. A node with only one child cannot be written. For inserting step by step this is a problem, because the sorting starts with an empty tree.
-
-## Inserting a value
-
-Inserting follows one path from the root downwards. At each node the comparison decides whether the new value goes to the left or to the right. The rest of the tree stays unchanged.
-
-## Effort
-
-If the tree is balanced, a path has about $\log_2 n$ steps, and tree sort needs about $n\cdot\log n$ comparisons. If the values arrive in sorted order, every node has only one child, the tree looks like a list, and the effort grows with $n^2$.
+#1. Create a node at an empty position.
+#2. Descend left for smaller values and right otherwise, keeping equal values as separate entries.
+#3. Use a right fold with the empty tree and the insertion function. Apply the in-order traversal from 3.2.
 ''', example: (r'''
 Insert 5, 2, 8 and 6 in this order into an empty search tree.
 ''', r'''

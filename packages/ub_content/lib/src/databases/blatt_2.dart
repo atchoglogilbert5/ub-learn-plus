@@ -64,39 +64,19 @@ Kontakt -- Adresse
 
 final databasesBlatt2 = ScriptSheet('Cardinalities and weak entity sets', [
   lesson('2.1', 'Cardinalities', general: r'''
-## The range next to an entity set
+## Cardinality
+A range (Kardinalität) beside an entity set gives the minimum and maximum participation of one member. A star means no stated upper bound.
 
-A cardinality `[min..max]` stands at the line between an entity set and a relationship set. It says in how many of these relationships one single entity of the set takes part. The star `*` means "any number". A line without a range means `[0..*]`.
+## Specialisation
+An ISA link (Spezialisierung) makes every subtype member a member of its parent. Inherited restrictions still apply.
 
-```er
-entity Student 0 0
-relation attends 1.3 0
-entity Seminar 2.6 0
-Student [1..6] -- attends
-Seminar [5..30] -- attends
-```
+## Group bounds
+Bounds for distinct partners (Anzahl verschiedener Partner) depend on whether several objects may share a partner.
 
-One student attends between 1 and 6 seminars. One seminar is attended by between 5 and 30 students. So always start with the entity set next to the range: "one student …".
-
-## Specialization with ISA
-
-The triangle ISA means "is a". Its lower entity sets inherit all attributes and relationships of the upper one: every trainer is a person. Two details matter:
-
-| Drawing | Meaning |
-| d in the triangle | Disjoint: an entity belongs to at most one of the special sets |
-| No d | Overlapping: it can belong to several of them |
-| Double line | Total: every entity belongs to at least one of them |
-| Single line | Partial: it can belong to none of them |
-
-A relationship set that is connected to a special set does not hold for the others.
-
-## Counting for a group
-
-Let $n$ entities each take part $[a..b]$ times, and let each partner take part at most $d$ times. How many different partners does the whole group have?
-
-The maximum is $n\cdot b$: everyone has the most partners, and all partners are different.
-
-For the minimum the group shares as many partners as possible. Together they need at least $n\cdot a$ relationships, and one partner covers at most $d$ of them. So divide $n\cdot a$ by $d$ and round up. The result can never be smaller than $a$, because one entity alone already has $a$ different partners.
+#1. Trace only the relationship asked about. Read the range beside the starting object.
+#2. For a maximum allow separate partners where permitted. Multiply a finite per-object limit by the group size.
+#3. For a minimum share partners as much as the reverse upper bound permits. Round required partner counts upwards.
+#4. Check subtype membership and whether the question counts links or distinct objects.
 ''', example: (r'''
 In the diagram above 90 students attend together `[min..max]` different seminars. Find the range.
 ''', r'''
@@ -216,44 +196,25 @@ h) Alle Tiere eines Tierparks werden von insgesamt `[min..max]` Personen gestrei
 ''')),
 
   lesson('2.2', 'Modelling with weak entity sets', general: r'''
-## Special attributes
+## Composite attribute
+A composite attribute (zusammengesetztes Attribut) has named parts, such as street and town in an address.
 
-A composite attribute consists of parts: an address of postcode, street and number. The parts are drawn as ellipses at the ellipse of the attribute. A multivalued attribute can have several values for one entity, such as several phone numbers. It is drawn with a double ellipse.
+## Multivalued attribute
+A multivalued attribute (mehrwertiges Attribut) allows several values for one entity. A double oval marks it.
 
-## Weak entity sets
+## Weak entity set
+A weak entity set (schwache Entitätsmenge) needs an owner for identification. Draw a double rectangle and an identifying relationship.
 
-Some entities cannot be identified by their own attributes. "Seat 14" exists in every hall, so it is only clear together with the hall. An entity set like this is weak. It belongs to an owner, and the relationship set to the owner is called identifying.
+## Discriminator
+A discriminator (Diskriminator) distinguishes objects only within one owner. Combine it with the owner key for a complete identifier.
 
-```er
-key hallID 0 0
-entity Hall 0 1
-identifying has 1.25 1
-weak Seat 2.5 1
-partial number 2.5 0
-Hall -- hallID
-Hall [1..*] -- has
-Seat [1..1] -- has
-Seat -- number
-```
+## Overlapping subtypes
+Overlapping specialisation (überlappende Spezialisierung) allows membership in several subtypes. Total coverage means every parent belongs to at least one.
 
-The weak entity set has a double rectangle, the identifying relationship set a double diamond. Every weak entity has exactly one owner, so the range next to it is always `[1..1]`.
-
-## Discriminator and key
-
-The discriminator is the attribute, or the group of attributes, that tells apart the weak entities of the same owner. It is underlined with dots. The key of a weak entity set consists of the key of the owner and the discriminator: here hallID and number.
-
-An owner can be weak itself. Then its whole key, including the key of its own owner, becomes part of the key.
-
-## From words to ranges
-
-| In the text | Range |
-| exactly one | `[1..1]` |
-| at most one | `[0..1]` |
-| at least three | `[3..*]` |
-| between 2 and 5 | `[2..5]` |
-| nothing is said | `[0..*]` |
-
-For specializations, "at most one" means disjoint and partial. "And/or" together with "every" means overlapping and total.
+#1. Underline independent keys first. Ask which names or numbers may repeat in different owners.
+#2. For each dependent object follow the owner chain and collect all inherited key parts.
+#3. Represent several values and composite values separately. Add subtype coverage and overlap rules.
+#4. Translate exactly one, optional and many into ranges and check both ends of each relationship.
 ''', example: (r'''
 A street has a unique name. It has houses, and each house has a number that is unique only within its street. What are the discriminator and the key of House?
 ''', r'''
@@ -414,31 +375,15 @@ d) Eine Person bekommt einen Namen, eine einzigartige PersonID, eine Telefonnumm
 ''')),
 
   lesson('2.3', 'Weak entity sets as relations', general: r'''
-## Entity sets become relations
+## Owner reference
+A weak object's relation (Relationenschema) includes the owner's key as a foreign key and combines it with the discriminator as its primary key.
 
-In the relational model everything is a relation, that is a table. A strong entity set becomes a relation with its attributes, and its primary key stays the key. The key is underlined.
+## Minimum participation
+A lower bound (Mindestbeteiligung) of one requires at least one related row. A foreign key on the child alone only checks that the owner exists.
 
-A composite attribute is replaced by its parts: instead of address one stores street and city.
-
-## Weak entity sets
-
-A weak entity set becomes a relation with its own attributes and the key of its owner. The key of the owner and the discriminator together are the new key. The copied key is also a foreign key that refers to the owner.
-
-$$ ⟦Hall(‹hallID›, name)⟧ $$
-
-$$ ⟦Seat(‹hallID›, ‹number›, colour)⟧ $$
-
-The identifying relationship set needs no relation of its own, because each seat already contains the key of its hall.
-
-## Guaranteeing the lower limits
-
-The foreign key guarantees the `[1..1]` of the weak side: a seat without an existing hall cannot be stored. It does not guarantee anything for the owner. A hall without seats is allowed, so its range is `[0..*]`.
-
-For `[1..*]` the owner must be forced to have a partner. One way is a foreign key in the other direction: every hall names one of its own seats, and this value must not be `NULL`.
-
-$$ ⟦Hall(‹hallID›, name, number)⟧ $$
-
-Now hallID and number together refer to a seat. The two relations refer to each other, so a hall and its first seat are inserted in one transaction, and the DBMS checks the foreign keys at its end.
+#1. Build the owner table and then the dependent table with its combined key.
+#2. For a minimum of zero allow an owner with no children.
+#3. For a minimum of one require a matching child for every owner, for example with a deferred constraint checked at commit. Test an owner without children.
 ''', example: (r'''
 A blog has a unique blogID and a name. It has posts, weak with the discriminator date and an attribute text. A blog may be empty. Give the relations and the foreign key.
 ''', r'''

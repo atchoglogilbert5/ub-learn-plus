@@ -60,53 +60,24 @@ A ship of a line calls at a harbour at a certain minute of every hour. The direc
 
 final databasesBlatt4 = ScriptSheet('SQL', [
   lesson('4.1', 'Creating tables with rules', general: r'''
-## Creating a table
+## Table definition
+`CREATE TABLE` declares names, data types (Datentypen), primary keys and references. Create referenced tables before dependent ones.
 
-`CREATE TABLE` lists the attributes with their domains, followed by the rules. A primary key of one attribute can stand directly behind it, a key of several attributes needs a line of its own.
+## Null value
+`NULL` means unknown (unbekannt). `NOT NULL` makes a value mandatory. `UNIQUE` prevents repeated known values.
 
-```sql
-CREATE TABLE Hall (
-  hall VARCHAR(20) PRIMARY KEY,
-  heated BOOLEAN
-);
-CREATE TABLE Seat (
-  hall VARCHAR(20),
-  number INTEGER,
-  price INTEGER,
-  PRIMARY KEY (hall, number),
-  FOREIGN KEY (hall) REFERENCES Hall(hall)
-);
-```
+## Check constraint
+A `CHECK` condition (Prüfbedingung) rejects false results. An unknown result can pass. Use a Boolean column when true, false and unknown are allowed.
 
-Common domains are `INTEGER`, `BOOLEAN`, `CHAR(8)` for texts of exactly 8 characters and `VARCHAR(30)` for texts of at most 30 characters. A table must exist before another one can refer to it.
+## Text pattern
+With `LIKE`, an underscore matches one character and a percent sign any sequence. `LENGTH` checks text length. Forbid a pair of letters by negating their joint occurrence.
 
-## Rules for values
+## Referential action
+`CASCADE` propagates an update or deletion. `SET NULL` clears the referencing value and requires a nullable column (Fremdschlüsselaktion).
 
-| Rule | Meaning |
-| `NOT NULL` | There must be a value |
-| `UNIQUE` | No value appears twice |
-| `CHECK (P)` | The condition P must not be false |
-
-`NULL` means "unknown". Without `NOT NULL` every attribute may be `NULL`, except in the primary key. A comparison with `NULL` is neither true nor false but unknown, and `CHECK` lets it pass. So `CHECK (price >= 0)` allows prices from 0 on and also an unknown price.
-
-## Conditions for texts
-
-`LENGTH(hall)` gives the number of characters. In some systems it is called `CHAR_LENGTH`. `LIKE` compares a text with a pattern: `_` stands for exactly one character, `%` for any number of characters.
-
-| Condition | Fits |
-| `hall LIKE 'H-__'` | H-01, H-XY |
-| `hall LIKE '%A%'` | Every text with an A |
-
-Conditions are combined with `AND`, `OR` and `NOT`.
-
-## What happens to references
-
-A foreign key can say what the DBMS does when the row it refers to is deleted or its key changes. Without such a rule the DBMS refuses the change.
-
-| Rule | Effect on the referring rows |
-| `ON DELETE CASCADE` | They are deleted too |
-| `ON DELETE SET NULL` | Their foreign key becomes `NULL` |
-| `ON UPDATE CASCADE` | Their foreign key gets the new value |
+#1. Identify each primary key and all four references. Treat station and direction as separate roles.
+#2. Translate each required value, range, uniqueness rule and text pattern individually.
+#3. Attach the required action to each reference for update or deletion. Test boundaries and nulls.
 ''', example: (r'''
 Create a table for tickets. The code is the key and has the form T-XXX. Each ticket has a holder. The hall refers to `Hall`; when a hall is deleted, its tickets are deleted.
 ''', r'''
@@ -230,71 +201,22 @@ Hinweis: `https://sqlize.online`
 ''')),
 
   lesson('4.2', 'Queries with groups and subqueries', general: '''
-## Joining the right tables
+## Explicit join
+`JOIN ... ON` names the connecting columns (Verbundbedingung). A table used under two roles needs distinct aliases.
 
-The examples use the ferry company:
+## Distinct count
+`COUNT(DISTINCT column)` counts different known values (verschiedene Werte) within each group.
 
-$_ferries
+## Universal query
+A query about every line (Allquantifizierung) asks whether any required line lacks a matching visit.
 
-`NATURAL JOIN` connects tables by all columns with the same name. The line of a trip is not in `Timetable`, but the ship is, so `Ship` lies between the two:
+## Comparison with a mean
+A subquery (Unterabfrage) computes one reference value for the outer comparison.
 
-```sql
-SELECT DISTINCT line
-FROM Timetable NATURAL JOIN Ship
-WHERE harbour = 'Wedel';
-```
-
-| line |
-| 2 |
-
-`DISTINCT` is needed, because several ships of a line can call at the same harbour.
-
-## Counting different values
-
-`COUNT(*)` counts rows, `COUNT(DISTINCT harbour)` counts different harbours. A ship that calls at Altona twice an hour gives two rows but only one harbour.
-
-## Questions with "all"
-
-SQL has no division. Instead one says the same with a double negation: "a line calls at all harbours" means "there is no harbour at which it does not call". `NOT EXISTS` is true when the subquery has no rows.
-
-```sql
-SELECT f.line
-FROM Ferry f
-WHERE NOT EXISTS (
-  SELECT name FROM Harbour
-  EXCEPT
-  SELECT t.harbour
-  FROM Timetable t NATURAL JOIN Ship s
-  WHERE s.line = f.line
-);
-```
-
-| line |
-| 2 |
-
-The subquery contains the harbours that are missing for the line. The inner query uses `f.line` of the outer one, so it is calculated for every ferry again.
-
-## Comparing with an average
-
-An average of counts needs two steps. `WITH` gives the first result a name, so that the main query can use it twice.
-
-```sql
-WITH Calls(ship, n) AS (
-  SELECT ship, COUNT(*)
-  FROM Timetable
-  GROUP BY ship
-)
-SELECT ship
-FROM Calls
-WHERE n > (SELECT AVG(n) FROM Calls)
-ORDER BY ship;
-```
-
-| ship |
-| MS-ADA |
-| MS-IDA |
-
-`ORDER BY` sorts the result, ascending unless `DESC` follows.
+#1. Join stations, schedules and vehicles through their keys. Group alternatives with parentheses.
+#2. Count distinct partners for each requested group.
+#3. For every line reject stations where a required line has no visit.
+#4. Compute service counts per station before averaging them. Compare counts to that mean and sort as requested.
 ''', example: (r'''
 How many ships does each line have? Lines without a ship should appear with 0.
 ''', r'''
@@ -479,58 +401,21 @@ e) Bestimmen Sie alle Stationen, die überdurchschnittlich häufig bedient werde
 ''')),
 
   lesson('4.3', 'Changing data and tables', general: '''
-## Changing the content
+## Deletion
+`DELETE` removes rows (Datensätze) satisfying a condition. Test two required stops with separate existence checks linked to the same vehicle.
 
-The examples use the ferry company again:
+## Update
+`UPDATE ... SET` changes selected values (Änderung). Arithmetic on a null value normally leaves it unknown.
 
-$_ferries
+## Schema change
+`ALTER TABLE` changes a table definition (Schemaänderung). Use it to add or remove a column or add a constraint.
 
-`DELETE` removes rows and `UPDATE` changes values. Both have the same `WHERE` as a query. Without `WHERE` they change every row of the table.
+## Table removal
+`DROP TABLE` removes the whole table (Tabellenlöschung), including its definition. Dependent references must be handled.
 
-```sql
-UPDATE Harbour
-SET accessible = TRUE
-WHERE name = 'Wedel';
-
-DELETE FROM Timetable
-WHERE minute >= 50;
-```
-
-The new value may depend on the old one, as in `SET kiosks = kiosks + 1`. If the old value is `NULL`, the new one is `NULL` too.
-
-## Conditions on several rows
-
-A condition in `WHERE` looks at one row at a time. No single row of the timetable has two harbours, so `harbour = 'Altona' AND harbour = 'Wedel'` is never true. "Both" needs one subquery for each harbour:
-
-```sql
-SELECT ship FROM Ship
-WHERE ship IN (
-  SELECT ship FROM Timetable
-  WHERE harbour = 'Altona')
-AND ship IN (
-  SELECT ship FROM Timetable
-  WHERE harbour = 'Blankenese');
-```
-
-| ship |
-| MS-IDA |
-| MS-LEO |
-
-## Changing the structure
-
-`ALTER TABLE` changes an existing table and keeps its rows. A new column contains `NULL` in all of them.
-
-| Command | Effect |
-| `ALTER TABLE Ship ADD built INTEGER` | New column |
-| `ALTER TABLE Ship DROP COLUMN built` | Removes the column |
-| `ALTER TABLE Ship ADD CHECK (P)` | New rule; all existing rows must fulfil it |
-| `DROP TABLE Ship` | Removes the table with all rows |
-
-`DELETE FROM Ship` is different from `DROP TABLE Ship`: the first one empties the table, the second one removes it from the schema.
-
-## Removing a table that others refer to
-
-If foreign keys refer to a table, most systems refuse `DROP TABLE`. One can first remove the tables that refer to it, or write `DROP TABLE Ship CASCADE`, which removes the foreign keys but keeps the other tables.
+#1. Preview affected keys with a query and check both stops for each vehicle.
+#2. Apply the deletion and update with their conditions. Verify the affected rows.
+#3. Review existing values before adding constraints. Identify dependent foreign keys before dropping a column or table.
 ''', example: (r'''
 All ships whose name begins with MS-K now belong to line 3. Write the statement.
 ''', r'''
@@ -646,52 +531,16 @@ Hinweis: `ALTER TABLE r ADD CHECK (P);`
 ''')),
 
   lesson('4.4', 'Joining a table with itself', general: '''
-## Two rows of the same table
+## Self-join
+A self-join (Selbstverbund) uses two aliases for the same table. Each candidate pair describes one departure and one arrival.
 
-A trip from one harbour to another consists of two rows of the timetable: the departure at the first harbour and the arrival at the second one. To compare two rows, the same table is listed twice in `FROM`, with two different names.
+## Time window
+The allowed window (Zeitfenster) includes readiness at departure. Arrival must be later in the same hour.
 
-$_ferries
-
-```sql
-SELECT a.ship, a.minute, b.minute
-FROM Timetable a, Timetable b
-WHERE a.ship = b.ship
-  AND a.harbour = 'Altona'
-  AND b.harbour = 'Blankenese'
-  AND a.minute < b.minute;
-```
-
-| ship | minute | minute |
-| MS-IDA | 10 | 34 |
-| MS-LEO | 15 | 35 |
-
-Read `a` as "the departure" and `b` as "the arrival". Every column needs its prefix, because both tables have the same columns.
-
-## Which conditions are needed
-
-Without conditions every departure is combined with every arrival. Ask what makes a pair a real trip:
-
-| Condition | Why |
-| Same ship | Nobody has to change |
-| Same direction | The ship has not turned round in between |
-| Departure before arrival | The trip goes in the right direction |
-| Start and destination | The wanted harbours |
-
-## Naming and sorting the columns
-
-`AS` gives a column of the result a new name, and `ORDER BY` can use it.
-
-```sql
-SELECT name AS stop, kiosks AS shops
-FROM Harbour
-WHERE kiosks IS NOT NULL
-ORDER BY shops DESC, stop;
-```
-
-| stop | shops |
-| Altona | 3 |
-| Blankenese | 1 |
-| Finkenwerder | 1 |
+#1. Give the timetable one alias for the start and one for the destination.
+#2. Match the same trip using its vehicle, line and direction as defined in the schema. Filter both stops.
+#3. Require readiness at or before departure and departure before arrival.
+#4. Select the six requested columns with clear aliases and order by arrival ascending.
 ''', example: (r'''
 Find all pairs of different ships that belong to the same line. Each pair should appear once.
 ''', r'''

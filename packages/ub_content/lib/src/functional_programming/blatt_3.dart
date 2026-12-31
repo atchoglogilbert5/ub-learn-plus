@@ -2,49 +2,22 @@ import '../script.dart';
 
 final blatt3 = ScriptSheet('Data types, trees and list comprehensions', [
   lesson('3.1', 'Own data types', general: r'''
-## Type aliases with `type`
+## Type alias
+A type alias (Typsynonym) introduced by `type` gives an existing type another name.
 
-With `type` you give an existing type a second name. This is a type alias. It makes signatures easier to read, but the compiler treats both names as the same type.
+## Algebraic data type
+A `data` declaration introduces a new type (Datentyp) with one alternative per variant.
 
-```hs
-type Cents = Int
-```
+## Value constructor
+A constructor (Datenkonstruktor) names the variant and carries its fields in a fixed order.
 
-## New types with `data`
+## Derived display
+`deriving (Show)` gives values a printable representation (Textdarstellung).
 
-With `data` you define a new type. After the equals sign stand its constructors, separated by a vertical bar. Each constructor lists the types of the values it stores.
-
-```hs
-data Shape
-  = Circle Double
-  | Rectangle Double Double
-  deriving (Show)
-```
-
-## Using constructors
-
-A constructor is used like a function to build a value, and as a pattern to take the value apart again. Constructors and types begin with a capital letter.
-
-```hs
-area :: Shape -> Double
-area (Circle r)      = 3 * r * r
-area (Rectangle a b) = a * b
-```
-
-```ghci
-ghci> area (Rectangle 2 5)
-10.0
-ghci> Circle 1.5
-Circle 1.5
-```
-
-## Showing values with `deriving`
-
-The line `deriving (Show)` lets Haskell generate a text form. Without it GHCi cannot display a value of the type. In the same way `Eq` adds `==` and `Ord` adds the comparisons.
-
-## Sum and product types
-
-A data type with several constructors is a sum type: a value has the form of exactly one of them. The stored parts of one constructor form a product: all of them are present.
+#1. Choose the identifier alias and list the fields for each medium.
+#2. Write one constructor per variant. Match its fields in declaration order.
+#3. Define the length test separately for each variant and use the correct unit.
+#4. Walk the list as in 2.2 and retain every passing medium.
 ''', example: (r'''
 Define a type for traffic lights and a function that returns the next colour.
 ''', r'''
@@ -157,9 +130,22 @@ Verwenden Sie für die Buch-ID den Typ `BookId`, für die Film-ID und die Laufze
 ''')),
 
   lesson('3.2', 'Binary search trees', general: r'''
-## Binary trees
+## Binary tree
+A binary tree (Binärbaum) is empty or has a left tree, a value and a right tree.
 
-A binary tree is either empty, or it is a node with a value, a left subtree and a right subtree. The definition uses the type inside itself, so the type is recursive.
+## Binary search tree
+A search tree (Suchbaum) here requires every left value to be smaller than its root and every right value larger.
+
+## In-order traversal
+In-order traversal (Inorder-Durchlauf) visits the left subtree, the node and the right subtree.
+
+## Function composition
+Composition (Verkettung) connects two functions. In `f . g`, `g` runs first.
+
+#1. Translate empty children and nodes from the leaves upwards.
+#2. Return an empty list for an empty tree. At a node join the left result, the value and the right result.
+#3. Compare adjacent values for strict increase. Empty and one-element lists pass.
+#4. Compose the order check with the traversal using `(.)`.
 
 ```hs
 data Tree a
@@ -167,31 +153,6 @@ data Tree a
   | Node (Tree a) a (Tree a)
   deriving (Show)
 ```
-
-The type variable `a` says which values are stored. `Tree Int` is a tree of whole numbers. The topmost node is the root; a node whose subtrees are both empty is a leaf.
-
-## Functions on trees
-
-Functions on trees follow the structure of the type: one equation for `Empty`, one for `Node` with a recursive call for each subtree.
-
-```hs
-size :: Tree a -> Int
-size Empty        = 0
-size (Node l _ r) = size l + 1 + size r
-```
-
-## Traversals
-
-A traversal visits every node once. The three common orders differ only in the moment at which the node itself is visited:
-
-| Order | Sequence |
-| Pre-order | node, left, right |
-| In-order | left, node, right |
-| Post-order | left, right, node |
-
-## Search trees
-
-In a binary search tree all values in the left subtree are smaller and all values in the right subtree are larger than the value of the node, for every node. A search therefore only has to follow one path from the root downwards.
 ''', example: (r'''
 Give the three traversals of the tree with root 5, left child 3 and right child 8.
 ''', r'''
@@ -360,37 +321,21 @@ istBST :: Ord a => Baum a -> Bool
 ''')),
 
   lesson('3.3', 'List comprehensions', general: r'''
-## From sets to lists
+## List comprehension
+A list comprehension (Listenkomprehension) specifies what to output for each accepted choice. It keeps order and repetitions.
 
-A list comprehension describes a list in the same way as a set is described in mathematics. The set $\{2x : x\in\{1,2,3\}\}$ becomes `[2*x | x <- [1..3]]`.
+## Generator
+A generator (Generator) draws values from a list. The leftmost generator changes slowest.
 
-## Generators and guards
+## Range
+A range (Bereich) such as `[1..3]` includes both endpoints for a unit step.
 
-It has three kinds of parts. In front of the bar stands the expression for each element. Behind the bar, `x <- list` is a generator that takes one value after the other. A condition behind a comma is a guard that lets only certain values pass.
+## Comprehension guard
+A guard (Filterbedingung) rejects a choice when its condition fails. A zero remainder tests divisibility.
 
-```ghci
-ghci> [2*x | x <- [1..3]]
-[2,4,6]
-ghci> [x | x <- [1..10], x > 7]
-[8,9,10]
-```
-
-## Ranges
-
-A range such as `[1..5]` contains all numbers from 1 to 5. With two starting values the step size is set: `[1,3..9]` is `[1,3,5,7,9]`.
-
-## Several generators
-
-With several generators, the rightmost one changes fastest. It runs completely for each value of the generator on its left, like nested loops.
-
-```ghci
-ghci> [(x,y) | x <- [1,2], y <- [5,6]]
-[(1,5),(1,6),(2,5),(2,6)]
-```
-
-## Lists are not sets
-
-Unlike a set, a list has an order and may contain an element more than once.
+#1. List choices in generator order.
+#2. Restrict later ranges using earlier values if necessary. Apply each guard.
+#3. Calculate the output expression once per surviving choice.
 ''', example: (r'''
 Which list is `[x*x | x <- [1..6], even x]`?
 ''', r'''
@@ -477,48 +422,15 @@ In Haskell können Listen mithilfe von Listenbeschreibungen (List Comprehensions
 ''')),
 
   lesson('3.4', 'Functions with list comprehensions', general: r'''
-## Change, select, combine
+## Indexed pairing
+`zip` combines corresponding values (Paarbildung) and stops when either list ends. Pair with `[0..]` to attach indices.
 
-Many recursive list functions become one line with a list comprehension. Changing every element, selecting elements and combining several lists all have the same form.
+## Generator pattern
+A tuple pattern (Tupelmuster) in a generator names both parts of each pair.
 
-| Aim | Form |
-| change | `[f x \| x <- xs]` |
-| select | `[x \| x <- xs, p x]` |
-| combine | `[(x,y) \| x <- xs, y <- ys]` |
-
-The first form is the same as `map f xs`, the second is `filter p xs`.
-
-## Numbering with `zip`
-
-The function `zip` joins two lists element by element and stops at the end of the shorter one. Together with an endless range it numbers the elements of a list:
-
-```ghci
-ghci> zip [0..] "abc"
-[(0,'a'),(1,'b'),(2,'c')]
-```
-
-## Patterns in generators
-
-The left side of a generator may be a pattern. Then the parts of each pair have their own names:
-
-```hs
-sums :: [(Int, Int)] -> [Int]
-sums ps = [a + b | (a, b) <- ps]
-```
-
-```ghci
-ghci> sums [(1,2),(10,5)]
-[3,15]
-```
-
-## Flattening lists
-
-The library function `concat` can also be written like this: the first generator takes each inner list, the second one its elements.
-
-```hs
-flat :: [[a]] -> [a]
-flat xss = [x | xs <- xss, x <- xs]
-```
+#1. Choose whether to return a changed value, a pair or an index.
+#2. For positions pair indices and values first. For pairs use two generators and the required order test.
+#3. Guard on the original input before forming the result. Check duplicates and index zero.
 ''', example: (r'''
 Write a function that returns all divisors of a positive number.
 ''', r'''

@@ -96,55 +96,43 @@ E4 -- M
 
 final databasesBlatt3 = ScriptSheet('Relational algebra', [
   lesson('3.1', 'Reading relational algebra', general: '''
-## Relations are sets
+## Relational algebra
+Relational algebra (relationale Algebra) transforms sets of rows into new relations. Duplicate rows collapse and order is irrelevant.
 
-Relational algebra calculates with whole relations. Each operation takes one or two relations and returns a new one. A relation is a set, so equal rows appear only once and have no order.
+## Selection
+Selection (Selektion) retains rows matching a condition.
 
-The examples in this section use these relations:
+## Projection
+Projection (Projektion) keeps named columns and removes duplicate result rows.
 
-$_films
+## Cartesian product
+A product (kartesisches Produkt) pairs every left row with every right row.
 
-## Selection and projection
+## Natural join
+A natural join (natürlicher Verbund) combines rows agreeing on every common attribute name.
 
-The selection ${r'$⟦σ⟧$'} keeps the rows that fulfil a condition. The projection ${r'$⟦π⟧$'} keeps only the named columns, and equal rows melt into one.
+## Union
+Union (Vereinigung) keeps rows present in either compatible relation.
 
-${r'$$ ⟦π[title](σ[minutes ≥ 90](Film))⟧ $$'}
+## Intersection
+Intersection (Schnitt) keeps rows in both compatible relations.
 
-These are the titles of all films with at least 90 minutes.
-
-## Product and natural join
-
-The product ${r'$⟦Person × Film⟧$'} combines every row of the first relation with every row of the second. Usually a selection follows that keeps the matching pairs.
-
-The natural join ${r'$⟦Film ⋈ Rating⟧$'} combines only rows that agree in all columns with the same name, here in filmID. Rows without a partner disappear: a film without a rating is not in the result.
-
-## Union, intersection and difference
-
-These operations need two relations with the same columns. The difference ${r'$⟦A − B⟧$'} contains the rows of A that are not in B. It is the usual way to express "never" or "without":
-
-${r'$$ ⟦π[filmID](Film) − π[filmID](Rating)⟧ $$'}
-
-These are the films without any rating.
+## Difference
+Difference (Differenz) removes right-hand rows from the left.
 
 ## Renaming
-
-${r'$⟦ρ[T(a, b)](R)⟧$'} gives the relation R the new name T and its columns the new names a and b. This is needed when names collide or when two columns should have the same name for a natural join.
+Renaming (Umbenennung) changes attribute names so that two roles or copies can be distinguished.
 
 ## Aggregation
-
-The operator ${r'$⟦𝒢⟧$'} calculates count, sum, avg, min or max. On its left stand the columns by which the rows are grouped. Without them all rows form one group.
-
-${r'$$ ⟦[director]𝒢[count(filmID)](Film)⟧ $$'}
-
-This is the number of films of each director. The new column is called count(filmID).
+Aggregation (Aggregation) reduces a group to values such as its count, sum, minimum, maximum or mean.
 
 ## Division
+Division (Division) retains candidates paired with every required value.
 
-${r'$⟦R ÷ S⟧$'} answers questions with "all". It contains the values of R that are combined with every row of S.
-
-${r'$$ ⟦π[personID, filmID](Rating) ÷ π[filmID](Film)⟧ $$'}
-
-These are the persons who have rated all films.
+#1. Start with the innermost relations and write their columns.
+#2. Apply each operation to the rows and keep the resulting headings.
+#3. For a group form one result per group. For division check each required partner.
+#4. Read the remaining columns aloud and remove duplicates.
 ''', example: (r'''
 Describe the result:
 
@@ -286,39 +274,19 @@ ${r'$$ ⟦π[Inhalt](σ[Seiten = max(Seiten) ∧ Sterne = min(Sterne)](Buch ⋈ 
 ''')),
 
   lesson('3.2', 'Writing relational algebra', general: '''
-## Building an expression step by step
+## Maximum without aggregation
+A maximal value (Maximum) survives when all rows beaten by another row are removed.
 
-Long expressions become clear when they are split into steps. The arrow ${r'$⟦←⟧$'} gives a result a name, and the next step uses this name.
+#1. Rename a second copy, pair the rows and find candidates with a larger rival.
+#2. Project losing identifiers and subtract them from all identifiers. Join the winners back to recover names.
 
-First ask which relations contain the wanted columns and the columns of the conditions. Join these. Then select, group if necessary, and project at the end.
+## Grouped extrema
+A two-stage comparison (Gruppenvergleich) first calculates a value per group and then compares those results. Preserve ties.
 
-## The largest value with an aggregation
-
-An aggregation returns only the number, not the row to which it belongs. So one combines the number with the relation again and keeps the rows with this value. The youngest persons are:
-
-${r'$$ ⟦σ[age = min(age)](Person × 𝒢[min(age)](Person))⟧ $$'}
-
-If several rows have the same value, all of them are in the result.
-
-## The largest value without an aggregation
-
-A row has the smallest value exactly when no other row has a smaller one. One finds first all rows for which a smaller one exists, and subtracts them.
-
-${r'$$ ⟦A ← ρ[S(other)](π[age](Person))⟧ $$'}
-
-${r'$$ ⟦π[age](Person) − π[age](σ[age > other](Person × A))⟧ $$'}
-
-## Most and fewest
-
-"The most films" needs two aggregations: first count per group, then take the maximum of the counts. Renaming gives the count a short name.
-
-${r'$$ ⟦C ← ρ[C(director, n)]([director]𝒢[count(filmID)](Film))⟧ $$'}
-
-${r'$$ ⟦π[director](σ[n = max(n)](C × 𝒢[max(n)](C)))⟧ $$'}
-
-## Projections before an aggregation
-
-A projection removes equal rows. If two films of a director have the same length, ${r'$⟦π[director, minutes](Film)⟧$'} contains this length only once, and a sum or an average becomes wrong. So aggregate over the whole relation.
+#1. Filter before grouping. Use difference to find books without reviews.
+#2. Keep identifiers until after grouping so equal lengths from distinct books still count.
+#3. Compute the extreme or average. Join an extreme back to all matching rows.
+#4. For a second extreme restrict to the first winners before repeating.
 ''', example: (r'''
 Find the titles of all films that Ada has rated.
 ''', r'''
@@ -450,38 +418,18 @@ f) Bestimmen Sie die Inhalte der besten Reviews zu den kürzesten Büchern.
 ''')),
 
   lesson('3.3', 'From an E-R diagram to relations', general: r'''
-## Entity sets and attributes
+## Relationship relation
+A relationship table (Beziehungstabelle) stores participant keys and attributes of the relationship.
 
-| In the diagram | In the relational model |
-| Strong entity set | A relation with its attributes and the same key |
-| Composite attribute | Only its parts |
-| Multivalued attribute | A relation of its own: key of the entity set and the value, both together are the key |
-| Weak entity set | A relation with the key of the owner; key of the owner and discriminator are the key |
-| Special set below ISA | A relation with the key of the general set and its own attributes |
+## Key selection
+A candidate key (Schlüsselkandidat) identifies a row with no unnecessary attributes. A one-sided maximum of one can make one participant key sufficient.
 
-## Relationship sets
+## Mandatory one-to-one relationship
+When each side requires exactly one partner (Eins-zu-eins-Beziehung), a shared table may hold both identifiers, one primary and the other unique and required.
 
-The largest numbers of the two ranges decide:
-
-| Largest numbers | Translation |
-| Many on both sides | A relation of its own with both keys and the attributes of the relationship set. Both keys together are the key |
-| One on one side | The set with the 1 next to it gets the key of the other set as a foreign key |
-| One on both sides | One of the two sets gets the key of the other one, and this value must be unique |
-| Identifying | Nothing: the weak entity set already contains the key |
-
-If only one side of a one-to-one relationship has the lower limit 1, it is the better place for the foreign key, because the value is then never `NULL`.
-
-## One to one with `[1..1]` on both sides
-
-Here every entity has exactly one partner on both sides. Both sets can be merged into one relation. One of the two keys becomes the primary key, the other one stays unique.
-
-$$ ⟦Country(‹countryID›, name, capitalID, capital)⟧ $$
-
-With two separate relations each of them would need a foreign key to the other one to guarantee both lower limits.
-
-## Foreign keys
-
-Every key that was copied from another relation is a foreign key. If the copied key has several attributes, they refer together. A weak entity set with the key (A, E) is always referred to with both attributes, never with E alone.
+#1. Map independent entities to tables and use 2.3 for weak ones.
+#2. Place a foreign key on the many side for a one-to-many link. For many-to-many links make a separate relation.
+#3. Check each candidate key against the ranges, underline its attributes and list every foreign key and target.
 ''', example: (r'''
 The entity set Student has the key matrNr and the multivalued attribute phone. Students `[0..*]` attend courses `[5..30]`, and the relationship set has the attribute grade. Course has the key courseID. Give all relations.
 ''', r'''
@@ -584,69 +532,18 @@ $_abstract
 ''')),
 
   lesson('3.4', 'First SQL queries', general: '''
-## The parts of a query
+## SQL query
+A query (Abfrage) lists output columns after `SELECT`, sources after `FROM` and individual row conditions after `WHERE`.
 
-An SQL query says in `FROM` which tables it uses, in `WHERE` which rows it keeps, and in `SELECT` which columns it shows. The examples use these tables:
+## Grouping
+`GROUP BY` makes one group per distinct key. `HAVING` filters completed groups (Gruppenbedingung).
 
-$_films
+## Missing partner
+`NOT EXISTS` tests whether a related query returns no rows (fehlender Partner).
 
-```sql
-SELECT title, minutes
-FROM Film
-WHERE minutes >= 100;
-```
-
-| title | minutes |
-| Fog | 140 |
-| Storm | 140 |
-
-Both languages have the same operations:
-
-| Relational algebra | SQL |
-| ${r'$⟦π⟧$'} | `SELECT DISTINCT` |
-| ${r'$⟦σ⟧$'} | `WHERE` |
-| ${r'$⟦×⟧$'} | `FROM Person, Film` |
-| ${r'$⟦⋈⟧$'} | `NATURAL JOIN` |
-| ${r'$⟦𝒢⟧$'} | `GROUP BY` with `COUNT`, `SUM`, `AVG`, `MIN`, `MAX` |
-| ${r'$⟦−⟧$'} | `EXCEPT` or `NOT IN` |
-
-Unlike relational algebra, SQL keeps equal rows. Only `DISTINCT` removes them.
-
-## Groups
-
-`GROUP BY` puts all rows with the same value into one group, and the result has one row for each group. A column in `SELECT` must therefore stand in `GROUP BY` or inside an aggregate function.
-
-`WHERE` selects rows before the groups are formed. `HAVING` selects whole groups afterwards, so only `HAVING` can use an aggregate function:
-
-```sql
-SELECT director, COUNT(*)
-FROM Film
-WHERE minutes >= 60
-GROUP BY director
-HAVING COUNT(*) >= 2;
-```
-
-| director | COUNT(*) |
-| 1 | 2 |
-
-These are the directors with at least two films of 60 minutes or more.
-
-## Rows without a partner
-
-"Persons without a film" are found with a subquery and `NOT IN`:
-
-```sql
-SELECT name
-FROM Person
-WHERE personID NOT IN (
-  SELECT director FROM Film
-);
-```
-
-| name |
-| Cem |
-
-One trap: if the subquery contains a `NULL`, `NOT IN` is never true and the result is empty. If the column can be `NULL`, add `WHERE director IS NOT NULL` to the subquery.
+#1. Identify the required result per person or for the whole table.
+#2. For exact counts group by person and compare `COUNT(*)` in `HAVING`.
+#3. For a total excluding authors reject rows with a matching author first. Sum the remaining values.
 ''', example: (r'''
 Find the names of all persons who have written at least three ratings.
 ''', r'''

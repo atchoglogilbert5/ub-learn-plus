@@ -2,53 +2,48 @@ import '../script.dart';
 
 final databasesBlatt1 = ScriptSheet('Databases and the E-R model', [
   lesson('1.1', 'Basic terms of databases', general: r'''
-## Database and DBMS
+## Database
+A database (Datenbank) stores related structured data beyond the lifetime of a program.
 
-A database is a collection of structured data that belong together and are stored permanently. The database management system, short DBMS, is the software that stores these data, answers questions about them and protects them. Examples are PostgreSQL, MySQL and SQLite.
+## Database management system
+The DBMS (Datenbankmanagementsystem) is software that manages stored data, checks rules and controls access.
 
-## Problems of simple files
+## Access rights
+Permissions (Zugriffsrechte) decide who may read or change particular data.
 
-Before databases, every program kept its data in its own files. This leads to typical problems:
+## Heterogeneity
+Heterogeneity (Heterogenität) means incompatible representations of the same facts. Shared structures reduce this problem of separate files.
 
-| Problem | What happens |
-| Redundancy | The same data are stored several times |
-| Inconsistency | The copies contradict each other |
-| Heterogeneity | Every program uses its own file format |
-| Difficult access | Every new question needs a new program |
-| Unclear rules | Conditions such as "a price is never negative" are hidden in programs |
-| Several users | Changes at the same time overwrite each other |
+## Data model
+A data model (Datenmodell) specifies which structures and relationships are possible.
 
-A DBMS solves these problems in one place for all programs.
+## Relational model
+The relational model (relationales Modell) represents data as tables. Each row represents one fact and each column an attribute.
 
-## Access and views
+## Schema
+The schema (Schema) defines the tables, attributes and rules. A domain (Wertebereich) specifies allowed values.
 
-Not every user may see everything. Access rights decide who can read or change which data, and a view shows only a part of the database. A lecturer sees the grades of one course, but not the addresses of the students.
+## Instance
+An instance (Ausprägung) is the data currently stored under that schema.
 
-## Schema and instance
+## Data definition language
+DDL (Datendefinitionssprache) sets up or changes structures and domains.
 
-The schema is the structure of a database: its tables, attributes and rules. The instance is its content at one moment. The instance changes all the time, the schema changes rarely.
+## Data manipulation language
+DML (Datenmanipulationssprache) changes stored rows within the declared structure.
 
-## Data models
+## Design phases
+Requirements describe what is needed. Conceptual design (konzeptioneller Entwurf) describes objects and relationships. Logical design maps them to a data model. Physical design chooses storage.
 
-A data model provides the concepts for describing data, their relationships and their rules. It determines which structures a database can have. The relational model organizes data in tables: a row is one record, a column is one attribute. The E-R model describes a part of the real world with entities and relationships.
+## Transaction
+A transaction (Transaktion) groups operations into a single unit of work.
 
-## Two languages
+## ACID
+Atomicity (Atomarität) means all or nothing. Consistency (Konsistenz) preserves constraints. Isolation (Isolation) controls interference. Durability (Dauerhaftigkeit) preserves committed changes. These are transaction guarantees.
 
-The data definition language (DDL) creates and changes the schema, including the domain of each attribute. The data manipulation language (DML) reads and changes the instance.
-
-## The design phases
-
-A database is designed step by step. Each phase uses the result of the one before.
-
-| Phase | Result |
-| Initial | Requirements of the users in plain language |
-| Conceptual | E-R diagram |
-| Logical | Schema of the chosen data model, for example tables |
-| Physical | Storage and indexes |
-
-## Transactions and ACID
-
-A transaction is a group of operations that belong together, such as taking money from one account and adding it to another. The DBMS guarantees four properties while transactions run: atomicity, consistency, isolation and durability, short ACID. They are a task of the running system, not a goal of the design.
+#1. Identify whether the claim concerns data, software, design or a transaction.
+#2. Test words like unrestricted against a concrete counterexample.
+#3. Give the reason and cite the matching slide from the assigned lecture when its number is available.
 ''', example: (r'''
 True or false? "The instance of a database is changed with the DDL."
 ''', r'''
@@ -144,42 +139,15 @@ j) Das relationale Datenmodell organisiert Daten in Form von Tabellen.
 ''')),
 
   lesson('1.2', 'DDL, DML and referential integrity', general: r'''
-## What the DDL does
-
-The DDL defines the schema. With it one creates, changes and removes tables, and specifies for each attribute its name, its domain and its rules. The most important rules are the primary key, foreign keys and conditions for values.
-
-```sql
-CREATE TABLE Room (
-  number INTEGER PRIMARY KEY,
-  seats INTEGER CHECK (seats > 0)
-);
-```
-
-The DBMS stores this description in the data dictionary. Such data about data are called metadata.
-
-## What the DML does
-
-The DML works with the content. It has four basic operations: read, insert, change and delete.
-
-```sql
-INSERT INTO Room VALUES (101, 30);
-INSERT INTO Room VALUES (102, 80);
-UPDATE Room SET seats = 35 WHERE number = 101;
-SELECT number, seats FROM Room;
-DELETE FROM Room WHERE number = 102;
-```
-
-## How the two work together
-
-The DDL creates the schema, the DML fills it with data and works on them. So the DDL comes first: without a table there is nothing to insert into. After that the DBMS checks every DML statement against the rules of the schema. In SQL both are parts of one language.
-
 ## Query language
-
-The part of the DML that only reads data is called the query language. A query describes which data are wanted, and the DBMS finds a way to calculate them. Many people call the whole DML a query language, because reading is its most frequent use.
+A query language (Anfragesprache) retrieves information. SQL uses `SELECT`. Some classifications include querying within DML.
 
 ## Referential integrity
+Referential integrity (referenzielle Integrität) requires a non-null foreign key (Fremdschlüssel) to match a referenced key.
 
-A foreign key is an attribute whose values refer to the primary key of a table. Referential integrity means that every value of a foreign key really occurs in the table it refers to, unless it is `NULL`. The DBMS refuses changes that would break this, so that no reference leads nowhere.
+#1. Identify the referenced table and its unique key.
+#2. Declare a matching field in the dependent table using DDL.
+#3. Try inserting a matching value and then a missing one using DML. The missing reference must be rejected.
 ''', example: (r'''
 Table `Course` has the foreign key `room`, which refers to `Room`. Which of these two statements does the DBMS refuse, if only the rooms 101 and 102 exist?
 
@@ -241,44 +209,24 @@ d) Was bedeutet Referentielle Integrität? Geben Sie ein sinnvolles (realistisch
 ''')),
 
   lesson('1.3', 'Reading an E-R diagram', general: r'''
-## Entities and entity sets
+## Entity
+An entity (Entität) is one identifiable object, such as a particular customer.
 
-An entity is one thing of the real world that can be told apart from others, such as the student Mia. An entity set contains all entities of the same kind, such as all students. An E-R diagram shows only sets, never single entities.
+## Entity set
+An entity set (Entitätsmenge) groups objects of the same kind. A rectangle represents the set.
 
-## Relationships
+## Attribute
+An attribute (Attribut) describes an object. Draw it as an oval connected to its owner.
 
-A relationship connects entities, for example "Mia attends Algebra". All relationships of the same kind form a relationship set.
+## Relationship set
+A relationship set (Beziehungsmenge) connects participating sets through a diamond.
 
-## The symbols
+## Key
+A key (Schlüssel) is a minimal group of attributes identifying one object. Underline the key fields.
 
-| Symbol | Meaning |
-| Rectangle | Entity set |
-| Diamond | Relationship set |
-| Ellipse | Attribute |
-| Underlined attribute | Part of the primary key |
-| Line | Connects attributes with their set, and entity sets with their relationship sets |
-
-```er
-key matrNr -0.35 0
-attribute name 0.65 0
-entity Student 0.15 1
-relation attends 1.35 1
-entity Course 2.5 1
-key courseID 2.05 0
-attribute title 3.05 0
-Student -- matrNr
-Student -- name
-Student -- attends
-attends -- Course
-Course -- courseID
-Course -- title
-```
-
-The diagram says: students attend courses. A student has a matriculation number and a name, a course has a number and a title.
-
-## Keys
-
-A primary key is an attribute, or a group of attributes, whose value is different for every entity of the set. Only with a key can one say which entity is meant. Two students can have the same name, but never the same matriculation number.
+#1. Read each rectangle and its attached ovals.
+#2. Read the diamond as a verb between the participants.
+#3. Check each rectangle for an underlined identifier. Without one, identical descriptions cannot distinguish two objects.
 ''', example: (r'''
 What would change in the diagram above if `name` were underlined instead of `matrNr`?
 ''', r'''
@@ -356,26 +304,15 @@ c) Die Elemente der Entitätsmenge Artikel sind nicht identifizierbar. Warum?
 ''')),
 
   lesson('1.4', 'From requirements to an E-R diagram', general: r'''
-## The initial design phase
+## Requirements analysis
+The initial design phase (Anforderungsanalyse) records what users need to store and which rules apply, in ordinary language.
 
-In the initial design phase one talks to the future users and writes down which data they need and what they want to do with them. The result is a specification of the requirements in plain language. It contains no diagrams and no tables yet.
+## Conceptual modelling
+The E-R model (Entity-Relationship-Modell) turns requirements into a diagram independent of storage choices.
 
-A good specification names the things that are stored, their properties, how they are connected, the rules, and the typical questions of the users.
-
-## The conceptual design phase
-
-In the conceptual design phase the requirements are translated into a conceptual data model, usually an E-R diagram. It is still independent of any DBMS. With it one can check together with the users whether something is missing or contradictory.
-
-## From text to diagram
-
-The words of the specification show what to draw:
-
-| In the text | In the diagram |
-| Noun for a thing with its own data | Entity set |
-| Property of a thing | Attribute |
-| Property that is unique | Primary key |
-| Verb between two things | Relationship set |
-| Property of the connection itself | Attribute of the relationship set |
+#1. Choose a situation and write a sentence connecting two kinds of objects.
+#2. Give each kind an identifier and at least one descriptive attribute.
+#3. Connect them with a named relationship. Read the diagram back as a sentence and compare it with the requirements.
 ''', example: (r'''
 "Every driver has a licence number and a name. Drivers drive buses. Every bus has a number plate." Which parts become entity sets, attributes and relationship sets?
 ''', r'''

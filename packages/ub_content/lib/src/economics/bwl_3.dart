@@ -762,6 +762,14 @@ const bwl3Questions = r'''
 - Lower prices and more customers
 ! In German: Überinvestitionen, Standortverlagerungen, illegale Handlungen.
 
+# 3.19
+? Which use of public money is listed on the slide?
++ Paying interest on public debt
+- Paying dividends to private shareholders
+- Buying holiday homes for company owners
+- Repaying the personal loans of managers
+! The state uses part of its funds to repay debt and pay interest.
+
 # 3.21
 ? What is the general term for fees, contributions and taxes?
 + Public charges (Abgaben)

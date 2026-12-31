@@ -787,7 +787,7 @@ class _LessonView extends StatelessWidget {
           onTerm: links ? (term) => _showDefinitions(context, terms, single: term) : null,
           onMark: (start, end, add) => onMark(id, start, end, add),
         )),
-        MathBlock(:final tex) => _Formula(expression: tex, marked: marks.containsKey(id), onTap: () => onFormula(id)),
+        MathBlock(:final tex, :final important) => _Formula(expression: tex, important: important, marked: marks.containsKey(id), onTap: () => onFormula(id)),
         CodeBlock(:final code, :final highlighted) => _Code(key: ValueKey(id), code: code, highlighted: highlighted,
           marked: marks.containsKey(id), onTap: () => onFormula(id)),
         TableBlock(:final rows) => _TheoryTable(data: rows),
@@ -934,7 +934,8 @@ class _Formula extends StatelessWidget {
   final String expression;
   final bool marked;
   final VoidCallback onTap;
-  const _Formula({required this.expression, required this.marked, required this.onTap});
+  final bool important;
+  const _Formula({required this.important, required this.expression, required this.marked, required this.onTap});
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
@@ -944,9 +945,12 @@ class _Formula extends StatelessWidget {
       borderRadius: BorderRadius.circular(12),
       child: Container(
         width: double.infinity,
-        padding: const EdgeInsets.symmetric(vertical: 10),
-        // Only a formula marked as unclear gets a background.
-        decoration: BoxDecoration(color: marked ? const Color(0x2938bdf8) : null, borderRadius: BorderRadius.circular(8)),
+        padding: EdgeInsets.symmetric(vertical: important ? 14 : 10, horizontal: important ? 10 : 0),
+        decoration: BoxDecoration(
+          color: marked ? const Color(0x2938bdf8) : null,
+          border: important ? Border.all(color: ink) : null,
+          borderRadius: important ? BorderRadius.zero : BorderRadius.circular(8),
+        ),
         // Its words must not count as selectable text, or highlights would shift.
         child: isLongAlgebra(expression) ? SelectionContainer.disabled(child: MathText('\$$expression\$',
           textAlign: TextAlign.center, style: TextStyle(fontSize: 18, height: 1.7, color: ink)))
