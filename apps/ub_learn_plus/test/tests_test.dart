@@ -310,6 +310,7 @@ void main() {
     await press(tester, find.byType(BackButton));
     await press(tester, find.byKey(const ValueKey('course-functional_programming')));
     // A started course opens where reading stopped, so the menu leads back to the test.
+    await press(tester, find.byKey(const ValueKey('more')));
     await press(tester, find.byKey(const ValueKey('contents')));
     await press(tester, find.byKey(const ValueKey('menu-test-0')));
     expect(shown(tester).question, question);

@@ -11,6 +11,7 @@ import 'package:ub_learn_plus/diagram_view.dart';
 import 'package:ub_learn_plus/figure_view.dart';
 import 'package:ub_learn_plus/look.dart';
 import 'package:ub_learn_plus/main.dart';
+import 'package:ub_learn_plus/more_button.dart';
 import 'package:ub_learn_plus/progress.dart';
 import 'package:ub_learn_plus/progress_circle.dart';
 import 'package:ub_learn_plus/progress_store.dart';
@@ -44,8 +45,15 @@ Future<void> startReading(WidgetTester tester) async {
 }
 
 // Goes to a sheet or test through the menu, which a tap on the progress circle opens.
+// The search and the contents stand behind one button.
+Future<void> tapMore(WidgetTester tester, String key) async {
+  expect(find.byKey(ValueKey(key)), findsNothing);
+  await tester.tap(find.byKey(const ValueKey('more')));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(ValueKey(key)));
+}
 Future<void> openMenu(WidgetTester tester, String entry) async {
-  await tester.tap(find.byKey(const ValueKey('contents')));
+  await tapMore(tester, 'contents');
   await tester.pumpAndSettle();
   final target = find.byKey(ValueKey('menu-$entry'));
   await tester.ensureVisible(target);
@@ -106,7 +114,7 @@ void main() {
     expect(tester.widget<ReadingScreen>(find.byType(ReadingScreen).last).reviewBlock, scripts['mathematik_1']!.partFor('truth value')!.heading.id);
     await tester.tap(find.byType(BackButton).last);
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('search-theory')));
+    await tapMore(tester, 'search-theory');
     await tester.pumpAndSettle();
     expect(find.byType(SearchPage), findsOneWidget);
     await tester.tap(find.byType(BackButton).last);
@@ -114,9 +122,9 @@ void main() {
     final viewportWidth = tester.view.physicalSize.width / tester.view.devicePixelRatio;
     expect(tester.getSize(bar), const Size(64, 64));
     expect(tester.getCenter(bar).dx, closeTo(viewportWidth / 2, 1));
-    // The tests stand between the circle and the buttons.
+    // The tests stand between the circle and the button.
     final tests = tester.getRect(find.byType(TestStatus));
-    expect((tests.left > tester.getTopRight(bar).dx, tests.right <= tester.getTopLeft(find.byKey(const ValueKey('search-theory'))).dx), (true, true));
+    expect((tests.left > tester.getTopRight(bar).dx, tests.right <= tester.getTopLeft(find.byKey(const ValueKey('more'))).dx), (true, true));
     expect(tester.getTopLeft(bar).dy, lessThan(20));
     // The titles are checked here, so the circle does not follow the place in the text.
     final store = await ProgressStore.open();
@@ -879,7 +887,7 @@ void main() {
   testWidgets('the search suggests names while typing, and a tap opens the place', (tester) async {
     await openMaths(tester);
     final script = scripts['mathematik_1']!, store = await ProgressStore.open(), place = store.position(mathematik1);
-    await tester.tap(find.byKey(const ValueKey('search-theory')));
+    await tapMore(tester, 'search-theory');
     await tester.pumpAndSettle();
     // Before the first letter stand the concepts of the lesson on the screen.
     expect(find.text('In 1.1'), findsOneWidget);
@@ -915,7 +923,7 @@ void main() {
     SharedPreferences.setMockInitialValues({startedKeyFor(vwl): true});
     await tester.pumpWidget(MaterialApp(home: ReadingScreen(scripts['vwl']!)));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('search-theory')));
+    await tapMore(tester, 'search-theory');
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'price el');
     await tester.testTextInput.receiveAction(TextInputAction.search);
@@ -942,6 +950,30 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('9%'), findsOneWidget);
     expect(find.text('Continue'), findsOneWidget);
+  });
+  testWidgets('one button at the top lets the search and the contents slide out in the bar', (tester) async {
+    addTearDown(tester.view.reset);
+    tester.view.devicePixelRatio = 1;
+    for (final width in [320.0, 360.0, 411.0]) {
+      tester.view.physicalSize = Size(width, 800);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await openMaths(tester);
+      final more = find.byKey(const ValueKey('more')), icons = [for (final key in ['search-theory', 'contents']) find.byKey(ValueKey(key))];
+      final place = tester.getCenter(more);
+      for (final icon in icons) { expect(icon, findsNothing); }
+      await tester.tap(more);
+      await tester.pumpAndSettle();
+      // Everything stands in one line, and the button stays at its place.
+      expect(tester.getCenter(more), place);
+      for (final icon in icons) { expect(tester.getCenter(icon).dy, place.dy); }
+      expect(tester.getTopLeft(icons.first).dx, greaterThan(tester.getCenter(find.byType(ProgressCircle)).dx + 25));
+      expect(tester.getBottomLeft(find.byType(MoreButton)).dy, lessThanOrEqualTo(tester.getTopLeft(find.byType(CustomScrollView)).dy));
+      // A tap on the page closes it.
+      await tester.tapAt(Offset(width / 2, 700));
+      await tester.pumpAndSettle();
+      for (final icon in icons) { expect(icon, findsNothing); }
+      expect(tester.takeException(), isNull);
+    }
   });
   testWidgets('holding the progress circle changes its look, and the look is kept', (tester) async {
     addTearDown(tester.view.reset);
@@ -1067,7 +1099,7 @@ void main() {
     await tester.tap(find.byType(ProgressCircle));
     await tester.pumpAndSettle();
     expect(find.byType(ContentsPage), findsNothing);
-    await tester.tap(find.byKey(const ValueKey('contents')));
+    await tapMore(tester, 'contents');
     await tester.pumpAndSettle();
     // Every sheet and its test, and the lessons of the sheet on the screen.
     final script = scripts['functional_programming']!;
@@ -1127,7 +1159,7 @@ void main() {
     await store.saveBest(mathematik1, 3, 2);
     await tester.tap(find.byKey(const ValueKey('course-mathematik_1')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('contents')));
+    await tapMore(tester, 'contents');
     await tester.pumpAndSettle();
     Finder within(String key, Finder one) => find.descendant(of: find.byKey(ValueKey('menu-$key')), matching: one);
     final all = conceptsOfLesson(script, lesson).length;
@@ -1150,7 +1182,7 @@ void main() {
     expect(within('mark-${parent.id}', find.byType(Icon)), findsNothing);
     expect(tester.takeException(), isNull);
     for (final (i, id) in [parent.id, open.id, workedId(lesson)].indexed) {
-      if (i > 0) await tester.tap(find.byKey(const ValueKey('contents')));
+      if (i > 0) await tapMore(tester, 'contents');
       await tester.pumpAndSettle();
       final line = find.byKey(ValueKey('menu-mark-$id'));
       await tester.ensureVisible(line);

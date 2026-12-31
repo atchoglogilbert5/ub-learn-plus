@@ -64,14 +64,16 @@ class _StatsPageState extends State<StatsPage> {
 
   /// The checks a day and an hour in large figures.
   Widget _rate(Look look, Forecast? forecast, double? hourly) {
-    Widget number(String key, String value, String name, Color color) => Expanded(child: Column(children: [
-      FittedBox(fit: BoxFit.scaleDown, child: Text(value, key: ValueKey(key), softWrap: false, style: TextStyle(color: color, fontSize: 34, height: 1.2, fontWeight: FontWeight.w700, fontFeatures: const [FontFeature.tabularFigures()]))),
-      FittedBox(fit: BoxFit.scaleDown, child: Text(name, softWrap: false, style: TextStyle(color: look.muted, fontSize: 14, height: 1.3))),
-    ]));
+    Widget number(String key, String value, String name, Color color) => Expanded(child: FittedBox(fit: BoxFit.scaleDown, child: Row(
+      mainAxisSize: MainAxisSize.min, children: [
+        Text(name, softWrap: false, style: TextStyle(color: look.muted, fontSize: 14, height: 1.3)),
+        const SizedBox(width: 7),
+        Text(value, key: ValueKey(key), softWrap: false, style: TextStyle(color: color, fontSize: 34, height: 1.2, fontWeight: FontWeight.w700, fontFeatures: const [FontFeature.tabularFigures()])),
+      ])));
     return Row(children: [
-      number('rate-day', forecast == null ? '0' : _pace(forecast.pace), 'checks a day', forecast == null ? look.danger : look.done),
+      number('rate-day', forecast == null ? '0' : _pace(forecast.pace), 'checks / day', forecast == null ? look.danger : look.done),
       if (hourly != null) const SizedBox(width: 12),
-      if (hourly != null) number('rate-hour', _pace(hourly), 'checks an hour', look.accent),
+      if (hourly != null) number('rate-hour', _pace(hourly), 'checks / hour', look.accent),
     ]);
   }
 
@@ -143,7 +145,7 @@ class _StatsPageState extends State<StatsPage> {
         columns: [for (final (i, one) in forecast.counts.indexed) (i + .5, one.toDouble())], curve: [for (final (i, one) in means.indexed) (i + .5, one)],
         high: '$highest ${highest == 1 ? 'check' : 'checks'}', from: count == 1 ? '' : _date(forecast.dayOf(0)), to: 'Today'),
         r'\text{rate} = \frac{\sum w \cdot \text{checks}}{\sum w}, \quad w = 0.5^{\,\text{days ago} / ' '${Forecast.half}}',
-        days == null ? '${_pace(forecast.pace)} a day' : '${grouped(forecast.left)} ÷ ${_pace(forecast.pace)} a day = ${grouped(days)} ${days == 1 ? 'day' : 'days'}'),
+        days == null ? '${_pace(forecast.pace)} / day' : '${grouped(forecast.left)} ÷ ${_pace(forecast.pace)} / day = ${grouped(days)} ${days == 1 ? 'day' : 'days'}'),
       Divider(height: 37, thickness: 1, color: look.line),
       part('maths-regression', 'Linear regression', line == null ? null : Plot(right: hours, top: most * 1.12, dots: learned, curve: [(0, line.at(0)), (hours, line.at(hours))],
         high: '${most.round()} ${most == 1 ? 'check' : 'checks'}', from: '0 h', to: '${hours.toStringAsFixed(1)} h'),

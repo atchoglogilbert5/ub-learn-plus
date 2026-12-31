@@ -12,6 +12,7 @@ import 'contents.dart';
 import 'diagram_view.dart';
 import 'figure_view.dart';
 import 'look.dart';
+import 'more_button.dart';
 import 'progress.dart';
 import 'progress_circle.dart';
 import 'progress_store.dart';
@@ -600,17 +601,13 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
           ),
           if (Navigator.canPop(context))
             Positioned(left: 4, child: BackButton(color: ink)),
-          // The clock fits between the arrow and the circle, and the tests between the circle and the buttons.
+          // The clock fits between the arrow and the circle, and the tests between the circle and the button.
           Positioned(left: 54, width: math.max(0, screen.width / 2 - 54 - 32 - 8), child: const Align(alignment: Alignment.centerLeft, child: FittedBox(fit: BoxFit.scaleDown, child: LearnClock()))),
-          if (_store case final store?) Positioned(right: 88, width: math.max(0, screen.width / 2 - 88 - 32 - 20), child: Align(alignment: Alignment.centerRight, child: FittedBox(fit: BoxFit.scaleDown, child: TestStatus(
+          if (_store case final store?) Positioned(right: 54, width: math.max(0, screen.width / 2 - 54 - 32 - 20), child: Align(alignment: Alignment.centerRight, child: FittedBox(fit: BoxFit.scaleDown, child: TestStatus(
             done: testsPassed(store, widget.script), count: widget.script.sheets.length, last: testPassed(store, widget.script.course, null), onTap: _openContents)))),
-          Positioned(right: 4, child: Row(mainAxisSize: MainAxisSize.min, children: [
-            IconButton(
-              key: const ValueKey('search-theory'), icon: const Icon(Icons.search), color: ink, tooltip: 'Search a concept', visualDensity: VisualDensity.compact,
-              onPressed: () => openSearch(context, widget.script, _entries[_index.entryAt(_progress.value)].lesson),
-            ),
-            IconButton(key: const ValueKey('contents'), icon: const Icon(Icons.checklist_rounded, size: 27), color: ink, tooltip: 'Contents', visualDensity: VisualDensity.compact,
-              onPressed: _openContents),
+          Positioned(right: 4, child: MoreButton(actions: [
+            (key: 'search-theory', icon: Icons.search, name: 'Search', open: () => openSearch(context, widget.script, _entries[_index.entryAt(_progress.value)].lesson)),
+            (key: 'contents', icon: Icons.checklist_rounded, name: 'Contents', open: _openContents),
           ])),
           ])),
           Expanded(

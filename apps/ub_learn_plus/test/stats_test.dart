@@ -248,7 +248,7 @@ void main() {
     for (final name in ['Exponential smoothing', 'Linear regression', 'Monte Carlo simulation']) { expect(find.text(name), findsOneWidget); }
     // Two of them need more days.
     expect((find.byType(Plot).evaluate().length, find.text('Starts after 3 days of learning').evaluate().length, find.text('Starts on day 3').evaluate().length), (1, 1, 1));
-    expect(find.text('${grouped(all - 20)} ÷ ${forecast.pace.round()} a day = ${forecast.days(forecast.pace)} days'), findsOneWidget);
+    expect(find.text('${grouped(all - 20)} ÷ ${forecast.pace.round()} / day = ${forecast.days(forecast.pace)} days'), findsOneWidget);
     final maths = conceptsOf(scripts['mathematik_1']!).length - 20;
     expect(find.descendant(of: find.byKey(const ValueKey('book-mathematik_1')), matching: find.text('${grouped(maths)} left')), findsOneWidget);
     expect(find.descendant(of: find.byKey(const ValueKey('book-mathematik_1')), matching: find.text('${forecast.days(forecast.pace, maths)} days')), findsOneWidget);

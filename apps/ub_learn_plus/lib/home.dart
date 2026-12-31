@@ -19,7 +19,7 @@ import 'github_ui.dart';
 import 'look.dart';
 
 /// The version in pubspec.yaml. A small fix raises the last number, a new feature the middle one.
-const appVersion = '2.10.1';
+const appVersion = '2.10.2';
 
 /// The version and the credit at the bottom of the home page. Names only: the logos need permission.
 class MadeWith extends StatelessWidget {
@@ -41,7 +41,7 @@ class MadeWith extends StatelessWidget {
         Padding(padding: const EdgeInsets.only(left: 3), child: Text('VERSION $appVersion', textAlign: TextAlign.center,
           semanticsLabel: 'Version $appVersion', style: TextStyle(color: look.muted, fontSize: 11, letterSpacing: 3))),
         const SizedBox(height: 8),
-        CustomPaint(size: const Size(236, 20), painter: PenLine(look.muted.withValues(alpha: .85))),
+        CustomPaint(size: const Size(236, 12), painter: PenLine(look.muted.withValues(alpha: .85))),
         const SizedBox(height: 12),
         Text('Made with', style: TextStyle(color: look.muted, fontSize: 12)),
         const SizedBox(height: 10),
@@ -52,12 +52,12 @@ class MadeWith extends StatelessWidget {
   }
 }
 
-/// A zigzag as if drawn quickly by hand: to the right, back, and to the right again, everywhere equally thick.
+/// A long line with a flash in the middle, everywhere equally thick.
 class PenLine extends CustomPainter {
   final Color color;
   const PenLine(this.color);
   // As parts of the width and the height.
-  static const _points = [Offset(0, .42), Offset(1, .06), Offset(.17, .66), Offset(.8, .94)];
+  static const _points = [Offset(0, 1), Offset(.55, 0), Offset(.45, 1), Offset(1, 0)];
   @override
   void paint(Canvas canvas, Size size) => canvas.drawPath(
     Path()..addPolygon([for (final one in _points) Offset(one.dx * size.width, one.dy * size.height)], false),
