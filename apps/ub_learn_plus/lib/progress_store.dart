@@ -3,7 +3,10 @@ import 'package:sqflite/sqflite.dart';
 import 'package:ub_content/ub_content.dart';
 
 typedef _Reading = ({double? position, bool started, bool read, int positionUpdated});
-typedef _Test = ({int? best, String? running, int runningUpdated});
+// A running test, or the result of the last one, and when it was changed.
+typedef _Dated = ({String? data, int updated});
+typedef _Test = ({int? best, _Dated running, _Dated result});
+const _Dated _never = (data: null, updated: 0);
 
 /// A session-only view of the GitHub data. No new progress is written to SQLite
 /// or preferences. The former local database is read once for a safe migration.
@@ -50,7 +53,7 @@ class ProgressStore {
     }
     for (final row in tests) {
       _tests[(row['course']! as String, row['section']! as int)] =
-        (best: row['best'] as int?, running: row['running'] as String?, runningUpdated: 0);
+        (best: row['best'] as int?, running: (data: row['running'] as String?, updated: 0), result: _never);
     }
   }
 
@@ -76,9 +79,13 @@ class ProgressStore {
   double? position(Course course) => _reading[course.id]?.position;
   bool started(Course course) => _reading[course.id]?.started ?? false;
   bool read(Course course) => _reading[course.id]?.read ?? false;
-  int? best(Course course, int? section) => _tests[(course.id, section ?? 0)]?.best;
-  String? running(Course course, int? section) => _tests[(course.id, section ?? 0)]?.running;
-  int runningUpdated(Course course, int? section) => _tests[(course.id, section ?? 0)]?.runningUpdated ?? 0;
+  _Test _test(Course course, int? section) => _tests[(course.id, section ?? 0)] ?? (best: null, running: _never, result: _never);
+  int? best(Course course, int? section) => _test(course, section).best;
+  String? running(Course course, int? section) => _test(course, section).running.data;
+  int runningUpdated(Course course, int? section) => _test(course, section).running.updated;
+  /// How each exercise went in the last test that ended.
+  String? result(Course course, int? section) => _test(course, section).result.data;
+  int resultUpdated(Course course, int? section) => _test(course, section).result.updated;
   int positionUpdated(Course course) => _reading[course.id]?.positionUpdated ?? 0;
   int _nextTime(int previous) {
     final now = DateTime.now().millisecondsSinceEpoch;
@@ -97,11 +104,19 @@ class ProgressStore {
     _reading[course.id] = row;
     if (notify) onChanged?.call();
   }
-  Future<void> saveBest(Course course, int? section, int score) =>
-    _saveTest(course, section, (best: score, running: running(course, section), runningUpdated: runningUpdated(course, section)));
-  Future<void> saveRunning(Course course, int? section, String? attempt) =>
-    _saveTest(course, section, (best: best(course, section), running: attempt,
-      runningUpdated: attempt == running(course, section) ? runningUpdated(course, section) : _nextTime(runningUpdated(course, section))));
+  _Dated _changed(_Dated old, String? data) => data == old.data ? old : (data: data, updated: _nextTime(old.updated));
+  Future<void> saveBest(Course course, int? section, int score) {
+    final (best: _, :running, :result) = _test(course, section);
+    return _saveTest(course, section, (best: score, running: running, result: result));
+  }
+  Future<void> saveRunning(Course course, int? section, String? attempt) {
+    final (:best, :running, :result) = _test(course, section);
+    return _saveTest(course, section, (best: best, running: _changed(running, attempt), result: result));
+  }
+  Future<void> saveResult(Course course, int? section, String data) {
+    final (:best, :running, :result) = _test(course, section);
+    return _saveTest(course, section, (best: best, running: running, result: _changed(result, data)));
+  }
   Future<void> _saveTest(Course course, int? section, _Test row, {bool notify = true}) async {
     if (_tests[(course.id, section ?? 0)] == row) return;
     _tests[(course.id, section ?? 0)] = row;
@@ -117,16 +132,18 @@ class ProgressStore {
       started: this.started(course) || started, read: this.read(course) || read, notify: false);
   }
   Future<void> mergeBest(Course course, int? section, int score) async {
-    if (score > (best(course, section) ?? -1)) {
-      await _saveTest(course, section, (best: score, running: running(course, section),
-        runningUpdated: runningUpdated(course, section)), notify: false);
-    }
+    final (:best, :running, :result) = _test(course, section);
+    if (score > (best ?? -1)) await _saveTest(course, section, (best: score, running: running, result: result), notify: false);
   }
   Future<void> mergeRunning(Course course, int? section, String? data, int updated) async {
-    if (updated > runningUpdated(course, section) ||
-        (updated == 0 && data != null && running(course, section) == null)) {
-      await _saveTest(course, section, (best: best(course, section), running: data, runningUpdated: updated), notify: false);
+    final (:best, :running, :result) = _test(course, section);
+    if (updated > running.updated || (updated == 0 && data != null && running.data == null)) {
+      await _saveTest(course, section, (best: best, running: (data: data, updated: updated), result: result), notify: false);
     }
+  }
+  Future<void> mergeResult(Course course, int? section, String? data, int updated) async {
+    final (:best, :running, :result) = _test(course, section);
+    if (updated > result.updated) await _saveTest(course, section, (best: best, running: running, result: (data: data, updated: updated)), notify: false);
   }
 }
 

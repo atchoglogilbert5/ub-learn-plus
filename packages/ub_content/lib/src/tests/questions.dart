@@ -124,7 +124,7 @@ final Map<String, List<Question>> questions = {
 /// practice, which is like the task on the sheet.
 /// Without a block it is the beginning of the lesson.
 ({Lesson lesson, String title, String? block}) placeOf(Script script, Question question) {
-  final lesson = script.sheets.expand((sheet) => sheet.lessons).firstWhere((one) => one.number == question.lesson);
+  final lesson = lessonOf(script, question.lesson);
   final number = lesson.number;
   final part = question.part;
   if (question.likeSheet) return (lesson: lesson, title: '$number Practice', block: lesson.worked!.problem.first.id);
@@ -132,6 +132,9 @@ final Map<String, List<Question>> questions = {
   final heading = lesson.general.whereType<HeadingBlock>().firstWhere((one) => '${one.position}' == part);
   return (lesson: lesson, title: '$number.$part ${heading.title}', block: heading.id);
 }
+
+Lesson lessonOf(Script script, String number) =>
+  script.sheets.expand((sheet) => sheet.lessons).firstWhere((one) => one.number == number);
 
 /// The drawing that helps to understand the answer: the one at the place of [placeOf],
 /// or else one of the same lesson. Null if the lesson has none.

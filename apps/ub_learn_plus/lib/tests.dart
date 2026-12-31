@@ -124,21 +124,26 @@ class _TestPanelState extends State<TestPanel> {
     if (!late) _show();
   }
 
-  Future<void> _handIn() async {
+  /// Asks before the test ends. With [early] it was ended by the red button, and not on its last question.
+  Future<void> _handIn({bool early = false}) async {
     final run = _state.run!;
     final open = run.items.where((item) => !item.answered).length;
     final sure = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
-      title: const Text('Hand in the test?'),
-      content: Text(open == 0 ? 'You cannot change your answers afterwards.'
-        : '$open ${open == 1 ? 'question has' : 'questions have'} no answer yet and will count as wrong.'),
+      title: Text(early ? 'End the test?' : 'Hand in the test?'),
+      content: Text([
+        if (open == 0) 'You cannot change your answers afterwards.'
+        else '$open ${open == 1 ? 'question has' : 'questions have'} no answer yet and will count as wrong.',
+        if (early) 'Your score is saved.',
+      ].join(' ')),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Go back')),
-        TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Hand in')),
+        TextButton(onPressed: () => Navigator.pop(context, false), child: Text(early ? 'Keep going' : 'Go back')),
+        TextButton(onPressed: () => Navigator.pop(context, true), style: early ? TextButton.styleFrom(foregroundColor: Look(context).danger) : null,
+          child: Text(early ? 'End test' : 'Hand in')),
       ],
     )) ?? false;
     // The time can run out while the question is open.
     if (!mounted || _state.run != run) return;
-    if (sure) { await _finish(); } else if (open > 0) { _goTo(run.items.indexWhere((item) => !item.answered)); }
+    if (sure) { await _finish(); } else if (open > 0 && !early) { _goTo(run.items.indexWhere((item) => !item.answered)); }
   }
 
   @override
@@ -150,6 +155,7 @@ class _TestPanelState extends State<TestPanel> {
     final run = started ? _state.run : null, result = started ? _state.result : null;
     final locked = !started || _isFinal && !passed && run == null && result == null && !CourseSteps(store, script).tests;
     final best = bestScore(store, _course, section);
+    final last = started && run == null && result == null ? ExerciseResult.last(store, script, section) : const <ExerciseResult>[];
     final noun = sectionNoun(_course);
     final line = run != null ? 'Running, question ${run.at + 1} of ${run.items.length}'
       : !started ? 'Press “Start reading” to take this test'
@@ -164,7 +170,7 @@ class _TestPanelState extends State<TestPanel> {
         Semantics(button: true, expanded: _state.open, child: InkWell(
           onTap: () {
             setState(() => _state.open = !_state.open);
-            if (_state.open) _show(run == null && result == null ? _details : null);
+            if (_state.open) _show(run == null && result == null && last.isEmpty ? _details : null);
           },
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -188,7 +194,7 @@ class _TestPanelState extends State<TestPanel> {
             child: DefaultTextStyle.merge(
               style: TextStyle(color: look.ink, fontSize: 16, height: 1.5),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children:
-                run != null ? _question(look, run) : result != null ? _result(look, result) : _rules(look, locked, best)),
+                run != null ? _question(look, run) : result != null ? _result(look, result) : _rules(look, locked, best, last)),
             ),
           ),
         ],
@@ -196,7 +202,7 @@ class _TestPanelState extends State<TestPanel> {
     );
   }
 
-  List<Widget> _rules(Look look, bool locked, int? best) {
+  List<Widget> _rules(Look look, bool locked, int? best, List<ExerciseResult> last) {
     final rules = TestRules.of(widget.script, widget.section);
     final lessons = widget.script.sheets[_isFinal ? 0 : [for (var i = 0; i < widget.script.sheets.length; i++) widget.script.numberOf(i)].indexOf(widget.section!)].lessons.length;
     Widget row(String name, String value) => Padding(
@@ -208,6 +214,13 @@ class _TestPanelState extends State<TestPanel> {
       ]),
     );
     return [
+      if (last.isNotEmpty) ...[
+        Text('Your last result: ${last.fold(0, (sum, one) => sum + one.right)} of ${last.fold(0, (sum, one) => sum + one.count)} correct',
+          style: const TextStyle(fontWeight: FontWeight.w600)),
+        const SizedBox(height: 12),
+        _ExerciseResults(widget.script, last),
+        Divider(height: 25, thickness: 1, color: look.line),
+      ],
       row('Minimum to pass', rules.passText),
       row('Questions', _isFinal ? '${rules.count}, from all ${widget.script.sheets.length} ${sectionNoun(_course)}s'
         : questions[_course.id]!.first.likeSheet ? '${rules.count}, all parts of the sheet' : '${rules.count}, from all $lessons topics'),
@@ -271,6 +284,10 @@ class _TestPanelState extends State<TestPanel> {
       else KeyedSubtree(key: _explanation, child: run.checked
         ? StudyButton(last ? 'See result' : 'Next question', last ? _finish : () => _goTo(run.at + 1))
         : StudyButton('Check answer', item.answered ? _check : null)),
+      if (!last || !_isFinal && !run.checked) ...[
+        const SizedBox(height: 12),
+        StudyButton('End test', () => _handIn(early: true), color: look.danger),
+      ],
     ];
   }
 
@@ -293,7 +310,8 @@ class _TestPanelState extends State<TestPanel> {
       const SizedBox(height: 4),
       Text('${_state.late ? 'Time is up. ' : ''}$score of ${items.length} correct. You need ${rules.pass} to pass.',
         textAlign: TextAlign.center, style: TextStyle(color: look.muted)),
-      const SizedBox(height: 14),
+      const SizedBox(height: 18),
+      _ExerciseResults(widget.script, ExerciseResult.of(items)),
       for (final (i, item) in wrong.indexed) ...[
         Divider(height: 25, thickness: 1, color: look.line),
         MathText(item.question.text, style: small.copyWith(fontSize: 16, fontWeight: FontWeight.w600)),
@@ -326,6 +344,54 @@ class _TestPanelState extends State<TestPanel> {
         _show();
       }, primary: passed),
     ];
+  }
+}
+
+/// All exercises of a test that has ended: red ones must be visited again, yellow ones went
+/// okay and green ones are mastered. A tap opens the exercise.
+class _ExerciseResults extends StatelessWidget {
+  final Script script;
+  final List<ExerciseResult> all;
+  const _ExerciseResults(this.script, this.all);
+  @override
+  Widget build(BuildContext context) {
+    final look = Look(context);
+    void open(ExerciseResult one) => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => ReadingScreen(script, review: one.lesson)));
+    BoxDecoration box(Color color) => BoxDecoration(color: color.withValues(alpha: .14),
+      border: Border.all(color: color), borderRadius: BorderRadius.circular(8));
+    // What needs work has a name and a score, the rest is only a number.
+    Widget row(ExerciseResult one, Color color) => Padding(padding: const EdgeInsets.only(bottom: 8), child: Semantics(button: true, child: InkWell(
+      onTap: () => open(one), borderRadius: BorderRadius.circular(8),
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 52), decoration: box(color),
+        padding: const EdgeInsets.fromLTRB(12, 9, 6, 9),
+        child: Row(children: [
+          Expanded(child: Text('${one.lesson}  ${lessonOf(script, one.lesson).title}', style: const TextStyle(fontSize: 15, height: 1.35, fontWeight: FontWeight.w600))),
+          const SizedBox(width: 10),
+          Text('${one.right} of ${one.count}', style: TextStyle(color: color, fontSize: 15, fontWeight: FontWeight.w600)),
+          Icon(Icons.chevron_right, size: 22, color: look.muted),
+        ]),
+      ),
+    )));
+    Widget number(ExerciseResult one, Color color) => Semantics(button: true, child: InkWell(
+      onTap: () => open(one), borderRadius: BorderRadius.circular(8),
+      child: Container(constraints: const BoxConstraints(minWidth: 52, minHeight: 44), decoration: box(color), padding: const EdgeInsets.symmetric(horizontal: 8),
+        child: Center(widthFactor: 1, heightFactor: 1, child: Text(one.lesson, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)))),
+    ));
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      for (final mastery in Mastery.values)
+        if (all.where((one) => one.mastery == mastery).toList() case final own when own.isNotEmpty)
+          if (look.of(mastery) case final color) Padding(padding: const EdgeInsets.only(bottom: 12), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(children: [
+              Container(width: 12, height: 12, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+              const SizedBox(width: 8),
+              Expanded(child: Semantics(header: true, child: Text('${mastery.label} (${own.length})', style: TextStyle(color: color, fontSize: 16, fontWeight: FontWeight.w700)))),
+            ]),
+            const SizedBox(height: 8),
+            if (mastery == Mastery.again || mastery == Mastery.okay) for (final one in own) row(one, color)
+            else Wrap(spacing: 8, runSpacing: 8, children: [for (final one in own) number(one, color)]),
+          ])),
+    ]);
   }
 }
 

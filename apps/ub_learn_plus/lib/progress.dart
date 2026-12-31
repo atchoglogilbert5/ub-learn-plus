@@ -102,6 +102,39 @@ class TestItem {
   bool get correct => question.accepts(answer);
 }
 
+/// How well an exercise went in a test. The first one needs the most work.
+enum Mastery {
+  again('Must be visited again'), okay('Okay'), clear('Clear mastery'), open('Not answered');
+  final String label;
+  const Mastery(this.label);
+}
+
+/// The questions of one exercise in a test that has ended.
+class ExerciseResult {
+  /// The number of its lesson in the course.
+  final String lesson;
+  final int right, answered, count;
+  const ExerciseResult(this.lesson, this.right, this.answered, this.count);
+  /// From 90 % right answers it is mastered, and from 60 % it is okay. Open questions count as wrong.
+  Mastery get mastery => answered == 0 ? Mastery.open : right * 10 >= count * 9 ? Mastery.clear : right * 10 >= count * 6 ? Mastery.okay : Mastery.again;
+
+  static List<ExerciseResult> of(Iterable<TestItem> items) {
+    final byLesson = <String, List<TestItem>>{};
+    for (final item in items) { byLesson.putIfAbsent(item.question.lesson, () => []).add(item); }
+    return [for (final MapEntry(:key, :value) in byLesson.entries)
+      ExerciseResult(key, value.where((item) => item.correct).length, value.where((item) => item.answered).length, value.length)];
+  }
+  static String encode(List<ExerciseResult> all) => jsonEncode({for (final one in all) one.lesson: [one.right, one.answered, one.count]});
+  /// The result of the last test, without exercises that the course no longer has.
+  static List<ExerciseResult> last(ProgressStore store, Script script, int? section) {
+    try {
+      final data = jsonDecode(store.result(script.course, section) ?? '{}') as Map<String, dynamic>;
+      return [for (final lesson in script.sheets.expand((sheet) => sheet.lessons))
+        if (data[lesson.number] case [final int right, final int answered, final int count]) ExerciseResult(lesson.number, right, answered, count)];
+    } catch (_) { return const []; }
+  }
+}
+
 /// Draws the questions of a test, in the order of the lessons.
 ///
 /// The test of a sheet has all its tasks, so whoever finishes it has practised every part
@@ -175,9 +208,10 @@ class RunningTest {
     'end': end?.millisecondsSinceEpoch, 'left': ?_paused?.inMilliseconds, 'at': at, 'checked': checked,
     'items': [for (final item in items) {'q': _id(item.question), 'o': item.options, 'a': ?item.answer}],
   }));
-  /// Ends the test and keeps the best score.
+  /// Ends the test. The best score is kept, and how each exercise went this time.
   Future<void> finish(ProgressStore store, Course course) async {
     await storeScore(store, course, section, _storedScore(section, items.where((item) => item.correct).length, items.length));
+    await store.saveResult(course, section, ExerciseResult.encode(ExerciseResult.of(items)));
     await store.saveRunning(course, section, null);
   }
   /// Shows the explanation of the current question. Reading it costs no time.

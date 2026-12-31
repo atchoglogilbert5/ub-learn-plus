@@ -11,6 +11,7 @@ import 'package:ub_content/ub_content.dart';
 import 'package:ub_ui/ub_ui.dart';
 import 'diagram_view.dart';
 import 'figure_view.dart';
+import 'look.dart';
 import 'progress.dart';
 import 'progress_circle.dart';
 import 'progress_store.dart';
@@ -185,6 +186,12 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
   bool _restoring = true, _scheduled = false;
   // Null until loaded. Until "Start reading" is pressed, looking around stores no progress.
   CourseStatus? _status;
+  // How each exercise went in the last test of its sheet.
+  Map<String, Mastery> _mastery = const {};
+  void _loadMastery(ProgressStore store) => _mastery = {
+    if (store.started(_course)) for (var i = 0; i < widget.script.sheets.length; i++)
+      for (final one in ExerciseResult.last(store, widget.script, widget.script.numberOf(i))) one.lesson: one.mastery,
+  };
   bool get _tracking => widget.review == null && (_status == CourseStatus.active || _status == CourseStatus.completed);
 
   @override
@@ -205,6 +212,7 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
     loadProgressLook(prefs);
     _store = store;
     _status = statusOf(_course, store);
+    _loadMastery(store);
     if (_tracking) unawaited(prefs.setString(lastCourseKey, _course.id));
     final saved = savedProgress(store, _course);
     try {
@@ -229,7 +237,12 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
   }
   // The final test can complete the course.
   void _refreshStatus() {
-    if (_store case final store? when mounted) setState(() => _status = statusOf(_course, store));
+    if (_store case final store? when mounted) {
+      setState(() {
+        _status = statusOf(_course, store);
+        _loadMastery(store);
+      });
+    }
   }
   void _start() {
     final prefs = _prefs, store = _store;
@@ -457,7 +470,7 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
           constraints: const BoxConstraints(maxWidth: 760),
           child: SizedBox(width: double.infinity, child: Align(alignment: Alignment.topLeft, heightFactor: 1,
             child: _LessonView(index: _index, entry: _entries[part.entry], part: part,
-              marks: _marks, onMark: _editMark, onFormula: _toggleFormula))),
+              mastery: _mastery[_entries[part.entry].lesson.number], marks: _marks, onMark: _editMark, onFormula: _toggleFormula))),
         )),
       ),
     });
@@ -599,10 +612,11 @@ class _LessonView extends StatelessWidget {
   final _Index index;
   final _Entry entry;
   final _Part part;
+  final Mastery? mastery;
   final Map<String, List<List<int>>> marks;
   final MarkCallback onMark;
   final void Function(String) onFormula;
-  const _LessonView({required this.index, required this.entry, required this.part, required this.marks, required this.onMark, required this.onFormula});
+  const _LessonView({required this.index, required this.entry, required this.part, required this.mastery, required this.marks, required this.onMark, required this.onFormula});
   Lesson get lesson => entry.lesson;
 
   /// The parts of a lesson in the order of the page.
@@ -620,7 +634,7 @@ class _LessonView extends StatelessWidget {
       lead('Solution');
       blocks(example.solution);
     }
-    add((_, view, ink, dark) => view._header(ink, dark));
+    add((context, view, ink, dark) => view._header(context, ink, dark));
     blocks(lesson.general);
     for (final (label, example) in lesson.examples) {
       add((_, view, ink, _) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -707,7 +721,7 @@ class _LessonView extends StatelessWidget {
     child: Text(text, style: TextStyle(color: ink, fontSize: 17, fontWeight: FontWeight.w800)),
   );
 
-  Widget _header(Color ink, bool dark) {
+  Widget _header(BuildContext context, Color ink, bool dark) {
     final script = index.script, accent = dark ? _ReadingScreenState.blue : const Color(0xff0369a1);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       if (entry.first) Container(
@@ -722,7 +736,13 @@ class _LessonView extends StatelessWidget {
         ]),
       ),
       const SizedBox(height: 23),
-      Text(lesson.number, style: TextStyle(color: ink, fontWeight: FontWeight.w700, letterSpacing: 1.0)),
+      Row(spacing: 7, children: [
+        Text(lesson.number, style: TextStyle(color: ink, fontWeight: FontWeight.w700, letterSpacing: 1.0)),
+        if (mastery case final one? when one != Mastery.open) ...[
+          Container(width: 10, height: 10, margin: const EdgeInsets.only(left: 6), decoration: BoxDecoration(color: Look(context).of(one), shape: BoxShape.circle)),
+          Expanded(child: Text(one.label, style: TextStyle(color: Look(context).of(one), fontSize: 13, fontWeight: FontWeight.w600))),
+        ],
+      ]),
       const SizedBox(height: 5),
       Text(lesson.title, style: TextStyle(fontSize: 21, fontWeight: FontWeight.w700, color: ink)),
       const SizedBox(height: 10),

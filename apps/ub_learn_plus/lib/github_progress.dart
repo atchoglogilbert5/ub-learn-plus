@@ -54,6 +54,11 @@ Json progressSnapshot(ProgressStore store, {Json? previous}) {
             },
         'final': {'data': store.running(course, null), 'updatedAt': store.runningUpdated(course, null)},
       },
+      'results': {
+        ...(old?['results'] as Json? ?? {}),
+        for (final section in [if (script != null) for (var i = 0; i < script.sheets.length; i++) script.numberOf(i), null])
+          '${section ?? 'final'}': {'data': store.result(course, section), 'updatedAt': store.resultUpdated(course, section)},
+      },
     };
   }
   return {'version': 1, 'courses': entries};
@@ -81,12 +86,12 @@ Future<void> mergeProgress(ProgressStore store, Json cloud) async {
         throw const FormatException('Invalid sheet score');
       }
     }
-    final attempts = row['attempts'];
-    if (attempts != null) {
-      if (attempts is! Json) throw const FormatException('Invalid attempts');
-      for (final attempt in attempts.values) {
-        if (attempt is! Json || (attempt['data'] != null && attempt['data'] is! String) || attempt['updatedAt'] is! int) {
-          throw const FormatException('Invalid running test');
+    for (final tests in [row['attempts'], row['results']]) {
+      if (tests == null) continue;
+      if (tests is! Json) throw const FormatException('Invalid attempts');
+      for (final test in tests.values) {
+        if (test is! Json || (test['data'] != null && test['data'] is! String) || test['updatedAt'] is! int) {
+          throw const FormatException('Invalid running test or result');
         }
       }
     }
@@ -111,14 +116,12 @@ Future<void> mergeProgress(ProgressStore store, Json cloud) async {
       }
     }
     if (row['finalTest'] case final int score) await store.mergeBest(course, null, score);
-    final attempts = row['attempts'] as Json?;
-    if (attempts != null) {
-      for (final entry in attempts.entries) {
-        final section = entry.key == 'final' ? null : int.tryParse(entry.key);
-        if (entry.key != 'final' && (section == null || script == null ||
+    for (final (tests, merge) in [(row['attempts'], store.mergeRunning), (row['results'], store.mergeResult)]) {
+      for (final MapEntry(:key, :value) in (tests as Json? ?? {}).entries) {
+        final section = key == 'final' ? null : int.tryParse(key);
+        if (key != 'final' && (section == null || script == null ||
             !List.generate(script.sheets.length, script.numberOf).contains(section))) continue;
-        final attempt = entry.value as Json;
-        await store.mergeRunning(course, section, attempt['data'] as String?, attempt['updatedAt'] as int);
+        await merge(course, section, (value as Json)['data'] as String?, value['updatedAt'] as int);
       }
     }
   }
