@@ -44,6 +44,26 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
     await tester.pumpAndSettle();
     expect(controller.offset, closeTo(initial, 1));
+    // A key moves the text a little in every frame, and a held one at an even speed.
+    Future<List<double>> frames(int count) async => [for (var i = 0; i < count; i++) await () async {
+      final before = controller.offset;
+      await tester.pump(const Duration(milliseconds: 16));
+      return controller.offset - before;
+    }()];
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pump();
+    final start = await frames(20);
+    expect(start.every((one) => one > 0 && one < 20), isTrue, reason: '$start');
+    await tester.sendKeyRepeatEvent(LogicalKeyboardKey.arrowDown);
+    final held = await frames(20);
+    expect(held.every((one) => one > 10 && one < 16), isTrue, reason: '$held');
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pumpAndSettle();
+    final stopped = controller.offset;
+    await tester.pump(const Duration(seconds: 1));
+    expect(controller.offset, stopped);
+    controller.jumpTo(initial);
+    await tester.pumpAndSettle();
 
     final first = find.byKey(const ValueKey('outline-toggle-lesson:1.1'));
     final second = find.byKey(const ValueKey('outline-toggle-lesson:1.2'));

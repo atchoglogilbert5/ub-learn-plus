@@ -86,7 +86,7 @@ final mathsStarted = <String, Object>{startedKeyFor(mathematik1): true};
 
 void main() {
   setUp(() {
-    SharedPreferences.setMockInitialValues(mathsStarted);
+    SharedPreferences.setMockInitialValues({...mathsStarted, 'reader.autoRed': true});
     ProgressStore.useMemory();
   });
   testWidgets('top progress circle stays fixed, a blue word opens its theory and reading position saves', (tester) async {
@@ -620,6 +620,22 @@ void main() {
     expect({for (final id in later.take(worked + 1)) of(id)}, {Clarity.unclear});
     expect(of(later[worked + 2]), Clarity.open);
     expect(tester.takeException(), isNull);
+  });
+  testWidgets('without auto red, scrolling marks nothing, and the menu turns it on', (tester) async {
+    SharedPreferences.setMockInitialValues(mathsStarted);
+    await openMaths(tester);
+    final store = await ProgressStore.open();
+    final list = tester.widget<CustomScrollView>(find.byType(CustomScrollView)).controller!;
+    Future<void> down() async { for (var i = 0; i < 6; i++) { list.jumpTo(list.offset + 300); await tester.pumpAndSettle(); } }
+    await down();
+    expect(store.unclear(mathematik1), isEmpty);
+    await tester.tap(find.byKey(const ValueKey('more')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('auto-red')));
+    await tester.pumpAndSettle();
+    await down();
+    expect(store.unclear(mathematik1), isNotEmpty);
+    expect((await SharedPreferences.getInstance()).getBool('reader.autoRed'), isTrue);
   });
   testWidgets('before Start reading nothing becomes red by scrolling', (tester) async {
     await openMaths(tester, 'functional_programming');

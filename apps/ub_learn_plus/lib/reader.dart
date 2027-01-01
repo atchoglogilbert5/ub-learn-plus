@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'dart:ui' show FontFeature;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter_math_fork/flutter_math.dart' as tex;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -15,7 +16,9 @@ import 'diagram_view.dart';
 import 'effort.dart';
 import 'figure_view.dart';
 import 'look.dart';
+import 'app_settings.dart';
 import 'auto_scroll.dart';
+import 'glide.dart';
 import 'more_button.dart';
 import 'points.dart' show pointsClock;
 import 'progress.dart';
@@ -277,6 +280,7 @@ class ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserve
   late final List<double> _starts = _index.starts;
   Course get _course => widget.script.course;
   final ScrollController _scroll = ScrollController();
+  late final Glide _glide = Glide(_scroll);
   final ValueNotifier<double> _progress = ValueNotifier(0);
   // Whether the text scrolls by itself.
   final ValueNotifier<bool> _auto = ValueNotifier(false);
@@ -311,13 +315,11 @@ class ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserve
     if (entry >= 0) _goToPart(_parts.indexWhere((part) => part.entry == entry));
   }
   void desktopSearch() => openSearch(context, widget.script, _entries[_parts[_near].entry].lesson);
-  void desktopScroll(int direction, {bool page = false}) {
+  void desktopScroll(LogicalKeyboardKey key, int direction, {bool page = false}) {
     if (!widget.desktop || !widget.visible || !_scroll.hasClients || _restoring) return;
     final position = _scroll.position;
     if (!position.hasContentDimensions) return;
-    final delta = direction * (page ? position.viewportDimension * .85 : 72.0);
-    final target = (position.pixels + delta).clamp(position.minScrollExtent, position.maxScrollExtent).toDouble();
-    if (target != position.pixels) _scroll.jumpTo(target);
+    _glide.press(key, direction * (page ? position.viewportDimension * .85 : 72.0), page ? 2400 : 800);
   }
   void _reportDesktopSheet() {
     if (widget.desktop && widget.visible && widget.desktopSheet != null) {
@@ -370,6 +372,7 @@ class ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserve
     await GithubProgressSync.instance.initialize(store);
     if (!mounted) return;
     _prefs = prefs;
+    AppSettings.autoRed.value = prefs.getBool(AppSettings.autoRedKey) ?? false;
     loadProgressLook(prefs);
     _store = store;
     _status = statusOf(_course, store);
@@ -532,12 +535,12 @@ class ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserve
     _saveTimer?.cancel();
     _saveTimer = Timer(const Duration(milliseconds: 350), _saveProgress);
   }
-  // What was scrolled past without a mark is not clear. If a test above closes, the text moves without a scroll, and that does not count.
+  // What was scrolled past without a mark is not clear, if the reader wants that. If a test above closes, the text moves without a scroll, and that does not count.
   void _markPassed(int first) {
     _countPage(_index.parts[first].entry);
     final seen = _seen, offset = _scroll.offset;
     _seen = (part: first, offset: offset);
-    if (seen == null || !_tracking || first <= seen.part || offset <= seen.offset) return;
+    if (!AppSettings.autoRed.value || seen == null || !_tracking || first <= seen.part || offset <= seen.offset) return;
     for (final (:id, :end) in _index.checks) {
       if (end > seen.part && end <= first && clarityOf(_marks[id]) == Clarity.open) _setMarks(id, (red: const [[0, 1]], green: const []));
     }
@@ -577,6 +580,7 @@ class ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserve
     final index = _index.partAt(target), starts = _index.partStarts;
     final length = starts[index + 1] - starts[index];
     final fraction = length <= 0 ? 0.0 : ((target - starts[index]) / length).clamp(0.0, 1.0);
+    _glide.stop();
     _restoring = true;
     _seen = null;
     setState(() => _anchor = _near = index);
@@ -614,6 +618,7 @@ class ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserve
     _goToPart(index);
   }
   void _goToPart(int index) {
+    _glide.stop();
     _restoring = true;
     _seen = null;
     setState(() => _anchor = _near = index);
@@ -658,6 +663,7 @@ class ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserve
     _saveTimer?.cancel();
     _saveProgress();
     _scroll.removeListener(_scheduleUpdate);
+    _glide.dispose();
     _scroll.dispose();
     _progress.dispose();
     _auto.dispose();
@@ -726,6 +732,9 @@ class ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserve
             maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: accent, fontSize: 13))),
           Text('${(share * 100).round()}%', style: TextStyle(color: accent, fontSize: 12)),
           IconButton(tooltip: 'Contents and review', onPressed: _openContents, icon: const Icon(Icons.list, size: 19)),
+          ValueListenableBuilder(valueListenable: AppSettings.autoRed, builder: (context, on, _) => IconButton(key: const ValueKey('auto-red'),
+            tooltip: on ? 'Auto red is on: what you scroll past turns red' : 'Auto red is off', onPressed: () => AppSettings.setAutoRed(!on),
+            icon: Icon(on ? Icons.error : Icons.error_outline, size: 19, color: on ? Look(context).danger : ink))),
           IconButton(tooltip: 'Auto scroll', onPressed: () => setState(() => _auto.value = !_auto.value),
             icon: Icon(_auto.value ? Icons.pause : Icons.keyboard_double_arrow_down, size: 19, color: _auto.value ? accent : ink)),
         ]),
@@ -911,6 +920,7 @@ class ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserve
           Positioned(right: 4, child: MoreButton(actions: [
             (key: 'search-theory', icon: Icons.search, name: 'Search', on: false, open: () => openSearch(context, widget.script, _entries[_index.entryAt(_progress.value)].lesson)),
             (key: 'auto-scroll', icon: Icons.keyboard_double_arrow_down_rounded, name: 'Auto scroll', on: _auto.value, open: () => setState(() => _auto.value = !_auto.value)),
+            (key: 'auto-red', icon: Icons.error_outline, name: 'Auto red', on: AppSettings.autoRed.value, open: () => setState(() => AppSettings.setAutoRed(!AppSettings.autoRed.value))),
           ])),
           ])),
           Expanded(

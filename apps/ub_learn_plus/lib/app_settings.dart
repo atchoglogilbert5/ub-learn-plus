@@ -18,6 +18,14 @@ class AppSettings {
     await (await SharedPreferences.getInstance()).setString(themeKey, mode.name);
   }
 
+  /// Whether a concept that is scrolled past without a mark becomes red. Off until it is turned on.
+  static const autoRedKey = 'reader.autoRed';
+  static final autoRed = ValueNotifier(false);
+  static void setAutoRed(bool on) {
+    autoRed.value = on;
+    unawaited(SharedPreferences.getInstance().then((prefs) => prefs.setBool(autoRedKey, on)));
+  }
+
   // Windows opens every program of this list after the sign-in. It belongs to this user only, so no administrator is needed.
   static const _run = r'HKCU\Software\Microsoft\Windows\CurrentVersion\Run', _name = 'Copilot.UBLearnPlus';
   static Future<ProcessResult> Function(List<String> arguments) registry = (arguments) => Process.run('reg', arguments);

@@ -73,6 +73,7 @@ jobs:
           Root: HKCU; Subkey: "Software\Classes\com.ub.ublearnplus"; ValueType: string; ValueName: ""; ValueData: "URL:Copilot GitHub callback"; Flags: uninsdeletekey
           Root: HKCU; Subkey: "Software\Classes\com.ub.ublearnplus"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""
           Root: HKCU; Subkey: "Software\Classes\com.ub.ublearnplus\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\Copilot.exe"" ""%1"""
+          Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "Copilot.UBLearnPlus"; Flags: dontcreatekey uninsdeletevalue
           [Run]
           Filename: "{app}\Copilot.exe"; Description: "Launch Copilot"; WorkingDir: "{app}"; Flags: nowait postinstall skipifsilent
           '@.Replace('VERSION_PLACEHOLDER', $env:VERSION) | Set-Content installer.iss -Encoding utf8
