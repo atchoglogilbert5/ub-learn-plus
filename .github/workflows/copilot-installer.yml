@@ -92,6 +92,28 @@ jobs:
           $process = Start-Process -FilePath "$app\Copilot.exe" -WorkingDirectory $app -PassThru
           Start-Sleep -Seconds 8
           if ($process.HasExited) { throw "Copilot exited at startup: $($process.ExitCode)" }
+          # On a desktop supporting caption colors, verify the live native window is black.
+          Add-Type -TypeDefinition @'
+          using System;
+          using System.Runtime.InteropServices;
+          public static class CopilotCaptionCheck {
+            [DllImport("dwmapi.dll")]
+            public static extern int DwmGetWindowAttribute(IntPtr hwnd, int attribute, out uint value, int size);
+          }
+          '@
+          $process.Refresh()
+          if ($process.MainWindowHandle -ne [IntPtr]::Zero) {
+            [uint32]$caption = 0
+            $result = [CopilotCaptionCheck]::DwmGetWindowAttribute($process.MainWindowHandle, 35, [ref]$caption, 4)
+            if ($result -eq 0) {
+              if ($caption -ne 0) { throw "Expected a pure black title bar, got COLORREF $caption" }
+              Write-Host 'Native title bar verified as pure black.'
+            } else {
+              Write-Warning 'Explicit caption color unsupported on this Windows runner.'
+            }
+          } else {
+            Write-Warning 'No interactive top-level window handle available for caption query.'
+          }
           Stop-Process -Id $process.Id -Force
       - uses: actions/upload-artifact@v4
         with:

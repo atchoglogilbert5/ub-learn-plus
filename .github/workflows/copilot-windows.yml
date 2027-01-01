@@ -49,6 +49,35 @@ jobs:
           Set-Content windows/runner/main.cpp ($main.Replace('L"ub_learn_plus"', 'L"Copilot"')) -Encoding utf8NoBOM
           $rc = Get-Content windows/runner/Runner.rc -Raw
           Set-Content windows/runner/Runner.rc ($rc.Replace('ub_learn_plus.exe','Copilot.exe').Replace('ub_learn_plus','Copilot')) -Encoding utf8NoBOM
+          # Match the Flutter Windows dark theme, including the native non-client area.
+          # Keep the actual Windows frame: snapping, resizing and caption buttons remain native.
+          $windowPath = 'windows/runner/win32_window.cpp'
+          $window = Get-Content $windowPath -Raw
+          $themePattern = '(?s)void Win32Window::UpdateTheme\(HWND const window\) \{.*?\r?\n\}'
+          if ([regex]::Matches($window, $themePattern).Count -ne 1) { throw 'Windows theme method not found' }
+          $theme = @'
+          void Win32Window::UpdateTheme(HWND const window) {
+            // Copilot's Windows workspace currently always uses dark mode.
+            BOOL dark = TRUE;
+            if (FAILED(DwmSetWindowAttribute(window, DWMWA_USE_IMMERSIVE_DARK_MODE,
+                                             &dark, sizeof(dark)))) {
+              // Older Windows 10 builds used attribute 19.
+              DwmSetWindowAttribute(window, 19, &dark, sizeof(dark));
+            }
+            // Windows 11 caption, text and border colors. Older builds simply
+            // ignore unsupported attributes and keep the native dark caption.
+            const COLORREF caption = RGB(0, 0, 0);
+            const COLORREF text = RGB(255, 255, 255);
+            const COLORREF border = RGB(48, 48, 48);
+            DwmSetWindowAttribute(window, 35, &caption, sizeof(caption));
+            DwmSetWindowAttribute(window, 36, &text, sizeof(text));
+            DwmSetWindowAttribute(window, 34, &border, sizeof(border));
+          }
+          '@
+          $window = [regex]::Replace($window, $themePattern, $theme)
+          # The generated theme-registry constants are no longer used.
+          $window = [regex]::Replace($window, '(?s)/// Registry key for app theme preference\..*?constexpr const wchar_t kGetPreferredBrightnessRegValue\[\] = L"AppsUseLightTheme";\r?\n', '')
+          Set-Content $windowPath $window -Encoding utf8NoBOM
       - name: Restore dependencies and analyze
         working-directory: apps/ub_learn_plus
         shell: pwsh
