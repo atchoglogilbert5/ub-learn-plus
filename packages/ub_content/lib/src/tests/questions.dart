@@ -23,7 +23,7 @@ import '../script.dart';
 import 'code_task.dart';
 import 'databases_sheets.dart';
 import 'figures.dart';
-import 'formal_logic_practice.dart';
+import 'formal_logic_sheets.dart';
 import 'functional_programming_programs.dart';
 import 'functional_programming_sheets.dart';
 import 'mathematik_1_sheets.dart';
@@ -130,24 +130,30 @@ Question _parse(String block, bool likeSheet) {
     options: [...correct, ...wrong], typed: typed, explanation: explanation, likeSheet: likeSheet);
 }
 
-/// Puts each program behind the other questions of its Aufgabe.
-List<Question> _withPrograms(List<Question> all, String programs) {
-  final result = [...all];
-  for (final (:place, :title, :explanation, :task) in parseCodeTasks(programs)) {
-    final [own, theory] = place.split(' > ');
-    final [lesson, ...parts] = own.split(' ');
-    final question = Question(lesson: lesson, theory: theory, sheetParts: parts.isEmpty ? const [] : parts.join(' ').split('; '), text: title, explanation: explanation, program: task, likeSheet: true);
-    result.insert(result.lastIndexWhere((q) => q.lesson == lesson) + 1, question);
-  }
-  return result;
+Question _program(({String place, String title, String explanation, CodeTask task}) one) {
+  final [own, theory] = one.place.split(' > ');
+  final [lesson, ...parts] = own.split(' ');
+  return Question(lesson: lesson, theory: theory, sheetParts: parts.isEmpty ? const [] : parts.join(' ').split('; '), text: one.title,
+    explanation: one.explanation, program: one.task, likeSheet: true);
 }
 
+/// Questions and programs in one text, in the order of the sheet.
+List<Question> _mixed(String source) => [
+  for (final block in source.trim().split(RegExp(r'\n\n(?=# )')))
+    ...block.contains('\n```solution\n') ? parseCodeTasks(block).map(_program) : parseQuestions(block, likeSheet: true),
+];
+
+/// Programs to practise in the course, by course id. They are like the ones on the sheets, which stand only in the tests.
+final Map<String, List<Question>> practicePrograms = {
+  'functional_programming': [...parseCodeTasks(functionalProgrammingPrograms).map(_program)],
+};
+
 /// The test questions of every course with content, by course id. Where a course has
-/// exercise sheets, they are only tasks like those: together all parts of all sheets.
+/// exercise sheets, they are the tasks of those: all parts of all sheets, in their order.
 final Map<String, List<Question>> questions = {
   'mathematik_1': parseQuestions(mathematik1SheetQuestions, likeSheet: true),
-  'functional_programming': _withPrograms(parseQuestions(functionalProgrammingSheetQuestions, likeSheet: true), functionalProgrammingPrograms),
-  'formal_logic': parseQuestions(formalLogicPracticeQuestions, likeSheet: true),
+  'functional_programming': _mixed(functionalProgrammingSheetQuestions),
+  'formal_logic': parseQuestions(formalLogicSheetQuestions, likeSheet: true),
   'bwl': parseQuestions([bwl1Questions, bwl2Questions, bwl3Questions, bwl4Questions, bwl5Questions, bwl6Questions, bwl7Questions, bwl8Questions, bwl9Questions].join('\n')),
   'vwl': parseQuestions([vwl1Questions, vwl2Questions, vwl3Questions, vwl4Questions, vwl5Questions, vwl6Questions, vwl7Questions, vwl8Questions, vwl10Questions].join('\n')),
   'databases': parseQuestions(databasesSheetQuestions, likeSheet: true),

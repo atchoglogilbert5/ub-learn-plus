@@ -229,6 +229,10 @@ void main() {
     expect([for (final block in levels.whereType<TextBlock>()) block.id], [for (var i = 0; i < 6; i++) '9.4:t$i']);
     expect((levels.whereType<FigurePlace>().single.id, levels.whereType<FigurePlace>().single.key), ('9.4:t@grid', '9.4:grid'));
     expect(() => parseBlocks('x', '### A\n\none'), throwsFormatException);
+    // After a text is taken out, the others keep their ids, and with them the marks of the readers.
+    final kept = parseBlocks('x', '## A {h2}\n\n~3\nthree\n\nfour\n\n### B {h3i}\n~9\n- nine\n- ten\n\n## C\n\neleven');
+    expect(kept.map((b) => b.id), ['xh2', 'x3', 'x4', 'xh3i', 'x9', 'x10', 'xh4', 'x11']);
+    expect([for (final block in kept.whereType<HeadingBlock>()) block.title], ['A', 'B', 'C']);
   });
   test('every course has a unique id and a picture', () {
     expect(courses.map((c) => c.id).toSet(), hasLength(courses.length));
@@ -244,6 +248,24 @@ void main() {
         final titles = [for (final block in lessons[number]!.general) if (block is HeadingBlock) block.position];
         expect(places.where((place) => place.isNotEmpty), everyElement(isIn(titles)), reason: '$key $number');
         expect(lessons[number]!.explained.where((one) => one.example != null), hasLength(lessons[number]!.examples.length), reason: '$key $number');
+      }
+    }
+  });
+  test('the lengths of removed texts belong to lessons that exist', () {
+    for (final MapEntry(:key, :value) in removedLengths.entries) {
+      final lessons = {for (final sheet in scripts[key]!.sheets) for (final lesson in sheet.lessons) lesson.number};
+      expect(value.keys.where((number) => !lessons.contains(number)), isEmpty, reason: key);
+    }
+  });
+  test('no id stands twice, and no concept is empty', () {
+    for (final MapEntry(:key, :value) in scripts.entries) {
+      for (final lesson in value.sheets.expand((sheet) => sheet.lessons)) {
+        final ids = [for (final block in lesson.general) block.id];
+        expect(ids.toSet(), hasLength(ids.length), reason: '$key ${lesson.number}');
+        for (final concept in lesson.concepts) {
+          final next = lesson.general.skip(lesson.general.indexOf(concept) + 1).firstOrNull;
+          expect(next != null && next is! HeadingBlock, isTrue, reason: '$key ${lesson.number} ${concept.title}');
+        }
       }
     }
   });

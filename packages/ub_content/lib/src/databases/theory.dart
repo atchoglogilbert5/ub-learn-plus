@@ -426,17 +426,21 @@ Some sentences pass through two relationship sets, such as all persons who touch
 ''',
   '2.2': r'''
 ## Special attributes
+
 ### Symbols for special attributes
+
 Not every attribute is one simple value. The E-R model has a symbol for each case.
 
 @ symbols
 
 ### Composite attribute
+
 A composite attribute (zusammengesetztes Attribut) consists of named parts. An address consists of postcode, street and number. The parts are ellipses attached to the main ellipse.
 
 @ parts
 
 ### Multivalued attribute
+
 A multivalued attribute (mehrwertiges Attribut) can have several values for one entity, for example several phone numbers. It is drawn as a double ellipse. Words like "some", "several" or "various" in the text are a hint.
 
 ```er
@@ -454,7 +458,9 @@ Theatre -- seats
 ```
 
 ## Weak entity set
+
 ### Entity with an owner
+
 A weak entity set (schwache Entitätsmenge) has no key of its own. Its entities can only be identified together with another entity, the owner (Besitzer). A seat number like 12 exists in every hall, so a seat needs its hall.
 
 It is drawn as a double rectangle. The connection to the owner is a double diamond, the identifying relationship set (identifizierende Beziehungsmenge). Every weak entity has exactly one owner, so its range is `[1..1]`.
@@ -462,15 +468,17 @@ It is drawn as a double rectangle. The connection to the owner is a double diamo
 @ seats
 
 ### Discriminator
+
 The discriminator (Diskriminator) is the attribute that tells apart the weak entities of the same owner. It is underlined with a dotted line.
 
 @ rooms
 
 ### Key of a weak entity set
-The full key consists of the complete key of the owner and the discriminator.
 
+The full key consists of the complete key of the owner and the discriminator. Other tables that refer to it copy all these columns together as one foreign key.
 $$! \text{key}=\text{key of the owner}+\text{discriminator} $$
 
+~9
 ```er
 key name 0 0
 entity Hall 0 1
@@ -484,11 +492,13 @@ Seat -- number
 ```
 
 ### Chains of weak entity sets
+
 The owner can be weak itself. Then its complete key is passed on. A seat in a hall of a theatre needs the key of the theatre, the discriminator of the hall and its own number.
 
 @ keys
 
 ## Specialisation in the text
+
 Two questions decide how the ISA triangle is drawn.
 
 | Text | Drawing |
@@ -500,6 +510,7 @@ Two questions decide how the ISA triangle is drawn.
 The two questions are independent. "At most one" means disjoint and partial. "Exactly one" means disjoint and total. "And/or" with "every" means overlapping and total.
 
 ## Words and ranges
+
 The range stands next to the entity set about which the sentence speaks.
 
 | Text about one entity | Range |
@@ -512,6 +523,7 @@ The range stands next to the entity set about which the sentence speaks.
 A passive sentence speaks about its subject too. "A hall is entered by at most 300 persons" gives the range next to Hall.
 
 ## Modelling a longer text
+
 Work through the text sentence by sentence.
 
 #1. Draw a rectangle for every noun with own properties.
@@ -523,6 +535,7 @@ Work through the text sentence by sentence.
 ''',
   '2.3': r'''
 ## From entity set to relation
+
 The logical design translates an E-R diagram into the relational model. A strong entity set becomes one relation (Relation) with all simple attributes. Its key stays the primary key.
 
 The relation is written as a relation schema (Relationenschema). Key attributes are underlined.
@@ -532,7 +545,9 @@ $$ ⟦Hall(‹name›, floor)⟧ $$
 @ schema
 
 ## Weak entity set as a relation
+
 ### Key of the owner in the relation
+
 The relation of a weak entity set also contains the primary key of its owner. Without it, two weak entities of different owners could look the same.
 
 - The primary key is the key of the owner together with the discriminator.
@@ -545,48 +560,52 @@ Here `Seat.name` refers to `Hall.name`.
 @ weak
 
 ### Identifying relationship set
+
 The double diamond needs no relation of its own. The foreign key in the weak relation already stores which owner belongs to it.
 
 @ notable
 
 ## Guaranteeing the ranges
-### Ranges in the tables
-A translation is only complete if the tables also keep the ranges of the diagram.
 
-### Exactly one owner
+### Exactly one owner {h5}
+
+~10
 The range `[1..1]` at the weak side is guaranteed automatically. The owner's key is part of the primary key, so it cannot be empty, and one row can hold only one owner.
 
 @ owner
 
 ### Lower bound 0
+
 The range `[0..*]` at the owner allows an owner without weak entities. Two relations are enough: the owner simply does not appear in the second one.
 
 @ noseats
 
 ### Lower bound 1
+
 The range `[1..*]` demands at least one weak entity for every owner. The foreign key does not check this. It only looks from the weak row to the owner, never back.
 
 @ bounds
 
 ## Total participation in tables
-### Two ways for total participation
-There are two ways to make sure that every owner takes part (totale Teilnahme).
 
-### One common relation
-Put the attributes of the owner and of the weak entity into one relation. A row exists only if both parts exist, so an owner without a weak entity cannot be stored.
+### One common relation {h9}
 
+~25
+To make sure that every owner takes part (totale Teilnahme), put the attributes of the owner and of the weak entity into one relation. A row exists only if both parts exist, so an owner without a weak entity cannot be stored.
 $$ ⟦HallSeat(‹name›, ‹number›, floor, row)⟧ $$
-
 The price is redundancy (Redundanz): the floor of a hall is repeated for each of its seats.
 
 @ repeated
 
 ### Separate relations with a check
+
+~17
 Keep two relations and add a rule: every key of the owner must occur in the weak relation. The DBMS must check this rule at the end of a transaction (Transaktion), because the owner and its first weak entity cannot be inserted at the same moment.
 
 $$ ⟦π[name](Hall)⟧\subseteq⟦π[name](Seat)⟧ $$
 
 ## Translating step by step
+
 Compare the finished tables with both lower bounds.
 
 #1. Write the relation of the owner and underline its key.
@@ -597,21 +616,24 @@ Compare the finished tables with both lower bounds.
 ''',
   '3.1': r'''
 ## Relational algebra
+
 ### Calculating with tables
+
 Relational algebra (relationale Algebra) is a calculation with tables. Every operation takes one or two relations and gives a new relation. So the result of one operation can be the input of the next one.
 
 @ nestedops
 
 ### Relations as sets
+
 A relation is a set of rows. Two equal rows count only once, and the rows have no order.
 
 @ onlyonce
 
 ## Operations on one relation
-### Changing a single table
-These operations change the rows, the columns or the names of a single table.
 
-### Selection
+### Selection {h4}
+
+~3
 The selection (Selektion) $\sigma$ keeps the rows that fulfil a condition. All columns stay.
 
 $$ ⟦σ[minutes ≥ 90](Film)⟧ $$
@@ -621,6 +643,7 @@ Conditions can be combined with $\land$ (and) and $\lor$ (or).
 @ rows
 
 ### Projection
+
 The projection (Projektion) $\pi$ keeps the named columns. Rows that become equal are merged into one.
 
 $$ ⟦π[title](Film)⟧ $$
@@ -628,6 +651,7 @@ $$ ⟦π[title](Film)⟧ $$
 @ t8
 
 ### Renaming
+
 The renaming (Umbenennung) $\rho$ gives a relation and its columns new names. The rows stay the same. It is needed when two columns must have the same name for a join, or different names for a product.
 
 $$ ⟦ρ[D(personID, films)](π[director, filmID](Film))⟧ $$
@@ -635,17 +659,16 @@ $$ ⟦ρ[D(personID, films)](π[director, filmID](Film))⟧ $$
 @ names
 
 ## Operations on two relations
-### Connecting two tables
-Two tables can be connected through their columns or compared row by row.
 
-@ joincompare
+### Cartesian product {h8}
 
-### Cartesian product
+~11
 The Cartesian product (kartesisches Produkt) $\times$ puts every row of the first table next to every row of the second. With 4 and 6 rows it has 24 rows. Most of them do not belong together, so a selection usually follows.
 
 @ product
 
 ### Natural join
+
 The natural join (natürlicher Verbund) $\bowtie$ puts two rows together if they agree in all columns with the same name. Such a column appears once. A row without a partner disappears.
 
 $$ ⟦Film ⋈ Rating⟧ $$
@@ -653,6 +676,7 @@ $$ ⟦Film ⋈ Rating⟧ $$
 @ t10
 
 ### Product with selection
+
 A join by columns with different names is written as a product and a selection. The condition says which rows belong together.
 
 $$ ⟦σ[personID = director](Person × Film)⟧ $$
@@ -660,6 +684,7 @@ $$ ⟦σ[personID = director](Person × Film)⟧ $$
 @ pairsfirst
 
 ### Set operations
+
 Union (Vereinigung) $\cup$, intersection (Schnitt) $\cap$ and difference (Differenz) $-$ need two tables with the same columns.
 
 | Operation | Keeps a row if it is |
@@ -674,6 +699,7 @@ The difference answers questions with "not" or "none". First take all, then remo
 @ sets
 
 ### Division
+
 The division (Division) $\div$ answers questions with "for all". $R\div S$ gives the values that occur in $R$ together with every single row of $S$.
 
 $$ ⟦π[personID, filmID](Rating) ÷ π[filmID](Film)⟧ $$
@@ -683,12 +709,15 @@ This gives the persons who have rated all films.
 @ divide
 
 ## Aggregation
+
 ### One value from many rows
+
 An aggregation (Aggregation) $\mathcal{G}$ calculates one value from many rows. The functions are count, sum, min, max and avg.
 
 @ onevalue
 
 ### Aggregation over the whole table
+
 Without an index on the left there is one result row for the whole table.
 
 $$ ⟦𝒢[max(minutes)](Film)⟧ $$
@@ -696,18 +725,21 @@ $$ ⟦𝒢[max(minutes)](Film)⟧ $$
 @ onerow
 
 ### Aggregation by groups
-An attribute on the left of $\mathcal{G}$ forms groups. Each different value gives one row with its own result.
 
+An attribute on the left of $\mathcal{G}$ forms groups. Each different value gives one row with its own result. "For each director" in a task means such a grouping.
 $$ ⟦[director]𝒢[count(filmID)](Film)⟧ $$
 
 @ groups
 
 ### Comparing with an aggregate
+
+~27
 The result of an aggregation is a table too. To compare it with single rows, put it next to them with a product and select the rows where both values agree. So you find the row to which a maximum belongs.
 
 @ nextto
 
 ## Reading an expression
+
 An expression is read from the inside to the outside.
 
 #1. Start with the innermost brackets and write down their columns.
@@ -720,28 +752,35 @@ An expression is read from the inside to the outside.
 ''',
   '3.2': r'''
 ## Planning a query
+
 ### Named steps
+
 An algebra expression is built from small steps. Each step gets a name with the arrow $\leftarrow$ and can be used later like a table.
 
 $$ ⟦A ← σ[minutes ≥ 90](Film)⟧ $$
 
 ### Finding the tables
+
 Collect the attributes that the question mentions. Write down their tables and the keys that connect them. If a foreign key has another name than the key, rename it or use a product with a selection.
 
 @ path
 
 ### Keeping the key
+
 Carry the key until the end. Two persons can have the same name, and a projection on the name would merge them too early.
 
 @ names
 
 ## Extreme values
+
 ### Rows with an extreme value
+
 Questions with "longest", "shortest" or "most" look for rows with an extreme value (Extremwert). Several rows can share it, and all of them belong to the result.
 
 @ tie
 
 ### Maximum without aggregation
+
 A row has the largest value if no other row is larger. So find all losers and take them away.
 
 #1. Rename a copy of the table, because it is compared with itself.
@@ -759,6 +798,7 @@ $$ ⟦L ← π[filmID](σ[minutes < longer](Film × B))⟧ $$
 $$ ⟦π[filmID](Film) − L⟧ $$
 
 ### Extremum with aggregation
+
 An aggregation gives only the value, not the row to which it belongs. So the value is calculated first and compared afterwards.
 
 #1. Calculate the minimum or maximum in a relation with one row.
@@ -768,11 +808,13 @@ An aggregation gives only the value, not the row to which it belongs. So the val
 @ t3
 
 ### Largest number of rows
+
 "The most films" needs two aggregations: count for each group, then take the maximum of these numbers. Join the maximum back to the numbers to find the group.
 
 @ t0
 
 ## Rows without a partner
+
 "Without a rating" is a difference: all keys minus the keys that occur in the other table. Join the remaining keys with the original table if you need more attributes.
 
 $$ ⟦π[filmID](Film) − π[filmID](Rating)⟧ $$
@@ -780,22 +822,22 @@ $$ ⟦π[filmID](Film) − π[filmID](Rating)⟧ $$
 @ minus
 
 ## Values for each group
-### Group and function
-"For each director" means a grouping. The group attribute stands on the left of $\mathcal{G}$, the function on the right.
 
-@ pergroup
+### Filter before the aggregation {h10}
 
-### Filter before the aggregation
+~22
 If only some rows may count, remove the others first. A sum over films without ratings must not see the rated films.
 
 @ order
 
 ### Set effect in sums and averages
+
 A relation contains no equal rows. If you project on director and minutes before the sum, two films of the same length become one row. Keep the key of the film in the table until the aggregation is done.
 
 @ lost
 
 ## Extremum inside a selection
+
 "The best rating of the shortest film" contains two extreme values. They must be found one after the other.
 
 #1. Find the rows with the first extreme value.
@@ -809,7 +851,9 @@ The order matters. The best rating of all may belong to a film that is not the s
 ''',
   '3.3': r'''
 ## Rules for the translation
+
 ### Table for the translation
+
 Every part of an E-R diagram has its place in the relational model. The ranges decide how many relations are needed.
 
 | E-R diagram | Relational model |
@@ -821,6 +865,7 @@ Every part of an E-R diagram has its place in the relational model. The ranges d
 | One-to-many | Foreign key on the "many" side |
 
 ### Multivalued attribute as a relation
+
 A cell holds only one value. So the values go into a separate relation with the key of the entity. Both columns together are the key.
 
 $$ ⟦Phone(‹matrNr›, ‹phone›)⟧ $$
@@ -828,12 +873,15 @@ $$ ⟦Phone(‹matrNr›, ‹phone›)⟧ $$
 @ phones
 
 ## Relationship sets
+
 ### Looking at the two maxima
+
 For a relationship set, look only at the two maxima. A maximum of 1 means that one side has a single partner.
 
 @ kinds
 
 ### Many-to-many relationship
+
 If both maxima are larger than 1 (viele-zu-viele), the relationship set becomes a relation. It contains the keys of both partners and its own attributes. Both keys together form the primary key.
 
 $$ ⟦attends(‹matrNr›, ‹courseID›, grade)⟧ $$
@@ -841,6 +889,7 @@ $$ ⟦attends(‹matrNr›, ‹courseID›, grade)⟧ $$
 @ many
 
 ### One-to-many relationship
+
 If one entity has at most one partner (eins-zu-viele), its relation can store this partner as a foreign key. A relation of its own would only need the key of this side.
 
 $$ ⟦Room(‹roomID›, buildingID)⟧ $$
@@ -850,16 +899,14 @@ With minimum 1 the foreign key must not be empty. With minimum 0 it may be `NULL
 @ store
 
 ### One-to-one relationship
+
 If both maxima are 1 (eins-zu-eins), one foreign key is enough. It must also be unique, or two rows could share the same partner. If both ranges are `[1..1]`, both entity sets can even become one common relation.
 
 @ unique
 
-### Relationship set with a weak entity set
-A weak entity set takes part with its complete key. All columns of this key are copied together and form one common foreign key.
+## Specialisation as relations {h8}
 
-@ wholekey
-
-## Specialisation as relations
+~12
 Each special entity set becomes a relation with the key of the general one and its own attributes. This key is also a foreign key.
 
 $$ ⟦Pet(‹petID›, name)⟧ $$
@@ -871,18 +918,20 @@ The attributes of the general set are stored only once. A join brings them back.
 @ isa
 
 ## Keys in the result
-### Unique and minimal
-A key must be unique and minimal.
 
-### Candidate key
+### Candidate key {h10}
+
+~17
 A candidate key (Schlüsselkandidat) is any set of attributes that is unique and minimal. One of them is chosen as the primary key. In a one-to-one relation both partner keys are candidates.
 
 @ choose
 
 ### List of foreign keys
+
 A foreign key is always named with its target, for example `Cat.petID` refers to `Pet.petID`. If the target key has several columns, all of them belong to the same foreign key.
 
 ## Translating a whole diagram
+
 A fixed order makes sure that nothing is forgotten.
 
 #1. Translate the strong entity sets. Resolve composite attributes.
@@ -1002,7 +1051,9 @@ Translate the question from the back to the front.
 ''',
   '4.1': r'''
 ## Creating a table
+
 ### Command CREATE TABLE
+
 `CREATE TABLE` defines the name of a table, its columns and its rules. The rules are called integrity constraints (Integritätsbedingungen). The DBMS refuses every row that breaks one of them.
 
 ```sql-text
@@ -1014,6 +1065,7 @@ CREATE TABLE Name (
 ```
 
 ### Data types
+
 The type (Datentyp) sets the domain of a column.
 
 | Type | Values |
@@ -1023,25 +1075,28 @@ The type (Datentyp) sets the domain of a column.
 | `BOOLEAN` | `TRUE`, `FALSE` or `NULL` |
 
 ### Primary key of several columns
+
 A key of one column can stand behind the column. A key of several columns gets its own line: `PRIMARY KEY (ship, minute)`. Only the combination must be unique then.
 
 @ combined
 
 ## Rules for one column
-### Rules for single values
-Most rules concern the values of a single column.
 
-### NULL and NOT NULL
+### NULL and NOT NULL {h5}
+
+~6
 `NULL` means unknown or missing (unbekannt). It is allowed by default. `NOT NULL` forbids it. The phrase "if known" in a text means that `NULL` stays allowed.
 
 @ unknown
 
 ### UNIQUE
+
 `UNIQUE` forbids equal values in different rows. A column can be `UNIQUE` without being the primary key. "Every ferry has a route, and no two have the same" needs both `NOT NULL` and `UNIQUE`.
 
 @ twokinds
 
 ### CHECK
+
 `CHECK` contains a condition that every row must fulfil.
 
 ```sql-text
@@ -1053,15 +1108,16 @@ A condition has three possible results. Only `FALSE` is refused. With `NULL` the
 @ check
 
 ## Rules for texts
-### Two tools for texts
-Two tools check the form of a text.
 
-### Length of a text
+### Length of a text {h9}
+
+~12
 `LENGTH(name)` gives the number of characters. It is compared like a number.
 
 @ count
 
 ### Pattern with LIKE
+
 `LIKE` compares a text with a pattern (Muster).
 
 | Sign | Stands for |
@@ -1074,6 +1130,7 @@ The pattern `'T-___'` fits all texts with T, a hyphen and three characters. The 
 @ pattern
 
 ### Forbidding a combination
+
 "Not both at the same time" is the negation of an "and".
 
 ```sql-text
@@ -1085,17 +1142,21 @@ One of the two letters alone is still allowed. `NOT LIKE '%X%' AND NOT LIKE '%Y%
 @ both
 
 ## Foreign keys
+
 ### Values from the other table
+
 `FOREIGN KEY (hall) REFERENCES Hall(hall)` allows only values that exist in the other table. Two columns may refer to the same table, for example a start and a destination. Each one needs its own line.
 
 @ twoways
 
 ### Order of creation
+
 A table can only refer to a table that exists. Create the tables without foreign keys first.
 
 @ first
 
 ### Referential actions
+
 A referential action (referentielle Aktion) says what happens to the referring rows when the referenced row is deleted or its key is changed. It stands behind the foreign key, in the table that refers.
 
 | Rule | Effect |
@@ -1109,6 +1170,7 @@ A referential action (referentielle Aktion) says what happens to the referring r
 @ t4
 
 ## From the text to the table
+
 Translate each sentence into exactly one rule.
 
 #1. Write the columns with their types and the primary key.
@@ -1120,12 +1182,15 @@ Translate each sentence into exactly one rule.
 ''',
   '4.2': r'''
 ## Joining several tables
+
 ### Way along the foreign keys
+
 The answer often lies in one table and the condition in another. The way between them follows the foreign keys.
 
 @ way
 
 ### JOIN with ON
+
 `JOIN ... ON` names the columns that belong together. Several joins follow each other.
 
 ```sql
@@ -1137,22 +1202,20 @@ FROM Timetable
 @ t3
 
 ### Alias
+
 An alias (Alias) is a short name for a table, for example `Timetable t`. It is necessary when the same table is used twice.
 
 @ shortname
 
 ### Conditions with AND and OR
+
 `AND` is evaluated before `OR`. Put brackets around alternatives when another condition follows. A harbour that fulfils both alternatives, or is visited several times, appears several times. `DISTINCT` removes the repetitions.
 
 @ brackets
 
-## Counting in groups
-### Group for each value
-`GROUP BY` forms one group for each value, as in 3.4.
+## COUNT with DISTINCT {h6}
 
-@ groupcount
-
-### COUNT with DISTINCT
+~6
 `COUNT(harbour)` counts all visits. `COUNT(DISTINCT harbour)` counts every harbour once, even if two ships of the line call there.
 
 ```sql
@@ -1165,12 +1228,15 @@ GROUP BY line;
 @ distinct
 
 ## Queries with "all"
+
 ### Double negation
+
 SQL has no word for "for all". The sentence must be turned around with a double negation (doppelte Verneinung).
 
 @ turnaround
 
 ### Double NOT EXISTS
+
 "The line calls at all harbours" means: there is no harbour at which the line does not call.
 
 $$! \forall h\,P(h)\iff\neg\exists h\,\neg P(h) $$
@@ -1190,17 +1256,21 @@ WHERE NOT EXISTS (
 @ missing
 
 ### Comparing two counts
+
 The same question can be answered by counting. A candidate has all partners if its number of different partners equals the number of all partners. Here `DISTINCT` is essential.
 
 @ all
 
 ## Comparing with an average
+
 ### Subquery with one number
+
 A value can be compared with the result of a subquery (Unterabfrage) that gives one number.
 
 @ above
 
 ### Average of counts
+
 The average number of visits is an average of counts. Aggregate functions cannot stand inside each other, so there are two steps.
 
 #1. Count the visits for each harbour in a subquery and give the number a name.
@@ -1212,11 +1282,15 @@ A harbour without any visit does not appear in the timetable. Decide whether it 
 @ average
 
 ## Sorting
-`ORDER BY` stands at the end and sorts the result. `ASC` means ascending (aufsteigend) and is the default. `DESC` means descending (absteigend).
+
+~23
+`ORDER BY` stands at the end and sorts the result. `ASC` means ascending (aufsteigend) and is the default. `DESC` means descending (absteigend). The new name of a column from `AS` can be used here too.
 
 @ sorted
 
 ## From the question to the SQL query
+
+~21
 Look for the signal words first.
 
 | Words | Tool |
@@ -1229,12 +1303,15 @@ Look for the signal words first.
 ''',
   '4.3': r'''
 ## Changing the content
+
 ### Choosing the rows with WHERE
+
 The DML changes the rows of a table. The table itself stays as it is. A condition after `WHERE` chooses the rows. Without `WHERE` all rows are changed.
 
 @ where
 
 ### Deleting rows
+
 `DELETE FROM` removes all rows for which the condition is true.
 
 ```sql-text
@@ -1246,6 +1323,7 @@ If other tables refer to these rows, the referential actions from 4.1 decide wha
 @ deleted
 
 ### Changing values
+
 `UPDATE` names the table, `SET` the new value and `WHERE` the rows. The new value can be calculated from the old one.
 
 ```sql-text
@@ -1259,6 +1337,7 @@ A calculation with `NULL` gives `NULL` again. An unknown number stays unknown.
 @ update
 
 ### Condition over several tables
+
 `DELETE` and `UPDATE` name only one table. If the condition depends on other tables, use a subquery. `IN` keeps the rows whose key occurs in its result.
 
 ```sql-text
@@ -1270,17 +1349,16 @@ WHERE ship IN (SELECT ship FROM Timetable
 @ subquery
 
 ### Two conditions for one thing
+
 "Calls at Altona and at Wedel" cannot be tested in one row. One row contains only one harbour, so `harbour = 'Altona' AND harbour = 'Wedel'` is never true. Each condition needs its own subquery, and both are joined with `AND`.
 
 @ t3
 
 ## Changing the structure
-### Changing the table itself
-The DDL changes the table itself.
 
-@ newcolumn
+### Adding and removing a column {h7}
 
-### Adding and removing a column
+~11
 `ALTER TABLE` changes an existing table (Schemaänderung). A new column is empty at first: all old rows have `NULL` there.
 
 ```sql-text
@@ -1291,6 +1369,7 @@ ALTER TABLE Ship DROP COLUMN captain;
 @ alter
 
 ### Adding a rule
+
 A new `CHECK` is added in the same way. The rows that exist already must fulfil it, or the DBMS refuses the change.
 
 ```sql-text
@@ -1302,11 +1381,13 @@ A sensible rule describes a limit from reality. A minute, for example, lies in a
 @ oldrows
 
 ### Removing a table
+
 `DROP TABLE` removes the rows and the structure. Afterwards the table no longer exists. If a foreign key of another table refers to it, the DBMS refuses. First remove the references, or use `CASCADE` if the system knows it.
 
 @ t0
 
 ## Choosing the command
+
 Two questions lead to the right command.
 
 | Goal | Content | Structure |
@@ -1321,12 +1402,15 @@ Two questions lead to the right command.
 ''',
   '4.4': r'''
 ## Self-join
+
 ### Table joined with itself
+
 A self-join (Selbstverbund) connects a table with itself. It is needed when two rows of the same table belong together, for example a departure and an arrival in one timetable.
 
 @ twocopies
 
 ### Two roles
+
 The table is listed twice, and each copy gets an alias. The alias names the role (Rolle): one copy for the start, one for the destination. Think of two identical printed timetables side by side.
 
 ```sql-text
@@ -1340,6 +1424,7 @@ Without a condition every row meets every row, also itself.
 @ meetings
 
 ### Connecting the two roles
+
 The condition must say which two rows belong to the same trip.
 
 - `a.ship = b.ship`: the traveller stays on the same ship.
@@ -1350,12 +1435,15 @@ If one of these conditions is missing, the result contains connections that need
 @ samerip
 
 ## Direct connection
+
 ### Pair of stops
+
 A direct connection (Direktverbindung) is a pair of stops of the same vehicle, first the start and then the destination.
 
 @ direct
 
 ### Order in time
+
 The arrival must be later than the departure. The traveller must be ready before the departure.
 
 $$! \text{ready}\le\text{departure}<\text{arrival} $$
@@ -1367,30 +1455,29 @@ At the start, equality is allowed: whoever is ready in minute 5 catches the ship
 @ times
 
 ### Places as conditions
+
 The names of the start and the destination are fixed values. Each one belongs to its own copy: the start to `a.harbour`, the destination to `b.harbour`.
 
 @ fixedplaces
 
 ## Shaping the result
-### Names and order of the columns
-The result table has given column names and a given order.
 
-### Renaming output columns
+### Renaming output columns {h8}
+
+~14
 `AS` gives an output column a new name. So `a.minute` and `b.minute` can become Departure and Arrival. Constant values can also be selected.
 
 @ newnames
 
 ### Adding a third table
+
 If the line is stored in another table, join it by its key. All conditions can stand in one `WHERE` clause, joined by `AND`.
 
 @ tables
 
-### Sorting by arrival
-`ORDER BY` accepts the new column name. Ascending order puts the earliest arrival first.
+## Building the query {h11}
 
-@ earliest
-
-## Building the query
+~17
 Every part of the question gives one line.
 
 #1. List the timetable twice with aliases, and the table with the line.

@@ -21,12 +21,12 @@ List<String> conceptsIn(Script script, int section) => conceptsOf(script).isEmpt
 /// How many of them are clear.
 int clearConcepts(Script script, Map<String, Marks> marks) => conceptsOf(script).where((id) => clarityOf(marks[id]) == Clarity.clear).length;
 
-/// How much of a course is done, from 0 to 1.
+/// How much of a course is read, from 0 to 1. A concept or worked example is read as soon as it is marked, clear or not clear.
 double courseShare(ProgressStore store, Script script) => conceptsOf(script).isEmpty ? savedProgress(store, script.course)
-  : clearConcepts(script, marksOf(store.unclear(script.course))) / conceptsOf(script).length;
+  : reachOf(script, marksOf(store.unclear(script.course))).done;
 
 /// The concepts and worked examples of an exercise course, for the circle of the reading page. [done] is the number in the
-/// middle: the share of the clear ones. [share] goes up to the furthest one that is marked, and [pieces] are the marked
+/// middle: the share of the marked ones, green or red. [share] goes up to the furthest one that is marked, and [pieces] are the marked
 /// ones, good (clear) or not (not clear), as parts of the whole. Tests do not count here.
 typedef Reach = ({double share, double done, List<ReachPiece> pieces});
 typedef ReachPiece = ({double from, double to, bool good});
@@ -38,7 +38,7 @@ Reach reachOf(Script script, Map<String, Marks> marks) {
     if (steps[i] case final good?) pieces.add((from: from / steps.length, to: (i + 1) / steps.length, good: good));
     from = i + 1;
   }
-  return (share: pieces.lastOrNull?.to ?? 0, done: steps.where((step) => step ?? false).length / steps.length, pieces: pieces);
+  return (share: pieces.lastOrNull?.to ?? 0, done: steps.nonNulls.length / steps.length, pieces: pieces);
 }
 
 /// How many tests of the sheets, units or lectures are passed.
@@ -124,12 +124,12 @@ class CourseSteps {
 String sectionNoun(Course course) => switch (course.id) { 'bwl' => 'unit', 'vwl' => 'lecture', _ => 'sheet' };
 String capitalized(String text) => text[0].toUpperCase() + text.substring(1);
 
-/// Names the task on the paper sheet: 'Like Aufgabe 2 (3)', or 'Like Aufgabe 3, part 4'
+/// Names the task on the paper sheet: 'Aufgabe 2 (3)', or 'Aufgabe 3, part 4'
 /// where the sheet writes the part as a number with a dot.
-String likeText(String label, List<String> parts) {
-  if (parts.isEmpty) return 'Like $label';
+String taskText(String label, List<String> parts) {
+  if (parts.isEmpty) return label;
   final names = parts.map((part) => part.replaceAll('.', '')).join(' and ');
-  return parts.first.startsWith(RegExp(r'\d')) ? 'Like $label, part $names' : 'Like $label $names';
+  return parts.first.startsWith(RegExp(r'\d')) ? '$label, part $names' : '$label $names';
 }
 
 /// One question of a running test, with its options in the order shown.

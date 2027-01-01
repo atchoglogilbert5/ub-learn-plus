@@ -33,11 +33,6 @@ final Map<String, Figure> logicFigures = {
     Note(r'only $F$', 113, 46), Note('both', 175, 46), Note(r'only $G$', 237, 46),
   ]),
   '1.3:workedExample': tree(r'Five nodes, but $P$ stands there twice: four different subformulas.', const Branch(r'$\lor$', [Branch(r'$\land$', [_p, _p]), _q])),
-  '2.3:t0': Figure('Every formula belongs to one of these three groups.', 100, const [
-    Box(1, 2, 112, 48, tint: Tint.teal, fill: .16), Note('valid\nalways true', 57, 26, size: 12), Box(119, 2, 112, 48, tint: Tint.blue, fill: .16), Note('sometimes true', 175, 26, size: 12),
-    Box(237, 2, 112, 48, tint: Tint.orange, fill: .16), Note('unsatisfiable\nnever true', 293, 26, size: 12),
-    Stroke([(3, 58), (3, 66), (229, 66), (229, 58)], tint: Tint.soft), Note('satisfiable', 116, 66, side: Side.below, size: 12, bold: true),
-  ]),
   '2.3:workedExample': Figure(r'The overlap $P\land Q$ lies completely inside $Q$. But $P$ reaches out of $Q$: there lies the countermodel.', 116, const [
     Overlap([Oval(130, 58, 104, 50), Oval(230, 58, 104, 50)], tint: Tint.teal), Oval(130, 58, 104, 50, tint: Tint.blue), Oval(230, 58, 104, 50, tint: Tint.teal),
     Note(r'$P$', 62, 34, size: 14), Note(r'$Q$', 298, 34, size: 14), Note(r'$P\land Q$', 180, 58), Oval(82, 54, 4, 4, tint: Tint.orange, fill: 1, line: false), Note(r'$P=1$, $Q=0$', 80, 60, side: Side.below, size: 12),
@@ -275,7 +270,6 @@ final Map<String, Figure> logicFigures = {
     'a': Node(r'$\neg F$', 50, 28, look: Look.box, width: 72, height: 36, tint: Tint.blue, fill: .14, note: 'root', side: Side.below), 'b': Node('all closed', 175, 28, look: Look.box, width: 90, height: 36, tint: Tint.orange, fill: .2, note: 'result', side: Side.below),
     'c': Node('F is a\ntautology', 300, 28, look: Look.box, width: 90, height: 40, tint: Tint.teal, fill: .2),
   }, const [Link('a', 'b'), Link('b', 'c')])),
-  '6.2:proof': Figure(r'The tableau for the negation of $A\Rightarrow(A\lor B)$. $A$ and $\neg A$ close the only path.', 148, _path(175, const [r'$\neg(A\Rightarrow(A\lor B))$', r'$A$, $\neg(A\lor B)$', r'$\neg A$, $\neg B$'], 'closed', Tint.orange)),
   '6.3:third': Figure('The same two arrows, but another third arrow. Pay attention to its direction.', 122, [
     ...graphMarks(const {'x': Node('x', 28, 78, width: 28), 'y': Node('y', 82, 22, width: 28), 'z': Node('z', 136, 78, width: 28)}, const [Link('x', 'y'), Link('y', 'z'), Link('x', 'z', dashed: true, tint: Tint.orange)]),
     ...graphMarks(const {'x': Node('x', 214, 78, width: 28), 'y': Node('y', 268, 22, width: 28), 'z': Node('z', 322, 78, width: 28)}, const [Link('x', 'y'), Link('y', 'z'), Link('z', 'x', dashed: true, tint: Tint.orange)]),
@@ -338,8 +332,6 @@ final Map<String, Figure> logicFigures = {
     Box(66, 6, 104, 32, tint: Tint.blue, fill: .14), Note(r'$\forall x\,P(x)$', 118, 22, size: 15), Note(r'$\land$', 192, 22, size: 15), Note(r'$Q(x)$', 240, 22, size: 15),
     Stroke([(118, 54), (118, 42)], arrow: true, tint: Tint.blue), Stroke([(240, 54), (240, 38)], arrow: true, tint: Tint.orange), Note('bound', 118, 54, side: Side.below, bold: true), Note('free', 240, 54, side: Side.below, bold: true),
   ]),
-  '8.4:sides': grid('A quantifier on the left of the arrow changes on its way to the front. On the right it stays.', const [[r'$\exists$', r'$\forall$'], [r'$\forall$', r'$\exists$']],
-    columns: const ['from the left', 'from the right'], rows: const [r'$\forall$ becomes', r'$\exists$ becomes'], names: 78, row: 34, size: 15, marked: const {(0, 0), (1, 0)}),
   '9.1:unify': grid('Compare the arguments place by place. Each difference gives one replacement.', const [[r'$x$', r'$f(y)$'], [r'$a$', r'$z$'], [r'$[x/a]$', r'$[z/f(y)]$']],
     columns: const ['argument 1', 'argument 2'], rows: const [r'$P(x,f(y))$', r'$P(a,z)$', 'unifier'], names: 80, row: 32, marked: const {(2, 0), (2, 1)}),
   '9.1:step': Figure('The substitution makes both atoms equal. Then they cancel as in propositional logic.', 100, graphMarks(const {
@@ -381,10 +373,6 @@ final Map<String, Figure> logicFigures = {
     const Note(r'$A$', 84, 36, side: Side.left), ...[for (var i = 0; i < 4; i++) ...cellMarks([const ['1', '0', '1', '0'][i]], 100 + i * 50, 22, tint: i > 1 ? Tint.blue : Tint.soft)],
     const Note(r'$\diamond A$', 84, 68, side: Side.left), ...cellMarks(const ['1'], 150, 54, marked: const {0}),
   ]),
-  '10.4:kinds': Figure('Three small frames for counterexamples: no arrow, one arrow without a loop, and two steps.', 84, [
-    ...graphMarks(const {'a': Node(r'$s$', 36, 26, width: 30, tint: Tint.blue, fill: .14), 'b': Node(r'$s$', 98, 26, width: 30, tint: Tint.blue, fill: .14), 'c': Node(r'$t$', 158, 26, width: 30), 'd': Node(r'$s$', 218, 26, width: 30, tint: Tint.blue, fill: .14), 'e': Node(r'$t$', 274, 26, width: 30), 'f': Node(r'$u$', 330, 26, width: 30)}, const [Link('b', 'c'), Link('d', 'e'), Link('e', 'f')]),
-    const Note('no arrow', 36, 50, side: Side.below, size: 12), const Note('no loop', 128, 50, side: Side.below, size: 12), const Note('two steps', 274, 50, side: Side.below, size: 12),
-  ]),
   '10.4:both': Figure(r'The box puts $F$ into every successor. So the successor with $G$ has both.', 104, [
     ...graphMarks(const {'s': Node(r'$s$', 110, 52, width: 34, tint: Tint.blue, fill: .16), 'a': Node('', 220, 20, look: Look.dot), 'b': Node('', 220, 84, look: Look.dot, tint: Tint.orange)}, const [Link('s', 'a'), Link('s', 'b')]),
     const Note(r'$\Box F$, $\diamond G$', 86, 52, side: Side.left), const Note(r'$F$', 230, 20, side: Side.right), const Note(r'$F\land G$', 230, 84, side: Side.right, tint: Tint.orange),
@@ -395,12 +383,6 @@ final Map<String, Figure> logicFigures = {
   '11.1:steps': Figure('A formula of rank 2 sees worlds up to two arrows away. The third one has no influence.', 74, graphMarks(const {
     'a': Node(r'$s$', 40, 24, width: 32, tint: Tint.blue, fill: .2, note: '0 steps', side: Side.below), 'b': Node('', 130, 24, width: 32, tint: Tint.blue, fill: .14, note: '1 step', side: Side.below), 'c': Node('', 220, 24, width: 32, tint: Tint.blue, fill: .14, note: '2 steps', side: Side.below), 'd': Node('', 310, 24, width: 32, tint: Tint.soft, note: 'not seen', side: Side.below),
   }, const [Link('a', 'b'), Link('b', 'c'), Link('c', 'd', dashed: true)])),
-  '11.2:rules': Figure('Left: each diamond creates its own world. Right: the box writes its formula into every existing successor.', 130, [
-    ...graphMarks(const {'s': Node(r'$s$', 40, 54, width: 30, tint: Tint.blue, fill: .16), 'a': Node(r'$t$', 112, 22, width: 30, tint: Tint.orange, fill: .2), 'b': Node(r'$u$', 112, 86, width: 30, tint: Tint.orange, fill: .2)}, const [Link('s', 'a', dashed: true, tint: Tint.orange), Link('s', 'b', dashed: true, tint: Tint.orange)]),
-    const Note(r'$F$', 132, 22, side: Side.right), const Note(r'$G$', 132, 86, side: Side.right), const Note(r'$s:\diamond F,\ \diamond G$', 80, 106, side: Side.below),
-    ...graphMarks(const {'s': Node(r'$s$', 226, 54, width: 30, tint: Tint.blue, fill: .16), 'a': Node(r'$t$', 298, 22, width: 30), 'b': Node(r'$u$', 298, 86, width: 30)}, const [Link('s', 'a'), Link('s', 'b')]),
-    const Note(r'$H$', 318, 22, side: Side.right, tint: Tint.orange), const Note(r'$H$', 318, 86, side: Side.right, tint: Tint.orange), const Note(r'$s:\Box H$', 266, 106, side: Side.below),
-  ]),
   '11.2:close': Figure(r'Left: $A$ and $\neg A$ in different worlds are allowed. Right: in the same world they close the path.', 84, [
     ...graphMarks(const {'s': Node(r'$s$', 40, 24, width: 30, note: r'$A$', side: Side.below), 't': Node(r'$t$', 120, 24, width: 30, note: r'$\neg A$', side: Side.below)}, const [Link('s', 't')]),
     ...graphMarks(const {'s': Node(r'$s$', 230, 24, width: 30), 't': Node(r'$t$', 310, 24, width: 30, tint: Tint.orange, fill: .25, note: r'$A$, $\neg A$', side: Side.below)}, const [Link('s', 't')]),

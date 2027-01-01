@@ -137,16 +137,16 @@ void main() {
     await open(tester, question, code: question.program!.solution);
     await tester.tap(find.text('Run'));
     await tester.pumpAndSettle();
-    expect(console(tester), contains('Secret word: '));
+    expect(console(tester), contains('Gib ein geheimes Wort ein:'));
     for (final line in ['ab', '3', 'b', 'a']) {
       expect(find.text('Input '), findsOneWidget);
       await tester.enterText(call, line);
       await tester.testTextInput.receiveAction(TextInputAction.go);
       await tester.pumpAndSettle();
     }
-    expect(console(tester), allOf(contains('**'), contains('*b'), contains('Won!')));
+    expect(console(tester), allOf(contains('--'), contains('-b'), contains('Gewonnen nach 2 Versuchen!')));
     expect(find.text('Input '), findsNothing);
-    expect(tester.widget<TextField>(call).controller!.text, 'startGame');
+    expect(tester.widget<TextField>(call).controller!.text, 'hangman');
     await tester.pumpWidget(const SizedBox.shrink());
   });
 

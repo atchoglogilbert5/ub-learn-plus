@@ -25,7 +25,7 @@ final Map<String, Figure> moreLogicFigures = {
   ]),
   '1.4:allOnes': logicTable('In the last row all four connectives give 1. So formulas made only of them can never be 0 there.', const [r'$A$', r'$B$', r'$A\land B$', r'$A\lor B$', r'$A\Rightarrow B$', r'$A\Leftrightarrow B$'],
     const ['0 0 0 0 1 1', '0 1 0 1 1 0', '1 0 0 1 0 0', '1 1 1 1 1 1'], tints: const {(3, 2): Tint.orange, (3, 3): Tint.orange, (3, 4): Tint.orange, (3, 5): Tint.orange}, weights: const [.6, .6, 1, 1, 1, 1]),
-  '2.1:negated': logicTable(r'$\neg(A\Rightarrow B)$ and $A\land\neg B$ have the same column. Both are 1 only for $A=1$, $B=0$.', const [r'$A$', r'$B$', r'$A\Rightarrow B$', r'$\neg(A\Rightarrow B)$', r'$A\land\neg B$'],
+  '1.4:negated': logicTable(r'$\neg(A\Rightarrow B)$ and $A\land\neg B$ have the same column. Both are 1 only for $A=1$, $B=0$.', const [r'$A$', r'$B$', r'$A\Rightarrow B$', r'$\neg(A\Rightarrow B)$', r'$A\land\neg B$'],
     const ['0 0 1 0 0', '0 1 1 0 0', '1 0 0 1 1', '1 1 1 0 0'], tints: tintColumns(4, const {3: Tint.blue, 4: Tint.blue}), weights: const [.6, .6, 1, 1.3, 1.1]),
   '2.2:count': logicTable(r'For $\oplus$ only the number of ones counts: odd gives 1, even gives 0. The brackets do not matter.', const [r'$A,B,C$', 'ones', 'even or odd', r'$A\oplus B\oplus C$'],
     const ['0,0,0 0 even 0', '1,0,0 1 odd 1', '1,1,0 2 even 0', '1,1,1 3 odd 1'], tints: const {(1, 2): Tint.orange, (1, 3): Tint.orange, (3, 2): Tint.orange, (3, 3): Tint.orange}, weights: const [1, .7, 1.1, 1.3]),
@@ -122,8 +122,6 @@ final Map<String, Figure> moreLogicFigures = {
   '7.4:differ': Figure(r'Three elements need three inequalities: one for each pair.', 112, graphMarks(const {
     'x': Node(r'$x$', 175, 18, tint: Tint.blue, fill: .15), 'y': Node(r'$y$', 105, 94, tint: Tint.blue, fill: .15), 'z': Node(r'$z$', 245, 94, tint: Tint.blue, fill: .15),
   }, const [Link('x', 'y', arrow: false, label: r'$\ne$', side: Side.left), Link('x', 'z', arrow: false, label: r'$\ne$', side: Side.right), Link('y', 'z', arrow: false, label: r'$\ne$', side: Side.below)])),
-  '8.1:join': logicTable(r'If the columns $F$ and $G$ are full, the column $F\land G$ is full too. So two $\forall$ may be joined with $\land$.', const ['element', r'$F$', r'$G$', r'$F\land G$'],
-    const ['1 1 1 1', '2 1 1 1', '3 1 1 1'], tints: tintColumns(3, const {1: Tint.blue, 2: Tint.blue, 3: Tint.orange})),
   '8.2:steps': ladder('One formula on its way to the clauses.', const [
     ('start', r'$\forall x\exists y\,R(x,y)\land\neg\exists z\,P(z)$'), ('negation', r'$\forall x\exists y\,R(x,y)\land\forall z\,\neg P(z)$'), ('to the front', r'$\forall x\exists y\forall z\,(R(x,y)\land\neg P(z))$'),
     ('Skolem', r'$\forall x\forall z\,(R(x,f(x))\land\neg P(z))$'), ('clauses', r'$\{R(x,f(x))\},\ \{\neg P(z)\}$'),
@@ -137,7 +135,7 @@ final Map<String, Figure> moreLogicFigures = {
   '9.2:proof': Figure(r'With $[x/a]$ both clauses speak about $P(a)$. They cancel, and the empty clause remains.', 118, graphMarks(const {
     'a': Node(r'$\{P(x)\}$', 90, 18, look: Look.box, width: 96, tint: Tint.blue, fill: .14), 'b': Node(r'$\{\neg P(a)\}$', 260, 18, look: Look.box, width: 96, tint: Tint.blue, fill: .14), 'c': Node(r'$\{\}$', 175, 98, look: Look.box, width: 70, tint: Tint.orange, fill: .22),
   }, const [Link('a', 'c'), Link('b', 'c')])..add(const Note(r'$[x/a]$', 106, 62, side: Side.left, gap: 0))),
-  '9.4:names': Figure(r'The names $a$ and $b$ lead to the same object, so $a=b$ is true. The name $c$ leads to another one.', 112, mappingMarks(const [r'$a$', r'$b$', r'$c$'], const ['1', '2'], const [(0, 0), (1, 0), (2, 1)],
+  '7.4:names': Figure(r'The names $a$ and $b$ lead to the same object, so $a=b$ is true. The name $c$ leads to another one.', 112, mappingMarks(const [r'$a$', r'$b$', r'$c$'], const ['1', '2'], const [(0, 0), (1, 0), (2, 1)],
     left: 85, width: 180, top: 18, height: 92, fromName: 'names', toName: 'objects')),
   '9.4:everybody': Figure('Everybody likes Mia. So Mia also likes Mia: the orange loop belongs to it.', 104, graphMarks(const {
     'm': Node('Mia', 175, 58, tint: Tint.orange, fill: .18, look: Look.box), 'n': Node('Noah', 50, 58, look: Look.box), 'p': Node('Lea', 300, 58, look: Look.box),

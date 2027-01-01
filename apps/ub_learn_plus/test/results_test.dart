@@ -106,7 +106,6 @@ void main() {
     await halfDone().save(store, mathematik1);
     await tester.pumpWidget(MaterialApp(home: ReadingScreen(maths)));
     await tester.pumpAndSettle();
-    await press(tester, find.byKey(const ValueKey('more')));
     await press(tester, find.byKey(const ValueKey('contents')));
     await press(tester, find.byKey(const ValueKey('menu-test-0')));
     await press(tester, find.text('End test'));

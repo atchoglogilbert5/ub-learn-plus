@@ -3,6 +3,7 @@ export 'src/courses.dart';
 export 'src/diagram.dart';
 export 'src/figure.dart';
 export 'src/models.dart';
+export 'src/removed_lengths.dart';
 export 'src/script.dart';
 export 'src/scripts.dart';
 export 'src/databases/script.dart';

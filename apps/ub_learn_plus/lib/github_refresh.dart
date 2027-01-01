@@ -61,7 +61,11 @@ class _GithubRefreshState extends State<GithubRefresh> with TickerProviderStateM
   @override
   void initState() {
     super.initState();
-    if (widget.atStart) GithubProgressSync.instance.state.addListener(_started);
+    if (widget.atStart) {
+      GithubProgressSync.instance.state.addListener(_started);
+      // It may be running already.
+      _started();
+    }
   }
 
   @override

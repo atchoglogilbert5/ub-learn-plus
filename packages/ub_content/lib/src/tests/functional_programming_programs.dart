@@ -1,4 +1,79 @@
-// Programs to write, like the ones on the exercise sheets, with other names and values.
+/// The countdown program of the lecture, which two tasks extend.
+const countdownProgram = r'''
+data Op = Add | Sub | Mul | Div
+
+instance Show Op where
+  show Add = "+"
+  show Sub = "-"
+  show Mul = "*"
+  show Div = "/"
+
+data Expr = Val Int | App Op Expr Expr
+
+instance Show Expr where
+  show (Val n)     = show n
+  show (App o l r) =
+    "(" ++ show l ++ show o ++ show r ++ ")"
+
+valid :: Op -> Int -> Int -> Bool
+valid Add _ _ = True
+valid Sub x y = x > y
+valid Mul _ _ = True
+valid Div x y = x `mod` y == 0
+
+apply :: Op -> Int -> Int -> Int
+apply Add x y = x + y
+apply Sub x y = x - y
+apply Mul x y = x * y
+apply Div x y = x `div` y
+
+eval :: Expr -> [Int]
+eval (Val n) = [n | n > 0]
+eval (App o l r) =
+  [apply o x y | x <- eval l, y <- eval r,
+                 valid o x y]
+
+subs :: [a] -> [[a]]
+subs []     = [[]]
+subs (x:xs) = yss ++ map (x:) yss
+  where yss = subs xs
+
+interleave :: a -> [a] -> [[a]]
+interleave x []     = [[x]]
+interleave x (y:ys) =
+  (x:y:ys) : map (y:) (interleave x ys)
+
+perms :: [a] -> [[a]]
+perms []     = [[]]
+perms (x:xs) =
+  concat (map (interleave x) (perms xs))
+
+choices :: [a] -> [[a]]
+choices = concat . map perms . subs
+
+split :: [a] -> [([a],[a])]
+split []     = []
+split [_]    = []
+split (x:xs) =
+  ([x], xs) : [(x:ls, rs) | (ls, rs) <- split xs]
+
+exprs :: [Int] -> [Expr]
+exprs []  = []
+exprs [n] = [Val n]
+exprs ns  = [e | (ls, rs) <- split ns,
+                 l <- exprs ls, r <- exprs rs,
+                 e <- combine l r]
+
+combine :: Expr -> Expr -> [Expr]
+combine l r =
+  [App o l r | o <- [Add, Sub, Mul, Div]]
+
+solutions :: [Int] -> Int -> [Expr]
+solutions ns n =
+  [e | ns' <- choices ns, e <- exprs ns',
+       eval e == [n]]''';
+
+// Programs to write in the course, like the ones on the exercise sheets, but with other names and values.
 // The lines with = are what the Haskell compiler prints for the model solution. See parseCodeTasks.
 const functionalProgrammingPrograms = r'''
 # 1.4 b); c); d) > 1.4.4.1 | 4
@@ -531,78 +606,8 @@ otherPositions e xs = [i | (i, x) <- zip [0..] xs, x /= e]
 . It returns all expressions with the wanted value that leave out exactly one of the input numbers. Do not change the other functions.
 . Example: `solutionsSkipOne [1,2,3] 5` gives `[(2+3),(3+2)]`.
 ```given
-data Op = Add | Sub | Mul | Div
+''' '$countdownProgram' r'''
 
-instance Show Op where
-  show Add = "+"
-  show Sub = "-"
-  show Mul = "*"
-  show Div = "/"
-
-data Expr = Val Int | App Op Expr Expr
-
-instance Show Expr where
-  show (Val n)     = show n
-  show (App o l r) =
-    "(" ++ show l ++ show o ++ show r ++ ")"
-
-valid :: Op -> Int -> Int -> Bool
-valid Add _ _ = True
-valid Sub x y = x > y
-valid Mul _ _ = True
-valid Div x y = x `mod` y == 0
-
-apply :: Op -> Int -> Int -> Int
-apply Add x y = x + y
-apply Sub x y = x - y
-apply Mul x y = x * y
-apply Div x y = x `div` y
-
-eval :: Expr -> [Int]
-eval (Val n) = [n | n > 0]
-eval (App o l r) =
-  [apply o x y | x <- eval l, y <- eval r,
-                 valid o x y]
-
-subs :: [a] -> [[a]]
-subs []     = [[]]
-subs (x:xs) = yss ++ map (x:) yss
-  where yss = subs xs
-
-interleave :: a -> [a] -> [[a]]
-interleave x []     = [[x]]
-interleave x (y:ys) =
-  (x:y:ys) : map (y:) (interleave x ys)
-
-perms :: [a] -> [[a]]
-perms []     = [[]]
-perms (x:xs) =
-  concat (map (interleave x) (perms xs))
-
-choices :: [a] -> [[a]]
-choices = concat . map perms . subs
-
-split :: [a] -> [([a],[a])]
-split []     = []
-split [_]    = []
-split (x:xs) =
-  ([x], xs) : [(x:ls, rs) | (ls, rs) <- split xs]
-
-exprs :: [Int] -> [Expr]
-exprs []  = []
-exprs [n] = [Val n]
-exprs ns  = [e | (ls, rs) <- split ns,
-                 l <- exprs ls, r <- exprs rs,
-                 e <- combine l r]
-
-combine :: Expr -> Expr -> [Expr]
-combine l r =
-  [App o l r | o <- [Add, Sub, Mul, Div]]
-
-solutions :: [Int] -> Int -> [Expr]
-solutions ns n =
-  [e | ns' <- choices ns, e <- exprs ns',
-       eval e == [n]]
 ```
 ```start
 solutionsSkipOne :: [Int] -> Int -> [Expr]
@@ -628,78 +633,8 @@ solutionsSkipOne ns n =
 . `Avg` is shown with the character `~`. It is allowed if the first number is larger and the sum of both is even. The value is half of the sum.
 . Adapt the type `Op`, the Show instance and the functions `valid`, `apply` and `combine`.
 ```given
-data Op = Add | Sub | Mul | Div
+''' '$countdownProgram' r'''
 
-instance Show Op where
-  show Add = "+"
-  show Sub = "-"
-  show Mul = "*"
-  show Div = "/"
-
-data Expr = Val Int | App Op Expr Expr
-
-instance Show Expr where
-  show (Val n)     = show n
-  show (App o l r) =
-    "(" ++ show l ++ show o ++ show r ++ ")"
-
-valid :: Op -> Int -> Int -> Bool
-valid Add _ _ = True
-valid Sub x y = x > y
-valid Mul _ _ = True
-valid Div x y = x `mod` y == 0
-
-apply :: Op -> Int -> Int -> Int
-apply Add x y = x + y
-apply Sub x y = x - y
-apply Mul x y = x * y
-apply Div x y = x `div` y
-
-eval :: Expr -> [Int]
-eval (Val n) = [n | n > 0]
-eval (App o l r) =
-  [apply o x y | x <- eval l, y <- eval r,
-                 valid o x y]
-
-subs :: [a] -> [[a]]
-subs []     = [[]]
-subs (x:xs) = yss ++ map (x:) yss
-  where yss = subs xs
-
-interleave :: a -> [a] -> [[a]]
-interleave x []     = [[x]]
-interleave x (y:ys) =
-  (x:y:ys) : map (y:) (interleave x ys)
-
-perms :: [a] -> [[a]]
-perms []     = [[]]
-perms (x:xs) =
-  concat (map (interleave x) (perms xs))
-
-choices :: [a] -> [[a]]
-choices = concat . map perms . subs
-
-split :: [a] -> [([a],[a])]
-split []     = []
-split [_]    = []
-split (x:xs) =
-  ([x], xs) : [(x:ls, rs) | (ls, rs) <- split xs]
-
-exprs :: [Int] -> [Expr]
-exprs []  = []
-exprs [n] = [Val n]
-exprs ns  = [e | (ls, rs) <- split ns,
-                 l <- exprs ls, r <- exprs rs,
-                 e <- combine l r]
-
-combine :: Expr -> Expr -> [Expr]
-combine l r =
-  [App o l r | o <- [Add, Sub, Mul, Div]]
-
-solutions :: [Int] -> Int -> [Expr]
-solutions ns n =
-  [e | ns' <- choices ns, e <- exprs ns',
-       eval e == [n]]
 ```
 ```start
 data Op = Add | Sub | Mul | Div

@@ -106,21 +106,22 @@ List<({String from, String to, List<List<int>> ranges})> movedMarks(Script scrip
           (from: key, to: isClearId(key) ? clearId(id) : id, ranges: ranges),
 ];
 
-/// The titles with other titles below them, by their id, and the title that has their first text now. Before version 2.10.1
-/// this text stood directly below them, so their marks count for it.
-final _parents = <String, Map<String, HeadingBlock>>{};
-Map<String, HeadingBlock> _parentsOf(Script script) => _parents[script.course.id] ??= {
+/// The ids that the concepts had before version 2.10.1. A text that stood directly below a title with other titles got a
+/// title of its own then, with an `i` more in its id, so the marks of the old one count for it. Once such a text is taken out,
+/// its marks count for nothing.
+final _former = <String, Map<String, HeadingBlock>>{};
+Map<String, HeadingBlock> _formerOf(Script script) => _former[script.course.id] ??= {
   for (final lesson in script.sheets.expand((sheet) => sheet.lessons))
-    for (final title in lesson.general.whereType<HeadingBlock>())
-      if (!lesson.concepts.contains(title)) title.id: lesson.conceptOf(title),
+    for (final concept in lesson.concepts)
+      for (var id = concept.id; id.endsWith('i'); id = id.substring(0, id.length - 1)) id.substring(0, id.length - 1): concept,
 };
 /// The marks with those of former versions at their new place. The old ones stay, so that nothing is lost on a device
 /// with a former version, and a newer mark always wins.
 Map<String, Unclear> withConcepts(Script script, Map<String, Unclear> marks) {
   if (marks.isEmpty) return marks;
-  final parents = _parentsOf(script), result = {...marks};
+  final former = _formerOf(script), result = {...marks};
   for (final MapEntry(:key, :value) in marks.entries) {
-    if (parents[placeOfMark(key)] case final concept?) {
+    if (former[placeOfMark(key)] case final concept?) {
       final id = isClearId(key) ? clearId(concept.id) : concept.id;
       if (value.updated > (marks[id]?.updated ?? 0)) result[id] = (ranges: value.ranges, text: concept.title, updated: value.updated);
     }
@@ -141,8 +142,8 @@ List<UnclearEntry> unclearEntries(Script script, Map<String, Unclear> marks) => 
       var number = lesson.shown;
       for (final block in lesson.blocks) {
         if (block is HeadingBlock) number = '${lesson.number}.${block.position}';
-        // The theory ends where the worksheet begins.
-        if (lesson.worksheetEnglish.contains(block) || lesson.worksheet.contains(block)) number = lesson.shown;
+        // The original sheet is the test now and no longer in the lesson.
+        if (lesson.worksheetEnglish.contains(block) || lesson.worksheet.contains(block)) { number = lesson.shown; continue; }
         final mark = marks[block.id];
         if (mark == null || mark.ranges.isEmpty || !found.add(block.id)) continue;
         // The mark of a title with other titles counts for the first of them.

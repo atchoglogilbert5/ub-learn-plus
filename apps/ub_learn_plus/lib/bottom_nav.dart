@@ -7,7 +7,7 @@ enum NavPage {
   const NavPage(this.title);
 }
 
-/// The bar at the bottom of the courses and of the statistics: three icons, and the word only at the page that is open.
+/// The bar at the bottom of the three main pages: three icons, and the word only at the page that is open.
 class BottomNav extends StatelessWidget {
   final NavPage page;
   final ValueChanged<NavPage> onTap;

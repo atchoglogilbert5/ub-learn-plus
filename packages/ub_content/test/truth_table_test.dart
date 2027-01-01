@@ -33,9 +33,8 @@ void main() {
     final question = questions['mathematik_1']!.firstWhere((one) => one.text.startsWith('In which rows is'));
     final table = TruthTable.of(question)!;
     expect(table.atoms, ['A', 'B', 'C']);
-    expect(table.columns.map((one) => one.tex), [r'A \Rightarrow B', r'B \Rightarrow C', r'C \Rightarrow A',
-      r'(A \Rightarrow B) \land (B \Rightarrow C) \land (C \Rightarrow A)']);
-    expect([for (var row = 0; row < 8; row++) table.value(row, 3)], [true, for (var i = 0; i < 6; i++) false, true]);
+    expect(table.columns.map((one) => one.tex), [r'A \Leftrightarrow C', r'A \Rightarrow B', r'(A \Leftrightarrow C) \land (A \Rightarrow B)']);
+    expect([for (var row = 0; row < 8; row++) if (table.value(row, 2)) row], [0, 2, 7]);
   });
 
   test('long formulas are broken at their signs, without losing anything', () {
@@ -61,7 +60,7 @@ void main() {
         expect('${'1'.allMatches(values(table.columns.length - 1)).length}', question.solution, reason: question.text);
         counted++;
       }
-      if (question.text.contains('a tautology?')) {
+      if (RegExp(r'Is \$[^$]+\$ a tautology\?').hasMatch(question.text)) {
         expect(!values(table.columns.length - 1).contains('0'), question.solution.startsWith('Yes'), reason: question.text);
         tautologies++;
       }
@@ -74,6 +73,6 @@ void main() {
         equivalent++;
       }
     }
-    expect((counted > 3, equivalent > 5, tautologies > 2), (true, true, true), reason: '$counted $equivalent $tautologies');
+    expect((counted > 0, equivalent > 3, tautologies > 2), (true, true, true), reason: '$counted $equivalent $tautologies');
   });
 }

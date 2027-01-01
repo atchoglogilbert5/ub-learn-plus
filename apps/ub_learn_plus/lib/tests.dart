@@ -287,10 +287,9 @@ class _TestPanelState extends State<TestPanel> {
       LinearProgressIndicator(value: (run.at + 1) / run.items.length, minHeight: 4,
         backgroundColor: look.accent.withValues(alpha: .18), valueColor: AlwaysStoppedAnimation(look.accent)),
       const SizedBox(height: 4),
-      // The name of the task on the paper sheet that is solved in the same way.
-      if (!_isFinal && item.question.likeSheet) Padding(padding: const EdgeInsets.only(top: 8),
-        child: Text(likeText(lessonOf(widget.script, item.question.lesson).worksheetLabel, item.question.sheetParts), style: TextStyle(color: look.muted, fontSize: 14))),
-      const SizedBox(height: 10),
+      // The exercise on the paper sheet. The final test does not say from where a question is.
+      if (!_isFinal && item.question.likeSheet) ...[OriginalLink(lessonOf(widget.script, item.question.lesson), item.question.sheetParts), const SizedBox(height: 2)]
+      else const SizedBox(height: 10),
       QuestionView(item, key: ValueKey('${identityHashCode(run)}:${run.at}'), checked: run.checked,
         pad: _state.pads.putIfAbsent(item, PadState.new),
         // The theory helps before the answer. After it stands the explanation.

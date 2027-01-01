@@ -5,30 +5,18 @@ import '../figure_kinds.dart';
 /// They show only what the question says, never its answer.
 final Map<String, Figure> questionFigures = {
   // Mathematics I
-  'cards': _cards('The four cards on the table.', const ['B', 'E', '3', '6']),
-  'guests': _cards('What you know about the four guests.', const ['beer', 'juice', '25', '15']),
-  'maps_injective': Figure('The two maps one after the other.', 130, twoMapsMarks(const [['1'], ['1', '2'], ['1']], const [(0, 0)], const [(0, 0), (1, 0)],
-    names: const ['', '', ''], maps: const ['f', 'g'])),
+  'cards': _cards('The four cards on the table.', const ['A', 'G', '7', '4']),
   'maps_surjective': Figure('The two maps one after the other.', 130, twoMapsMarks(const [['1'], ['1', '2', '3'], ['5']], const [(0, 1)], const [(0, 0), (1, 0), (2, 0)],
     names: const ['', '', ''], maps: const ['f', 'g'])),
-  'relation_chain': _relation(3, const [Link('1', '1', side: Side.above), Link('2', '2', side: Side.left), Link('3', '3', side: Side.right), Link('1', '2'), Link('2', '3')]),
-  'relation_pair': _relation(2, const [Link('1', '2', bend: 9), Link('2', '1', bend: 9)]),
-  'relation_single': _relation(3, const [Link('1', '3')]),
-  'relation_empty': _relation(2, const [], caption: 'The relation is empty, so there is no arrow at all.'),
-  'relation_loops': _relation(4, const [Link('1', '1', side: Side.left), Link('2', '2', side: Side.right), Link('3', '3', side: Side.right), Link('4', '4', side: Side.left),
-    Link('3', '4', bend: 9), Link('4', '3', bend: 9)]),
-  'relation_none': _relation(4, const [Link('1', '4', bend: 9), Link('4', '1', bend: 9), Link('2', '3')]),
+  'relation_r1': _relation(4, const [Link('1', '1', side: Side.left), Link('2', '2', side: Side.right), Link('3', '3', side: Side.right), Link('4', '4', side: Side.left),
+    Link('1', '2', bend: 9), Link('2', '1', bend: 9)]),
+  'relation_r2': _relation(4, const [Link('1', '2'), Link('2', '3'), Link('1', '3')]),
+  'relation_r3': _relation(4, const [Link('1', '2', bend: 9), Link('2', '1', bend: 9), Link('3', '4')]),
   'integers': grid('How the list begins.', const [['0', '1', '−1', '2', '−2', '…']], columns: const ['1', '2', '3', '4', '5', ''], rows: const ['Number'], over: 'position', names: 62, row: 36),
-  'image_map': Figure('The map f.', 132, mappingMarks(const ['1', '2'], const ['a', 'b', 'c'], const [(0, 0), (1, 2)], left: 95)),
-  'cantor': grid('Which numbers lie in which set.', const [['yes', 'yes', 'no'], ['no', 'no', 'yes'], ['no', 'no', 'no']],
-    columns: const ['1', '2', '3'], rows: const [r'$f(1)$', r'$f(2)$', r'$f(3)$'], names: 62, row: 34),
-  'seats_3': _seats(3, 2), 'seats_5': _seats(5, 3), 'seats_4': _seats(4, 3),
-  'complex_modulus': plot('The number as a point of the plane.', [
-    path(const [(0, 0), (3, -4)], arrow: true), guide(3, -4, onX: '3', xSide: Side.above), dot(3, -4, label: r'$3-4i$', side: Side.right),
-  ], minX: -1.5, maxX: 6.5, minY: -5, maxY: 1.6, x: 'real', y: 'imaginary', height: 190, under: 10),
-  'complex_polar': plot('The number as a point of the plane.', [
-    path(const [(0, 0), (1.732, 1)], arrow: true), guide(1.732, 1, onX: r'$\sqrt{3}$', onY: '1'), dot(1.732, 1, label: r'$\sqrt{3}+i$', side: Side.right),
-  ], maxX: 3.2, maxY: 1.7, x: 'real', y: 'imaginary', height: 170),
+  'seats_3': _seats(3, 2),
+  'complex_z': plot('The number as a point of the plane.', [
+    path(const [(0, 0), (1, 1)], arrow: true), guide(1, 1, onX: '1', onY: '1'), dot(1, 1, label: r'$1+i$', side: Side.right),
+  ], maxX: 2.4, maxY: 1.6, x: 'real', y: 'imaginary', height: 170),
   // Formal Logic
   'infinite_children': Figure('Under child number n hangs a path of length n. To the right it goes on like this.', 178, [
     for (var n = 1; n <= 4; n++) ...[
@@ -39,36 +27,21 @@ final Map<String, Figure> questionFigures = {
     ],
     const Oval(150, 14, 5.5, 5.5, tint: Tint.orange, fill: 1, line: false), const Note('root', 142, 14, side: Side.left, size: 12, gap: 2), const Note('…', 300, 48, size: 18),
   ]),
-  'endless_paths': Figure('The arrows say that the path goes on forever.', 92, [
-    for (final (y, name, both) in const [(22.0, 'T', false), (70.0, "T'", true)]) ...[
-      Note(name, 30, y, bold: true, size: 13), Stroke([(both ? 100.0 : 130.0, y), (324, y)], arrow: true, width: 1.4),
-      if (both) Stroke([(130, y), (78, y)], arrow: true, width: 1.4),
-      for (var i = 0; i < 5; i++) Oval(130.0 + i * 38, y, 5, 5, tint: Tint.blue, fill: 1, line: false),
-    ],
+  'four_trees': Figure('The dots say that the tree goes on like this forever.', 176, [
+    ..._comb(r'$T_{1}$', 34, 49), ..._comb(r'$T_{2}$', 212, 49, three: true), ..._comb(r'$T_{3}$', 34, 130, left: true), ..._comb(r'$T_{4}$', 212, 130, below: true),
   ]),
-  'pairs_chain': _relation(3, const [Link('1', '2'), Link('2', '3')]),
-  'pairs_single': _relation(2, const [Link('1', '2')]),
-  'worlds_loop': Figure('The arrows are the edges. P holds only at world 3.', 136, graphMarks(const {
-    '1': Node('1', 100, 22), '2': Node('2', 100, 108), '3': Node('3', 230, 65, tint: Tint.blue, fill: .16, note: 'P', side: Side.below),
-  }, const [Link('1', '2'), Link('1', '3'), Link('2', '3'), Link('3', '3', side: Side.right)])),
-  'worlds_line': _worlds('The arrows are the edges. P holds only at world 3.', const ['1', '2', '3'], const ['', '', 'P']),
-  'worlds_even': _worlds('Each world sees all larger ones. Only the arrows to the next world are drawn.', const ['0', '1', '2', '3', '4'], const ['A', '', 'A', '', 'A']),
-  'worlds_small': _worlds('Each world sees all larger ones. Only the arrows to the next world are drawn.', const ['0', '1', '2', '3', '4'], const ['B', 'B', 'B', '', '']),
-  'worlds_both': _worlds('Each world sees all larger ones. Only the arrows to the next world are drawn.', const ['0', '1', '2', '3', '4'], const ['A, B', 'B', 'A, B', '', 'A']),
-  'worlds_box': _worlds('The worlds of the tableau and their edges.', const ['w', 'u', 'v'], const [r'$\Box R$', '', '']),
+  'worlds_odd': _worlds(_later, const ['0', '1', '2', '3', '4', '5'], const ['', 'A', '', 'A', '', 'A']),
+  'worlds_below': _worlds(_later, const ['0', '1', '2', '3', '4', '5'], const ['B', 'B', 'B', 'B', '', '']),
+  'worlds_ab': _worlds(_later, const ['0', '1', '2', '3', '4', '5'], const ['B', 'A, B', 'B', 'A, B', '', 'A']),
   'worlds_transitive': _worlds('The only edges of the frame.', const ['w', 'u', 'v'], const ['', '', '']),
-  'worlds_four': _worlds('The edges of the frame.', const ['1', '2', '3', '4'], const ['', '', '', '']),
   // Functional Programming
-  'tree_small': _tree(const {'': '5', 'l': '2', 'r': '8'}),
-  'tree_right_child': _tree(const {'': '8', 'l': '3', 'r': '9', 'lr': '5'}),
-  'tree_five': _tree(const {'': '6', 'l': '4', 'r': '9', 'll': '1', 'lr': '5'}),
-  'tree_seven': _tree(const {'': '6', 'l': '4', 'r': '9', 'll': '1', 'lr': '7'}),
+  'tree_sheet': _tree(const {'': '4', 'l': '2', 'r': '7', 'll': '1', 'lr': '3'}),
   // Databases
-  'cooks': _cooks, 'bus_plan': _busPlan,
-  'bus_rename': Figure('Part of the two tables before the new name.', 118, [
-    const Note('Stop', 40, 12, side: Side.right, bold: true, gap: 0), const Note('Plan', 180, 12, side: Side.right, bold: true, gap: 0),
-    for (final (i, row) in const [['name'], ['Mitte'], ['Hafen']].indexed) ...cellMarks(row, 40, 24.0 + i * 30, width: 80, height: 27, tint: Tint.soft, fill: i == 0 ? .25 : .06),
-    for (final (i, row) in const [['vehicle', 'direction'], ['BUS-01', 'Mitte'], ['BUS-02', 'Hafen']].indexed) ...cellMarks(row, 180, 24.0 + i * 30, width: 80, height: 27, tint: Tint.soft, fill: i == 0 ? .25 : .06),
+  'books': _books, 'tram_plan': _tramPlan,
+  'tram_rename': Figure('Part of the two tables before a station gets a new name.', 118, [
+    const Note('Bahnstation', 40, 12, side: Side.right, bold: true, gap: 0), const Note('Fahrplan', 180, 12, side: Side.right, bold: true, gap: 0),
+    for (final (i, row) in const [['Name'], ['Milse'], ['Sieker']].indexed) ...cellMarks(row, 40, 24.0 + i * 30, width: 80, height: 27, tint: Tint.soft, fill: i == 0 ? .25 : .06),
+    for (final (i, row) in const [['Minute', 'Richtung'], ['12', 'Milse'], ['17', 'Sieker']].indexed) ...cellMarks(row, 180, 24.0 + i * 30, width: 80, height: 27, tint: Tint.soft, fill: i == 0 ? .25 : .06),
   ]),
 };
 
@@ -87,6 +60,24 @@ Figure _relation(int count, List<Link> links, {String caption = 'An arrow from 1
   return Figure(caption, switch (count) {2 => 60, 3 => 140, _ => 128}, graphMarks({
     for (final (i, (x, y)) in places.indexed) '${i + 1}': Node('${i + 1}', x, y, tint: Tint.blue, fill: .12),
   }, links));
+}
+
+const _later = 'Each world sees all larger ones. Only the arrows to the next world are drawn.';
+
+/// An infinite tree: a line of vertices with a leaf on each. [three] starts it with a vertex that has three leaves, [left] lets
+/// it go on to the left as well, and [below] adds a second leaf to every vertex.
+List<Mark> _comb(String name, double x, double y, {bool three = false, bool left = false, bool below = false}) {
+  const step = 24.0;
+  final from = left ? x - 14 : x, to = x + 4 * step + 14;
+  Oval dot(double x, double y) => Oval(x, y, 4, 4, tint: Tint.blue, fill: 1, line: false);
+  return [
+    Note(name, x + 2 * step, y - 40, size: 14),
+    Stroke([(from, y), (to, y)], width: 1.4), Note('…', to + 9, y, size: 15), if (left) Note('…', from - 9, y, size: 15),
+    if (three) Stroke([(x + step, y), (x + 5, y - 18)], width: 1.4),
+    for (var i = three ? 1 : 0; i < 5; i++) Stroke([(x + i * step, y - 25), (x + i * step, y + (below ? 25 : 0))], width: 1.4),
+    if (three) dot(x + 5, y - 18),
+    for (var i = 0; i < 5; i++) ...[dot(x + i * step, y), if (!three || i > 0) dot(x + i * step, y - 25), if (below) dot(x + i * step, y + 25)],
+  ];
 }
 
 /// Worlds in a row, each with an edge to the next one, and below them what holds there.
@@ -118,12 +109,12 @@ Figure _seats(int seats, int students) {
 
 /// One high box on the left, two on the right that are together as high.
 
-final _cooks = Figure('Each arrow is a foreign key.', 142, graphMarks(const {
-  'c': Node('Cook', 70, 22, look: Look.box, width: 90, tint: Tint.blue, fill: .14), 'r': Node('Recipe', 280, 22, look: Look.box, width: 90, tint: Tint.blue, fill: .14),
-  'v': Node('Vote', 175, 116, look: Look.box, width: 90, tint: Tint.orange, fill: .16),
-}, const [Link('r', 'c', label: 'author'), Link('v', 'c', label: 'cookID', side: Side.belowLeft), Link('v', 'r', label: 'recipeID', side: Side.belowRight)]));
+final _books = Figure('Each arrow is a foreign key.', 142, graphMarks(const {
+  'p': Node('Person', 70, 22, look: Look.box, width: 90, tint: Tint.blue, fill: .14), 'b': Node('Buch', 280, 22, look: Look.box, width: 90, tint: Tint.blue, fill: .14),
+  'r': Node('Review', 175, 116, look: Look.box, width: 90, tint: Tint.orange, fill: .16),
+}, const [Link('b', 'p', label: 'Autor'), Link('r', 'p', label: 'PersonID', side: Side.belowLeft), Link('r', 'b', label: 'ISBN', side: Side.belowRight)]));
 
-final _busPlan = Figure('Each arrow is a foreign key.', 122, graphMarks(const {
-  'p': Node('Plan', 48, 100, look: Look.box, width: 80, tint: Tint.orange, fill: .16), 'v': Node('Vehicle', 180, 100, look: Look.box, width: 80, tint: Tint.blue, fill: .14),
-  'l': Node('Line', 306, 100, look: Look.box, width: 74, tint: Tint.blue, fill: .14), 's': Node('Stop', 48, 20, look: Look.box, width: 80, tint: Tint.blue, fill: .14),
-}, const [Link('p', 'v', label: 'vehicle'), Link('v', 'l', label: 'line'), Link('p', 's', label: 'stop, direction', side: Side.right)]));
+final _tramPlan = Figure('Each arrow is a foreign key.', 122, graphMarks(const {
+  'p': Node('Fahrplan', 40, 100, look: Look.box, width: 72, tint: Tint.orange, fill: .16), 'v': Node('Fahrzeug', 180, 100, look: Look.box, width: 72, tint: Tint.blue, fill: .14),
+  'l': Node('Straßenbahn', 304, 100, look: Look.box, width: 90, tint: Tint.blue, fill: .14), 's': Node('Bahnstation', 52, 20, look: Look.box, width: 96, tint: Tint.blue, fill: .14),
+}, const [Link('p', 'v', label: 'Fahrzeug'), Link('v', 'l', label: 'Linie'), Link('p', 's', label: 'Station, Richtung', side: Side.right)]));

@@ -188,16 +188,54 @@ void main() {
     final place = tester.getCenter(find.text('Made with'));
     await tap('nav-statistics');
     expect((find.byType(StatsPage).evaluate().length, selected('nav-statistics'), find.byType(BackButton).evaluate().length), (1, true, 0));
-    // From a book the way back leads to the statistics again.
     await tap('nav-read');
-    expect(find.byType(ReadingScreen), findsOneWidget);
-    await tester.tap(find.byType(BackButton));
-    await tester.pumpAndSettle();
+    expect((find.byType(ReadingScreen).evaluate().length, find.byType(StatsPage).evaluate().length, selected('nav-read')), (1, 0, true));
+    await tap('nav-statistics');
     expect(find.byType(StatsPage), findsOneWidget);
     // The back key of the phone leads to the courses first and does not close the app.
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect((find.byType(StatsPage).evaluate().length, selected('nav-courses'), tester.getCenter(find.text('Made with'))), (0, true, place));
+    expect(tester.takeException(), isNull);
+  });
+  testWidgets('a swipe leads from one main page to the next, and the app begins in the last book', (tester) async {
+    SharedPreferences.setMockInitialValues({startedKeyFor(vwl): true, lastCourseKey: vwl.id});
+    final store = await home(tester);
+    NavPage page() => tester.widget<BottomNav>(find.byType(BottomNav)).page;
+    Future<void> swipe(double by) async { await tester.fling(find.byType(PageView), Offset(by, 0), 1200); await tester.pumpAndSettle(); }
+    Future<void> check(NavPage now, Type shown) async {
+      expect(page(), now);
+      for (final one in [HomeHeader, ReadingScreen, StatsPage]) { expect(find.byType(one), one == shown ? findsOneWidget : findsNothing, reason: '$now $one'); }
+      // The time counts only for the book on the screen.
+      expect(UseCounter.open, now == NavPage.read ? [vwl.id] : isEmpty);
+    }
+    await check(NavPage.read, ReadingScreen);
+    expect(tester.widget<ReadingScreen>(find.byType(ReadingScreen)).script.course, vwl);
+    // The book keeps its place, and the courses show it at once.
+    final controller = tester.widget<CustomScrollView>(find.byType(CustomScrollView)).controller!;
+    controller.jumpTo(4000);
+    await tester.pumpAndSettle();
+    final offset = controller.offset;
+    await swipe(300);
+    await check(NavPage.courses, HomeHeader);
+    expect(store.position(vwl), greaterThan(0));
+    await swipe(-300);
+    await check(NavPage.read, ReadingScreen);
+    expect(controller.offset, offset);
+    await swipe(-300);
+    await check(NavPage.statistics, StatsPage);
+    // The bar passes the page in between, and the back key of the phone leads to the book.
+    await tester.tap(find.byKey(const ValueKey('nav-courses')));
+    await tester.pump();
+    for (var i = 0; i < 40; i++) { await tester.pump(const Duration(milliseconds: 16)); expect(page(), NavPage.courses); }
+    await check(NavPage.courses, HomeHeader);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await check(NavPage.read, ReadingScreen);
+    // A swipe that is not finished changes nothing.
+    await tester.drag(find.byType(PageView), const Offset(-120, 0));
+    await tester.pumpAndSettle();
+    await check(NavPage.read, ReadingScreen);
     expect(tester.takeException(), isNull);
   });
   testWidgets('the app counts the time on the screen, by course', (tester) async {
@@ -230,7 +268,7 @@ void main() {
     now = now.add(const Duration(minutes: 40));
     for (final state in [AppLifecycleState.hidden, AppLifecycleState.inactive, AppLifecycleState.resumed]) { tester.binding.handleAppLifecycleStateChanged(state); }
     now = now.add(const Duration(seconds: 20));
-    await tester.tap(find.byType(BackButton));
+    await tester.tap(find.byKey(const ValueKey('nav-courses')));
     await tester.pumpAndSettle();
     expect(seconds(), 130);
     expect(courses(store), {'bwl': 70});
@@ -238,6 +276,29 @@ void main() {
     // Reminders wait only while the app is closed. Today has its learning, so six days are left.
     expect(plans, [0, 6, 0]);
     expect(told, containsAllInOrder([60, 120]));
+  });
+  testWidgets('the minutes of the current hour stand below the time of today on every page', (tester) async {
+    now = DateTime(2026, 12, 31, 14, 58, 20);
+    final store = await home(tester);
+    await store.mergeUse({'2026-12-31': {'a': (hours: {10: 1800, 14: 41 * 60 + 30}, courses: {'bwl': 4290}), 'b': (hours: {14: 60}, courses: const {})}});
+    await tester.pumpAndSettle();
+    String? shown() => tester.widget<Text>(find.byKey(const ValueKey('clock-hour'))).data;
+    expect((find.text('1:12:30 today').evaluate().length, shown()), (1, '42 / 60 min this hour'));
+    now = now.add(const Duration(seconds: 40));
+    await tester.pump(const Duration(seconds: 1));
+    expect((find.text('1:13:10 today').evaluate().length, shown()), (1, '43 / 60 min this hour'));
+    // The next hour begins at zero, the day goes on.
+    now = DateTime(2026, 12, 31, 15, 0, 10);
+    await tester.pump(const Duration(seconds: 1));
+    expect((shown(), UseCounter.hour.value, UseCounter.today.value > 73 * 60), ('0 / 60 min this hour', 10, true));
+    await tester.tap(find.byKey(const ValueKey('nav-statistics')));
+    await tester.pumpAndSettle();
+    double top(String key) => tester.getTopLeft(find.byKey(ValueKey(key))).dy;
+    expect((shown(), top('clock-hour') > top('clock-today')), ('0 / 60 min this hour', true));
+    await tester.tap(find.byKey(const ValueKey('nav-read')));
+    await tester.pumpAndSettle();
+    expect(shown(), '0 / 60 min');
+    expect(tester.takeException(), isNull);
   });
   testWidgets('the page shows the points, and today, the week and the month as diagrams', (tester) async {
     final store = await home(tester);
@@ -263,7 +324,7 @@ void main() {
     final all = [for (final script in scripts.values) ...conceptsOf(script)].length;
     expect(find.textContaining('Check your first concept'), findsOneWidget);
     Text rate() => tester.widget<Text>(find.byKey(const ValueKey('rate-day')));
-    expect((rate().data, rate().style!.color, find.byKey(const ValueKey('maths')).evaluate().length), ('0', look.danger, 0));
+    expect((rate().data, rate().style!.color, find.byKey(const ValueKey('maths-smoothing')).evaluate().length), ('0', look.danger, 0));
     await store.mergeUnclear(mathematik1, {for (final (i, id) in conceptsOf(scripts['mathematik_1']!).take(20).indexed)
       clearId(id): (ranges: const [[0, 1]], text: '', updated: DateTime(2026, 12, i < 10 ? 30 : 31, 9).millisecondsSinceEpoch)});
     await tester.pumpAndSettle();
@@ -271,6 +332,13 @@ void main() {
     expect((forecast.done, forecast.total, '${forecast.counts}'), (20, all, '[10, 10]'));
     expect(find.descendant(of: find.byKey(const ValueKey('graduation')), matching: find.text(grouped(all - 20))), findsOneWidget);
     expect(tester.widget<Text>(find.byKey(const ValueKey('graduation-day'))).data, endsWith('2027'));
+    // The methods stand inside the analytics, below the day that they calculate, and the data come after them.
+    expect(find.text('The maths'), findsNothing);
+    final places = [for (final key in ['points-today', 'group-Analytics', 'rate-day', 'graduation-day', 'maths-simulation', 'maths-smoothing', 'maths-regression', 'book-mathematik_1', 'group-Data', 'use-today'])
+      tester.getTopLeft(find.byKey(ValueKey(key))).dy];
+    expect(places, [...places]..sort());
+    // No line leaves its diagram.
+    for (final plot in tester.widgetList<Plot>(find.byType(Plot))) { expect([for (final (_, y) in plot.curve) if (y > plot.top + 1e-9) y], isEmpty, reason: plot.name); }
     // The rate stands at the top in large figures, and every method has its name.
     expect((rate().data, rate().style!.color), (forecast.pace < 10 ? forecast.pace.toStringAsFixed(1) : '${forecast.pace.round()}', look.done));
     expect(rate().style!.fontSize, 34);
@@ -333,7 +401,9 @@ void main() {
       int plots(String key) => find.descendant(of: find.byKey(ValueKey(key)), matching: find.byType(Plot)).evaluate().length;
       expect(['maths-smoothing', 'maths-regression', 'maths-simulation'].map(plots), [3, 2, 3]);
       // Every text of a diagram stays on the screen.
-      for (final one in find.descendant(of: find.byKey(const ValueKey('maths')), matching: find.byType(Text)).evaluate()) {
+      for (final one in find.descendant(of: find.byKey(const ValueKey('maths-smoothing')), matching: find.byType(Text)).evaluate()
+        .followedBy(find.descendant(of: find.byKey(const ValueKey('maths-regression')), matching: find.byType(Text)).evaluate())
+        .followedBy(find.descendant(of: find.byKey(const ValueKey('maths-simulation')), matching: find.byType(Text)).evaluate())) {
         final box = tester.getRect(find.byWidget(one.widget));
         expect(box.left >= 0 && box.right <= width, isTrue, reason: '${one.widget}');
       }

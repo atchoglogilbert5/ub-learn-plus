@@ -1,1409 +1,1285 @@
-// Tasks like the ones on the exercise sheets, with other values and names.
+// The original Databases exercise sheets as tests: every part of every Aufgabe with its own statements, diagrams and relations,
+// in the order of the sheet. See parseQuestions.
 const databasesSheetQuestions = r'''
 # 1.1 a) > 1.1.1.1
-? True or false, and why? "Data in a database are still there after the computer was switched off."
-+ True, a database stores data permanently
+? True or false, and why? "Databases make it possible to store structured data permanently."
++ True, permanent storage of structured data is their basic task
 - False, only files on the disk are permanent
 - True, but only while the DBMS is running
-- False, a database keeps its data in the main memory only
-! Permanent storage is one of the basic tasks of a database. It does not depend on a running program.
+- False, a database can only store unstructured data
+! The data stay when a program ends or the computer is switched off. The schema gives them their structure.
 
 # 1.1 b) > 1.1.1.3
-? True or false, and why? "A receptionist can see the medical reports in the database of a hospital, because all data are in the same database."
+? True or false, and why? "A database allows unrestricted access to all stored data."
 + False, access rights and views limit what each user sees
-- True, a database gives every user access to all data
-- False, medical reports cannot be stored in a database
-- True, access can only be limited with separate files
-! All data can be in one database, and still every user sees only the part that the rights allow.
+- True, all data are in the same database
+- False, a database allows no access at all
+- True, access can only be limited in file systems
+! Access control is one of the tasks of the DBMS. Every user sees only the part that the rights allow.
 
 # 1.1 c) > 1.1.3.3
-? True or false, and why? "With `DELETE`, a command of the DML, the instance of a database is changed."
-+ True, the DML works with the content, and the content is the instance
-- False, `DELETE` belongs to the DDL
-- False, the DML changes only the schema
-- False, the instance never changes after the design
-! The instance is the content at one moment. Inserting, changing and deleting rows is the task of the DML.
+? True or false, and why? "The database language DML makes it possible to change the instance of a database."
++ True, `INSERT`, `UPDATE` and `DELETE` change the content, and that is the instance
+- False, the instance is changed with the DDL
+- False, the DML can only read
+- True, because the DML creates new tables
+! The instance is the content at one moment. The schema is the structure, and it is changed with the DDL.
 
 # 1.1 d) > 1.1.2
-? True or false, and why? "An advantage of databases over file systems is that programs do not have to deal with many different file formats."
-+ True, different formats are a problem of file systems, called heterogeneity
-- False, heterogeneity is a problem of databases
-- False, file systems have only one format
-- True, but only if the database has a single table
-! With files every program uses its own format. In a database all programs use the same schema.
+? True or false, and why? "A disadvantage of databases compared to file systems are problems of heterogeneity."
++ False, heterogeneity is a problem of file systems
+- True, every table has a different file format
+- True, a database cannot store different data types
+- False, neither of the two has this problem
+! With files every program can use its own format. In a database all programs use the same schema.
 
 # 1.1 e) > 1.1.6.2
-? True or false, and why? "The ACID properties describe how a good E-R diagram looks."
-+ False, they describe what the DBMS guarantees for transactions
-- True, they are the four goals of the conceptual design phase
-- False, they describe the four design phases
-- True, every entity set must fulfil them
-! Atomicity, consistency, isolation and durability are properties of transactions in the running system. They are not a goal of the design.
+? True or false, and why? "One goal of database design is to comply with the ACID properties."
++ False, ACID describes what the DBMS guarantees for transactions
+- True, ACID is the result of the conceptual phase
+- False, ACID is a data model
+- True, every E-R diagram must be atomic, consistent, isolated and durable
+! Atomicity, consistency, isolation and durability are properties of transactions in the running system, not of a design.
 
 # 1.1 f) > 1.1.1.2
-? True or false, and why? "A DBMS is the collection of all data that a firm has stored."
-+ False, it is the software that manages the data
-- True, DBMS is another word for database
-- False, it is a method for storing data on a disk
-- False, it is a model with rectangles and diamonds
-! The collection of data is the database. The DBMS is the software that stores it, answers queries and protects it.
+? True or false, and why? "A DBMS is a special method for storing data permanently."
++ False, it is a software system that manages databases
+- True, DBMS is the name of the storage method
+- False, it is the collection of the data itself
+- True, it is a special file format
+! The DBMS is the software. It stores the data, but it also answers queries, protects the data and controls transactions.
 
 # 1.1 g) > 1.1.3.1
-? True or false, and why? "A database can have any structure, no matter which data model it uses."
-+ False, the data model determines which structures are possible
-- True, the data model only determines the names of the tables
-- True, the data model is only needed during the design
-- False, all databases have the same structure
-! In the relational model, for example, all data must have the form of tables.
+? True or false, and why? "The data model determines the possible structures of a database."
++ True, in the relational model, for example, all data must be tables
+- False, it only determines the names of the tables
+- False, it only determines the content
+- True, it determines which rows are stored
+! The data model gives the tools for the structure. The schema then describes the structure of one database with these tools.
 
 # 1.1 h) > 1.1.5
-? True or false, and why? "The E-R model is a tool for the conceptual design phase of a database."
-+ True, its diagram is translated into tables in the logical phase afterwards
-- False, it belongs to the physical phase
-- False, it belongs to the initial phase, in which one talks to the users
-- False, it is only drawn after the tables have been created
-! The order is initial, conceptual, logical, physical. The E-R diagram is the result of the conceptual phase.
+? True or false, and why? "The E-R model is a tool for the logical design phase of a database."
++ False, it is a tool for the conceptual phase
+- True, its tables are created in the logical phase
+- False, it is a tool for the physical phase
+- False, it is a tool for the initial phase
+! The order is initial, conceptual, logical, physical. In the logical phase the finished E-R diagram is translated into a schema.
 
 # 1.1 i) > 1.1.3.4
-? True or false, and why? "With the DML one specifies that the attribute `age` may only contain whole numbers."
-+ False, the domain of an attribute is specified with the DDL
-- True, because numbers are inserted with the DML
-- False, a DBMS finds the domain itself
-- True, the DML specifies all rules of a table
-! The domain belongs to the structure of a table. It is specified in `CREATE TABLE`, a command of the DDL.
+? True or false, and why? "The database language DDL makes it possible to specify the domain of attributes."
++ True, for example with `Name VARCHAR(30)` in `CREATE TABLE`
+- False, the domain is specified with the DML
+- False, the DBMS finds the domain itself
+- True, because the DDL inserts the values
+! The domain belongs to the structure of a table, and the DDL defines the structure.
 
 # 1.1 j) > 1.1.3.2
-? True or false, and why? "In the relational data model data are organized as a tree of nested files."
-+ False, they are organized in tables
-- True, each table is one file in the tree
-- False, they are organized in rectangles and diamonds
-- True, relational means that files are related
-! A relation is a table: each row is one record, each column is one attribute.
+? True or false, and why? "The relational data model organizes data in the form of tables."
++ True, a relation is a table with rows and columns
+- False, it organizes data as entities and relationships
+- False, it organizes data as a tree
+- True, but every table may have only one column
+! Each row is one record, each column is one attribute. Entities and relationships belong to the E-R model.
 
 # 1.2 a) > 1.2.1.2
-? Which group contains only commands of the DDL?
-+ `CREATE TABLE`, `ALTER TABLE`, `DROP TABLE`
-- `CREATE TABLE`, `INSERT`, `DELETE`
-- `SELECT`, `INSERT`, `UPDATE`
-- `DROP TABLE`, `DELETE`, `UPDATE`
-! The DDL defines the structure: it creates, changes and removes whole tables. `INSERT`, `DELETE` and `UPDATE` work with rows and belong to the DML.
+? What are the essential functions of the DDL?
++ Create, change and remove tables, with domains, keys and conditions
+- Read, insert, change and delete rows
+- Answer queries and sort results
+- Draw E-R diagrams
+! DDL stands for data definition language: it defines the schema, for example with `CREATE TABLE`, `ALTER TABLE` and `DROP TABLE`.
 
 # 1.2 a) > 1.2.1.3
 ? What are the essential functions of the DML?
 + Read, insert, change and delete data
 - Create, change and remove tables
-- Give access rights and create backups
 - Specify domains, keys and conditions
-! The DML works with the content. Tables, domains and keys belong to the structure and so to the DDL.
+- Translate E-R diagrams into tables
+! DML stands for data manipulation language: it works with the content, for example with `SELECT`, `INSERT`, `UPDATE` and `DELETE`.
 
 # 1.2 b) > 1.2.1.4
 ? How are DDL and DML connected?
 + The DDL defines the schema, and every statement of the DML must fit it
 - The DML defines the schema, and the DDL fills it with rows
-- Both do the same, but in different database systems
-- The DDL is the part of the DML that only reads
-! First the structure is created, then it is filled. The DBMS checks each inserted row against the rules of the schema.
+- They belong to different database systems
+- They have no connection, each works with its own data
+! First the structure is created, then it is filled. In SQL both languages are parts of one language.
 
-# 1.2 b) > 1.2.1.2
-? What does this statement change?
-```
-ALTER TABLE Pet ADD weight INTEGER;
-```
-+ The schema, so it belongs to the DDL
-- Only the instance, so it belongs to the DML
-- The schema, so it belongs to the DML
-- Nothing, it is a query
-! A new attribute changes the structure of the table. That is the difference between the languages: DDL for the structure, DML for the content.
+# 1.2 b) > 1.2.1.1
+? What is the difference between DDL and DML?
++ The DDL changes the schema, the DML works with the instance
+- The DDL changes the instance, the DML works with the schema
+- The DDL is for users, the DML only for the designer
+- The DDL only reads, the DML only writes
+! Schema means structure, instance means content. The DML also contains the queries, which change nothing.
 
 # 1.2 c) > 1.2.2
-? Which command belongs to the query language in the strict sense?
-+ `SELECT`
-- `INSERT`
-- `CREATE TABLE`
-- `UPDATE`
-! The query language is the part of the DML that only reads. In everyday use the whole DML is often called a query language.
+? What is also called a query language?
++ The DML, strictly speaking its part that only reads
+- The DDL
+- The E-R model
+- The DBMS
+! A query asks for data without changing them, in SQL with `SELECT`. In everyday use the whole DML is called a query language.
 
 # 1.2 d) > 1.2.3.4
-? `Order.customer` is a foreign key that refers to `Customer.customerID`. There are the customers 1, 2 and 5. Which value in `Order.customer` breaks referential integrity?
-+ 4
-- 5
-- `NULL`
-- 1
-! Customer 4 does not exist, so the reference leads nowhere. `NULL` means "no reference" and is allowed, unless the attribute is `NOT NULL`.
+? What does referential integrity mean?
++ Every value of a foreign key exists as a key in the relation it refers to, or is `NULL`
+- Every value of a primary key occurs in a foreign key
+- Every attribute has a value
+- Every relation has at least one foreign key
+! A reference must not lead to something that does not exist. The opposite direction, a row that nobody refers to, is allowed.
 
 # 1.2 d) > 1.2.3.6
-? Which is a realistic example of referential integrity?
-+ Every course number in `Exam` occurs in the key of `Course`
-- Every course in `Course` has at least one exam
-- Every exam has a different grade
-- Every course has a title of at most 30 characters
-! The value of a foreign key must exist in the table it refers to. The opposite direction, a course without an exam, is allowed.
+? Which example shows referential integrity in the relational data model?
++ `Exam.student` contains only numbers that occur in `Student.studentID`
+- `Student.name` is never empty
+- `Student.studentID` contains no number twice
+- Every student in `Student` has at least one exam
+! The example needs two relations and a foreign key in one of them. The unique number is only the key, and a student without an exam breaks no reference.
 
 # 1.3 a) > 1.3.1.5
-? Which shapes does this diagram contain?
+? Which parts does this E-R diagram contain?
 ```er
-key plate 0 0
-entity Car 0 1
-relation parks 1.3 1
-entity Garage 2.6 1
-attribute floors 2.6 0
-Car -- plate
-Car -- parks
-parks -- Garage
-Garage -- floors
+attribute Name 0 0
+entity Kunde 0 1
+key KundenID 0 2
+relation kaufen 1.2 1
+entity Artikel 2.4 1
+Kunde -- Name
+Kunde -- KundenID
+Kunde -- kaufen
+kaufen -- Artikel
 ```
 + Two entity sets, one relationship set, two attributes
 - One entity set, two relationship sets, two attributes
+- Three entity sets, two attributes
 - Two relationship sets, one entity set, two keys
-- Three entity sets and two attributes
-! Rectangles are entity sets: Car and Garage. The diamond parks is a relationship set, the ellipses plate and floors are attributes.
+! Rectangles are entity sets: Kunde (customer) and Artikel. The diamond kaufen (buy) is a relationship set. The ellipses Name and KundenID are attributes.
 
 # 1.3 a) > 1.3.2.3
-? What does an underlined name in an ellipse mean?
-+ The attribute belongs to the primary key
-- The attribute can have several values
-- The attribute must be a number
-- The attribute belongs to the relationship set
-! Only the key is underlined. Several values are shown by a double ellipse.
+? In the diagram the name KundenID is underlined, and Name is not. What does the line mean?
++ KundenID is the primary key of Kunde
+- KundenID can have several values
+- KundenID may be empty
+- KundenID belongs to kaufen
+! No two customers have the same KundenID, but two customers can have the same name.
 
 # 1.3 b) > 1.3.3
-? Which sentence describes the diagram best?
+? Which situation does the diagram describe?
 ```er
-key plate 0 0
-entity Car 0 1
-relation parks 1.3 1
-entity Garage 2.6 1
-attribute floors 2.6 0
-Car -- plate
-Car -- parks
-parks -- Garage
-Garage -- floors
+attribute Name 0 0
+entity Kunde 0 1
+key KundenID 0 2
+relation kaufen 1.2 1
+entity Artikel 2.4 1
+Kunde -- Name
+Kunde -- KundenID
+Kunde -- kaufen
+kaufen -- Artikel
 ```
-+ Cars with a unique plate park in garages, of which the floors are stored
-- Every car parks in exactly one garage
-- The car with the plate "Garage" has several floors
-- Garages with a unique plate contain parks
-! One sentence for each diamond: cars park in garages. There are no numbers at the lines, so the diagram does not say in how many garages a car parks.
++ Customers, who have a name and a unique ID, buy articles
+- Every customer buys exactly one article
+- Articles, which have a name and a unique ID, are bought by customers
+- Customers with the same name buy the same articles
+! One sentence for each diamond is enough. There are no numbers at the lines, so nothing is said about how many articles a customer buys.
 
 # 1.3 c) > 1.3.2.1
-? Look at the diagram. Which entity set has elements that cannot be identified, and why?
-```er
-key plate 0 0
-entity Car 0 1
-relation parks 1.3 1
-entity Garage 2.6 1
-attribute floors 2.6 0
-Car -- plate
-Car -- parks
-parks -- Garage
-Garage -- floors
-```
-+ Garage, because it has no primary key
-- Garage, because it has only one attribute
-- Car, because two cars can have the same plate
-- Both, because the diagram has no numbers at the lines
-! No attribute of Garage is underlined, and two garages can have the same number of floors. One attribute would be enough if it were a key, as plate is for Car.
+? Why can the elements of the entity set Artikel not be identified?
++ Artikel has no primary key, not even an attribute
+- Artikel is bought by several customers
+- Artikel has no number at its line
+- KundenID is the key of Artikel
+! Nothing distinguishes one article from another. An attribute such as an article number, as the primary key, would solve the problem.
 
 # 1.4 a) > 1.4.1.1
-? What is the result of the initial design phase?
-+ A description of the requirements in plain language
-- An E-R diagram
-- The commands `CREATE TABLE` for all tables
-- A list of the fastest indexes
-! The initial phase collects what the users need. The E-R diagram follows in the conceptual phase, the tables in the logical one.
+? What happens in the initial design phase?
++ One finds out which data the users need, and describes it in plain language
+- One draws an E-R diagram
+- One creates the tables
+- One chooses the fastest storage
+! It is the first phase. The designer talks to the future users, and the result is a description of the requirements.
 
 # 1.4 a) > 1.4.2
 ? What happens in the conceptual design phase?
-+ The requirements are translated into an E-R diagram
-- The users are asked which data they need
-- The E-R diagram is translated into tables
++ The requirements are translated into a conceptual schema, for example an E-R diagram
+- The users are asked for the first time what they need
+- The E-R diagram is translated into relations
 - The tables are filled with data
-! It lies between the initial phase, in which one talks to the users, and the logical phase, in which the tables are created.
+! The diagram shows entities, attributes and relationships. It does not depend on a certain data model yet.
 
 # 1.4 b) > 1.4.1.2
-? Which text is a sensible result of an initial design phase for a zoo?
-+ "Each animal has a unique number, a name and a species. Keepers feed animals. We want to know who fed which animal and when."
-- "Animal(number, name, species), Keeper(keeperID, name)"
-- "Animal is a rectangle, feeds is a diamond, name is an ellipse."
-- "The database should be fast and modern."
-! The result names the data, the connections and the questions of the users in plain language. Tables and symbols come later, and "fast and modern" says nothing about the data.
+? Which text is a sensible example of the result of an initial design phase?
++ "A library lends books. Each book has a number and a title, each reader a card number and a name. We want to know who has which book."
+- "Book(number, title), Reader(cardNumber, name)"
+- "A bank gives loans to customers."
+- "`CREATE TABLE Book (number INTEGER)`"
+! The result describes the data and the wishes of the users in plain language. Relations and SQL belong to later phases, and banks, loans and customers are excluded on the sheet.
 
-# 1.4 c) > 1.4.3.3
-? "A keeper feeds an animal at a certain time." Where does the attribute time belong?
-+ To the relationship set feeds
-- To the entity set Keeper
-- To the entity set Animal
-- To a third entity set called Time with a key
-! The time describes neither the keeper nor the animal but the single feeding, so it is an attribute of the relationship set.
+# 1.4 c) > 1.4.3.2
+? The diagram should contain at least two entity sets, four attributes and one relationship set. Is this one enough?
+```er
+key number -0.2 0
+attribute title 0.8 0
+entity Book 0.3 1
+relation lends 1.5 1
+key cardNr 2.3 0
+attribute name 3.3 0
+entity Reader 2.8 1
+Book -- number
+Book -- title
+Book -- lends
+lends -- Reader
+Reader -- cardNr
+Reader -- name
+```
++ Yes, all three numbers are reached
+- No, one entity set is missing
+- No, two attributes are missing
+- No, the relationship set is missing
+! Two rectangles, four ellipses and one diamond. The two keys count as attributes too.
 
 # 1.4 c) > 1.4.3.1
-? "Every tour has a unique tour number and a title. Guides lead tours. A guide has a name and a unique guideID." What does the E-R diagram contain?
-+ Entity sets Tour and Guide, relationship set leads, keys tour number and guideID
-- Entity sets Tour, Guide and leads, keys title and name
-- Entity set Tour, relationship set Guide, key tour number
-- Entity sets title and name, relationship set leads, no keys
-! Nouns with their own data are entity sets, the verb is the relationship set, and the unique properties are the keys.
+? "Readers lend books. Each reader has a unique card number and a name." How do you capture this with the E-R model?
++ Entity sets Reader and Book, relationship set lends, key card number
+- Entity sets Reader and lends, relationship set Book, key name
+- Entity set Reader, attributes Book and lends, no key
+- Entity sets card number and name, relationship set Reader
+! Nouns with their own data become entity sets, the verb becomes the relationship set, and the unique property becomes the key.
 
 # 2.1 a) > 2.1.1.2
-? Which range is right? "A publisher publishes in total `[min..max]` books."
+? "A zoo (Tierpark) has in total `[min..max]` animals." Which range is right?
 ```er
-entity Publisher 0 0
-relation publishes 1.4 0
-entity Book 2.8 0
-Publisher [10..25] -- publishes
-Book [1..1] -- publishes
+entity Tierpark 0 0
+relation hat 1.4 0
+entity Tier 2.8 0
+Tierpark [9..19] -- hat
+Tier [1..1] -- hat
 ```
-+ `[10..25]`
++ `[9..19]`
 - `[1..1]`
-- `[0..25]`
-- `[10..*]`
-! The sentence begins with one publisher, so the range next to Publisher counts. `[1..1]` says that a book has exactly one publisher.
-
-# 2.1 a) > 2.1.1.2
-? "A class is taught by `[min..max]` teachers." Type the range as [min..max].
-```er
-entity Teacher 0 0
-relation teaches 1.4 0
-entity Class 2.8 0
-Teacher [2..6] -- teaches
-Class [5..12] -- teaches
-```
-= [5..12] | 5..12 | [5-12] | 5-12 | 5 to 12
-! The sentence begins with one class, and next to Class stands `[5..12]`.
+- `[0..19]`
+- `[3..18]`
+! The sentence begins with one zoo, so the range next to Tierpark counts. `[1..1]` says that an animal belongs to exactly one zoo.
 
 # 2.1 b) > 2.1.2.2
-? "An author writes `[min..max]` books." Which range is right?
+? "A keeper (Pfleger) strokes `[min..max]` animals." Which range is right?
 ```er
-entity Author 0 0
-relation writes 1.4 0
-entity Novel 2.8 0
+entity Pfleger 0 0
+relation streichelt 1.4 0
+entity Igel 2.8 0
 isa ISA 2.8 1.1
-entity Comic 1.4 1.1
-entity Book 2.8 2.1
-Author [1..8] -- writes
-Novel [1..3] -- writes
-ISA -- Novel
-ISA -- Comic
-Book == ISA
+entity Ente 1.4 1.1
+entity Tier 2.8 2.1
+Pfleger [2..14] -- streichelt
+Igel [2..4] -- streichelt
+ISA -- Igel
+ISA -- Ente
+Tier == ISA
 ```
-+ `[1..8]`
-- `[0..8]`
-- `[1..3]`
-- `[1..24]`
-! Next to Author stands `[1..8]`. All these novels are books, and authors are not connected to comics.
++ `[2..14]`
+- `[0..14]`
+- `[2..4]`
+- `[0..*]`
+! Next to Pfleger stands `[2..14]`. Keepers stroke only hedgehogs (Igel), and every hedgehog is an animal.
 
 # 2.1 c) > 2.1.3
-? "A book is written by `[min..max]` authors." Which range is right?
+? "An animal is stroked by `[min..max]` persons." Which range is right?
 ```er
-entity Author 0 0
-relation writes 1.4 0
-entity Novel 2.8 0
+entity Pfleger 0 0
+relation streichelt 1.4 0
+entity Igel 2.8 0
 isa ISA 2.8 1.1
-entity Comic 1.4 1.1
-entity Book 2.8 2.1
-Author [1..8] -- writes
-Novel [1..3] -- writes
-ISA -- Novel
-ISA -- Comic
-Book == ISA
+entity Ente 1.4 1.1
+entity Tier 2.8 2.1
+Pfleger [2..14] -- streichelt
+Igel [2..4] -- streichelt
+ISA -- Igel
+ISA -- Ente
+Tier == ISA
 ```
-+ `[0..3]`
-- `[1..3]`
-- `[1..8]`
-- `[0..8]`
-! A book can be a comic that is not a novel. Comics are not connected to writes, so the minimum is 0. A novel has at most 3 authors.
++ `[0..4]`
+- `[2..4]`
+- `[2..14]`
+- `[0..14]`
+! An animal can be a duck (Ente) that is not a hedgehog. Nobody strokes it, so the minimum is 0. A hedgehog is stroked by at most 4 keepers.
 
 # 2.1 d) > 2.1.3
-? "In a library work `[min..max]` persons." Which range is right?
+? "In a zoo work `[min..max]` persons." Which range is right?
 ```er
-entity Employee 0 0
-relation works 1.4 0
-entity Library 2.8 0
-Employee [1..2] -- works
-works -- Library
+entity Pfleger 0 0
+relation arbeitet 1.4 0
+entity Tierpark 2.8 0
+Pfleger [0..2] -- arbeitet
+arbeitet -- Tierpark
 ```
 + `[0..*]`
-- `[1..2]`
-- `[1..*]`
 - `[0..2]`
-! There is no range next to Library, and that means `[0..*]`. The range `[1..2]` belongs to one employee, who works in 1 or 2 libraries.
+- `[1..*]`
+- `[1..2]`
+! There is no range next to Tierpark, and that means `[0..*]`. The range `[0..2]` belongs to one keeper, who works in at most 2 zoos.
 
 # 2.1 e) > 2.1.4.4
-? "6 novels are at the same time `[min..max]` comics." Which range is right?
+? "4 hedgehogs (Igel) are at the same time `[min..max]` ducks (Enten)." Which range is right?
 ```er
-entity Novel 0 0
+entity Igel 0 0
 isa ISA 1.2 0
-entity Comic 2.4 0
-entity Book 1.2 1.1
-ISA -- Novel
-ISA -- Comic
-Book == ISA
+entity Ente 2.4 0
+entity Tier 1.2 1.1
+ISA -- Igel
+ISA -- Ente
+Tier == ISA
 ```
-+ `[0..6]`
++ `[0..4]`
 - `[0..0]`
-- `[6..6]`
+- `[4..4]`
 - `[0..*]`
-! There is no d in the triangle, so the special sets may overlap. None of the 6 novels or all of them can also be comics.
-
-# 2.1 e) > 2.1.2.3
-? "3 cats are at the same time `[min..max]` dogs." Which range is right?
-```er
-entity Cat 0 0
-disjoint ISA 1.2 0
-entity Dog 2.4 0
-entity Pet 1.2 1.1
-ISA -- Cat
-ISA -- Dog
-Pet -- ISA
-```
-+ `[0..0]`
-- `[0..3]`
-- `[1..3]`
-- `[3..3]`
-! The d means disjoint: no pet belongs to both sets.
+! There is no d in this triangle, so the diagram allows that an animal is both. None of the 4 hedgehogs or all of them can be ducks too.
 
 # 2.1 f) > 2.1.4.1
-? "30 novels are written by `[min..max]` authors." Which range is right?
+? "20 hedgehogs are stroked by `[min..max]` keepers." What is the maximum?
 ```er
-entity Author 0 0
-relation writes 1.4 0
-entity Novel 2.8 0
-Author [1..8] -- writes
-Novel [1..3] -- writes
+entity Pfleger 0 0
+relation streichelt 1.4 0
+entity Igel 2.8 0
+Pfleger [2..14] -- streichelt
+Igel [2..4] -- streichelt
 ```
-+ `[4..90]`
-- `[1..90]`
-- `[30..90]`
-- `[3..240]`
-! Maximum: $30\cdot 3=90$. Minimum: one author writes at most 8 novels, and 30 divided by 8 is 3.75, so at least 4 authors are needed.
+= 80
+! Every hedgehog is stroked by 4 keepers, and all of them are different: $20\cdot4=80$.
 
-# 2.1 f) > 2.1.4.1
-? "24 classes are taught by `[min..max]` teachers." Which range is right?
+# 2.1 f) > 2.1.4.2
+? "20 hedgehogs are stroked by `[min..max]` keepers." What is the minimum?
 ```er
-entity Teacher 0 0
-relation teaches 1.4 0
-entity Class 2.8 0
-Teacher [2..6] -- teaches
-Class [5..12] -- teaches
+entity Pfleger 0 0
+relation streichelt 1.4 0
+entity Igel 2.8 0
+Pfleger [2..14] -- streichelt
+Igel [2..4] -- streichelt
 ```
-+ `[20..288]`
-- `[4..288]`
-- `[5..144]`
-- `[120..288]`
-! Maximum: $24\cdot 12=288$. Minimum: the classes need at least $24\cdot 5=120$ places, and one teacher fills at most 6 of them, $120:6=20$.
+= 3
+! Every hedgehog needs at least 2 keepers, so there are at least $20\cdot2=40$ pairs. One keeper takes at most 14 of them, and $40:14\approx2.9$, so 3 keepers are needed.
 
 # 2.1 g) > 2.1.4.3
-? "40 members visit in total `[min..max]` studios." Type the range as [min..max].
+? "20 visitors (Besucher) visit in total `[min..max]` zoos." Type the range as [min..max].
 ```er
-entity Member 0 0
-relation visits 1.4 0
-entity Studio 2.8 0
-Member [1..3] -- visits
-Studio [5..100] -- visits
+entity Besucher 0 0
+relation besucht 1.4 0
+entity Tierpark 2.8 0
+Besucher [1..9] -- besucht
+Tierpark [3..18] -- besucht
 ```
-= [1..120] | 1..120 | [1-120] | 1-120 | 1 to 120
-! Maximum: $40\cdot 3=120$ different studios. Minimum: one studio takes up to 100 members, so all 40 can go to the same one.
-
-# 2.1 g) > 2.1.4.1
-? "50 guests book in total `[min..max]` tours." Which range is right?
-```er
-entity Guest 0 0
-relation books 1.4 0
-entity Tour 2.8 0
-Guest [2..4] -- books
-Tour [6..20] -- books
-```
-+ `[5..200]`
-- `[2..200]`
-- `[3..200]`
-- `[100..200]`
-! Maximum: $50\cdot 4=200$. Minimum: 50 guests make at least $50\cdot 2=100$ bookings, and one tour has room for 20, so $100:20=5$ tours.
+= [2..180] | 2..180 | [2-180] | 2-180 | 2 to 180
+! Maximum: $20\cdot9=180$ different zoos. Minimum: each visitor goes to only one zoo, but a zoo has at most 18 visitors, so 20 visitors need 2 zoos.
 
 # 2.1 h) > 2.1.5
-? "All books of one publisher are written by in total `[min..max]` authors." Which range is right?
+? "All animals of a zoo are stroked by in total `[min..max]` persons." Which range is right?
 ```er
-entity Author 0 0
-relation writes 1.4 0
-entity Novel 2.8 0
+entity Pfleger 0 0
+relation streichelt 1.4 0
+entity Igel 2.8 0
 isa ISA 2.8 1.1
-entity Comic 1.4 1.1
-entity Publisher 0 2.1
-relation publishes 1.4 2.1
-entity Book 2.8 2.1
-Author [1..8] -- writes
-Novel [1..3] -- writes
-ISA -- Novel
-ISA -- Comic
-Book == ISA
-Publisher [10..25] -- publishes
-Book [1..1] -- publishes
+entity Ente 1.4 1.1
+entity Tierpark 0 2.1
+relation hat 1.4 2.1
+entity Tier 2.8 2.1
+Pfleger [2..14] -- streichelt
+Igel [2..4] -- streichelt
+ISA -- Igel
+ISA -- Ente
+Tier == ISA
+Tierpark [9..19] -- hat
+Tier [1..1] -- hat
 ```
-+ `[0..75]`
-- `[1..75]`
-- `[2..75]`
-- `[0..200]`
-! Minimum: all books of the publisher can be comics, and nobody writes them in this diagram. Maximum: 25 books, all novels, each with 3 different authors, $25\cdot 3=75$.
++ `[0..76]`
+- `[2..76]`
+- `[18..76]`
+- `[0..266]`
+! Minimum: all animals of the zoo can be ducks, which nobody strokes. Maximum: 19 animals, all of them hedgehogs, each with 4 different keepers, $19\cdot4=76$.
 
 # 2.2 a) > 2.2.1.2
-? "A theatre is identified by its address, which consists of city and street." How is the address drawn?
-+ As an underlined composite attribute with the parts city and street
+? "A clinic is uniquely identified by its address (composed of postcode, street and number)." How is the address drawn?
++ As an underlined composite attribute with the three parts
 - As a multivalued attribute with a double ellipse
-- As a weak entity set with the discriminator city
-- As two relationship sets called city and street
-! An attribute with parts is composite. It is underlined, because it is the primary key.
+- As a weak entity set with three discriminators
+- As three relationship sets
+! An attribute with parts is composite. It is underlined, because it is the primary key of the clinic.
 
 # 2.2 a) > 2.2.4
-? "A theatre contains between 1 and 5 halls. A hall is only identified together with its theatre." Which ranges are right?
-+ Theatre `[1..5]`, Hall `[1..1]`
-- Theatre `[1..1]`, Hall `[1..5]`
-- Theatre `[0..5]`, Hall `[0..1]`
-- Theatre `[1..5]`, Hall `[0..*]`
-! "Between 1 and 5" is said about one theatre, so it stands next to Theatre. Hall is weak, and a weak entity always has exactly one owner.
-
-# 2.2 b) > 2.2.2.3
-? A theatre has the key (city, street). Its halls are weak, with the discriminator (letter, floor). What is the key of Hall?
-+ city, street, letter, floor
-- letter, floor
-- city, street
-- city, letter
-! The key of a weak entity set consists of the complete key of the owner and the complete discriminator.
-
-# 2.2 b) > 2.2.4
-? "A hall has at least 50 seats. A hall is entered by at most 300 persons." Which ranges stand next to Hall?
-+ `[50..*]` for the seats and `[0..300]` for the persons
-- `[0..50]` for the seats and `[300..*]` for the persons
-- `[50..50]` for the seats and `[1..300]` for the persons
-- `[1..1]` for the seats and `[0..*]` for the persons
-! "At least" fixes only the minimum, "at most" only the maximum. The open sides are the star and 0.
+? "A clinic contains between 1 and 3 departments." Departments are weak. Which ranges are right?
++ Clinic `[1..3]`, Department `[1..1]`
+- Clinic `[1..1]`, Department `[1..3]`
+- Clinic `[0..3]`, Department `[0..1]`
+- Clinic `[1..3]`, Department `[0..*]`
+! "Between 1 and 3" is said about one clinic, so it stands next to Clinic. A weak entity always has exactly one owner.
 
 # 2.2 b) > 2.2.1.3
-? "A hall has several emergency exits, stored as names." How is this attribute drawn?
+? "A department has a field, a code number and some tasks." How are the tasks drawn?
 + With a double ellipse
 - With a dotted underline
-- With a double rectangle
 - With a solid underline
-! It is multivalued. The dotted underline marks a discriminator, the solid one a key, and the double rectangle a weak entity set.
+- As a composite attribute
+! "Some tasks" means that one department can have several values, so the attribute is multivalued.
+
+# 2.2 b) > 2.2.2.3
+? "Field and code number can uniquely identify a department (with the help of the address of its clinic)." What are the discriminator and the key of Department?
++ Discriminator field, code number; key postcode, street, number, field, code number
+- Discriminator postcode, street, number; key field, code number
+- Discriminator code number; key field, code number
+- Discriminator field, code number; key field, code number
+! The key of a weak entity set is the whole key of its owner together with the discriminator.
+
+# 2.2 b) > 2.2.4
+? "A department occupies at least 9 rooms. A department is entered by at most 20 persons." Which ranges stand next to Department?
++ `[9..*]` for the rooms and `[0..20]` for the persons
+- `[0..9]` for the rooms and `[20..*]` for the persons
+- `[9..9]` for the rooms and `[1..20]` for the persons
+- `[1..1]` for the rooms and `[0..*]` for the persons
+! "At least" fixes only the minimum, "at most" only the maximum.
 
 # 2.2 c) > 2.2.2.4
-? City (key cityID) has streets, weak with the discriminator name. Streets have houses, weak with the discriminator number. What are the discriminator and the key of House?
-+ Discriminator number; key cityID, name, number
-- Discriminator number; key name, number
-- Discriminator name, number; key cityID
-- Discriminator cityID; key number
-! The owner Street is weak itself, so its whole key (cityID, name) becomes part of the key of House.
+? "The number can identify a room within its department." How many attributes does the key of Room have?
+= 6
+! Room is weak, and its owner Department is weak itself. So the key contains postcode, street and number of the clinic, field and code number of the department, and the number of the room.
 
 # 2.2 c) > 2.2.3
-? "A seat has at most one specialization: box seat or standing place." How is the ISA triangle drawn?
+? "A room has at most one specialization: office or laboratory." How is the ISA triangle drawn?
 + With a d and a single line
 - With a d and a double line
 - Without a d and with a single line
 - Without a d and with a double line
-! "At most one" means that both at once is impossible, so it is disjoint. It can also be none, so it is partial and has a single line.
+! "At most one" means that both at once is impossible, so it is disjoint. A room can also be neither, so it is partial.
 
 # 2.2 d) > 2.2.3
-? "Every member of the club is a player and/or a coach." How is the ISA triangle drawn?
+? "Every person is a specialist and/or a patient." How is the ISA triangle drawn?
 + Without a d and with a double line
 - With a d and a double line
 - With a d and a single line
 - Without a d and with a single line
 ! "Every" means total, so the line is double. "And/or" means that both at once is possible, so there is no d.
 
+# 2.2 d) > 2.2.1.3
+? "A person gets a name, a unique PersonID, a telephone number and various e-mail addresses." Which attributes get a special symbol?
++ PersonID is underlined, the e-mail addresses get a double ellipse
+- PersonID gets a dotted underline, the telephone number a double ellipse
+- The name is underlined, the e-mail addresses get a double ellipse
+- The e-mail addresses are underlined
+! The unique attribute is the key. "Various" means several values. A dotted underline would mark a discriminator, but Person is not weak.
+
 # 2.2 d) > 2.2.4
-? "Visitors pay theatres. Persons enter exactly one hall." Which ranges are right?
-+ Visitor `[0..*]` at pays, Person `[1..1]` at enters
-- Visitor `[1..1]` at pays, Person `[0..1]` at enters
-- Visitor `[1..*]` at pays, Person `[0..*]` at enters
-- Visitor `[0..1]` at pays, Person `[1..*]` at enters
-! Nothing is said about the number of payments, so it is `[0..*]`. "Exactly one" is `[1..1]`.
+? "Patients pay clinics. Persons enter exactly one department." Which ranges are right?
++ Patient `[0..*]` at pay, Person `[1..1]` at enter
+- Patient `[1..1]` at pay, Person `[0..1]` at enter
+- Patient `[1..*]` at pay, Person `[0..*]` at enter
+- Patient `[0..1]` at pay, Person `[1..*]` at enter
+! Nothing is said about the number of clinics a patient pays, so it is `[0..*]`. "Exactly one" is `[1..1]`.
 
-# 2.3 a) > 2.3.3.4
-? Course (weak, discriminator title) belongs to School (key schoolID). Every school must have at least one course. What is needed in addition to the foreign key from Course to School?
-+ A foreign key from School to one of its own courses that is not `NULL`
-- A second key for School
-- A relation of its own for the identifying relationship set
-- Nothing, the foreign key in Course already guarantees it
-! `Course.schoolID` only guarantees that a course has a school. If every school must name one of its courses, a school without a course cannot be stored.
+# 2.3 a) > 2.3.2.1
+? Kunst (work of art) is weak and belongs to Künstler (artist). Which relation results for Kunst?
+```er
+partial Typ 0 0
+partial Ausgabe 1 0
+attribute Wert 2 0
+weak Kunst 1 1
+identifying produziert 1 2.1
+entity Künstler 1 3.2
+key PersonID 2.3 3.2
+Kunst -- Typ
+Kunst -- Ausgabe
+Kunst -- Wert
+Kunst [1..1] -- produziert
+Künstler [1..*] -- produziert
+Künstler -- PersonID
+```
++ $⟦Kunst(‹PersonID›, ‹Typ›, ‹Ausgabe›, Wert)⟧$
+- $⟦Kunst(‹Typ›, ‹Ausgabe›, Wert)⟧$
+- $⟦Kunst(‹PersonID›, Typ, Ausgabe, Wert)⟧$
+- $⟦Kunst(‹PersonID›, ‹Typ›, ‹Ausgabe›, ‹Wert›)⟧$
+! The weak entity set gets the key of its owner. Together with the discriminators Typ and Ausgabe it is the key.
 
-# 2.3 a) > 2.3.3.4
-? `School(schoolID, name, title)` and `Course(schoolID, title, hours)`. Which foreign key guarantees that the named course belongs to the same school?
-+ (schoolID, title) in School refers to Course
-- title in School refers to `Course.title`
-- schoolID in Course refers to School
-- hours in Course refers to School
-! The pair contains the number of the school itself. title alone could name a course of another school, and it is not a key of Course.
+# 2.3 a) > 2.3.3.3
+? For $x=1$ every artist must have at least one work of art of their own. What does the relation Künstler need in addition?
++ Typ and Ausgabe, not `NULL`, so that (PersonID, Typ, Ausgabe) refers to Kunst
+- A second PersonID as another key
+- The attribute Wert as a foreign key
+- Nothing, the foreign key in Kunst already guarantees it
+! Every artist names one of the works. The PersonID in the reference makes sure that it is a work of their own. The foreign key in Kunst only guarantees that every work has an artist.
 
 # 2.3 a); b) > 2.3.1
-? The entity set Singer has the composite attribute contact with the parts phone and email. What happens to it in the relational model?
-+ The relation gets the attributes phone and email, but no attribute contact
-- The relation gets the attributes contact, phone and email
-- contact becomes a relation of its own
-- contact becomes the primary key
-! Only the parts of a composite attribute are stored. A relation of its own is needed for multivalued attributes.
+? Künstler has the composite attribute Kontakt with the parts Telefon, E-Mail and Adresse. What becomes of it in both solutions?
++ Telefon, E-Mail and Adresse are attributes of Künstler, Kontakt disappears
+- Kontakt, Telefon, E-Mail and Adresse are attributes of Künstler
+- Kontakt becomes a relation with the key PersonID
+- Kontakt becomes part of the key
+! Only the parts of a composite attribute are stored. The translation of Kontakt does not depend on $x$.
+
+# 2.3 b) > 2.3.3.1
+? For $x=0$ artists produce `[0..*]` works of art. Which foreign keys are needed?
++ Only Kunst.PersonID, which refers to Künstler
+- Only (PersonID, Typ, Ausgabe) in Künstler, which refers to Kunst
+- Both of them
+- None
+! An artist without a work is allowed now, so the simple translation is enough. A work still needs an existing artist.
 
 # 2.3 b) > 2.3.2.1
-? Song is weak with the discriminators title and year and an attribute length. Its owner is Singer (key singerID, name). A singer may have no song. Which relations are right?
-+ $⟦Singer(‹singerID›, name)⟧$ and $⟦Song(‹singerID›, ‹title›, ‹year›, length)⟧$
-- $⟦Singer(‹singerID›, name, title, year)⟧$ and $⟦Song(‹title›, ‹year›, length)⟧$
-- $⟦Singer(‹singerID›, name)⟧$ and $⟦Song(‹singerID›, title, year, length)⟧$
-- $⟦Singer(‹singerID›, name)⟧$ and $⟦Song(‹title›, ‹year›, length)⟧$
-! Song gets the key of its owner, and this key together with title and year is the new key. The simple translation is enough, because the lower limit is 0.
+? Which relation for the artists is right for $x=0$?
++ Künstler with the key PersonID and Name, Telefon, E-Mail, Adresse
+- Künstler with the key PersonID and Name, Typ, Ausgabe, Wert
+- Künstler with the key PersonID, Typ, Ausgabe and Name
+- Künstler with the key Name and Telefon, E-Mail, Adresse
+! Nothing about the works is stored with the artist. So an artist can be stored before the first work exists.
 
-# 2.3 b) > 2.3.3.2
-? `Song.singerID` is part of the key of Song and refers to Singer. What does this guarantee?
-+ Every song has exactly one singer
-- Every singer has at least one song
-- Every singer has exactly one song
-- Every song has several singers
-! The value must exist in Singer, and a key is never `NULL`. A singer without a song breaks no rule, so the other direction is `[0..*]`.
+# 3.1 a) > 3.1.3.2
+? What is the result of $⟦π[PersonID, E-Mail](Person ⋈ Review)⟧$?
+```
+Person(PersonID, Name,
+       Alter, E-Mail)
+Buch(ISBN, Autor,
+     Titel, Seiten)
+Review(PersonID, ISBN,
+       Inhalt, Sterne)
+```
+@ books
++ ID and e-mail of all persons who have written at least one review
+- ID and e-mail of all persons
+- ID and e-mail of all persons who have written a book
+- One row for each review, also if rows are equal
+! The join keeps only persons who occur in Review. The result is a set, so a person with several reviews appears once.
 
-# 3.1 a) > 3.1.3.3
-? What is the result of $⟦π[title, minutes](Recipe ⋈ Vote)⟧$?
+# 3.1 b) > 3.1.3.3
+? What is the result of $⟦π[Name, Alter](σ[PersonID = Autor ∧ Seiten ≥ 100](Person × Buch))⟧$?
 ```
-Cook(cookID, name, age, city)
-Recipe(recipeID, author,
-       title, minutes)
-Vote(cookID, recipeID, text, points)
+Person(PersonID, Name,
+       Alter, E-Mail)
+Buch(ISBN, Autor,
+     Titel, Seiten)
+Review(PersonID, ISBN,
+       Inhalt, Sterne)
 ```
-@ cooks
-+ Titles and minutes of all recipes with at least one vote
-- Titles and minutes of all recipes
-- Titles and minutes of all recipes without a vote
-- One row for each vote, also if rows are equal
-! The join keeps only recipes that occur in Vote. The result is a set, so a recipe with several votes appears once.
++ Name and age of all authors of at least one book with at least 100 pages
+- Name and age of all authors whose books all have at least 100 pages
+- Name and age of all persons who reviewed a book with at least 100 pages
+- Name and age of all authors of at least 100 books
+! The condition PersonID = Autor keeps the pairs of a person and an own book. One book with 100 pages or more is enough.
 
-# 3.1 a) > 3.1.3.3
-? What is the result of $⟦π[name, city](Cook ⋈ Vote)⟧$?
+# 3.1 c) > 3.1.3.4
+? What is the result of $⟦π[ISBN](Buch) − π[ISBN](σ[Sterne ≥ 3 ∧ Sterne ≤ 7](Review))⟧$?
 ```
-Cook(cookID, name, age, city)
-Recipe(recipeID, author,
-       title, minutes)
-Vote(cookID, recipeID, text, points)
+Person(PersonID, Name,
+       Alter, E-Mail)
+Buch(ISBN, Autor,
+     Titel, Seiten)
+Review(PersonID, ISBN,
+       Inhalt, Sterne)
 ```
-+ Names and cities of all cooks who have written at least one vote
-- Names and cities of all cooks
-- Names and cities of all cooks who have written a recipe
-- Names and cities of all cooks who have never voted
-! Cook and Vote have cookID in common. The join drops all cooks who do not occur in Vote.
++ All books that never got 3 to 7 stars, also those without a review
+- All books that got 3 to 7 stars
+- All books with a review, but none with 3 to 7 stars
+- All books whose average is below 3 or above 7 stars
+! The books with such a review are subtracted from all books. A book without any review stays in the result.
 
-# 3.1 b) > 3.1.3.4
-? What is the result of $⟦π[name](σ[cookID = author ∧ minutes > 90](Cook × Recipe))⟧$?
+# 3.1 d) > 3.1.3.5
+? What is the result of $⟦𝒢[count(PersonID)](π[PersonID, ISBN](Review) ÷ π[ISBN](Buch))⟧$?
 ```
-Cook(cookID, name, age, city)
-Recipe(recipeID, author,
-       title, minutes)
-Vote(cookID, recipeID, text, points)
+Person(PersonID, Name,
+       Alter, E-Mail)
+Buch(ISBN, Autor,
+     Titel, Seiten)
+Review(PersonID, ISBN,
+       Inhalt, Sterne)
 ```
-+ The names of all authors of at least one recipe with more than 90 minutes
-- The names of all cooks who voted for a recipe with more than 90 minutes
-- The names of all cooks whose recipes all take more than 90 minutes
-- The names of all recipes with more than 90 minutes
-! The condition cookID = author keeps the pairs of a cook and an own recipe. One such recipe is enough.
-
-# 3.1 c) > 3.1.3.5
-? What is the result of $⟦π[recipeID](Recipe) − π[recipeID](σ[points < 4](Vote))⟧$?
-```
-Cook(cookID, name, age, city)
-Recipe(recipeID, author,
-       title, minutes)
-Vote(cookID, recipeID, text, points)
-```
-+ All recipes that never got fewer than 4 points, also those without a vote
-- All recipes that got at least 4 points at least once
-- All recipes with a vote whose average is at least 4 points
-- All recipes that got fewer than 4 points
-! The recipes with a bad vote are subtracted from all recipes. A recipe without any vote has no bad vote, so it stays.
-
-# 3.1 c) > 3.1.3.5
-? What is the result of $⟦π[cookID](Cook) − π[cookID](σ[points ≥ 8 ∧ points ≤ 10](Vote))⟧$?
-```
-Cook(cookID, name, age, city)
-Recipe(recipeID, author,
-       title, minutes)
-Vote(cookID, recipeID, text, points)
-```
-+ All cooks who have never given 8 to 10 points, also those without a vote
-- All cooks who have given fewer than 8 points at least once
-- All cooks who have written a vote, but never one with 8 to 10 points
-- All cooks who have only given 8 to 10 points
-! The cooks with such a vote are subtracted from all cooks. Whoever has never voted stays in the result.
-
-# 3.1 d) > 3.1.3.6
-? What is the result of $⟦𝒢[count(cookID)](π[cookID, recipeID](Vote) ÷ π[recipeID](Recipe))⟧$?
-```
-Cook(cookID, name, age, city)
-Recipe(recipeID, author,
-       title, minutes)
-Vote(cookID, recipeID, text, points)
-```
-@ cooks
-+ The number of cooks who voted for all recipes
-- The number of recipes that all cooks voted for
-- The number of votes of each cook
-- The average number of votes for each recipe
-! The division gives the cookIDs that are combined with every recipeID. After that they are counted.
-
-# 3.1 d) > 3.1.3.6
-? What is the result of $⟦𝒢[count(recipeID)](π[recipeID, cookID](Vote) ÷ π[cookID](Cook))⟧$?
-```
-Cook(cookID, name, age, city)
-Recipe(recipeID, author,
-       title, minutes)
-Vote(cookID, recipeID, text, points)
-```
-+ The number of recipes that all cooks voted for
-- The number of cooks who voted for all recipes
-- The number of recipes with at least one vote
-- The number of votes for each recipe
-! The columns that are left after the division are recipeIDs: those that are combined with every cookID.
+@ books
++ The number of persons who have reviewed all books
+- The number of books that all persons have reviewed
+- The number of reviews of each person
+- The number of persons who have reviewed at least one book
+! The division gives the PersonIDs that are combined with every ISBN. After that they are counted.
 
 # 3.1 e) > 3.1.4.3
-? What is the result of $⟦π[name](σ[total > 300](Cook ⋈ ρ[T(cookID, total)]([author]𝒢[sum(minutes)](Recipe))))⟧$?
+? What is the result of $⟦π[Name](σ[Alter = Total](Person ⋈ ρ[T(PersonID, Total)]([Autor]𝒢[sum(Seiten)](Buch))))⟧$?
 ```
-Cook(cookID, name, age, city)
-Recipe(recipeID, author,
-       title, minutes)
+Person(PersonID, Name,
+       Alter, E-Mail)
+Buch(ISBN, Autor,
+     Titel, Seiten)
+Review(PersonID, ISBN,
+       Inhalt, Sterne)
 ```
-+ The names of all authors whose recipes take more than 300 minutes together
-- The names of all authors with a recipe of more than 300 minutes
-- The names of all authors with more than 300 recipes
-- The names of all recipes with more than 300 minutes
-! The recipes are grouped by author and their minutes are added. The column is renamed to cookID, so that the natural join finds the right cook.
-
-# 3.1 e) > 3.1.4.3
-? What is the result of $⟦π[name](σ[age = n](Cook ⋈ ρ[T(cookID, n)]([author]𝒢[count(recipeID)](Recipe))))⟧$?
-```
-Cook(cookID, name, age, city)
-Recipe(recipeID, author,
-       title, minutes)
-```
-+ The names of all authors who have written as many recipes as they are years old
-- The names of all authors with the most recipes
-- The names of all cooks who are as old as another author
-- The ages of all authors and the number of their recipes
-! The recipes of each author are counted. The selection keeps the cooks whose age is equal to this number.
++ The names of all authors whose age is equal to the total pages of their books
+- The names of all authors whose age is equal to the number of their books
+- The names of the oldest authors
+- The names of all authors with a book that has as many pages as they are years old
+! The books are grouped by author and their pages are added. The selection keeps the persons whose age is equal to this sum.
 
 # 3.1 f) > 3.1.4.4
-? A is $⟦σ[minutes = min(minutes)](Recipe × 𝒢[min(minutes)](Recipe))⟧$ and B is $⟦𝒢[max(points)](Vote ⋈ A)⟧$. What is the result of $⟦π[text](σ[points = max(points)](Vote ⋈ A × B))⟧$?
+? The first step is $⟦A := σ[Seiten = max(Seiten)](Buch × 𝒢[max(Seiten)](Buch))⟧$. What does A contain?
 ```
-Recipe(recipeID, author,
-       title, minutes)
-Vote(cookID, recipeID, text, points)
+Person(PersonID, Name,
+       Alter, E-Mail)
+Buch(ISBN, Autor,
+     Titel, Seiten)
+Review(PersonID, ISBN,
+       Inhalt, Sterne)
 ```
-+ The texts of the best votes for the quickest recipes
-- The texts of the best votes of all
-- The texts of the worst votes for the longest recipes
-- The titles of the quickest recipes
-! A contains the recipes with the fewest minutes. B is the highest number of points among their votes. The last step finds the votes with this number.
++ The books with the most pages
+- The largest number of pages, without a book
+- The longest book of each author
+- All books, each with its own number of pages twice
+! The aggregation gives one number. It is combined with every book, and the books with exactly this number of pages are kept.
 
 # 3.1 f) > 3.1.4.4
-? A is $⟦σ[age = max(age)](Cook × 𝒢[max(age)](Cook))⟧$ and B is $⟦𝒢[max(age), min(points)](Vote ⋈ A)⟧$. What is the result of $⟦π[text](σ[age = max(age) ∧ points = min(points)](Cook ⋈ Vote × B))⟧$?
-```
-Cook(cookID, name, age, city)
-Vote(cookID, recipeID, text, points)
-```
-+ The texts of the worst votes that the oldest cooks have written
-- The texts of the worst votes of all cooks
-- The texts of the best votes that the youngest cooks have written
-- The names of the oldest cooks with the fewest votes
-! A contains the oldest cooks. B contains their age and the fewest points that any of them has given. The last step finds the votes with both values.
+? The second step is $⟦B := 𝒢[max(Seiten), min(Sterne)](Review ⋈ A)⟧$. What does B contain?
++ One row: the largest number of pages and the fewest stars among the reviews of the longest books
+- One row for each review of the longest books
+- One row: the largest number of pages and the fewest stars of all reviews
+- The longest books with their worst reviews
+! There is no attribute in front of 𝒢, so there is only one group. The join with A keeps only reviews of the longest books.
+
+# 3.1 f) > 3.1.4.4
+? The last step is $⟦π[Inhalt](σ[Seiten = max(Seiten) ∧ Sterne = min(Sterne)](Buch ⋈ Review × B))⟧$. What is the result of the whole query?
++ The contents of the worst reviews of the longest books
+- The contents of the worst reviews of all books
+- The contents of the best reviews of the longest books
+- The titles of the longest books with the worst reviews
+! Both values of B must fit: the number of pages of the longest books and the fewest stars among their reviews. Inhalt is the text of a review.
 
 # 3.2 a) > 3.2.2.2
-? Which expression finds the longest recipes without an aggregate function, if A is $⟦ρ[S(other)](π[minutes](Recipe))⟧$?
+? The authors with the longest books are wanted, without an aggregate function. A is $⟦ρ[S(andere)](π[Seiten](Buch))⟧$. Which expression L gives the longest books?
 ```
-Recipe(recipeID, author,
-       title, minutes)
+Buch(ISBN, Autor,
+     Titel, Seiten)
+A(andere)
 ```
-+ $⟦π[recipeID](Recipe) − π[recipeID](σ[minutes < other](Recipe × A))⟧$
-- $⟦π[recipeID](Recipe) − π[recipeID](σ[minutes > other](Recipe × A))⟧$
-- $⟦π[recipeID](σ[minutes > other](Recipe × A))⟧$
-- $⟦π[recipeID](σ[minutes < other](Recipe × A))⟧$
-! A recipe is not the longest if another one takes more minutes: minutes < other. These recipes are subtracted from all.
++ $⟦π[ISBN](Buch) − π[ISBN](σ[Seiten < andere](Buch × A))⟧$
+- $⟦π[ISBN](Buch) − π[ISBN](σ[Seiten > andere](Buch × A))⟧$
+- $⟦π[ISBN](σ[Seiten > andere](Buch × A))⟧$
+- $⟦π[ISBN](Buch) − π[ISBN](σ[Seiten ≤ andere](Buch × A))⟧$
+! A book is not the longest if another one has more pages: Seiten < andere. These books are subtracted from all. With ≤ nothing would be left, because every book is equal to itself.
 
 # 3.2 a) > 3.2.2.2
-? Which expression finds the shortest recipes without an aggregate function? A contains all minutes under the name other.
-```
-Recipe(recipeID, author,
-       title, minutes)
-A(other)
-```
-+ $⟦π[recipeID](Recipe) − π[recipeID](σ[minutes > other](Recipe × A))⟧$
-- $⟦π[recipeID](Recipe) − π[recipeID](σ[minutes ≥ other](Recipe × A))⟧$
-- $⟦π[recipeID](Recipe) − π[recipeID](σ[minutes < other](Recipe × A))⟧$
-- $⟦π[recipeID](σ[minutes < other](Recipe × A))⟧$
-! A recipe is not the shortest if another one takes fewer minutes: minutes > other. With ≥ every recipe would be subtracted, because it is equal to itself.
+? L contains the ISBN of the longest books. Which last step gives their authors?
++ $⟦π[Autor](Buch ⋈ L)⟧$
+- $⟦π[Autor](Buch) − L⟧$
+- $⟦π[Autor](L)⟧$
+- $⟦[Autor]𝒢[max(Seiten)](Buch)⟧$
+! L has only the attribute ISBN. The join with Buch brings the author back.
 
 # 3.2 b) > 3.2.2.3
-? Which expression finds the authors of the shortest recipes?
+? Which expression finds the authors with the shortest books, using the minimum function?
 ```
-Recipe(recipeID, author,
-       title, minutes)
+Buch(ISBN, Autor,
+     Titel, Seiten)
 ```
-+ $⟦π[author](σ[minutes = min(minutes)](Recipe × 𝒢[min(minutes)](Recipe)))⟧$
-- $⟦[author]𝒢[min(minutes)](Recipe)⟧$
-- $⟦π[author](𝒢[min(minutes)](Recipe))⟧$
-- $⟦𝒢[min(minutes)](π[author](Recipe))⟧$
-! The aggregation gives only the number. It is combined with every recipe, and the ones with this value are kept. Grouping by author would give the shortest recipe of each author.
++ $⟦π[Autor](σ[Seiten = min(Seiten)](Buch × 𝒢[min(Seiten)](Buch)))⟧$
+- $⟦[Autor]𝒢[min(Seiten)](Buch)⟧$
+- $⟦π[Autor](𝒢[min(Seiten)](Buch))⟧$
+- $⟦𝒢[min(Seiten)](π[Autor](Buch))⟧$
+! The aggregation gives only the number. It is combined with every book, and the books with this value are kept. Grouping by author would give the shortest book of every author.
 
 # 3.2 c) > 3.2.2.4
-? You want the authors with the most recipes. Which first step C(author, n) is right, so that the maximum of n is taken in the second one?
+? The authors with the most books are wanted. Which first step C(Autor, n) is right?
 ```
-Recipe(recipeID, author,
-       title, minutes)
+Buch(ISBN, Autor,
+     Titel, Seiten)
 ```
-+ $⟦[author]𝒢[count(recipeID)](Recipe)⟧$
-- $⟦[recipeID]𝒢[count(author)](Recipe)⟧$
-- $⟦𝒢[count(recipeID)](Recipe)⟧$
-- $⟦[author]𝒢[max(recipeID)](Recipe)⟧$
-! There is one group for each author, and the recipes in it are counted. After that $⟦σ[n = max(n)](C × 𝒢[max(n)](C))⟧$ finds the largest count.
++ $⟦[Autor]𝒢[count(ISBN)](Buch)⟧$
+- $⟦[ISBN]𝒢[count(Autor)](Buch)⟧$
+- $⟦𝒢[count(ISBN)](Buch)⟧$
+- $⟦[Autor]𝒢[max(ISBN)](Buch)⟧$
+! There is one group for each author, and the books in it are counted.
 
 # 3.2 c) > 3.2.2.4
-? C is $⟦ρ[C(author, n)]([author]𝒢[count(recipeID)](Recipe))⟧$. Which expression gives the authors with the fewest recipes?
-```
-Recipe(recipeID, author,
-       title, minutes)
-```
-+ $⟦π[author](σ[n = min(n)](C × 𝒢[min(n)](C)))⟧$
-- $⟦π[author](𝒢[min(n)](C))⟧$
-- $⟦[author]𝒢[min(n)](C)⟧$
-- $⟦π[author](σ[n = 1](C))⟧$
-! The smallest count is combined with all rows of C, and the rows with this count are kept. The fewest recipes do not have to be exactly one.
+? C(Autor, n) contains the number of books of each author. Which second step gives the authors with the most books?
++ $⟦π[Autor](σ[n = max(n)](C × 𝒢[max(n)](C)))⟧$
+- $⟦π[Autor](𝒢[max(n)](C))⟧$
+- $⟦[Autor]𝒢[max(n)](C)⟧$
+- $⟦𝒢[max(n)](C)⟧$
+! The largest number is combined with all rows of C, and the rows with this number are kept.
 
 # 3.2 d) > 3.2.3
-? For each author with at least one recipe without a vote you want the sum of the minutes of these recipes. A is $⟦π[recipeID](Recipe) − π[recipeID](Vote)⟧$. Which second step is right?
+? For each author with at least one book without a review, the sum of the pages of these books is wanted. Which first step A gives the books without a review?
 ```
-Recipe(recipeID, author,
-       title, minutes)
-Vote(cookID, recipeID, text, points)
+Buch(ISBN, Autor,
+     Titel, Seiten)
+Review(PersonID, ISBN,
+       Inhalt, Sterne)
 ```
-+ $⟦[author]𝒢[sum(minutes)](Recipe ⋈ A)⟧$
-- $⟦𝒢[sum(minutes)](Recipe ⋈ A)⟧$
-- $⟦[author]𝒢[sum(minutes)](Recipe ⋈ Vote)⟧$
-- $⟦[recipeID]𝒢[sum(minutes)](Recipe ⋈ A)⟧$
-! A contains the recipes without a vote. The join adds author and minutes, and there is one group for each author.
++ $⟦π[ISBN](Buch) − π[ISBN](Review)⟧$
+- $⟦π[ISBN](Review) − π[ISBN](Buch)⟧$
+- $⟦π[ISBN](Buch ⋈ Review)⟧$
+- $⟦π[ISBN](σ[Sterne = 0](Review))⟧$
+! All books minus the books with a review. A review with 0 stars is still a review.
 
 # 3.2 d) > 3.2.3
-? Which expression gives the recipes that have no vote with 10 points?
-```
-Recipe(recipeID, author,
-       title, minutes)
-Vote(cookID, recipeID, text, points)
-```
-+ $⟦π[recipeID](Recipe) − π[recipeID](σ[points = 10](Vote))⟧$
-- $⟦π[recipeID](σ[points ≠ 10](Vote))⟧$
-- $⟦π[recipeID](Vote) − π[recipeID](σ[points = 10](Vote))⟧$
-- $⟦σ[points ≠ 10](Recipe ⋈ Vote)⟧$
-! A recipe with 10 points from one cook and 5 from another also has a vote that is not 10. So the bad ones are subtracted, and from all recipes, not only from those with a vote.
+? A contains the ISBN of the books without a review. Which second step gives the sum of their pages for each author?
++ $⟦[Autor]𝒢[sum(Seiten)](Buch ⋈ A)⟧$
+- $⟦𝒢[sum(Seiten)](Buch ⋈ A)⟧$
+- $⟦[ISBN]𝒢[sum(Seiten)](Buch ⋈ A)⟧$
+- $⟦[Autor]𝒢[count(Seiten)](Buch ⋈ A)⟧$
+! The join adds the author and the pages. There is one group for each author, and authors without such a book do not appear.
 
-# 3.2 e) > 3.2.4.1
-? Which expression gives the average number of minutes of the recipes of each author?
+# 3.2 e) > 3.1.4.3
+? Which expression gives the average number of pages per book for all authors?
 ```
-Recipe(recipeID, author,
-       title, minutes)
+Buch(ISBN, Autor,
+     Titel, Seiten)
 ```
-+ $⟦[author]𝒢[avg(minutes)](Recipe)⟧$
-- $⟦𝒢[avg(minutes)](Recipe)⟧$
-- $⟦[author]𝒢[avg(minutes)](π[author, minutes](Recipe))⟧$
-- $⟦[minutes]𝒢[avg(author)](Recipe)⟧$
-! One group for each author. With the projection before it, two recipes of an author with the same minutes would count only once.
-
-# 3.2 e) > 3.2.4.1
-? Which expression gives the average number of points that each cook has given?
-```
-Cook(cookID, name, age, city)
-Recipe(recipeID, author,
-       title, minutes)
-Vote(cookID, recipeID, text, points)
-```
-@ cooks
-+ $⟦[cookID]𝒢[avg(points)](Vote)⟧$
-- $⟦[recipeID]𝒢[avg(points)](Vote)⟧$
-- $⟦[cookID]𝒢[avg(points)](π[cookID, points](Vote))⟧$
-- $⟦𝒢[avg(points)](Cook ⋈ Vote)⟧$
-! One group for each cook. With the projection before it, two votes of a cook with the same points would count only once.
++ $⟦[Autor]𝒢[avg(Seiten)](Buch)⟧$
+- $⟦𝒢[avg(Seiten)](Buch)⟧$
+- $⟦[Autor]𝒢[avg(Seiten)](π[Autor, Seiten](Buch))⟧$
+- $⟦[Seiten]𝒢[avg(Autor)](Buch)⟧$
+! One group for each author. With the projection before it, two books of an author with the same number of pages would count only once.
 
 # 3.2 f) > 3.2.5
-? You want the texts of the best votes for the longest recipes. A contains the longest recipes and B is $⟦Vote ⋈ A⟧$. Which last step is right?
+? The contents of the best reviews of the shortest books are wanted. A contains the shortest books, and B is $⟦Review ⋈ A⟧$. Which last step is right?
 ```
-Cook(cookID, name, age, city)
-Recipe(recipeID, author,
-       title, minutes)
-Vote(cookID, recipeID, text, points)
+Person(PersonID, Name,
+       Alter, E-Mail)
+Buch(ISBN, Autor,
+     Titel, Seiten)
+Review(PersonID, ISBN,
+       Inhalt, Sterne)
 ```
-+ $⟦π[text](σ[points = max(points)](B × 𝒢[max(points)](B)))⟧$
-- $⟦π[text](σ[points = max(points)](B × 𝒢[max(points)](Vote)))⟧$
-- $⟦π[text](σ[points = max(points)](Vote × 𝒢[max(points)](B)))⟧$
-- $⟦π[text](𝒢[max(points)](B))⟧$
-! Both parts must use B. The maximum over Vote could belong to another recipe, and a selection from Vote would also find votes for other recipes.
++ $⟦π[Inhalt](σ[Sterne = max(Sterne)](B × 𝒢[max(Sterne)](B)))⟧$
+- $⟦π[Inhalt](σ[Sterne = max(Sterne)](B × 𝒢[max(Sterne)](Review)))⟧$
+- $⟦π[Inhalt](σ[Sterne = max(Sterne)](Review × 𝒢[max(Sterne)](B)))⟧$
+- $⟦π[Inhalt](𝒢[max(Sterne)](B))⟧$
+! Both parts must use B. The maximum over Review could belong to another book, and a selection from Review would also find reviews of other books.
 
 # 3.3 > 3.3.1.2
-? Which relations result from this diagram?
+? Step 1: the strong entity sets. Which relation results for E2 without its relationship sets?
 ```er
-key A 0 0
-attribute B 1 0
-multi C 2 0
-entity E1 1 1
-E1 -- A
-E1 -- B
-E1 -- C
+attribute D 1.3 0
+key C 0 1
+entity E2 1.3 1
+E2 -- D
+E2 -- C
 ```
-+ $⟦E1(‹A›, B)⟧$ and $⟦E1C(‹A›, ‹C›)⟧$
-- $⟦E1(‹A›, B, C)⟧$
-- $⟦E1(‹A›, B)⟧$ and $⟦E1C(‹C›)⟧$
-- $⟦E1(‹A›, B)⟧$ and $⟦E1C(‹A›, C)⟧$
-! C is multivalued and gets a relation of its own. One value of A can have several values of C, so both together are the key.
-
-# 3.3 > 3.3.2.3
-? R1 connects E1 (key A) and E2 (key B). Where does the foreign key go?
-```er
-entity E1 0 0
-relation R1 1.4 0
-entity E2 2.8 0
-E1 [1..1] -- R1
-E2 [0..*] -- R1
-```
-+ B into the relation E1
-- A into the relation E2
-- Both into a new relation R1 with the key (A, B)
-- Nowhere, the relations stay separate
-! Every element of E1 has exactly one partner, so one value of B is enough in E1. An element of E2 can have many partners.
-
-# 3.3 > 3.3.2.2
-? R has the attribute H and connects E1 (key A) `[0..*]` with E2 (key B) `[1..*]`. Which relation results for R?
-```er
-key A 0 0
-attribute H 1.4 0
-key B 2.8 0
-entity E1 0 1
-relation R 1.4 1
-entity E2 2.8 1
-E1 -- A
-R -- H
-E2 -- B
-E1 [0..*] -- R
-E2 [1..*] -- R
-```
-+ $⟦R(‹A›, ‹B›, H)⟧$
-- $⟦R(‹A›, B, H)⟧$
-- $⟦R(‹H›, A, B)⟧$
-- None, H goes into E1
-! Many on both sides: R becomes a relation of its own. Only the pair of A and B is unique.
-
-# 3.3 > 3.3.2.5
-? E3 is weak with the discriminator D and the attribute F. Its owner is E1 with the key A. E3 is connected by a many-to-many relationship set S with E4 (key C). Which relation results for S?
-```er
-key A 0 0
-partial D 2.2 0
-attribute F 3.2 0
-entity E1 0 1
-identifying R 1.4 1
-weak E3 2.8 1
-key C 0 2.1
-entity E4 1.3 2.1
-relation S 2.8 2.1
-E1 -- A
-E3 -- D
-E3 -- F
-E4 -- C
-E1 [0..*] -- R
-E3 [1..1] -- R
-E3 [0..*] -- S
-E4 [0..*] -- S
-```
-+ $⟦S(‹A›, ‹D›, ‹C›)⟧$
-- $⟦S(‹D›, ‹C›)⟧$
-- $⟦S(‹A›, ‹C›)⟧$
-- $⟦S(‹A›, ‹D›, F, ‹C›)⟧$
-! The key of E3 is (A, D), and it is always copied completely. F stays only in E3.
-
-# 3.3 > 3.3.3
-? E4 is a special E1 (ISA). E1 has the key A and the attribute B, E4 has its own attribute L. Which relation results for E4?
-```er
-key A 0 0
-attribute B 0 1.1
-entity E1 1.3 0
-isa ISA 1.3 1.1
-entity E4 2.6 1.1
-attribute L 2.6 0
-E1 -- A
-E1 -- B
-ISA -- E1
-ISA -- E4
-E4 -- L
-```
-+ $⟦E4(‹A›, L)⟧$
-- $⟦E4(‹L›)⟧$
-- $⟦E4(‹A›, B, L)⟧$
-- $⟦E4(‹L›, A)⟧$
-! The special set gets the key of the general one and its own attributes. B is already stored in E1 and is found with the key.
++ $⟦E2(‹C›, D)⟧$
+- $⟦E2(C, ‹D›)⟧$
+- $⟦E2(‹C›, ‹D›)⟧$
+- $⟦E2(‹C›)⟧$ and $⟦E2D(‹D›)⟧$
+! C is underlined, so it is the key. D is a simple attribute and stays in the relation.
 
 # 3.3 > 3.3.2.4
-? Both sides of R1 have `[1..1]`. E1 has A (key) and B, E2 has C (key) and D. Which translation keeps both lower limits without a second foreign key?
+? Step 2: R1. Every E1 has exactly one E2, and the other way round. What does a foreign key C in E1 need?
 ```er
-key A 0 0
-attribute B 0.9 0
-key C 2.3 0
-attribute D 3.2 0
-entity E1 0.3 1
-relation R1 1.6 1
-entity E2 2.9 1
+key C 0 0
+entity E2 0 1
+relation R1 1.4 1
+entity E1 2.8 1
+key A 2.3 0
+attribute B 3.3 0
+E2 -- C
 E1 -- A
 E1 -- B
-E2 -- C
-E2 -- D
-E1 [1..1] -- R1
 E2 [1..1] -- R1
+E1 [1..1] -- R1
 ```
-+ One relation with A, B, C and D, in which A is the key and C is unique
-- Two relations without a foreign key
-- Three relations E1, E2 and R1 with the key (A, C)
-- One relation with A, B, C and D without a key
-! In a merged relation no element of E1 can exist without its partner, and the other way round. A or C can be the primary key.
++ It must be `UNIQUE` and `NOT NULL`: $⟦E1(‹A›, B, C)⟧$
+- It must be part of the key: $⟦E1(‹A›, ‹C›, B)⟧$
+- Nothing, a foreign key is always unique
+- It is impossible, R1 always needs a relation of its own
+! `NOT NULL` gives every E1 a partner, and `UNIQUE` prevents two E1 with the same partner. One relation with all attributes of E1 and E2 is possible too.
 
-# 3.3 > 3.3.4.3
-? The relations are $⟦E1(‹A›, B)⟧$, $⟦E3(‹A›, ‹E›, F)⟧$, $⟦E4(‹C›, L)⟧$ and $⟦R3(‹A›, ‹E›, ‹C›, H)⟧$. E3 is weak with the owner E1, and R3 connects E3 and E4. How many foreign keys are there?
-+ 3
-- 2
-- 4
-- 1
-! A in E3 refers to E1. In R3 the pair (A, E) refers together to E3, and C refers to E4.
+# 3.3 > 2.2.2.3
+? Step 3: E3 is weak, its owner is E2. Which relation results for E3 with its simple attributes?
+```er
+key C 0 0
+entity E2 1.3 0
+identifying R2 1.3 1.1
+weak E3 1.3 2.2
+partial E 0 2.2
+attribute F 2.6 2.2
+E2 -- C
+E2 [1..*] -- R2
+E3 [1..1] -- R2
+E3 -- E
+E3 -- F
+```
++ $⟦E3(‹C›, ‹E›, F)⟧$
+- $⟦E3(‹E›, F)⟧$
+- $⟦E3(‹C›, E, F)⟧$
+- $⟦E3(‹C›, ‹E›, ‹F›)⟧$
+! The key consists of the key C of the owner and the discriminator E. R2 needs no relation of its own.
+
+# 3.3 > 3.3.1.2
+? Step 4: E3 has the key (C, E) and the multivalued attribute G. Which relation results for G?
+```er
+multi G 0 0
+weak E3 1.3 0
+partial E 2.6 0
+E3 -- G
+E3 -- E
+```
++ $⟦E3G(‹C›, ‹E›, ‹G›)⟧$
+- $⟦E3G(‹C›, ‹E›, G)⟧$
+- $⟦E3G(‹E›, ‹G›)⟧$
+- None, G becomes a normal attribute of E3
+! One element of E3 can have several values of G, so G must belong to the key. The key of E3 is copied completely.
+
+# 3.3 > 3.3.3
+? Step 5: E4 is a special E1 (key A). It has the attributes L and M and the composite attribute K with the parts I and J. Which relation results for E4?
+```er
+entity E1 1.3 0
+isa ISA 1.3 1.1
+entity E4 1.3 2.2
+attribute L 0.2 3.2
+attribute M 0 2.2
+attribute K 2.6 2.2
+attribute I 3.6 1.7
+attribute J 3.6 2.7
+E1 -- ISA
+ISA -- E4
+E4 -- L
+E4 -- M
+E4 -- K
+K -- I
+K -- J
+```
++ $⟦E4(‹A›, L, M, I, J)⟧$
+- $⟦E4(‹A›, L, M, K, I, J)⟧$
+- $⟦E4(‹L›, M, I, J)⟧$
+- $⟦E4(‹A›, B, L, M, I, J)⟧$
+! E4 gets the key of the general set. K is replaced by its parts. B is already stored in E1.
+
+# 3.3 > 3.3.2.2
+? Step 6: R3 connects E3, key (C, E), with E4, key A, and has the attribute H. Which relation results?
+```er
+weak E3 0 1
+relation R3 1.4 1
+entity E4 2.8 1
+attribute H 1.4 0
+E3 [1..*] -- R3
+E4 [1..*] -- R3
+R3 -- H
+```
++ $⟦R3(‹C›, ‹E›, ‹A›, H)⟧$
+- $⟦R3(‹C›, ‹E›, ‹A›, ‹H›)⟧$
+- $⟦R3(‹E›, ‹A›, H)⟧$
+- $⟦R3(‹C›, ‹E›, A, H)⟧$
+! Many on both sides: the relation gets both complete keys. H belongs to the pair and is not part of the key.
+
+# 3.3 > 3.3.4.2
+? The relations are $⟦E2(‹C›, D)⟧$, $⟦E1(‹A›, B, C)⟧$, $⟦E3(‹C›, ‹E›, F)⟧$, $⟦E3G(‹C›, ‹E›, ‹G›)⟧$, $⟦E4(‹A›, L, M, I, J)⟧$ and $⟦R3(‹C›, ‹E›, ‹A›, H)⟧$. How many foreign keys are there?
+= 6
+! E1.C and E3.C refer to E2, E3G.(C, E) refers to E3, E4.A refers to E1, R3.(C, E) refers to E3 and R3.A refers to E4.
+
+# 3.3 > 3.3.4.2
+? To which relation does A in $⟦R3(‹C›, ‹E›, ‹A›, H)⟧$ refer?
++ To E4, because R3 connects E3 with E4
+- To E1, because A is the key of E1
+- To E3, because A is a part of its key
+- To no relation, A is only a key
+! Only the special elements of E4 take part in R3. A reference to E1 would also allow elements that are not in E4.
 
 # 3.4 a) > 3.4.2.4
-? Which query finds all recipes with exactly four votes?
+? Which query determines all persons who have written exactly two reviews?
 ```
-Recipe(recipeID, author,
-       title, minutes)
-Vote(cookID, recipeID, text, points)
+Review(PersonID, ISBN,
+       Inhalt, Sterne)
 ```
-+ `SELECT recipeID FROM Vote GROUP BY recipeID HAVING COUNT(*) = 4`
-- `SELECT recipeID FROM Vote WHERE COUNT(*) = 4`
-- `SELECT recipeID FROM Vote WHERE points = 4`
-- `SELECT recipeID FROM Vote GROUP BY cookID HAVING COUNT(*) = 4`
-! One group for each recipe. A condition on a group stands in `HAVING`, because `WHERE` looks at single rows before the groups are formed.
++ `SELECT PersonID FROM Review GROUP BY PersonID HAVING COUNT(*) = 2`
+- `SELECT PersonID FROM Review WHERE COUNT(*) = 2`
+- `SELECT PersonID FROM Review GROUP BY ISBN HAVING COUNT(*) = 2`
+- `SELECT PersonID FROM Review GROUP BY PersonID HAVING COUNT(*) >= 2`
+! One group for each person. A condition on a group stands in `HAVING`, because `WHERE` looks at single rows before the groups are formed.
 
 # 3.4 a) > 3.4.2.4
-? The names of all cooks with exactly one vote are wanted. What belongs into the gap?
+? The names of these persons are wanted too. What belongs behind `FROM`?
 ```
-SELECT name
-FROM Cook NATURAL JOIN Vote
-GROUP BY cookID, name
-...
+SELECT PersonID, Name
+FROM ...
+GROUP BY PersonID, Name
+HAVING COUNT(*) = 2;
 ```
-+ `HAVING COUNT(*) = 1`
-- `WHERE COUNT(*) = 1`
-- `HAVING cookID = 1`
-- `ORDER BY COUNT(*) = 1`
-! After the join each cook has one row for each vote. `HAVING` keeps the groups with one row.
++ `Person NATURAL JOIN Review`
+- `Person`
+- `Review`
+- `Person NATURAL JOIN Buch`
+! The name is in Person, the reviews are in Review. After the join each person has one row for each review.
 
 # 3.4 b) > 3.4.3.2
-? Which query gives the average points of all votes by cooks who are not authors? `author` is never `NULL`.
+? Which query determines the sum of the stars of all reviews by persons who are not authors? `Autor` is never `NULL`.
 ```
-Recipe(recipeID, author,
-       title, minutes)
-Vote(cookID, recipeID, text, points)
+Buch(ISBN, Autor,
+     Titel, Seiten)
+Review(PersonID, ISBN,
+       Inhalt, Sterne)
 ```
-+ `SELECT AVG(points) FROM Vote WHERE cookID NOT IN (SELECT author FROM Recipe)`
-- `SELECT AVG(points) FROM Vote, Recipe WHERE cookID <> author`
-- `SELECT AVG(points) FROM Vote WHERE recipeID NOT IN (SELECT author FROM Recipe)`
-- `SELECT points FROM Vote WHERE cookID NOT IN (SELECT author FROM Recipe)`
-! The subquery lists all authors. With `cookID <> author` in a product, almost every vote would be kept, because some other author always exists.
++ `SELECT SUM(Sterne) FROM Review WHERE PersonID NOT IN (SELECT Autor FROM Buch)`
+- `SELECT SUM(Sterne) FROM Review, Buch WHERE PersonID <> Autor`
+- `SELECT SUM(Sterne) FROM Review WHERE ISBN NOT IN (SELECT ISBN FROM Buch)`
+- `SELECT COUNT(Sterne) FROM Review WHERE PersonID NOT IN (SELECT Autor FROM Buch)`
+! The subquery lists all authors. With `PersonID <> Autor` in a product almost every review would be kept, and counted several times.
 
 # 3.4 b) > 3.4.3.2
-? The sum of the minutes of all recipes that nobody has voted for is wanted. What belongs into the gap?
-```
-SELECT SUM(minutes)
-FROM Recipe
-WHERE ...
-```
-+ `recipeID NOT IN (SELECT recipeID FROM Vote)`
-- `recipeID IN (SELECT recipeID FROM Vote)`
-- `author NOT IN (SELECT cookID FROM Vote)`
-- `points = 0`
-! The subquery lists all recipes with a vote. The outer query keeps the others and adds their minutes.
+? Why is `NOT IN` with a subquery needed for "persons who are not authors"?
++ A person is not an author only if none of the books has them as the author
+- `WHERE` does not allow the sign `<>`
+- `SUM` works only together with a subquery
+- Authors have no PersonID
+! One book with another author says nothing. The person must be missing in the whole column `Autor`.
 
-# 4.1 a) > 4.1.2.4
-? "A stop has (if known) at least 1 bench." Which rule implements exactly this?
-+ `CHECK (benches >= 1)`
-- `CHECK (benches >= 1) NOT NULL`
-- `CHECK (benches > 1)`
-- `benches INTEGER UNIQUE`
+# 4.1 a) > 4.1.2.3
+? "A station has (if known) at least 0 toilets." Which rule implements exactly this?
++ `CHECK (Toiletten >= 0)`
+- `Toiletten INTEGER NOT NULL`
+- `CHECK (Toiletten > 0)`
+- `Toiletten INTEGER UNIQUE`
 ! "If known" allows `NULL`. `CHECK` lets `NULL` pass, because the comparison is unknown and not false.
 
-# 4.1 a) > 4.1.3.2
-? "The name of a stop has at least 4 characters." Which rule is right?
-+ `CHECK (LENGTH(name) >= 4)`
-- `CHECK (name >= 4)`
-- `name VARCHAR(4)`
-- `CHECK (name LIKE '____')`
-! `LENGTH` counts the characters. `VARCHAR(4)` limits to at most 4, and the pattern with four underscores allows exactly 4.
+# 4.1 a) > 4.1.3.1
+? "The name of a station has a length of at least 3 characters." Which rule is right?
++ `CHECK (LENGTH(Name) >= 3)`
+- `CHECK (Name >= 3)`
+- `Name VARCHAR(3)`
+- `CHECK (Name LIKE '___')`
+! `LENGTH` counts the characters. `VARCHAR(3)` limits to at most 3, and the pattern with three underscores allows exactly 3.
 
-# 4.1 a) > 4.1.2.2
-? The attribute `lit` should have the domain {TRUE, FALSE, NULL}. What is needed?
-+ `lit BOOLEAN`
-- `lit BOOLEAN NOT NULL`
-- `lit CHAR(5)`
-- `lit BOOLEAN CHECK (lit = TRUE)`
-! A `BOOLEAN` attribute has exactly these three values. `NOT NULL` would forbid one of them.
-
-# 4.1 b) > 4.1.4.3
-? "When a stop is deleted, all rows of `Plan` with this stop are deleted." Where does which rule stand?
-+ In `Plan`, at the foreign key: `ON DELETE CASCADE`
-- In `Stop`, at the primary key: `ON DELETE CASCADE`
-- In `Plan`, at the foreign key: `ON DELETE SET NULL`
-- In `Plan`, at the foreign key: `ON UPDATE CASCADE`
-! The rule belongs to the table that refers. `CASCADE` passes the deletion on, `SET NULL` would keep the rows without a stop.
+# 4.1 a) > 4.1.2.1
+? "The domain of the attributes Barrierefrei and Unterirdisch is {TRUE, FALSE, NULL}." What do you write?
++ `Barrierefrei BOOLEAN`
+- `Barrierefrei BOOLEAN NOT NULL`
+- `Barrierefrei CHAR(5)`
+- `Barrierefrei BOOLEAN UNIQUE`
+! A `BOOLEAN` attribute has exactly these three values, so no additional rule is needed.
 
 # 4.1 b) > 4.1.4.3
-? `Plan.direction` refers to `Stop(name)` with `ON UPDATE CASCADE`. The stop "Mitte" is renamed "Zentrum". What happens?
-@ bus_rename
-+ All directions "Mitte" become "Zentrum"
-- All rows with the direction "Mitte" are deleted
-- The DBMS refuses the new name
-- All directions "Mitte" become `NULL`
-! The change of the key is passed on to all rows that refer to it. Without the rule the DBMS would refuse the change.
+? "For the attribute Richtung, changes of the referenced station shall cascade." Which foreign key in `Fahrplan` is right?
+@ tram_rename
++ `FOREIGN KEY (Richtung) REFERENCES Bahnstation(Name) ON UPDATE CASCADE`
+- `FOREIGN KEY (Richtung) REFERENCES Bahnstation(Name) ON DELETE CASCADE`
+- `FOREIGN KEY (Station) REFERENCES Bahnstation(Name) ON UPDATE CASCADE`
+- `FOREIGN KEY (Name) REFERENCES Fahrplan(Richtung) ON UPDATE CASCADE`
+! A change is `UPDATE`. If a station gets a new name, all timetables with this direction get it too.
 
-# 4.1 c) > 4.1.2.3
-? "Every line has a colour. Every colour is unique." Which definition is right?
-+ `colour VARCHAR(10) NOT NULL UNIQUE`
-- `colour VARCHAR(10) UNIQUE`
-- `colour VARCHAR(10) NOT NULL`
-- `colour VARCHAR(10) CHECK (colour = UNIQUE)`
-! `NOT NULL` forces a value, `UNIQUE` forbids equal ones. `UNIQUE` alone allows `NULL`.
+# 4.1 b) > 4.1.4.3
+? "Timetables whose 'Station' attributes refer to removed stations are deleted." Which rule does the foreign key Station get?
++ `ON DELETE CASCADE`
+- `ON DELETE SET NULL`
+- `ON UPDATE CASCADE`
+- No rule, this happens by itself
+! `CASCADE` passes the deletion on to the rows that refer to the station. Without a rule the DBMS would refuse to delete the station.
 
 # 4.1 c) > 4.1.2.2
-? "The route of a line can also be NULL." What do you write?
-+ `route VARCHAR`
-- `route VARCHAR NOT NULL`
-- `route VARCHAR UNIQUE`
-- `route VARCHAR PRIMARY KEY`
-! `NULL` is allowed unless a rule forbids it. "Exactly" also means that no additional rule is added.
+? "Every tram gets a colour. Every colour is unique." Which definition is right?
++ `Farbe VARCHAR(10) NOT NULL UNIQUE`
+- `Farbe VARCHAR(10) UNIQUE`
+- `Farbe VARCHAR(10) NOT NULL`
+- `Farbe VARCHAR(10) PRIMARY KEY`
+! `NOT NULL` forces a value, `UNIQUE` forbids equal ones. The primary key of the table is already Linie.
+
+# 4.1 c) > 4.1.2.3
+? "The attribute Linie of a tram is at least 1. The route of a tram can also be NULL." What do you write?
++ `CHECK (Linie >= 1)` and `Strecke VARCHAR`
+- `CHECK (Linie > 1)` and `Strecke VARCHAR`
+- `CHECK (Linie >= 1)` and `Strecke VARCHAR NOT NULL`
+- `Linie INTEGER UNIQUE` and `Strecke VARCHAR UNIQUE`
+! "At least 1" includes 1. The route gets no rule, because `NULL` is allowed unless a rule forbids it.
+
+# 4.1 d) > 4.1.3.2
+? "The attribute Fahrzeug has the form FN-XX-XX, where X stands for arbitrary characters." Which rule is right?
++ `CHECK (Fahrzeug LIKE 'FN-__-__')`
+- `CHECK (Fahrzeug LIKE 'FN-%-%')`
+- `CHECK (Fahrzeug = 'FN-XX-XX')`
+- `CHECK (Fahrzeug LIKE 'FN-XX-XX')`
+! An underscore stands for exactly one character. The percent sign would also allow FN-1-2345.
 
 # 4.1 d) > 4.1.3.3
-? The attribute `vehicle` has the form BUS-XX, where X is any character. Which rule is right?
-+ `CHECK (vehicle LIKE 'BUS-__')`
-- `CHECK (vehicle LIKE 'BUS-%')`
-- `CHECK (vehicle = 'BUS-XX')`
-- `CHECK (vehicle LIKE 'BUS-XX')`
-! An underscore stands for exactly one character. The percent sign would also allow BUS-1 and BUS-1234.
-
-# 4.1 d) > 4.1.3.4
-? "`vehicle` must not contain the letters K and L at the same time." Which condition is right?
-+ `NOT (vehicle LIKE '%K%' AND vehicle LIKE '%L%')`
-- `vehicle NOT LIKE '%K%' AND vehicle NOT LIKE '%L%'`
-- `NOT (vehicle LIKE '%K%' OR vehicle LIKE '%L%')`
-- `vehicle NOT LIKE '%KL%'`
-! One of the two letters alone is allowed, so only the combination of both is negated. `'%KL%'` would only find L directly after K.
+? "The attribute Fahrzeug must not contain the letters Q and R at the same time." Which condition is right?
++ `NOT (Fahrzeug LIKE '%Q%' AND Fahrzeug LIKE '%R%')`
+- `Fahrzeug NOT LIKE '%Q%' AND Fahrzeug NOT LIKE '%R%'`
+- `NOT (Fahrzeug LIKE '%Q%' OR Fahrzeug LIKE '%R%')`
+- `Fahrzeug NOT LIKE '%QR%'`
+! One of the two letters alone is allowed, so only both together are forbidden. `'%QR%'` would only find R directly after Q.
 
 # 4.1 d) > 4.1.4.3
-? "When a line is deleted, its vehicles stay, but without a line." Which rule stands at `Vehicle.line`?
-+ `REFERENCES Line(line) ON DELETE SET NULL`
-- `REFERENCES Line(line) ON DELETE CASCADE`
-- `REFERENCES Line(line) NOT NULL`
-- `REFERENCES Vehicle(vehicle) ON DELETE SET NULL`
-! `SET NULL` removes only the reference. `CASCADE` would delete the vehicles too.
+? "When referenced trams are deleted, these are marked with NULL." Which foreign key in `Fahrzeug` is right?
++ `FOREIGN KEY (Linie) REFERENCES Straßenbahn(Linie) ON DELETE SET NULL`
+- `FOREIGN KEY (Linie) REFERENCES Straßenbahn(Linie) ON DELETE CASCADE`
+- `FOREIGN KEY (Linie) REFERENCES Straßenbahn(Linie) ON UPDATE SET NULL`
+- `FOREIGN KEY (Fahrzeug) REFERENCES Straßenbahn(Linie) ON DELETE SET NULL`
+! The vehicles stay, but without a line. `CASCADE` would delete the vehicles too.
+
+# 4.1 a); b); c); d) > 4.1.4.1
+? "Mark all four foreign key relationships." Which attributes are the four foreign keys?
+```
+Bahnstation(Name, Barrierefrei,
+  Unterirdisch, Toiletten)
+Straßenbahn(Linie, Farbe, Strecke)
+Fahrzeug(Fahrzeug, Linie)
+Fahrplan(Fahrzeug, Minute,
+  Richtung, Station)
+```
++ Fahrplan.Fahrzeug, Fahrplan.Richtung, Fahrplan.Station, Fahrzeug.Linie
+- Fahrplan.Fahrzeug, Fahrplan.Minute, Fahrplan.Richtung, Fahrplan.Station
+- Bahnstation.Name, Straßenbahn.Linie, Fahrzeug.Fahrzeug, Fahrzeug.Linie
+- Fahrplan.Richtung, Fahrplan.Station, Fahrzeug.Linie, Straßenbahn.Farbe
+! Richtung and Station both refer to Bahnstation, Fahrplan.Fahrzeug to Fahrzeug, and Fahrzeug.Linie to Straßenbahn.
+
+# 4.1 a); b); c); d) > 4.1.4.1
+? In which order can the four tables be created?
+@ tram_plan
++ Bahnstation, Straßenbahn, Fahrzeug, Fahrplan
+- Fahrplan, Fahrzeug, Straßenbahn, Bahnstation
+- Fahrzeug, Straßenbahn, Bahnstation, Fahrplan
+- Bahnstation, Fahrplan, Straßenbahn, Fahrzeug
+! A table must exist before another one refers to it. So Straßenbahn comes before Fahrzeug, and Fahrplan comes last.
 
 # 4.2 a) > 4.2.1.4
-? Which query finds all covered stops with at least three benches?
+? Which query determines all underground stations with at least two toilets?
 ```
-Stop(name, lit, covered, benches)
+Bahnstation(Name, Barrierefrei,
+  Unterirdisch, Toiletten)
 ```
-+ `SELECT name FROM Stop WHERE covered = TRUE AND benches >= 3`
-- `SELECT name FROM Stop WHERE covered = TRUE OR benches >= 3`
-- `SELECT name FROM Stop WHERE covered = TRUE AND benches > 3`
-- `SELECT covered FROM Stop WHERE name = TRUE AND benches >= 3`
-! Both conditions must hold, and "at least three" includes 3.
-
-# 4.2 a) > 4.2.1.4
-? Which query finds all unlit stops with at most one bench?
-```
-Stop(name, lit, covered, benches)
-```
-+ `SELECT name FROM Stop WHERE lit = FALSE AND benches <= 1`
-- `SELECT name FROM Stop WHERE lit = FALSE AND benches < 1`
-- `SELECT name FROM Stop WHERE lit = NULL AND benches <= 1`
-- `SELECT benches FROM Stop WHERE lit = FALSE AND name <= 1`
-! "At most one" includes 1 and 0. Unlit means that `lit` is `FALSE`, not that it is unknown.
-
-# 4.2 b) > 4.2.1.4
-? Which query finds all stops served by line 7 or by a green line?
-```
-Line(line, colour, route)
-Vehicle(vehicle, line)
-Plan(vehicle, minute,
-     direction, stop)
-```
-@ bus_plan
-+ `SELECT DISTINCT stop FROM Plan NATURAL JOIN Vehicle NATURAL JOIN Line WHERE line = 7 OR colour = 'green'`
-- `SELECT DISTINCT stop FROM Plan NATURAL JOIN Vehicle NATURAL JOIN Line WHERE line = 7 AND colour = 'green'`
-- `SELECT DISTINCT stop FROM Plan WHERE line = 7 OR colour = 'green'`
-- `SELECT DISTINCT route FROM Line WHERE line = 7 OR colour = 'green'`
-! The stop is in `Plan`, the colour in `Line`, and `Vehicle` connects them. One of the two conditions is enough.
++ `SELECT Name FROM Bahnstation WHERE Unterirdisch = TRUE AND Toiletten >= 2`
+- `SELECT Name FROM Bahnstation WHERE Unterirdisch = TRUE AND Toiletten > 2`
+- `SELECT Name FROM Bahnstation WHERE Unterirdisch = TRUE OR Toiletten >= 2`
+- `SELECT Unterirdisch FROM Bahnstation WHERE Toiletten >= 2`
+! Both conditions must hold, and "at least two" includes 2.
 
 # 4.2 b) > 4.2.1.2
-? All stops served by a blue line are wanted. What belongs behind `FROM`?
+? All stations that are served by Linie 4 or by a yellow tram are wanted. What belongs behind `FROM`?
 ```
-SELECT DISTINCT stop
+SELECT DISTINCT Station
 FROM ...
-WHERE colour = 'blue';
+WHERE Linie = 4 OR Farbe = 'gelb';
 ```
-+ `Plan NATURAL JOIN Vehicle NATURAL JOIN Line`
-- `Plan NATURAL JOIN Vehicle`
-- `Vehicle NATURAL JOIN Line`
-- `Plan`
-! The stop is in `Plan(vehicle, minute, direction, stop)`, the colour in `Line(line, colour, route)`. Only `Vehicle(vehicle, line)` connects the two.
+@ tram_plan
++ `Fahrplan NATURAL JOIN Fahrzeug NATURAL JOIN Straßenbahn`
+- `Fahrplan NATURAL JOIN Fahrzeug`
+- `Fahrzeug NATURAL JOIN Straßenbahn`
+- `Fahrplan`
+! The station is in Fahrplan and the colour in Straßenbahn. Only Fahrzeug connects the two.
 
-# 4.2 c) > 4.2.2.2
-? Which query gives the number of different stops for each line?
+# 4.2 b) > 4.2.1.4
+? "Served by Linie 4 or by a yellow tram": why is `DISTINCT` needed?
 ```
-Vehicle(vehicle, line)
-Plan(vehicle, minute,
-     direction, stop)
+SELECT DISTINCT Station
+FROM Fahrplan NATURAL JOIN Fahrzeug
+  NATURAL JOIN Straßenbahn
+WHERE Linie = 4 OR Farbe = 'gelb';
 ```
-+ `SELECT line, COUNT(DISTINCT stop) FROM Plan NATURAL JOIN Vehicle GROUP BY line`
-- `SELECT line, COUNT(stop) FROM Plan NATURAL JOIN Vehicle GROUP BY line`
-- `SELECT line, COUNT(DISTINCT stop) FROM Plan NATURAL JOIN Vehicle`
-- `SELECT stop, COUNT(DISTINCT line) FROM Plan NATURAL JOIN Vehicle GROUP BY stop`
-! "For each line" is the group. Without `DISTINCT` a stop would count once for each call.
++ A station is served several times per hour and would appear several times
+- Without it, only one of the two conditions would be used
+- Without it, the stations would not be sorted
+- `NATURAL JOIN` is only allowed together with `DISTINCT`
+! Every row of the timetable is one stop of one vehicle. SQL keeps equal rows, unlike relational algebra.
 
-# 4.2 c) > 4.2.2.2
-? Which query gives the number of different stops for each vehicle?
+# 4.2 c) > 4.2.2
+? Which query determines for each tram the number of different stations served?
 ```
-Line(line, colour, route)
-Vehicle(vehicle, line)
-Plan(vehicle, minute,
-     direction, stop)
+Fahrzeug(Fahrzeug, Linie)
+Fahrplan(Fahrzeug, Minute,
+  Richtung, Station)
 ```
-+ `SELECT vehicle, COUNT(DISTINCT stop) FROM Plan GROUP BY vehicle`
-- `SELECT vehicle, COUNT(*) FROM Plan GROUP BY vehicle`
-- `SELECT vehicle, COUNT(DISTINCT stop) FROM Plan GROUP BY stop`
-- `SELECT COUNT(DISTINCT stop) FROM Plan`
-! One group for each vehicle. `COUNT(*)` counts all calls, also several ones at the same stop.
++ `SELECT Linie, COUNT(DISTINCT Station) FROM Fahrplan NATURAL JOIN Fahrzeug GROUP BY Linie`
+- `SELECT Linie, COUNT(Station) FROM Fahrplan NATURAL JOIN Fahrzeug GROUP BY Linie`
+- `SELECT Linie, COUNT(DISTINCT Station) FROM Fahrplan NATURAL JOIN Fahrzeug`
+- `SELECT Station, COUNT(DISTINCT Linie) FROM Fahrplan NATURAL JOIN Fahrzeug GROUP BY Station`
+! Trams are marked by their line, so there is one group for each line. Without `DISTINCT` a station would count once for every stop.
 
 # 4.2 d) > 4.2.3.2
-? All stops that are served by all lines are wanted. What belongs into the gap?
+? All stations that are served by all lines are wanted. What belongs into the gap?
 ```
-SELECT s.name
-FROM Stop s
+SELECT b.Name
+FROM Bahnstation b
 WHERE ... (
-  SELECT line FROM Line
+  SELECT Linie FROM Straßenbahn
   EXCEPT
-  SELECT v.line
-  FROM Plan p NATURAL JOIN Vehicle v
-  WHERE p.stop = s.name
+  SELECT f.Linie
+  FROM Fahrplan p
+    NATURAL JOIN Fahrzeug f
+  WHERE p.Station = b.Name
 );
 ```
 + `NOT EXISTS`
 - `EXISTS`
-- `s.name IN`
-- `s.name NOT IN`
-! The subquery contains the lines that are missing at the stop. For the wanted stops there is no such line.
+- `b.Name IN`
+- `b.Name NOT IN`
+! The subquery contains the lines that do not serve the station. For the wanted stations there is no such line.
 
 # 4.2 d) > 4.2.3.3
-? Which condition keeps the stops that are served by all lines?
+? Another way: count the lines. Which condition keeps the stations that are served by all lines?
 ```
-SELECT stop
-FROM Plan NATURAL JOIN Vehicle
-GROUP BY stop
+SELECT Station
+FROM Fahrplan NATURAL JOIN Fahrzeug
+GROUP BY Station
 ...
 ```
-+ `HAVING COUNT(DISTINCT line) = (SELECT COUNT(*) FROM Line)`
-- `HAVING COUNT(*) = (SELECT COUNT(*) FROM Line)`
-- `HAVING line = (SELECT line FROM Line)`
-- `WHERE COUNT(DISTINCT line) = (SELECT COUNT(*) FROM Line)`
-! The number of different lines at the stop is compared with the number of all lines. `COUNT(*)` counts calls, and a line can call several times.
++ `HAVING COUNT(DISTINCT Linie) = (SELECT COUNT(*) FROM Straßenbahn)`
+- `HAVING COUNT(*) = (SELECT COUNT(*) FROM Straßenbahn)`
+- `HAVING COUNT(DISTINCT Linie) = (SELECT COUNT(*) FROM Fahrzeug)`
+- `WHERE COUNT(DISTINCT Linie) = (SELECT COUNT(*) FROM Straßenbahn)`
+! The number of different lines at the station is compared with the number of all lines. One line can have several vehicles and stop several times.
 
 # 4.2 e) > 4.2.4.2
-? The stops that are served more often than the average are wanted. Which table `Calls(stop, n)` is needed first?
-+ `SELECT stop, COUNT(*) FROM Plan GROUP BY stop`
-- `SELECT stop, AVG(minute) FROM Plan GROUP BY stop`
-- `SELECT stop, COUNT(DISTINCT minute) FROM Plan`
-- `SELECT vehicle, COUNT(*) FROM Plan GROUP BY vehicle`
-! Each row of `Plan` is one call per hour. The calls of each stop are counted, and after that they are compared with their average.
-
-# 4.2 e) > 4.2.5
-? Which end sorts the names of the stops from Z to A?
-+ `ORDER BY stop DESC`
-- `ORDER BY stop`
-- `ORDER BY stop ASC`
-- `GROUP BY stop DESC`
-! `DESC` means descending. Without a word `ORDER BY` sorts in ascending order.
+? The stations that are served more often than average (per hour) are wanted. Which table `Halte(Station, n)` is needed first?
++ `SELECT Station, COUNT(*) FROM Fahrplan GROUP BY Station`
+- `SELECT Station, AVG(Minute) FROM Fahrplan GROUP BY Station`
+- `SELECT Station, COUNT(*) FROM Fahrplan`
+- `SELECT Fahrzeug, COUNT(*) FROM Fahrplan GROUP BY Fahrzeug`
+! The timetable is the same every hour, so each of its rows is one stop per hour. They are counted for each station.
 
 # 4.2 e) > 4.2.4.1
-? The stops that are served less often than the average are wanted. Which condition is right?
+? `Halte(Station, n)` contains the number of stops of each station. Which condition keeps the stations that are served more often than average?
 ```
-WITH Calls(stop, n) AS (
-  SELECT stop, COUNT(*)
-  FROM Plan
-  GROUP BY stop
-)
-SELECT stop FROM Calls
+SELECT Station
+FROM Halte
 WHERE ...
 ```
-+ `n < (SELECT AVG(n) FROM Calls)`
-- `n < AVG(n)`
-- `n < (SELECT MIN(n) FROM Calls)`
-- `n < (SELECT AVG(minute) FROM Plan)`
++ `n > (SELECT AVG(n) FROM Halte)`
+- `n > AVG(n)`
+- `n >= (SELECT MAX(n) FROM Halte)`
+- `n > (SELECT AVG(Minute) FROM Fahrplan)`
 ! The average needs a subquery of its own, because an aggregate function is not allowed directly in `WHERE`.
 
-# 4.3 a) > 4.3.1.5
-? All lines that serve both the stop Mitte and the stop Hafen should be deleted. Which condition is right?
-```
-DELETE FROM Line
-WHERE ...
-```
-+ `line IN (lines at Mitte) AND line IN (lines at Hafen)`
-- `stop = 'Mitte' AND stop = 'Hafen'`
-- `line IN (lines at Mitte) OR line IN (lines at Hafen)`
-- `line IN (lines at a stop called 'Mitte and Hafen')`
-! The brackets stand for subqueries. One row of the plan has only one stop, so each stop needs a subquery of its own, and both must contain the line.
+# 4.2 e) > 4.2.5
+? "Sort the results by station name in descending order." What stands at the end of the query?
++ `ORDER BY Station DESC`
+- `ORDER BY Station`
+- `ORDER BY Station ASC`
+- `GROUP BY Station DESC`
+! Descending means from Z to A. Without `DESC` the names would be sorted from A to Z.
 
 # 4.3 a) > 4.3.1.4
-? For deleting the lines that serve both Mitte and Hafen you need the lines at Mitte. Which subquery is right?
+? "Delete all trams that serve both the station Jahnplatz and the station Nordpark." Which subquery gives the lines at Jahnplatz?
 ```
-Vehicle(vehicle, line)
-Plan(vehicle, minute,
-     direction, stop)
+Fahrzeug(Fahrzeug, Linie)
+Fahrplan(Fahrzeug, Minute,
+  Richtung, Station)
 ```
-@ bus_plan
-+ `SELECT line FROM Plan NATURAL JOIN Vehicle WHERE stop = 'Mitte'`
-- `SELECT line FROM Vehicle WHERE stop = 'Mitte'`
-- `SELECT line FROM Plan NATURAL JOIN Vehicle WHERE stop = 'Mitte' AND stop = 'Hafen'`
-- `SELECT stop FROM Plan NATURAL JOIN Vehicle WHERE line = 'Mitte'`
-! The stop is in `Plan`, the line in `Vehicle`. Hafen needs a second subquery, because one row has only one stop.
+@ tram_plan
++ `SELECT Linie FROM Fahrplan NATURAL JOIN Fahrzeug WHERE Station = 'Jahnplatz'`
+- `SELECT Linie FROM Fahrzeug WHERE Station = 'Jahnplatz'`
+- `SELECT Linie FROM Fahrplan NATURAL JOIN Fahrzeug WHERE Station = 'Jahnplatz' AND Station = 'Nordpark'`
+- `SELECT Station FROM Fahrplan NATURAL JOIN Fahrzeug WHERE Linie = 'Jahnplatz'`
+! The station is in Fahrplan, the line in Fahrzeug. One row has only one station, so Nordpark needs a second subquery.
+
+# 4.3 a) > 4.3.1.5
+? J contains the lines at Jahnplatz and N the lines at Nordpark. Which statement deletes the trams that serve both stations?
++ `DELETE FROM Straßenbahn WHERE Linie IN (J) AND Linie IN (N)`
+- `DELETE FROM Straßenbahn WHERE Linie IN (J) OR Linie IN (N)`
+- `DELETE FROM Fahrplan WHERE Station = 'Jahnplatz' AND Station = 'Nordpark'`
+- `DROP TABLE Straßenbahn WHERE Linie IN (J) AND Linie IN (N)`
+! "Both" means that the line must be in the two lists. The trams are rows of Straßenbahn, and rows are removed with `DELETE`.
 
 # 4.3 b) > 4.3.1.3
-? The number of benches of all lit stops is increased by 3. Which statement is right?
-+ `UPDATE Stop SET benches = benches + 3 WHERE lit = TRUE`
-- `UPDATE Stop SET benches = 3 WHERE lit = TRUE`
-- `UPDATE Stop SET benches = benches + 3`
-- `INSERT INTO Stop SET benches = benches + 3 WHERE lit = TRUE`
-! The new value is calculated from the old one. Without `WHERE` all stops would be changed.
+? "Increase the number of toilets of all underground stations by 2." Which statement is right?
++ `UPDATE Bahnstation SET Toiletten = Toiletten + 2 WHERE Unterirdisch = TRUE`
+- `UPDATE Bahnstation SET Toiletten = 2 WHERE Unterirdisch = TRUE`
+- `UPDATE Bahnstation SET Toiletten = Toiletten + 2`
+- `ALTER TABLE Bahnstation SET Toiletten = Toiletten + 2 WHERE Unterirdisch = TRUE`
+! The new value is calculated from the old one. Without `WHERE` all stations would be changed.
 
 # 4.3 b) > 4.3.1.3
-? The number of benches of all stops without a roof is halved. Which statement is right?
+? The number of toilets of an underground station is not known (`NULL`). What is it after this change?
 ```
-Stop(name, lit, covered, benches)
+UPDATE Bahnstation
+SET Toiletten = Toiletten + 2
+WHERE Unterirdisch = TRUE;
 ```
-+ `UPDATE Stop SET benches = benches / 2 WHERE covered = FALSE`
-- `UPDATE Stop SET benches = benches / 2 WHERE covered = TRUE`
-- `UPDATE Stop SET covered = FALSE WHERE benches = benches / 2`
-- `ALTER TABLE Stop SET benches = benches / 2 WHERE covered = FALSE`
-! `SET` contains the new value, `WHERE` chooses the rows. `ALTER TABLE` changes the structure, not the values.
++ Still `NULL`
+- 2
+- 0
+- The DBMS refuses the whole change
+! Every calculation with an unknown value has an unknown result.
 
-# 4.3 c) > 4.3.2.2
-? The table `Vehicle` gets a new attribute `seats` for whole numbers. Which statement is right?
-+ `ALTER TABLE Vehicle ADD seats INTEGER`
-- `UPDATE Vehicle ADD seats INTEGER`
-- `INSERT INTO Vehicle (seats) VALUES (INTEGER)`
-- `ALTER TABLE Vehicle SET seats = INTEGER`
-! A new column changes the structure, and that is done with `ALTER TABLE`. It needs a name and a domain.
+# 4.3 c) > 4.3.2.1
+? "Extend the table Fahrzeug by an attribute 'Baujahr' (year of construction)." Which statement is right?
++ `ALTER TABLE Fahrzeug ADD Baujahr INTEGER`
+- `UPDATE Fahrzeug ADD Baujahr INTEGER`
+- `INSERT INTO Fahrzeug (Baujahr) VALUES (INTEGER)`
+- `CREATE TABLE Fahrzeug ADD Baujahr INTEGER`
+! A new column changes the structure of a table that already exists. It needs a name and a domain.
 
-# 4.3 c) > 4.3.2.2
-? The table `Line` gets a new attribute `founder` for names of at most 30 characters. Which statement is right?
-+ `ALTER TABLE Line ADD founder VARCHAR(30)`
-- `ALTER TABLE Line ADD VARCHAR(30)`
-- `CREATE TABLE Line ADD founder VARCHAR(30)`
-- `UPDATE Line SET founder = VARCHAR(30)`
-! The table exists already, so it is changed with `ALTER TABLE`. The new attribute needs a name and a domain.
-
-# 4.3 d) > 4.3.2.2
-? The attribute `seats` should disappear from the table `Vehicle`. Which statement is right?
-+ `ALTER TABLE Vehicle DROP COLUMN seats`
-- `DELETE seats FROM Vehicle`
-- `UPDATE Vehicle SET seats = NULL`
-- `DROP TABLE Vehicle.seats`
+# 4.3 d) > 4.3.2.1
+? "Remove the attribute 'Baujahr' from the table Fahrzeug." Which statement is right?
++ `ALTER TABLE Fahrzeug DROP COLUMN Baujahr`
+- `DELETE Baujahr FROM Fahrzeug`
+- `UPDATE Fahrzeug SET Baujahr = NULL`
+- `DROP TABLE Fahrzeug.Baujahr`
 ! `DELETE` removes rows, not columns. With `UPDATE` the column would still exist, only without values.
 
-# 4.3 d) > 4.3.2.2
-? The attribute `route` is no longer needed in the table `Line`. What happens with `ALTER TABLE Line DROP COLUMN route`?
-+ The column disappears, all lines stay
-- All lines with a route are deleted
-- The column stays, but all routes become `NULL`
-- The table `Line` disappears
-! `DROP COLUMN` removes one attribute from the structure. The rows keep their other values.
+# 4.3 e) > 4.3.2.2
+? "Extend the table Fahrplan by a sensible CHECK condition." Which statement is right?
+```
+Fahrplan(Fahrzeug, Minute,
+  Richtung, Station)
+```
++ `ALTER TABLE Fahrplan ADD CHECK (Minute >= 0 AND Minute <= 59)`
+- `ALTER TABLE Fahrplan ADD CHECK (Minute >= 0 OR Minute <= 59)`
+- `ALTER TABLE Fahrplan ADD CHECK (Station = Richtung)`
+- `UPDATE Fahrplan ADD CHECK (Minute >= 0 AND Minute <= 59)`
+! An hour has the minutes 0 to 59. With `OR` every number would be allowed. Station and Richtung are equal only at the last stop.
 
-# 4.3 e) > 4.3.2.3
-? Which `CHECK` condition is sensible for the table `Plan(vehicle, minute, direction, stop)`, if the plan is the same every hour?
-+ `CHECK (minute BETWEEN 0 AND 59)`
-- `CHECK (minute > 59)`
-- `CHECK (minute = 60)`
-- `CHECK (stop = direction)`
-! An hour has the minutes 0 to 59. At the last stop, stop and direction are equal, but not at all the others.
+# 4.3 f) > 4.3.2.3
+? "Delete the table Bahnstation." Which statement is right?
++ `DROP TABLE Bahnstation`
+- `DELETE FROM Bahnstation`
+- `ALTER TABLE Bahnstation DROP COLUMN Name`
+- `UPDATE Bahnstation SET Name = NULL`
+! `DELETE FROM Bahnstation` empties the table, but the empty table stays.
 
-# 4.3 e) > 4.3.2.3
-? How is a rule added to an existing table?
-+ `ALTER TABLE Stop ADD CHECK (benches <= 30)`
-- `CREATE CHECK (benches <= 30) ON Stop`
-- `UPDATE Stop SET CHECK (benches <= 30)`
-- `INSERT INTO Stop CHECK (benches <= 30)`
-! The rule belongs to the structure of the table. All existing rows must fulfil it, or the DBMS refuses it.
-
-# 4.3 f) > 4.3.2.4
-? The table `Stop` with all its rows should disappear from the schema. Which statement is right?
-+ `DROP TABLE Stop`
-- `DELETE FROM Stop`
-- `ALTER TABLE Stop DROP name`
-- `UPDATE Stop SET name = NULL`
-! `DELETE FROM Stop` empties the table, but the empty table stays.
-
-# 4.3 f) > 4.3.2.4
-? `Plan` has two foreign keys that refer to `Stop`. Most systems refuse `DROP TABLE Stop`. What helps?
-+ `DROP TABLE Stop CASCADE`
-- `DELETE FROM Stop`
-- `ALTER TABLE Stop ADD CHECK (name IS NULL)`
+# 4.3 f) > 4.3.2.3
+? Fahrplan refers to Bahnstation with two foreign keys, so many systems refuse `DROP TABLE Bahnstation`. What helps?
++ `DROP TABLE Bahnstation CASCADE`
+- `DELETE FROM Bahnstation`
+- `DROP TABLE Bahnstation SET NULL`
 - Running the statement twice
-! `CASCADE` also removes the foreign keys that refer to the table. Another way is to remove `Plan` first.
+! `CASCADE` also removes the foreign keys that refer to the table. Another way is to remove Fahrplan first.
 
 # 4.4 > 4.4.1.2
-? You want direct connections with departure, arrival and line. What belongs behind `FROM`?
+? A direct connection has the attributes Start, Abfahrt, Linie, Richtung, Ziel and Ankunft. What belongs behind `FROM`?
 ```
-Vehicle(vehicle, line)
-Plan(vehicle, minute,
-     direction, stop)
+Fahrzeug(Fahrzeug, Linie)
+Fahrplan(Fahrzeug, Minute,
+  Richtung, Station)
 ```
-@ bus_plan
-+ `Plan a, Plan b, Vehicle v`
-- `Plan a, Vehicle v`
-- `Plan a, Vehicle v, Vehicle w`
-- `Plan a, Plan b`
-! A connection consists of two rows of `Plan`: the departure and the arrival. The line is in `Vehicle`.
+@ tram_plan
++ `Fahrplan a, Fahrplan b, Fahrzeug f`
+- `Fahrplan a, Fahrzeug f`
+- `Fahrplan a, Fahrzeug f, Straßenbahn s`
+- `Fahrplan a, Fahrplan b`
+! A connection consists of two rows of Fahrplan: the departure and the arrival. The line is in Fahrzeug.
 
 # 4.4 > 4.4.1.3
-? Which condition makes sure that nobody has to change?
-```
-FROM Plan a, Plan b, Vehicle v
-```
-+ `a.vehicle = b.vehicle`
-- `a.stop = b.stop`
-- `a.minute = b.minute`
-- `a.direction <> b.direction`
-! Departure and arrival belong to the same vehicle. The stops and the minutes must be different.
-
-# 4.4 > 4.4.2.2
-? A passenger is ready at minute 12. `a` is the departure and `b` the arrival. Which conditions are right?
-+ `a.minute >= 12 AND a.minute < b.minute`
-- `a.minute >= 12 AND b.minute >= 12`
-- `b.minute >= 12 AND b.minute < a.minute`
-- `a.minute = 12 AND b.minute > 12`
-! Ready ≤ departure, and departure < arrival. If only both minutes are at least 12, the arrival could lie before the departure.
+? `a` is the departure and `b` the arrival. Which conditions make the connection direct?
++ `a.Fahrzeug = b.Fahrzeug AND a.Richtung = b.Richtung`
+- `a.Station = b.Station AND a.Minute = b.Minute`
+- `a.Richtung = b.Station`
+- `a.Fahrzeug <> b.Fahrzeug`
+! Departure and arrival belong to the same vehicle on the same trip, so nobody has to change.
 
 # 4.4 > 4.4.3.2
-? How do you get the column `a.stop` with the name `start` and the earliest arrival at the top?
-+ `SELECT a.stop AS start, b.minute AS arrival … ORDER BY arrival`
-- `SELECT start AS a.stop, arrival AS b.minute … ORDER BY arrival`
-- `SELECT a.stop AS start, b.minute AS arrival … ORDER BY arrival DESC`
-- `SELECT a.stop AS start, b.minute AS arrival … GROUP BY arrival`
-! The new name stands behind `AS`. `ORDER BY` sorts in ascending order, so the earliest arrival comes first.
-
-# 4.4 > 4.4.3.3
-? The result should contain the line. Which condition is needed for the table `Vehicle v`?
-```
-SELECT a.stop, v.line, b.stop
-FROM Plan a, Plan b, Vehicle v
-WHERE a.vehicle = b.vehicle AND ...
-```
-+ `a.vehicle = v.vehicle`
-- `a.stop = v.line`
-- `v.vehicle = v.line`
+? The result contains the attribute Linie. Which condition connects `Fahrzeug f` with the departure?
++ `f.Fahrzeug = a.Fahrzeug`
+- `f.Linie = a.Station`
+- `f.Fahrzeug = f.Linie`
 - None, the DBMS connects the tables itself
 ! With a comma in `FROM` all rows are combined. Without this condition every connection would appear with every vehicle.
+
+# 4.4 > 4.4.2.2
+? The assumption is `XX:00 ≤ Bereit ≤ Abfahrt < Ankunft ≤ XX:59`, and Bereit is minute 5. Which conditions are right?
++ `a.Minute >= 5 AND a.Minute < b.Minute`
+- `a.Minute > 5 AND a.Minute <= b.Minute`
+- `a.Minute >= 5 AND b.Minute >= 5`
+- `b.Minute >= 5 AND b.Minute < a.Minute`
+! Bereit ≤ Abfahrt, and Abfahrt < Ankunft. The limits 0 and 59 already hold for every row of the timetable.
+
+# 4.4 > 4.4.2.1
+? The connections from Rathaus to Universität are wanted. Which conditions belong to the one `WHERE`?
++ `a.Station = 'Rathaus' AND b.Station = 'Universität'`
+- `a.Station = 'Rathaus' OR b.Station = 'Universität'`
+- `a.Station = 'Rathaus' AND a.Station = 'Universität'`
+- `a.Station = 'Rathaus' AND a.Richtung = 'Universität'`
+! Start is the station of the departure, Ziel the station of the arrival. In the example the direction is Lohmannshof, so the tram goes on after Universität.
+
+# 4.4 > 4.4.3.1
+? "Sort the results found (ascending) by [Ankunft]." Which parts of the query are right?
++ `SELECT a.Station AS Start, b.Minute AS Ankunft … ORDER BY Ankunft`
+- `SELECT Start AS a.Station, Ankunft AS b.Minute … ORDER BY Ankunft`
+- `SELECT a.Station AS Start, b.Minute AS Ankunft … ORDER BY Ankunft DESC`
+- `SELECT a.Station AS Start, b.Minute AS Ankunft … GROUP BY Ankunft`
+! The new name stands behind `AS`. `ORDER BY` sorts in ascending order, so the earliest arrival comes first.
 ''';

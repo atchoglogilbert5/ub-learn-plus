@@ -74,6 +74,9 @@ void main() {
         expect(own.length, greaterThanOrEqualTo(2), reason: reason);
         final parts = id == 'mathematik_1' ? _partsIn(lesson.worksheet) : (_parts[id]![lesson.number] ?? '').split(' ; ').where((one) => one.isNotEmpty).toSet();
         expect(own.expand((q) => q.sheetParts).toSet(), parts, reason: reason);
+        // In the order of the sheet. Questions about the whole Aufgabe have no part.
+        final order = [for (final q in own) if (q.sheetParts.isNotEmpty) q.sheetParts.last];
+        expect(order, [...order]..sort(), reason: reason);
       }
       // Tests show the questions in this order.
       final places = [for (final q in all) q.section * 100 + q.task];

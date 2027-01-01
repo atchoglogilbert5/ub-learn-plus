@@ -11,6 +11,7 @@ import 'progress_store.dart';
 import 'reader.dart';
 import 'stats.dart';
 import 'status.dart';
+import 'usage.dart';
 import 'github_progress.dart';
 import 'github_sign_in.dart';
 import 'github_oauth.dart';
@@ -20,7 +21,7 @@ import 'look.dart';
 import 'bottom_nav.dart';
 
 /// The version in pubspec.yaml. A small fix raises the last number, a new feature the middle one.
-const appVersion = '2.11.0';
+const appVersion = '2.12.0';
 
 /// The version and the credit at the bottom of the home page. Names only: the logos need permission.
 class MadeWith extends StatelessWidget {
@@ -87,7 +88,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Map<String, double> _progress = {};
   Map<String, CourseSteps> _steps = {};
   Map<String, CourseStatus> _status = {};
-  String? _last;
   ValueListenable<Points> _points = ValueNotifier(noPoints);
   ProgressStore? _store;
 
@@ -103,6 +103,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     GithubProgressSync.instance.revision.removeListener(_refresh);
+    _pages?.dispose();
     super.dispose();
   }
 
@@ -124,7 +125,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   Future<void> _refresh() async {
     final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
     loadProgressLook(prefs);
+    if (_pages == null) {
+      final last = prefs.getString(lastCourseKey);
+      setState(() {
+        _book = courses.where((course) => course.hasContent && course.id == last).firstOrNull;
+        _page = _home = _book == null ? NavPage.courses : NavPage.read;
+        _pages = PageController(initialPage: _home.index);
+      });
+    }
     final store = await ProgressStore.open();
     if (!mounted) return;
     await GithubProgressSync.instance.initialize(store);
@@ -135,17 +145,48 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       _status = {for (final course in courses) course.id: statusOf(course, store)};
       _points = store.points;
       _store = store;
-      _last = prefs.getString(lastCourseKey);
     });
   }
 
-  // The statistics stand in the place of the courses, above the same bar.
-  // Read is only marked on the way to the book, which has the whole screen.
-  bool _showsStats = false, _reads = false;
-  void _show(bool stats) => setState(() => _showsStats = stats && _store != null);
-  Future<void> _open(Course course) async {
-    await Navigator.push(context, MaterialPageRoute<void>(builder: (_) => ReadingScreen(scripts[course.id]!)));
-    await _refresh();
+  // The courses, the last book and the statistics lie side by side above the same bar. A swipe or the bar leads from one to the
+  // other. The app begins in the last book, and the back key leads there. Before the first book it begins with the courses.
+  PageController? _pages;
+  NavPage _home = NavPage.courses, _page = NavPage.courses;
+  // Where the bar is leading. The page in between is only passed.
+  NavPage? _going;
+  Course? _book;
+  // Read shows the last opened book, or else suggests one.
+  Course get _current {
+    final readable = courses.where((course) => course.hasContent);
+    bool read(Course course) => const [CourseStatus.active, CourseStatus.completed].contains(_status[course.id]) && (_steps[course.id]?.reading ?? false);
+    return _book ?? readable.where((course) => !read(course)).firstOrNull ?? readable.first;
+  }
+  void _open(Course course) {
+    setState(() => _book = course);
+    _go(NavPage.read);
+  }
+  void _go(NavPage page) {
+    if (page == _page) return;
+    _going = page;
+    _arrive(page);
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _pages!.jumpToPage(page.index);
+      _going = null;
+    } else {
+      unawaited(_pages!.animateToPage(page.index, duration: const Duration(milliseconds: 320), curve: Curves.easeOutCubic));
+    }
+  }
+  void _arrive(NavPage page) {
+    if (page == _page) return;
+    // The time until now belongs to the page before.
+    UseCounter.flush();
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() {
+      if (page == NavPage.read) _book = _current;
+      _page = page;
+    });
+    // The book stores its place first.
+    if (page == NavPage.courses) WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) unawaited(_refresh()); });
   }
 
   // Large text becomes smaller where the longest word would break in the middle.
@@ -199,12 +240,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     // Until "Start reading" was pressed, a card shows nothing as done.
     CourseSteps? steps(Course course) =>
       statusFor(course) == CourseStatus.active || completed(course) ? _steps[course.id] : null;
-    bool read(Course course) => steps(course)?.reading ?? false;
     double progressOf(Course course) => steps(course) == null ? 0 : _progress[course.id] ?? 0;
-    // Read opens the last opened course, or else suggests an active one.
-    final readable = courses.where((c) => c.hasContent);
-    final current = readable.where((c) => c.id == _last).firstOrNull ??
-        readable.where((c) => !read(c)).firstOrNull ?? readable.first;
 
     Widget heading(String text) => Padding(
       padding: const EdgeInsets.only(top: 28, bottom: 12),
@@ -340,7 +376,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       ),
     );
 
-    final overview = GithubRefresh(atStart: true, afterRefresh: _refresh, background: background, builder: (context, physics) => SafeArea(
+    final overview = GithubRefresh(atStart: _home == NavPage.courses, afterRefresh: _refresh, background: background, builder: (context, physics) => SafeArea(
         bottom: false,
         child: SingleChildScrollView(
           physics: physics,
@@ -349,7 +385,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 960),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                HomeHeader(points: _points, onGithub: _github, onStats: () => _show(true)),
+                HomeHeader(points: _points, onGithub: _github, onStats: () => _go(NavPage.statistics)),
                 // One group for each status; empty groups are hidden.
                 for (final (title, group) in [
                   for (final status in CourseStatus.values)
@@ -365,27 +401,53 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           ),
         ),
       ));
-    // Back leads from the statistics to the courses first.
+    // The page to begin with is known a moment after the start.
+    if (_pages == null) return Scaffold(backgroundColor: background);
+    final book = _current;
     return PopScope(
-      canPop: !_showsStats,
-      onPopInvokedWithResult: (popped, _) { if (!popped) _show(false); },
+      canPop: _page == _home,
+      onPopInvokedWithResult: (popped, _) { if (!popped) _go(_home); },
       child: Scaffold(
         backgroundColor: background,
-        // The courses keep their place. The statistics are only built while they are shown.
-        body: IndexedStack(index: _showsStats ? 1 : 0, sizing: StackFit.expand, children: [
-          overview,
-          if (_store case final store? when _showsStats) StatsPage(store) else const SizedBox.shrink(),
-        ]),
-        bottomNavigationBar: BottomNav(
-          page: _reads ? NavPage.read : _showsStats ? NavPage.statistics : NavPage.courses,
-          onTap: (page) async {
-            if (page != NavPage.read) return _show(page == NavPage.statistics);
-            setState(() => _reads = true);
-            await _open(current);
-            if (mounted) setState(() => _reads = false);
+        body: NotificationListener<ScrollEndNotification>(
+          onNotification: (end) {
+            if (end.depth == 0 && end.metrics.axis == Axis.horizontal) {
+              _going = null;
+              _arrive(NavPage.values[_pages!.page!.round()]);
+            }
+            return false;
           },
+          child: PageView(
+            controller: _pages,
+            onPageChanged: (index) { if (_going == null) _arrive(NavPage.values[index]); },
+            // The courses and the book keep their place. The statistics are only built while they are on the screen.
+            children: [
+              _Kept(overview),
+              _Kept(ReadingScreen(scripts[book.id]!, key: ValueKey('book-${book.id}'), visible: _page == NavPage.read, atStart: _home == NavPage.read)),
+              if (_store case final store?) StatsPage(store) else const SizedBox.shrink(),
+            ],
+          ),
         ),
+        bottomNavigationBar: BottomNav(page: _page, onTap: _go),
       ),
     );
+  }
+}
+
+/// A page that stays as it is while another one is on the screen.
+class _Kept extends StatefulWidget {
+  final Widget child;
+  const _Kept(this.child);
+  @override
+  State<_Kept> createState() => _KeptState();
+}
+
+class _KeptState extends State<_Kept> with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return widget.child;
   }
 }

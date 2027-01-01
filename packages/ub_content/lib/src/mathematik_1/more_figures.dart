@@ -132,19 +132,9 @@ final Map<String, Figure> moreMathsFigures = {
     for (final (at, name) in const [(1, 'c'), (6, 'b'), (16, 'a')]) ..._point(30 + at * 18, 50, name, side: Side.above, tint: Tint.orange),
     const Stroke([(48, 24), (138, 24)], tint: Tint.blue, arrow: true), const Note('5', 93, 24, side: Side.above, gap: 1), const Stroke([(138, 24), (318, 24)], tint: Tint.orange, arrow: true), const Note('10', 228, 24, side: Side.above, gap: 1),
   ]),
-  '3.2:partition': Figure('Each number lies in exactly one field. The fields are the classes modulo 3 of the numbers 0 to 8.', 82, [
-    for (final (i, (name, numbers, tint)) in const [('[0]', '0   3   6', Tint.blue), ('[1]', '1   4   7', Tint.orange), ('[2]', '2   5   8', Tint.teal)].indexed) ...[
-      Box(1 + i * 116, 20, 116, 60, tint: tint, fill: .16, radius: 0), Note(numbers, 59 + i * 116, 50, size: 14), Note(name, 59 + i * 116, 20, side: Side.above, gap: 2, bold: true),
-    ],
-  ]),
   '3.3:newTerm': Figure(r'The blue steps $1+2+3+4$ are known from the hypothesis. Only the orange step $k+1=5$ is new.', 116, [
     for (var c = 0; c < 5; c++) for (var r = 0; r <= c; r++) Box(70 + c * 22, 88 - r * 21, 20, 19, tint: c == 4 ? Tint.orange : Tint.blue, fill: .3, radius: 2),
     const Note('known: 10', 200, 88, side: Side.right), const Note('+ new: 5', 200, 60, side: Side.right), const Note('= 15', 200, 32, side: Side.right, bold: true),
-  ]),
-  '3.4:groups': Figure('Twenty dots form 5 full groups of four. Of ten dots two are left over.', 92, [
-    for (var g = 0; g < 5; g++) ...[Box(6 + g * 68, 4, 62, 24, tint: Tint.soft, radius: 12), ...dotMarks(16.0 + g * 68, 16, 4, step: 14, r: 5)],
-    for (var g = 0; g < 2; g++) ...[Box(6 + g * 68, 52, 62, 24, tint: Tint.soft, radius: 12), ...dotMarks(16.0 + g * 68, 64, 4, step: 14, r: 5)],
-    ...dotMarks(152, 64, 2, step: 14, r: 5, tint: Tint.orange), const Note(r'$4\nmid 10$', 200, 64, side: Side.right), const Note(r'$4\mid 20$', 175, 28, side: Side.below, gap: 3),
   ]),
   '3.4:chain': Figure(r'2 fits three times into 6, and 6 three times into 18. So 2 fits $3\cdot 3=9$ times into 18.', 96, [
     const Box(20, 4, 324, 26, tint: Tint.blue, fill: .2, radius: 2), const Note('18', 182, 17, bold: true),
@@ -201,9 +191,6 @@ final Map<String, Figure> moreMathsFigures = {
   ], height: 160),
   '4.5:digits': logicTable(r'The ones stand at the places 4 and 1. So $\{1,4\}$ has the code $16+2=18$.', const [r'$2^{4}$', r'$2^{3}$', r'$2^{2}$', r'$2^{1}$', r'$2^{0}$'],
     const ['1 0 0 1 0', '16 – – 2 –'], tints: const {(0, 0): Tint.orange, (1, 0): Tint.orange, (0, 3): Tint.orange, (1, 3): Tint.orange}),
-  '4.6:broken': Figure('One missing step is enough: nothing behind the gap is proved.', 58, graphMarks({
-    for (var i = 1; i < 6; i++) '$i': Node('A($i)', 34 + (i - 1) * 70, 36, width: 46, tint: i < 2 ? Tint.blue : Tint.orange, fill: i < 2 ? .2 : .06),
-  }, const [Link('1', '2', dashed: true, tint: Tint.orange, label: 'gap'), Link('2', '3'), Link('3', '4'), Link('4', '5')])),
 
   '5.1:closed': Figure(r'Left: every result stays in the set. Right: $a*b$ falls out, so the set is not closed.', 108, [
     const Oval(84, 52, 80, 50, tint: Tint.blue, fill: .1), const Oval(244, 52, 58, 50, tint: Tint.blue, fill: .1), const Note(r'$G$', 84, 14), const Note(r'$G$', 244, 14),
@@ -331,10 +318,6 @@ final Map<String, Figure> moreMathsFigures = {
     Stroke([(134, 105), (222, 60)], width: 2.6), Oval(176, 83.5, 4, 4, fill: 1, line: false), Note('0', 176, 84, side: Side.belowRight, gap: 3),
     Note(r'$U$', 284, 70), Note(r'$W$', 216, 28), Note(r'$U\cap W$', 238, 44, side: Side.right),
   ]),
-  '8.4:additive': Figure('Both ways lead to the same vector. Then the map is additive.', 132, graphMarks(const {
-    'uv': Node(r'$u,\ v$', 70, 24, look: Look.box, width: 110, height: 34, tint: Tint.blue, fill: .14), 's': Node(r'$u+v$', 280, 24, look: Look.box, width: 110, height: 34, tint: Tint.blue, fill: .14),
-    'f': Node(r'$f(u),\ f(v)$', 70, 108, look: Look.box, width: 110, height: 34, tint: Tint.orange, fill: .14), 'e': Node(r'$f(u+v)$', 280, 108, look: Look.box, width: 110, height: 34, tint: Tint.orange, fill: .14),
-  }, const [Link('uv', 's', label: 'add'), Link('s', 'e', label: r'$f$', side: Side.right), Link('uv', 'f', label: r'$f$', side: Side.left), Link('f', 'e', label: 'add')])),
   '8.6:size': Figure(r'From $\mathbb{R}^{4}$ to $\mathbb{R}^{2}$: one column for each input, one row for each output.', 92, [
     for (var r = 0; r < 2; r++) for (var c = 0; c < 4; c++) Box(110 + c * 44, 24 + r * 32, 40, 28, tint: Tint.blue, fill: .16, radius: 3),
     const Note('4 columns = 4 inputs', 196, 20, side: Side.above, size: 12, gap: 3), const Note('2 rows =\n2 outputs', 102, 54, side: Side.left, size: 12),

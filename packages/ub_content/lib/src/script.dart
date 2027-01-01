@@ -315,12 +315,15 @@ class Script {
 /// 'lesson:name', points of a list with `- ` and steps of a method with `#1. ` on one line each, `$$ formula $$` on its own line, tables with `|` (a bar inside
 /// a cell is written `\|`) and code between ``` lines. The word after ``` says how the course's check in tool/ tests it;
 /// ```er starts an E-R diagram, see Diagram. Relational algebra is written between ⟦ and ⟧, see relational.
-final _step = RegExp(r'^#(\d+\.) +'), _title = RegExp(r'^(#{2,4}) +(.+)$');
+/// Where a text was taken out, `~12` on its own line gives the next block the number 12, and `{h7}` behind a title is its id.
+/// So all others keep their ids, and with them the marks of the readers.
+final _step = RegExp(r'^#(\d+\.) +'), _title = RegExp(r'^(#{2,4}) +(.+?)(?: \{(h(\d+)i*)\})?$'), _number = RegExp(r'^~(\d+)$');
 List<Block> parseBlocks(String id, String source) {
   final blocks = <Block>[], numbers = <int>[];
-  var titles = 0, drawings = 0;
+  var titles = 0, drawings = 0, skipped = 0;
   // Titles and drawings do not count, so that highlights keep their place when one is added.
-  String next() => '$id${blocks.length - blocks.whereType<HeadingBlock>().length - drawings}';
+  int count() => blocks.length - blocks.whereType<HeadingBlock>().length - drawings;
+  String next() => '$id${count() + skipped}';
   final lines = relational(source).trim().split('\n');
   for (var i = 0; i < lines.length; i++) {
     final line = lines[i].trim();
@@ -332,11 +335,16 @@ List<Block> parseBlocks(String id, String source) {
       numbers..length = level - 1 ..add(last + 1);
       // The first title directly below another one takes its id from that one. So the ids of the others, and with them
       // the marks of the readers, stay the same when a text gets a title of its own.
-      if (blocks.lastOrNull case final HeadingBlock above) {
+      if (match[3] case final own?) {
+        titles = int.parse(match[4]!);
+        blocks.add(HeadingBlock('$id$own', numbers.join('.'), match[2]!));
+      } else if (blocks.lastOrNull case final HeadingBlock above) {
         blocks.add(HeadingBlock('${above.id}i', numbers.join('.'), match[2]!));
       } else {
         blocks.add(HeadingBlock('${id}h${++titles}', numbers.join('.'), match[2]!));
       }
+    } else if (_number.firstMatch(line) case final match?) {
+      skipped = int.parse(match[1]!) - count();
     } else if (line.startsWith('@ ')) {
       drawings++;
       blocks.add(FigurePlace('$id@${line.substring(2)}', '${id.split(':').first}:${line.substring(2)}'));

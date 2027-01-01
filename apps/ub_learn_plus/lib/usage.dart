@@ -66,6 +66,9 @@ Usage withUse(Usage usage, String device, DateTime from, DateTime to, String? co
 int secondsOn(Usage usage, DateTime day) =>
   (usage[dayKey(day)]?.values ?? const <DayUse>[]).expand((use) => use.hours.values).fold(0, (sum, seconds) => sum + seconds);
 
+/// The seconds in the hour of the clock to which [now] belongs.
+int secondsInHour(Usage usage, DateTime now) => (usage[dayKey(now)]?.values ?? const <DayUse>[]).fold(0, (sum, use) => sum + (use.hours[now.hour] ?? 0));
+
 /// Counts the time while the app is on the screen.
 class UseCounter extends StatefulWidget {
   final Widget child;
@@ -75,6 +78,8 @@ class UseCounter extends StatefulWidget {
   static _UseCounterState? _running;
   /// The seconds of today. They grow every second while the app is on the screen.
   static final today = ValueNotifier(0);
+  /// The seconds of the current hour, from 14:00 to 15:00 for example.
+  static final hour = ValueNotifier(0);
   /// Stores what was not stored yet.
   static void flush() => _running?._count();
   @override
@@ -118,9 +123,11 @@ class _UseCounterState extends State<UseCounter> with WidgetsBindingObserver {
       SchedulerBinding.instance.addPostFrameCallback((_) { if (mounted) _show(); });
       return;
     }
-    final now = pointsClock(), midnight = DateTime(now.year, now.month, now.day), since = _since ?? now;
-    final open = now.difference(since.isBefore(midnight) ? midnight : since).inSeconds;
-    final seconds = UseCounter.today.value = secondsOn(_store!.usage.value, now) + open.clamp(0, _step.inSeconds);
+    final now = pointsClock(), since = _since ?? now, usage = _store!.usage.value;
+    // What is not stored yet counts from the beginning of the day, or of the hour.
+    int open(DateTime start) => now.difference(since.isBefore(start) ? start : since).inSeconds.clamp(0, _step.inSeconds);
+    UseCounter.hour.value = secondsInHour(usage, now) + open(DateTime(now.year, now.month, now.day, now.hour));
+    final seconds = UseCounter.today.value = secondsOn(usage, now) + open(DateTime(now.year, now.month, now.day));
     if (_since != null && seconds ~/ 60 != _told) Reminders.time((_told = seconds ~/ 60) * 60);
   }
   void _count() {
@@ -158,7 +165,10 @@ class _UseCounterState extends State<UseCounter> with WidgetsBindingObserver {
 /// 8414 seconds are `2:20:14`.
 String clockText(int seconds) => '${seconds ~/ 3600}:${'${seconds ~/ 60 % 60}'.padLeft(2, '0')}:${'${seconds % 60}'.padLeft(2, '0')}';
 
-/// The time of learning today as a running clock.
+/// The minutes of the current hour: `42 / 60 min`.
+String hourText(int seconds) => '${seconds ~/ 60} / 60 min';
+
+/// The time of learning today as a running clock, and below it the minutes of the current hour.
 class LearnClock extends StatelessWidget {
   final String after;
   final VoidCallback? onTap;
@@ -166,18 +176,25 @@ class LearnClock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final look = Look(context);
-    return ValueListenableBuilder(valueListenable: UseCounter.today, builder: (context, seconds, _) => Semantics(
-      label: 'Learned today: ${seconds ~/ 3600} hours, ${seconds ~/ 60 % 60} minutes', excludeSemantics: true, button: onTap != null, onTap: onTap,
-      child: Material(color: look.doneBackground, shape: const StadiumBorder(), clipBehavior: Clip.antiAlias, child: InkWell(onTap: onTap, child: Padding(
-        padding: const EdgeInsets.fromLTRB(8, 5, 11, 5),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(Icons.timer_outlined, size: 16, color: look.done),
-          const SizedBox(width: 5),
-          Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text('${clockText(seconds)}$after', softWrap: false,
-            // Figures of one width, so that nothing moves while it runs.
-            style: TextStyle(color: look.done, fontSize: 14, height: 1.3, letterSpacing: 0, fontWeight: FontWeight.w700, fontFeatures: const [FontFeature.tabularFigures()])))),
-        ]),
-      )))),
-    );
+    Widget line(String text, double size, FontWeight weight, [Key? key]) => FittedBox(fit: BoxFit.scaleDown, child: Text(text, key: key, softWrap: false,
+      // Figures of one width, so that nothing moves while it runs.
+      style: TextStyle(color: look.done, fontSize: size, height: 1.25, letterSpacing: 0, fontWeight: weight, fontFeatures: const [FontFeature.tabularFigures()])));
+    return ListenableBuilder(listenable: Listenable.merge([UseCounter.today, UseCounter.hour]), builder: (context, _) {
+      final seconds = UseCounter.today.value, hour = UseCounter.hour.value;
+      return Semantics(
+        label: 'Learned today: ${seconds ~/ 3600} hours, ${seconds ~/ 60 % 60} minutes. This hour: ${hour ~/ 60} minutes', excludeSemantics: true, button: onTap != null, onTap: onTap,
+        child: Material(color: look.doneBackground, shape: const StadiumBorder(), clipBehavior: Clip.antiAlias, child: InkWell(onTap: onTap, child: Padding(
+          padding: const EdgeInsets.fromLTRB(9, 4, 13, 4),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(Icons.timer_outlined, size: 16, color: look.done),
+            const SizedBox(width: 5),
+            Flexible(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              line('${clockText(seconds)}$after', 14, FontWeight.w700),
+              line('${hourText(hour)}${after.isEmpty ? '' : ' this hour'}', 11.5, FontWeight.w500, const ValueKey('clock-hour')),
+            ])),
+          ]),
+        ))),
+      );
+    });
   }
 }

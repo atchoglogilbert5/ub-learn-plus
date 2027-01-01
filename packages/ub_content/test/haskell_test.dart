@@ -6,9 +6,10 @@ String error(String source) { try { HaskellProgram(source); return ''; } on Hask
 String out(String source, String call, [String input = '']) { final r = HaskellProgram(source).run(call, input: input); return '${r.output.trimRight()}${r.error == null ? '' : ' !${r.error!.message}'}${r.waits ? ' …' : ''}'; }
 
 void main() {
-  final programs = [for (final q in questions['functional_programming']!) if (q.program case final task?) (q, task)];
+  // The programs of the sheets in the tests, and the ones like them to practise in the course.
+  final programs = [for (final q in [...questions['functional_programming']!, ...practicePrograms['functional_programming']!]) if (q.program case final task?) (q, task)];
   test('the model solution of every program is right, and the empty start is not', () {
-    expect(programs, hasLength(28));
+    expect(programs, hasLength(44 + 28));
     for (final (q, task) in programs) {
       final result = task.check(task.solution);
       expect(result.error, isNull, reason: '${q.lesson} ${q.text}');

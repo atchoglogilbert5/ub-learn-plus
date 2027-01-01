@@ -103,25 +103,26 @@ class _StatsPageState extends State<StatsPage> {
             if (hourly != null) fact('${grouped(math.max(1, (forecast.left / hourly).round()))} h', 'of learning'),
           ]),
           if (early != null) _note(look, _range(forecast, early, late)),
-          Divider(height: 33, thickness: 1, color: look.line),
-          // Each book alone, with the same pace.
-          for (final MapEntry(key: course, value: count) in checks.left.entries) Padding(key: ValueKey('book-${course.id}'), padding: const EdgeInsets.symmetric(vertical: 5), child: Row(children: [
-            Expanded(flex: 4, child: Text(course.title, style: TextStyle(color: look.ink, fontSize: 14, height: 1.3))),
-            Expanded(flex: 3, child: Text(count == 0 ? '' : '${grouped(count)} left', textAlign: TextAlign.end, style: TextStyle(color: look.muted, fontSize: 13, height: 1.3))),
-            const SizedBox(width: 10),
-            Expanded(flex: 3, child: Text(switch (forecast.days(forecast.pace, count)) { 0 => 'Done', 1 => '1 day', null => '–', final days => '${grouped(days)} days' }, textAlign: TextAlign.end,
-              style: TextStyle(color: count == 0 ? look.done : look.ink, fontSize: 14, height: 1.3, fontWeight: FontWeight.w600))),
-          ])),
         ],
       ],
     ]);
   }
+  /// Each book alone, with the same pace.
+  Widget _books(Look look, Checks checks, Forecast forecast) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    for (final MapEntry(key: course, value: count) in checks.left.entries) Padding(key: ValueKey('book-${course.id}'), padding: const EdgeInsets.symmetric(vertical: 5), child: Row(children: [
+      Expanded(flex: 4, child: Text(course.title, style: TextStyle(color: look.ink, fontSize: 14, height: 1.3))),
+      Expanded(flex: 3, child: Text(count == 0 ? '' : '${grouped(count)} left', textAlign: TextAlign.end, style: TextStyle(color: look.muted, fontSize: 13, height: 1.3))),
+      const SizedBox(width: 10),
+      Expanded(flex: 3, child: Text(switch (forecast.days(forecast.pace, count)) { 0 => 'Done', 1 => '1 day', null => '–', final days => '${grouped(days)} days' }, textAlign: TextAlign.end,
+        style: TextStyle(color: count == 0 ? look.done : look.ink, fontSize: 14, height: 1.3, fontWeight: FontWeight.w600))),
+    ])),
+  ]);
   Widget _note(Look look, String text) => Padding(padding: const EdgeInsets.only(top: 10), child: Text(text, textAlign: TextAlign.center, style: TextStyle(color: look.muted, fontSize: 13, height: 1.35)));
   /// From the early to the late day, both as days from today.
   String _range(Forecast forecast, int early, int? late) => late == null || late > 3650 ? 'Not before ${_full(forecast.after(early))}' : '${_full(forecast.after(early))} – ${_full(forecast.after(late))}';
 
   /// The methods behind the forecast: each one with its name, and its way and its result as diagrams.
-  Widget _maths(Look look, Forecast forecast, List<(double, double)> learned) {
+  List<Widget> _maths(Look look, Forecast forecast, List<(double, double)> learned) {
     Widget part(String key, String name, List<Widget> plots, [String? note]) => Column(key: ValueKey(key), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Text(name, style: TextStyle(color: look.ink, fontSize: 16, height: 1.3, fontWeight: FontWeight.w700)),
       for (final (i, plot) in plots.indexed) Padding(padding: EdgeInsets.only(top: i == 0 ? 12 : 26), child: plot),
@@ -129,16 +130,16 @@ class _StatsPageState extends State<StatsPage> {
     ]);
     final line = Regression.of(learned), runs = Futures.of(forecast), pace = forecast.pace, days = forecast.days(pace), means = forecast.means;
     final hours = learned.fold(.1, (most, one) => math.max(most, one.$1)) * 1.06, most = learned.fold(1.0, (most, one) => math.max(most, one.$2));
-    final count = means.length, highest = math.max(1, forecast.counts.reduce(math.max));
+    // The line of the mean can go higher than every column, because today is not over yet.
+    final count = means.length, highest = math.max(1.0, [...forecast.counts, ...means].reduce(math.max)), steepest = math.max(most, line?.at(hours) ?? 0);
     const shown = 30, times = [(.5, '30 min'), (1.0, '1 h'), (1.5, '1.5 h'), (2.0, '2 h')];
-    Widget divider() => Divider(height: 49, thickness: 1, color: look.line);
-    return Column(key: const ValueKey('maths'), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text('The maths', style: TextStyle(color: look.muted, fontSize: 16, height: 1.3, fontWeight: FontWeight.w600)),
-      const SizedBox(height: 14),
+    return [
+      part('maths-simulation', 'Monte Carlo simulation', runs == null ? const [] : _futures(forecast, runs),
+        runs == null ? forecast.counts.length < 3 ? 'Starts on day 3' : 'Too few checks a day' : null),
       part('maths-smoothing', 'Exponential smoothing', [
         Plot('Checks each day', right: count.toDouble(), top: highest * 1.08, wide: 1,
           columns: [for (final (i, one) in forecast.counts.indexed) (i + .5, one.toDouble())], curve: [for (final (i, one) in means.indexed) (i + .5, one)],
-          high: '$highest ${highest == 1 ? 'check' : 'checks'}', from: count == 1 ? '' : _date(forecast.dayOf(0)), to: 'Today'),
+          high: '${highest.round()} ${highest.round() == 1 ? 'check' : 'checks'}', from: count == 1 ? '' : _date(forecast.dayOf(0)), to: 'Today'),
         // A day counts less, the longer it is ago.
         Plot('How much a day counts', right: shown.toDouble(), top: 1.08, wide: 1, columns: [for (var i = 0; i < shown; i++) (i + .5, math.pow(.5, (shown - 1 - i) / Forecast.half).toDouble())],
           high: '100 %', from: '$shown days ago', to: 'Today'),
@@ -146,17 +147,13 @@ class _StatsPageState extends State<StatsPage> {
         if (days != null && days > 0) Plot('More checks a day, fewer days', right: 3, top: 2.4, curve: [for (var x = 1 / 2.4; x <= 3.01; x += .05) (x, 1 / x)],
           points: [(x: 1, y: 1, text: '${_pace(pace)} / day = ${grouped(days)} ${days == 1 ? 'day' : 'days'}', above: true)], from: '0 / day', to: '${_pace(pace * 3)} / day'),
       ]),
-      divider(),
       part('maths-regression', 'Linear regression', [
-        if (line != null) Plot('Each dot is a day', right: hours, top: most * 1.12, dots: learned, curve: [(0, line.at(0)), (hours, line.at(hours))],
-          high: '${most.round()} ${most == 1 ? 'check' : 'checks'}', from: '0 h', to: '${hours.toStringAsFixed(1)} h'),
+        if (line != null) Plot('Each dot is a day', right: hours, top: steepest * 1.12, dots: learned, curve: [(0, line.at(0)), (hours, line.at(hours))],
+          high: '${steepest.round()} ${steepest.round() == 1 ? 'check' : 'checks'}', from: '0 h', to: '${hours.toStringAsFixed(1)} h'),
         if (line != null && line.slope > 0) Plot('Checks for your time', right: times.length.toDouble(), top: math.max(1, line.at(times.last.$1)), wide: .62,
           columns: [for (final (i, (time, _)) in times.indexed) (i + .5, math.max(0, line.at(time)))], labels: [for (final (time, name) in times) (_pace(math.max(0, line.at(time))), name)]),
       ], line == null ? 'Starts after 3 days of learning' : line.slope > 0 ? null : 'More hours did not give more checks yet'),
-      divider(),
-      part('maths-simulation', 'Monte Carlo simulation', runs == null ? const [] : _futures(forecast, runs),
-        runs == null ? forecast.counts.length < 3 ? 'Starts on day 3' : 'Too few checks a day' : null),
-    ]);
+    ];
   }
   /// The ways of some random futures, when all of them end, and the chance to be done by a day.
   List<Widget> _futures(Forecast forecast, Futures runs) {
@@ -243,6 +240,12 @@ class _StatsPageState extends State<StatsPage> {
     final look = Look(context), store = widget.store;
     // Everything stands directly on the background, only with space between.
     Widget part(Widget child) => Padding(padding: const EdgeInsets.only(bottom: 40), child: child);
+    // The groups have a small name and a thin line.
+    Widget group(String name) => Padding(padding: const EdgeInsets.only(bottom: 26), child: Row(children: [
+      Semantics(header: true, child: Text(name, key: ValueKey('group-$name'), style: TextStyle(color: look.muted, fontSize: 14, height: 1.3, fontWeight: FontWeight.w600))),
+      const SizedBox(width: 14),
+      Expanded(child: Divider(height: 1, thickness: 1, color: look.line.withValues(alpha: .6))),
+    ]));
     return Scaffold(
       backgroundColor: look.background,
       appBar: AppBar(title: const Text('Statistics'), backgroundColor: look.background, foregroundColor: look.ink, surfaceTintColor: Colors.transparent),
@@ -254,6 +257,7 @@ class _StatsPageState extends State<StatsPage> {
             int sum(List<(DateTime, int)> days) => days.fold(0, (sum, day) => sum + day.$2);
             return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               part(_points(look, points)),
+              group('Analytics'),
               ValueListenableBuilder(valueListenable: store.unclearRevision, builder: (_, _, _) {
                 final checks = allChecks(store), forecast = Forecast.of(checks.checked, checks.total, stats.now);
                 // The time in the courses with checks.
@@ -262,9 +266,13 @@ class _StatsPageState extends State<StatsPage> {
                 return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   part(_rate(look, forecast, hourly)),
                   part(_graduation(look, checks, forecast, hourly)),
-                  if (forecast != null && forecast.left > 0) part(_maths(look, forecast, learned)),
+                  if (forecast != null && forecast.left > 0) ...[
+                    for (final one in _maths(look, forecast, learned)) part(one),
+                    part(_books(look, checks, forecast)),
+                  ],
                 ]);
               }),
+              group('Data'),
               KeyedSubtree(key: _dayKey, child: part(_hours(look, stats))),
               part(_Bars(key: const ValueKey('use-week'), title: 'Week', total: spent(sum(week)), now: 6, values: _short,
                 bars: [for (final (i, (day, seconds)) in week.indexed) (key: 'week-${dayKey(day)}', label: i == 6 ? 'Today' : _weekdays[day.weekday - 1], value: seconds, says: '${_date(day)}: ${spent(seconds)}', open: () => _open(day))])),
@@ -305,8 +313,12 @@ class _Bars extends StatelessWidget {
         Expanded(flex: 3, child: head ?? Text(title, style: TextStyle(color: look.muted, fontSize: 16, fontWeight: FontWeight.w600))),
         const SizedBox(width: 12),
         Expanded(flex: 2, child: Align(alignment: Alignment.centerRight, child: total != null ? FittedBox(fit: BoxFit.scaleDown, child: Text(total!, style: TextStyle(color: look.ink, fontSize: 22, fontWeight: FontWeight.w700, fontFeatures: const [FontFeature.tabularFigures()])))
-        : ValueListenableBuilder(valueListenable: UseCounter.today, builder: (_, seconds, _) => FittedBox(fit: BoxFit.scaleDown, child: Text(clockText(seconds), key: const ValueKey('clock-today'),
-          style: TextStyle(color: look.done, fontSize: 26, fontWeight: FontWeight.w700, fontFeatures: const [FontFeature.tabularFigures()])))))),
+        : Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [
+          for (final (value, text, key, size, weight) in [
+            (UseCounter.today, clockText, 'clock-today', 26.0, FontWeight.w700), (UseCounter.hour, (int seconds) => '${hourText(seconds)} this hour', 'clock-hour', 13.0, FontWeight.w500)])
+            ValueListenableBuilder(valueListenable: value, builder: (_, seconds, _) => FittedBox(fit: BoxFit.scaleDown, child: Text(text(seconds), key: ValueKey(key), softWrap: false,
+              style: TextStyle(color: look.done, fontSize: size, height: 1.25, fontWeight: weight, fontFeatures: const [FontFeature.tabularFigures()])))),
+        ]))),
       ]),
       const SizedBox(height: 16),
       Stack(clipBehavior: Clip.none, children: [

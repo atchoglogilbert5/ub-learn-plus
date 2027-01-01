@@ -12,6 +12,8 @@ import 'package:ub_learn_plus/progress_store.dart';
 import 'package:ub_learn_plus/pull_covers.dart';
 import 'package:ub_learn_plus/reader.dart';
 
+/// The list of a page. The main pages lie in a list that goes sideways.
+final vertical = find.byWidgetPredicate((widget) => widget is Scrollable && widget.axis == Axis.vertical).first;
 final cover = find.byKey(const ValueKey('pull-cover'));
 final settings = find.byTooltip('Change cover');
 
@@ -29,6 +31,8 @@ Future<void> frames(WidgetTester tester, double seconds) async {
 // Pulls the page down by some pixels and leaves the finger on it.
 Future<TestGesture> pull(WidgetTester tester, double distance) async {
   final finger = await tester.startGesture(const Offset(180, 300));
+  // The first movement decides between down and sideways.
+  await finger.moveBy(const Offset(0, 20));
   await finger.moveBy(const Offset(0, 20));
   for (var i = 0; i < 10; i++) {
     await finger.moveBy(Offset(0, distance / 10));
@@ -86,7 +90,7 @@ void main() {
       expect(find.byType(GithubRefresh), findsOneWidget);
       expect(cover, findsNothing);
       // A lesson opens in the middle of the script, whose beginning is above it.
-      final list = tester.state<ScrollableState>(find.byType(Scrollable).first).position;
+      final list = tester.state<ScrollableState>(vertical).position;
       // Its length is only known once everything above was drawn.
       for (var i = 0; i < 200 && list.pixels > list.minScrollExtent; i++) {
         list.jumpTo(list.minScrollExtent);
@@ -136,7 +140,7 @@ void main() {
     // The next pull works as before.
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
-    final list = tester.state<ScrollableState>(find.byType(Scrollable).first).position;
+    final list = tester.state<ScrollableState>(vertical).position;
     list.jumpTo(0);
     await (await pull(tester, 240)).up();
     await frames(tester, .5);

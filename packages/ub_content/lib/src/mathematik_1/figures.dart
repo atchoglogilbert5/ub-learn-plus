@@ -209,14 +209,6 @@ final Map<String, Figure> mathsFigures = {
     path([(0, 0), (2, .5)], arrow: true, label: r'$v_1$', side: Side.above), path([(0, 0), (.7, 2.4)], tint: Tint.orange, arrow: true, label: r'$v_2$', side: Side.aboveRight),
     path([(0, 0), (4.62, 3.34)], tint: Tint.text, arrow: true, width: 1.6), dot(4.7, 3.4, label: r'$2v_1+v_2$', side: Side.right),
   ], minX: -.6, maxX: 7, minY: -.5, maxY: 3.9, left: 10, height: 190, under: 8),
-  '7.5:t0': Figure('Left: two directions, independent. Right: both on one line, so one of them is superfluous.', 128, [
-    ...plotMarks([path([(0, 0), (3, .8)], arrow: true, label: r'$v_1$', side: Side.right), path([(0, 0), (1, 2.6)], tint: Tint.orange, arrow: true, label: r'$v_2$', side: Side.right)], maxX: 4, maxY: 3, minX: -.4, minY: -.4, left: 6, right: 150, top: 14, bottom: 124),
-    ...plotMarks([path([(0, 0), (3.4, 2.38)], tint: Tint.orange, arrow: true, label: r'$v_2=2v_1$', side: Side.above), path([(0, 0), (1.7, 1.19)], arrow: true, label: r'$v_1$', side: Side.belowRight)], maxX: 4, maxY: 3, minX: -.4, minY: -.4, left: 190, right: 334, top: 14, bottom: 124),
-  ]),
-  '7.6:t0': plot(r'The point $(3,2)$ is $3e_1+2e_2$, and no other combination gives it.', [
-    for (var i = 0; i < 3; i++) path([(i * 1.0, 0), (i + 1.0, 0)], arrow: true), for (var i = 0; i < 2; i++) path([(3, i * 1.0), (3, i + 1.0)], tint: Tint.orange, arrow: true),
-    words(r'$3e_1$', 1.5, 0, side: Side.above), words(r'$2e_2$', 3, 1, side: Side.right), dot(3, 2, label: r'$(3,2)$', side: Side.aboveRight),
-  ], minX: -.5, maxX: 5, maxY: 2.7, left: 30, right: 320, height: 150, under: 12),
   '8.2:t2': Figure('The kernel is all that becomes 0. The image is all that is reached.', 146, const [
     Oval(80, 82, 66, 62, tint: Tint.soft), Oval(270, 82, 66, 62, tint: Tint.soft), Note('V', 80, 18, side: Side.above, bold: true, gap: 1), Note('W', 270, 18, side: Side.above, bold: true, gap: 1),
     Oval(80, 108, 40, 21, tint: Tint.orange, fill: .22), Note('kernel', 80, 108, size: 12), Oval(268, 90, 46, 40, tint: Tint.blue, fill: .18), Note('image', 278, 72, size: 12),
@@ -236,11 +228,6 @@ final Map<String, Figure> mathsFigures = {
     const Stroke([(142, 88), (192, 88)], arrow: true, width: 2), const Note(r'$f$', 167, 88, side: Side.above),
     ...plotMarks([path([(0, 0), (1, 3)], arrow: true, label: r'$(1,3)$', side: Side.right), path([(0, 0), (2, -1)], tint: Tint.orange, arrow: true, label: r'$(2,-1)$', side: Side.below)], minX: -.7, maxX: 3, minY: -1.8, maxY: 3.2, left: 212, right: 334, top: 16, bottom: 170),
   ]),
-  '8.8:dimensions': Figure('The inner numbers must agree. The outer ones give the size of the product.', 104, const [
-    Box(8, 14, 76, 48, tint: Tint.blue, fill: .16), Note(r'$A$', 46, 38, size: 15), Note(r'$2\times 3$', 46, 62, side: Side.below, size: 14), Note(r'$\cdot$', 101, 38, size: 20),
-    Box(118, 4, 98, 68, tint: Tint.orange, fill: .16), Note(r'$B$', 167, 38, size: 15), Note(r'$3\times 4$', 167, 72, side: Side.below, size: 14), Note(r'$=$', 236, 38, size: 16),
-    Box(256, 14, 88, 48, tint: Tint.teal, fill: .16), Note(r'$AB$', 300, 38, size: 15), Note(r'$2\times 4$', 300, 62, side: Side.below, size: 14),
-  ]),
   '9.2:t0': Figure(r'$B$ acts first although it stands on the right: $(AB)x=A(Bx)$.', 62, graphMarks(const {
     'x': Node(r'$x$', 34, 38, width: 44, tint: Tint.soft, fill: .1, size: 14), 'b': Node(r'$Bx$', 172, 38, width: 50, tint: Tint.blue, fill: .14, size: 14), 'a': Node(r'$ABx$', 314, 38, width: 60, tint: Tint.teal, fill: .14, size: 14),
   }, const [Link('x', 'b', label: r'first $B$'), Link('b', 'a', label: r'then $A$')])),
@@ -253,23 +240,12 @@ final Map<String, Figure> mathsFigures = {
     for (var i = 0; i < 2; i++) path([(i * 1.0, 0), (i + 1.0, 0)], arrow: true), for (var i = 0; i < 3; i++) path([(2.0 + i, i * 1.0), (3.0 + i, i + 1.0)], tint: Tint.orange, arrow: true),
     words(r'$2b_1$', 1, 0, side: Side.below), guide(5, 3, onX: '5', onY: '3'), dot(5, 3, label: r'$(5,3)$', side: Side.right),
   ], minX: -.4, maxX: 7.6, maxY: 3.7, left: 20, height: 180, under: 24),
-  '10.1:t0': Figure('Every dimension of U either disappears in the kernel or shows up in the image.', 74, const [
-    Box(1, 8, 128, 34, tint: Tint.orange, fill: .22), Note(r'$\dim\ker f$', 65, 25), Box(132, 8, 217, 34, tint: Tint.blue, fill: .18), Note(r'$\dim\operatorname{im} f$', 240, 25),
-    Stroke([(2, 48), (2, 54), (348, 54), (348, 48)], tint: Tint.soft), Note(r'$\dim U$', 175, 54, side: Side.below, gap: 3),
-  ]),
-  '10.2:t0': Figure(r'Two ways with the same goal: directly with $P^{-1}AP$, or via the standard basis.', 146, graphMarks(const {
-    'b': Node(r'$[x]_B$', 70, 118, look: Look.box, width: 76, height: 34, tint: Tint.orange, fill: .14, size: 14), 'c': Node(r'$[f(x)]_B$', 280, 118, look: Look.box, width: 76, height: 34, tint: Tint.orange, fill: .14, size: 14),
-    's': Node(r'$x$', 70, 24, look: Look.box, width: 76, height: 34, tint: Tint.blue, fill: .14, size: 14), 't': Node(r'$f(x)$', 280, 24, look: Look.box, width: 76, height: 34, tint: Tint.blue, fill: .14, size: 14),
-  }, const [Link('b', 's', label: r'$P$', side: Side.left), Link('s', 't', label: r'$A$'), Link('t', 'c', label: r'$P^{-1}$', side: Side.right), Link('b', 'c', label: r'$P^{-1}AP$', side: Side.above, tint: Tint.orange)])),
   '10.3:example0': Figure('Four columns: two with a pivot (rank 2) and two free ones (nullity 2).', 100, [
     for (final (r, row) in const [['1', '*', '0', '*'], ['0', '0', '1', '*'], ['0', '0', '0', '0']].indexed) for (final (c, value) in row.indexed) ...[
       Box(75 + c * 50, 2 + r * 25, 48, 23, tint: c.isEven ? Tint.blue : Tint.soft, fill: c.isEven ? .22 : .08, line: false, radius: 3), Note(value, 99 + c * 50, 13.5 + r * 25, bold: value == '1'),
     ],
     for (var c = 0; c < 4; c++) Note(c.isEven ? 'pivot' : 'free', 99 + c * 50, 77, side: Side.below, size: 12, gap: 4),
   ]),
-  '10.5:t0': Figure(r'$f$ first, then $g$: together the matrix $GF$ leads from $\mathbb{R}^{n}$ to $\mathbb{R}^{p}$.', 84, graphMarks(const {
-    'n': Node(r'$\mathbb{R}^{n}$', 40, 34, look: Look.box, width: 62, height: 36, tint: Tint.blue, fill: .14, size: 15), 'm': Node(r'$\mathbb{R}^{m}$', 175, 34, look: Look.box, width: 62, height: 36, tint: Tint.soft, fill: .1, size: 15), 'p': Node(r'$\mathbb{R}^{p}$', 310, 34, look: Look.box, width: 62, height: 36, tint: Tint.teal, fill: .14, size: 15),
-  }, const [Link('n', 'm', label: r'$F$'), Link('m', 'p', label: r'$G$'), Link('n', 'p', bend: 25, label: r'$GF$', side: Side.below, tint: Tint.orange)])),
   // Lessons whose theory is short: what the picture shows is said in the text or in its example.
   '1.3:example0': Figure('8 splits into pairs, so it is even. In 9 one dot is left over, so it is odd.', 92, [
     for (final (start, count) in const [(30.0, 8), (206.0, 9)]) ...[
@@ -278,8 +254,6 @@ final Map<String, Figure> mathsFigures = {
       Note(count == 8 ? r'$8=2\cdot 4$' : r'$9=2\cdot 4+1$', start + 39 + (count == 9 ? 12 : 0), 60, side: Side.below, size: 13),
     ],
   ]),
-  '1.4:violation': grid(r'$A\Rightarrow B$ is broken in one case only: A is true and B is false.', const [['holds', 'broken'], ['holds', 'holds']],
-    columns: const ['B true', 'B false'], rows: const ['A true', 'A false'], names: 70, row: 36, marked: const {(0, 1)}),
   '1.6:results': grid('Each column is the result column of a truth table.', const [['1', '1', '0'], ['1', '0', '0'], ['1', '1', '0'], ['1', '0', '0']],
     columns: const ['tautology', 'contingency', 'contradiction'], row: 26, marked: const {(0, 0), (1, 0), (2, 0), (3, 0), (0, 1), (2, 1)}),
   '2.2:example0': Figure(r'The two statements share no number and leave none out. The 3 belongs to $x\ge 3$.', 92, [
@@ -351,10 +325,6 @@ final Map<String, Figure> mathsFigures = {
       Box(120 + c * 74, 24 + r * 50, c == 0 ? 72 : 48, r == 0 ? 48 : 32, tint: r == c ? Tint.blue : Tint.orange, fill: .18, radius: 3), Note(text, 120 + c * 74 + (c == 0 ? 36 : 24), 24 + r * 50 + (r == 0 ? 24 : 16), size: 14)],
     const Note('A', 156, 20, side: Side.above, size: 13, gap: 3), const Note('B', 218, 20, side: Side.above, size: 13, gap: 3), const Note('A', 114, 48, side: Side.left, size: 13), const Note('B', 114, 90, side: Side.left, size: 13),
   ]),
-  '10.6:t0': plot(r'All solutions of $x-2y=0$ are multiples of $(2,1)$. The line goes through 0.', [
-    path(const [(-4.4, -2.2), (4.6, 2.3)], tint: Tint.soft), path(const [(0, 0), (2, 1)], arrow: true, width: 3, label: '(2, 1)', side: Side.aboveLeft),
-    dot(0, 0, label: '0', side: Side.belowRight, tint: Tint.orange), dot(-2, -1, label: '(−2, −1)', side: Side.belowRight), dot(4, 2, label: '(4, 2)', side: Side.belowRight),
-  ], minX: -5, maxX: 5.4, minY: -2.6, maxY: 2.8, x: 'x', y: 'y', left: 10, height: 170, under: 8),
   '1.2:regions': Figure('Every dog lies inside the animals with four legs. The cat lies there too, but it is no dog.', 146, const [
     Box(1, 1, 348, 144, tint: Tint.soft), Oval(160, 66, 146, 54, tint: Tint.blue, fill: .08), Oval(100, 66, 66, 32, tint: Tint.orange, fill: .17),
     Note('Dogs', 100, 66), Note('Four legs', 226, 34), Oval(220, 74, 4, 4, tint: Tint.text, fill: 1, line: false), Note('cat', 226, 74, side: Side.right),
@@ -565,11 +535,6 @@ final Map<String, Figure> mathsFigures = {
   '9.6:factors': chain(r'$A^{\prime}$ is a product of three matrices. The outer two can always be undone.', const [
     (r'$P$', 'always\ninvertible'), (r'$A$', 'the question'), (r'$Q^{-1}$', 'always\ninvertible'),
   ], boxHeight: 56),
-  '10.1:direction': Figure('A whole line of inputs is sent to the single point 0. Its direction is the basis of the kernel.', 130, const [
-    Box(8, 8, 150, 114, tint: Tint.soft), Note('domain', 14, 20, side: Side.right, size: 12), Stroke([(30, 112), (140, 30)], tint: Tint.orange, width: 2.4), Note('kernel', 104, 44, side: Side.left, size: 12),
-    Oval(85, 71, 4, 4, tint: Tint.text, fill: 1, line: false), Box(214, 8, 128, 114, tint: Tint.soft), Note('codomain', 220, 20, side: Side.right, size: 12),
-    Oval(278, 71, 4, 4, tint: Tint.orange, fill: 1, line: false), Note('0', 284, 71, side: Side.right), Stroke([(124, 48), (270, 68)], arrow: true), Stroke([(93, 73), (270, 72)], arrow: true), Stroke([(50, 100), (270, 76)], arrow: true),
-  ]),
   '10.2:stretch': plot(r'In the basis $B$ the map only stretches: $b_1$ by 4 and $b_2$ by 3. So $M$ is diagonal.', [
     path(const [(0, 0), (4, 4)], arrow: true, label: r'$4b_1$', side: Side.right), path(const [(0, 0), (1, 1)], arrow: true, width: 3.4), words(r'$b_1$', 1, .9, side: Side.right),
     path(const [(0, 0), (0, 3)], arrow: true, tint: Tint.orange, label: r'$3b_2$', side: Side.left), path(const [(0, 0), (0, 1)], arrow: true, width: 3.4, tint: Tint.orange), words(r'$b_2$', 0, .8, side: Side.left),
@@ -579,18 +544,9 @@ final Map<String, Figure> mathsFigures = {
     ...plotMarks([path(const [(-1.5, -3), (1.5, 3)]), dot(1, 2, label: '(1, 2)', side: Side.right)], minX: -4, maxX: 4, minY: -3, maxY: 3, left: 194, right: 334, top: 16, bottom: 122),
     const Note('domain', 76, 124, side: Side.below, size: 12), const Note('codomain', 264, 124, side: Side.below, size: 12),
   ]),
-  '10.3:balance': grid('The three possible divisions of the two dimensions. The sum is always 2.', const [
-    ['0', '2', '2'], ['1', '1', '2'], ['2', '0', '2'],
-  ], columns: const ['dim kernel', 'dim image', 'Sum'], rows: const ['rank 2', 'rank 1', 'rank 0'], names: 60, row: 30, marked: const {(1, 0), (1, 1)}),
   '10.4:commute': Figure('Two diagonal matrices give the same product in both orders. Only the diagonal numbers meet.', 78, [
     ...matrixMarks(const [['2', '0'], ['0', '3']], 30, 38, marked: const {(0, 0), (1, 1)}), const Note(r'$\cdot$', 110, 38, size: 18), ...matrixMarks(const [['5', '0'], ['0', '4']], 122, 38, marked: const {(0, 0), (1, 1)}),
     const Note('=', 206, 38, size: 15), ...matrixMarks(const [['10', '0'], ['0', '12']], 222, 38, marked: const {(0, 0), (1, 1)}, tint: Tint.orange),
-  ]),
-  '10.5:sizes': Figure('The orange numbers in the middle belong to the space between the maps. They must agree and disappear.', 82, const [
-    Note(r'$G$', 70, 14, size: 15), Note(r'$F$', 180, 14, size: 15), Note(r'$GF$', 296, 14, size: 15), Note('=', 240, 44, size: 16), Note(r'$\cdot$', 125, 44, size: 18),
-    Box(34, 28, 72, 32, tint: Tint.soft, fill: .08), Note('2  ×', 60, 44, size: 14), Note('3', 90, 44, size: 14, tint: Tint.orange, bold: true),
-    Box(144, 28, 72, 32, tint: Tint.soft, fill: .08), Note('3', 162, 44, size: 14, tint: Tint.orange, bold: true), Note('×  2', 192, 44, size: 14), Box(260, 28, 72, 32, tint: Tint.blue, fill: .14), Note('2  ×  2', 296, 44, size: 14),
-    Stroke([(90, 62), (90, 72), (162, 72), (162, 62)], tint: Tint.orange),
   ]),
   '10.6:echelon': Figure('The pivots are orange. The third column has none, so its variable is free.', 104, [
     ...matrixMarks(const [['1', '1', '1'], ['0', '1', '−1'], ['0', '0', '0']], 122, 40, marked: const {(0, 0), (1, 1)}, tint: Tint.orange),

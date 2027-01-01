@@ -68,6 +68,9 @@ jobs:
           grep -q 'android.permission.INTERNET' android/app/src/main/AndroidManifest.xml || sed -i '/<application/i\            <uses-permission android:name="android.permission.INTERNET" />' android/app/src/main/AndroidManifest.xml
           sed -i '/<\/application>/i\        <activity android:name="com.linusu.flutter_web_auth_2.CallbackActivity" android:exported="true" android:taskAffinity="">\n            <intent-filter>\n                <action android:name="android.intent.action.VIEW" />\n                <category android:name="android.intent.category.DEFAULT" />\n                <category android:name="android.intent.category.BROWSABLE" />\n                <data android:scheme="com.ub.ublearnplus" android:host="signin" android:path="/callback" />\n            </intent-filter>\n        </activity>' android/app/src/main/AndroidManifest.xml
           grep -q 'flutter_web_auth_2.CallbackActivity' android/app/src/main/AndroidManifest.xml
+          # Keeps the screen on while the text scrolls by itself.
+          test -f android/app/src/main/kotlin/com/ub/ub_learn_plus/MainActivity.kt
+          cp native/MainActivity.kt android/app/src/main/kotlin/com/ub/ub_learn_plus/MainActivity.kt
       # What flutter_local_notifications needs: its receivers, newer build settings, and an icon that R8 keeps.
       - name: Set up notifications
         working-directory: apps/ub_learn_plus/android/app

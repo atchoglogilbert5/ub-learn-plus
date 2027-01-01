@@ -60,27 +60,17 @@ class _ContentsPageState extends State<ContentsPage> {
           ])),
         ])),
         Expanded(child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
-            if (unclear > 0) _card(look, look.danger, [
-              _line(look, const ValueKey('menu-unclear'), Icon(Icons.priority_high_rounded, size: 22, color: look.danger), 'Not clear yet', () => _choose(unclear: true),
-                trailing: '$unclear', color: look.danger),
-            ]),
+          padding: const EdgeInsets.fromLTRB(4, 0, 4, 28),
+          child: Material(type: MaterialType.transparency, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 14, children: [
+            if (unclear > 0) _line(look, const ValueKey('menu-unclear'), Icon(Icons.priority_high_rounded, size: 22, color: look.danger), 'Not clear yet',
+              () => _choose(unclear: true), trailing: '$unclear', color: look.danger),
             for (var i = 0; i < script.sheets.length; i++) _sheet(look, i),
-            if (widget.tests) _card(look, look.line, [_test(look, null)]),
-          ]),
+            if (widget.tests) _test(look, null),
+          ])),
         )),
       ])))),
     );
   }
-
-  Widget _card(Look look, Color line, List<Widget> children, {Key? key}) => Material(
-    key: key,
-    color: look.background,
-    shape: RoundedRectangleBorder(side: BorderSide(color: line), borderRadius: BorderRadius.circular(14)),
-    clipBehavior: Clip.antiAlias,
-    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
-  );
 
   // How much is left to check, or that nothing is.
   Widget _left(Look look, Iterable<Clarity> all) {
@@ -114,15 +104,14 @@ class _ContentsPageState extends State<ContentsPage> {
   Widget _sheet(Look look, int i) {
     final script = widget.script, sheet = script.sheets[i], number = script.numberOf(i), open = _open.contains(i);
     final all = [for (final id in conceptsIn(script, number)) _clarity(id)];
-    return _card(look, key: i == _here ? _hereKey : null, i == _here ? look.accent : look.line, [
+    return Column(key: i == _here ? _hereKey : null, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Row(children: [
         Expanded(child: Semantics(button: true, child: InkWell(
           key: ValueKey('menu-$i'),
           onTap: () => _choose(sheet: i),
           child: Padding(padding: const EdgeInsets.fromLTRB(14, 12, 4, 12), child: Row(children: [
-            Container(width: 40, height: 40, alignment: Alignment.center,
-              decoration: BoxDecoration(color: look.selected, borderRadius: BorderRadius.circular(11)),
-              child: Text('$number', style: TextStyle(color: look.accent, fontSize: 18, fontWeight: FontWeight.w800))),
+            SizedBox(width: 40, child: Text('$number', textAlign: TextAlign.center,
+              style: TextStyle(color: look.accent, fontSize: 24, height: 1.1, fontWeight: FontWeight.w800))),
             const SizedBox(width: 12),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(sheet.title, style: TextStyle(color: look.ink, fontSize: 17, height: 1.25, fontWeight: FontWeight.w700)),
@@ -136,19 +125,14 @@ class _ContentsPageState extends State<ContentsPage> {
         _more(look, ValueKey('menu-more-$i'), open, 'lessons', () => open ? _open.remove(i) : _open.add(i)),
         const SizedBox(width: 4),
       ]),
-      if (open) ...[
-        Divider(height: 1, thickness: 1, color: look.line),
+      if (open)
         // A lecture shows its topics, and an exercise course one line for each Aufgabe.
         for (final lesson in sheet.lessons)
           if (lesson.topic ?? (lesson.shown.split('.').length == 2 ? (lesson.shown, lesson.title) : null) case (final shown, final title)?) ...[
             _lesson(look, i, lesson, shown, title),
             if (_lessons.contains(lesson.number)) ..._concepts(look, i, lesson),
           ],
-      ],
-      if (widget.tests) ...[
-        Divider(height: 1, thickness: 1, color: look.line),
-        _test(look, i),
-      ],
+      if (widget.tests) _test(look, i),
     ]);
   }
 
@@ -158,34 +142,31 @@ class _ContentsPageState extends State<ContentsPage> {
     onPressed: () => setState(change),
   );
 
-  // The line is green if everything in the lesson is clear, and red if something is not.
+  // The line is green if everything in the lesson is clear, and red if something is not. The lesson on the screen has a blue title.
   Widget _lesson(Look look, int sheet, Lesson lesson, String number, String title) {
     final all = [for (final id in conceptsOfLesson(widget.script, lesson)) _clarity(id)];
     final color = all.contains(Clarity.unclear) ? look.danger : all.isNotEmpty && all.every((one) => one == Clarity.clear) ? look.done : look.line;
     final here = lesson == widget.lesson, open = _lessons.contains(lesson.number);
-    return Container(
-      color: here ? look.selected : null,
-      child: Row(children: [
-        Expanded(child: Semantics(button: true, selected: here, child: InkWell(
-          key: ValueKey('menu-lesson-${lesson.number}'),
-          onTap: () => _choose(sheet: sheet, lesson: lesson.number),
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 48),
-            padding: const EdgeInsets.fromLTRB(16, 8, 4, 8),
-            child: Row(children: [
-              Container(width: 4, height: 22, decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(2))),
-              const SizedBox(width: 10),
-              SizedBox(width: 38, child: Text(number, style: TextStyle(color: look.muted, fontSize: 14, fontFeatures: const [FontFeature.tabularFigures()]))),
-              Expanded(child: Text(title, style: TextStyle(color: look.ink, fontSize: 15.5, height: 1.3, fontWeight: all.isEmpty ? null : FontWeight.w600))),
-              if (all.isNotEmpty) ...[const SizedBox(width: 8), _left(look, all)],
-            ]),
-          ),
-        ))),
-        if (all.isNotEmpty) _more(look, ValueKey('menu-more-${lesson.number}'), open, 'concepts',
-          () => open ? _lessons.remove(lesson.number) : _lessons.add(lesson.number)),
-        SizedBox(width: all.isEmpty ? 10 : 4),
-      ]),
-    );
+    return Row(children: [
+      Expanded(child: Semantics(button: true, selected: here, child: InkWell(
+        key: ValueKey('menu-lesson-${lesson.number}'),
+        onTap: () => _choose(sheet: sheet, lesson: lesson.number),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 48),
+          padding: const EdgeInsets.fromLTRB(16, 8, 4, 8),
+          child: Row(children: [
+            Container(width: 4, height: 22, decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(2))),
+            const SizedBox(width: 10),
+            SizedBox(width: 38, child: Text(number, style: TextStyle(color: look.muted, fontSize: 14, fontFeatures: const [FontFeature.tabularFigures()]))),
+            Expanded(child: Text(title, style: TextStyle(color: here ? look.accent : look.ink, fontSize: 15.5, height: 1.3, fontWeight: all.isEmpty && !here ? null : FontWeight.w600))),
+            if (all.isNotEmpty) ...[const SizedBox(width: 8), _left(look, all)],
+          ]),
+        ),
+      ))),
+      if (all.isNotEmpty) _more(look, ValueKey('menu-more-${lesson.number}'), open, 'concepts',
+        () => open ? _lessons.remove(lesson.number) : _lessons.add(lesson.number)),
+      SizedBox(width: all.isEmpty ? 10 : 4),
+    ]);
   }
 
   // The concepts of a lesson and its worked example. A title with others below it has no state of its own.

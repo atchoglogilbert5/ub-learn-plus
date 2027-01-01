@@ -77,12 +77,15 @@ Decide first whether you believe the statement, then prove it or refute it.
 ''',
   '1.2': r'''
 ## Lambda expression
+
 ### Function without a name
+
 A lambda expression (Lambda-Ausdruck) is a function without a name. It only says what happens to the input.
 
 @ machine
 
 ### Parts of a lambda expression
+
 Behind $\lambda$ stands the parameter (Parameter). Behind the arrow stands the body (Rumpf), which gives the result.
 
 $$! \lambda\,\text{parameter}\to\text{body} $$
@@ -92,6 +95,7 @@ $$! \lambda\,\text{parameter}\to\text{body} $$
 The function $f(x)=5x$ becomes $\lambda x\to 5x$. The name $f$ disappears, the parameter and the calculation stay.
 
 ### Notation in Haskell
+
 Haskell writes a backslash instead of $\lambda$. The arrow is `->`.
 
 ```ghci
@@ -100,15 +104,16 @@ ghci> (\x -> 5 * x) 2
 ```
 
 ## Variables in the body
-### Two roles of a variable
-A variable in the body can have two different roles.
 
-### Bound variable
+### Bound variable {h5}
+
+~7
 A bound variable (gebundene Variable) belongs to a parameter of the lambda. It gets its value when the function is applied. Its name is not important: $\lambda x\to 5x$ and $\lambda z\to 5z$ are the same function.
 
 @ samename
 
 ### Free variable
+
 A free variable (freie Variable) has no lambda of its own. Its value comes from outside. In $\lambda x\to x+a$ the variable $x$ is bound and $a$ is free.
 
 Only the letters in the brackets of $f(\ldots)$ are parameters. All other letters in the formula stay free, even if they are called $x$.
@@ -116,12 +121,15 @@ Only the letters in the brackets of $f(\ldots)$ are parameters. All other letter
 @ roles
 
 ## Several parameters
+
 ### Lambdas inside each other
+
 A lambda expression takes one parameter. Several parameters are handled by putting lambdas inside each other.
 
 @ oneafterother
 
 ### Currying
+
 Currying (Currying) turns a function with several inputs into a chain of functions with one input each. After the first argument the result is again a function.
 
 $$! f(x,y)=\ldots\quad\text{becomes}\quad\lambda x\to(\lambda y\to\ldots) $$
@@ -129,12 +137,15 @@ $$! f(x,y)=\ldots\quad\text{becomes}\quad\lambda x\to(\lambda y\to\ldots) $$
 @ t3
 
 ### Short form in Haskell
+
 `\x y -> x * y` is a short form of `\x -> \y -> x * y`. Both have the same type.
 
 ### Order of the parameters
+
 The parameters stand in the order of the definition, not in the order in which they appear in the formula. For $g(a,b)=b-a$ the lambda starts with $a$: $\lambda a\to(\lambda b\to b-a)$.
 
 ## Writing a function as a lambda expression
+
 Translate from the left to the right.
 
 #1. List the parameters in the brackets of the function in their order.
@@ -213,7 +224,9 @@ Write every intermediate step on its own line.
 ''',
   '1.4': r'''
 ## Type signature
+
 ### Type behind two colons
+
 Every Haskell expression has a type (Typ). A type signature (Typsignatur) states it behind `::`, which is read as "has the type".
 
 ```text
@@ -223,36 +236,45 @@ name :: input -> input -> result
 @ arrows
 
 ### Reading the arrows
+
 The last type is the result. All types before it are the inputs, in their order.
 
 @ t3
 
 ### Basic types
+
 The usual types are `Int` for whole numbers, `Double` for decimal numbers, `Bool` for truth values, `Char` for one character and `String` for texts.
 
 ## Types for several values
+
 ### Lists and tuples compared
+
 Two structures collect values. They differ in length and in the types they allow.
 
 @ tuplelist
 
 ### List type
+
 A list (Liste) contains any number of values of the same type. `[Bool]` is a list of truth values. The length is not part of the type.
 
 @ samekind
 
 ### Tuple type
+
 A tuple (Tupel) has a fixed number of parts, and every part may have its own type. `(Int, Bool)` is a pair of a number and a truth value.
 
 @ forms
 
 ## Precise and general types
+
 ### As general as possible
+
 A good signature is as general as possible, but it promises nothing that the function cannot do.
 
 @ wide
 
 ### Type variable
+
 A type variable (Typvariable) is a small letter such as `a`. It stands for any type. The same letter always means the same type, different letters may be different types.
 
 ```hs
@@ -265,6 +287,7 @@ This function never looks inside the values, so it works for all types. This is 
 @ letters
 
 ### Type class
+
 A type class (Typklasse) is a group of types that share certain operations. If a function uses such an operation, the signature needs a condition before `=>`.
 
 | Class | Operations |
@@ -278,21 +301,24 @@ triple x = 3 * x
 ```
 
 ### Choosing between them
+
 A text like "whole number" fixes the type `Int`. A text like "any values" needs type variables. If the function calculates with values of an open type, add the class.
 
 ## From signature to definition
-### Shape of the definition
-The signature already shows the shape of the definition.
 
-### Equation
+### Equation {h12}
+
+~16
 A function is defined by an equation (Gleichung). The name and the parameters stand on the left, the result on the right.
 
 ### Head of a list
+
 The pattern `(x:_)` takes the first element of a list. An empty list has no first element. Then a function that returns an element of type `a` can only stop with an error.
 
 @ first
 
 ### Finding the signature
+
 Use this order for a function that is given in words.
 
 #1. List the inputs and decide for each one: single value, list or tuple.
@@ -439,17 +465,21 @@ Work directly with the rows.
 ''',
   '2.1': r'''
 ## Recursion
+
 ### Function that uses itself
+
 A recursive function (rekursive Funktion) uses itself in its own definition. It solves a problem with the solution of a smaller problem of the same kind.
 
 @ smaller
 
 ### Base case
+
 The base case (Basisfall) gives a result without a further call. Without it the calculation would never end.
 
 @ endless
 
 ### Recursive case
+
 The recursive case (Rekursionsfall) calls the function with a smaller input. Each call must come closer to the base case.
 
 ```hs
@@ -461,11 +491,13 @@ power2 n = 2 * power2 (n - 1)
 @ down
 
 ### Waiting operations
+
 The multiplication cannot be done before the inner call has a result. So the operations wait. They are carried out on the way back from the base case.
 
 @ t2
 
 ## Factorial
+
 The factorial (Fakultät) $n!$ is the product of all whole numbers from 1 to $n$.
 
 $$! n!=n\cdot(n-1)\cdot\ldots\cdot2\cdot1,\qquad 0!=1 $$
@@ -475,15 +507,15 @@ The product for $n$ contains the product for $n-1$. This gives the recursive for
 @ nested
 
 ## Recursion as a lambda expression
+
 ### Right side as a lambda
+
 The right side of the recursive case can be written as a lambda expression. For `power2` it is $\lambda n\to2\cdot p(n-1)$. The name $p$ inside stands for the same function again.
-
-### Function application
-Applying the lambda to a number replaces $n$ by this number. This is a beta reduction as in 1.3.
-
 $$ (\lambda n\to2\cdot p(n-1))\,3=2\cdot p(2) $$
 
-### Unfolding the call
+### Unfolding the call {h8}
+
+~11
 To continue, the name $p$ is replaced by the lambda expression again. This step is called unfolding (Auffalten).
 
 $$ 2\cdot p(2)=2\cdot(\lambda n\to2\cdot p(n-1))\,2 $$
@@ -491,11 +523,13 @@ $$ 2\cdot p(2)=2\cdot(\lambda n\to2\cdot p(n-1))\,2 $$
 @ unfold
 
 ### Number of applications
+
 One application is one replacement of the parameter by a number. After $k$ applications, $k$ factors stand in front and the inner call has become smaller by $k$. The calculation may be stopped before the base case. Then a recursive call remains in the result.
 
 @ factors
 
 ## Carrying out the steps
+
 Keep replacing and calculating apart.
 
 #1. Mark the lambda expression and its argument.
@@ -722,6 +756,7 @@ Start from the recursive definition.
 ''',
   '3.1': r'''
 ## Type alias
+
 A type alias (Typalias, Typsynonym) gives an existing type a second name. It makes signatures easier to read, but no new type is created.
 
 ```hs
@@ -733,7 +768,9 @@ A value of type `Price` can be used everywhere where an `Int` is allowed.
 @ alias
 
 ## Algebraic data type
+
 ### Defining a new type with data
+
 `data` defines a really new type (algebraischer Datentyp). It lists all forms that a value can have, separated by a vertical bar.
 
 ```hs
@@ -748,6 +785,7 @@ A vehicle is either a bike with a brand and gears, or a car with a brand, seats 
 @ forms
 
 ### Value constructor
+
 `Bike` and `Car` are value constructors (Datenkonstruktoren). A constructor works like a function: it takes its fields and gives a value of the new type. Its name begins with a capital letter.
 
 ```ghci
@@ -758,18 +796,23 @@ Bike "Volt" 7
 @ buildvalue
 
 ### Fields
+
 The fields (Felder) have a type and a fixed position. Their meaning is not stored, so the order must always be the same. Different constructors may have different numbers of fields.
 
 @ t3
 
 ### Printable values
+
 `deriving (Show)` lets Haskell print the values. Without it GHCi reports an error when it should show a value.
 
 ## Functions on own types
+
 ### One equation for each constructor
-A function on a new type usually has one equation for each constructor.
+
+A function on a new type usually has one equation for each constructor. If one is missing, the function is partial.
 
 ### Pattern of a constructor
+
 The pattern takes a value apart. It names the constructor and one variable for each field. Fields that are not needed get `_`.
 
 ```hs
@@ -781,6 +824,7 @@ brand (Car b _ _) = b
 @ apart
 
 ### Different rules for the forms
+
 Each form can have its own rule. The equations still have the same result type.
 
 ```hs
@@ -794,6 +838,7 @@ isLarge (Car _ seats _) = seats > 5
 The comparison already has the type `Bool`. An additional `if ... then True else False` is not necessary. For the number of characters of a text use `length`.
 
 ## Lists of own values
+
 A list may contain values of all constructors, because they have the same type. A recursive function as in 2.2 can test each element with a function like `isLarge`.
 
 ```hs
@@ -807,6 +852,7 @@ largeOnes (v:vs)
 @ mixed
 
 ## Modelling step by step
+
 Go from the text to the type and then to the functions.
 
 #1. Give important simple types a name with `type`.
@@ -1442,62 +1488,62 @@ Change one property and keep all others.
 #5. Test with an unsorted list, a repeated element and the empty list.
 ''',
   '4.4': r'''
-## Tree sort
-### Insert, then read in order
+## Insert, then read in order {h1i}
+
 Tree sort (Baumsortierung) sorts with the help of a binary search tree. All values are inserted into the tree. Then the in-order traversal reads them in ascending order.
 
 @ steps
 
-### Why it works
-In a search tree all values on the left are smaller and all on the right are larger. In-order visits left, root, right, so it meets the values in their order.
+## Tree with leaves {h3}
 
-@ leftrootright
-
-## Tree with leaves
 ### Constructor for a leaf
+
+~2
 A type can have a separate constructor for a leaf (Blatt). A leaf then needs no two empty subtrees. But without a constructor for the empty tree, there is no value to start with and no way to write a node with only one child.
 
 @ leafnode
 
 ### Extended type
+
 An extended type (erweiterter Datentyp) has three constructors: one for the empty tree, one for a leaf with a value and one for a node with a left tree, a value and a right tree. The names of constructors must be new, because one name can belong to only one type in a module.
 
-### Three cases
-Every function on this type needs three equations. If one is missing, the function is partial.
+## Inserting into a search tree {h6}
 
-@ threeforms
-
-## Inserting into a search tree
 ### Going down from the root
+
+~5
 The insertion (Einfügen) goes down from the root and compares at each node. It returns a new tree.
 
-### Insertion into an empty tree
-The new value becomes a leaf.
+### Insertion into an empty tree or a leaf {h8}
 
-@ newleaf
-
-### Insertion into a leaf
-A leaf has no place for a child. So it becomes a node. The old value stays at the node, the new value becomes a leaf on one side, and the other side is empty.
+~22
+In an empty tree the new value becomes a leaf. A leaf itself has no place for a child. So it becomes a node. The old value stays at the node, the new value becomes a leaf on one side, and the other side is empty.
 
 @ leaf
 
 ### Insertion into a node
+
+~8
 Only one subtree changes. The value and the other subtree are copied unchanged into the new node.
 
 @ onlyoneway
 
 ### Repeated values
+
 Repeated values (doppelte Werte) must be kept when sorting. The task decides on which side equal values go. This side needs `<=` or `>=` in the condition. The same rule must hold in a leaf and in a node.
 
 @ twice
 
 ## In-order traversal
+
 The traversal has one equation for each constructor. The empty tree gives `[]`, a leaf gives a list with one value, and a node joins three lists with `++`.
 
 @ reading
 
 ## Building the tree with foldr
+
 ### Fold with insert
+
 `foldr f start list` applies `f` to each element and the result so far. If the start value is the empty tree and `f` inserts an element, the result is a tree with all values.
 
 $$! \text{foldr}\;\text{insert}\;\text{empty}\;[a,b,c]=\text{insert}\,a\,(\text{insert}\,b\,(\text{insert}\,c\,\text{empty})) $$
@@ -1507,11 +1553,13 @@ The last element is inserted first and becomes the root. The shape of the tree d
 @ fold
 
 ### Shape and effort
+
 The shape (Form) of the tree depends on the order of the values. If they are already sorted, the tree becomes a chain, and each insertion passes all earlier values.
 
 @ t0
 
 ## Writing tree sort
+
 Build the program from small functions.
 
 #1. Define the type with all three constructors.
@@ -1590,10 +1638,13 @@ A display function (Anzeigefunktion) shows only a part of the information.
 ''',
   '5.2': r'''
 ## Testing a whole list
+
 ### One truth value for the whole list
+
 Two predefined functions apply a predicate (Prädikat) to every element and combine the answers to a single truth value.
 
 ### Function all
+
 `all p xs` is true if `p` is true for every element of `xs`. One failure is enough for the result `False`.
 
 $$! \text{all}\;p\;xs\iff\forall x\in xs:\;p(x) $$
@@ -1601,6 +1652,7 @@ $$! \text{all}\;p\;xs\iff\forall x\in xs:\;p(x) $$
 @ every
 
 ### Function any
+
 `any p xs` is true if `p` is true for at least one element.
 
 @ t1
@@ -1613,34 +1665,35 @@ True
 ```
 
 ### Empty list
+
 For the empty list `all` gives `True`, because there is no element that fails. `any` gives `False`, because there is no element that succeeds.
 
 @ nothing
 
 ## Inclusion of two lists
+
 ### Condition for the first list
+
 "All elements of the first list occur in the second" is a condition for each element of the first list. So `all` runs through the first list, and the predicate searches in the second.
 
 @ inclusion
 
 ### Direction of the test
+
 The two lists have different roles. If they are exchanged, the function asks another question: do all elements of the second list occur in the first? Additional elements of the second list must not disturb.
 
 @ inside
 
 ### Repeated elements
+
 A repeated element is tested several times against the same list. One occurrence in the second list is enough. Order and number do not matter.
 
-## Function as an argument
-### Predicate with one argument
-The predicate for `all` must take exactly one argument. There are two short ways to write it.
+## Operator section {h10}
 
-### Lambda expression
-`\x -> x > 5` is a function that is written directly at its place.
+~20
+The predicate for `all` takes exactly one argument. You can write it as a lambda expression, `\x -> x > 5`, or shorter as a section (Operatorabschnitt), `(> 5)`. A section fixes one side of an operator and leaves the other side open. The side matters: `(2 ^)` calculates $2^x$, `(^ 2)` calculates $x^2$.
 
-### Operator section
-A section (Operatorabschnitt) fixes one side of an operator and leaves the other side open. `(> 5)` is the same as `\x -> x > 5`. The side matters: `(2 ^)` calculates $2^x$, `(^ 2)` calculates $x^2$.
-
+~12
 A function in backticks can be used like an operator. Its section below divides the argument by 10.
 
 ```ghci
@@ -1651,6 +1704,7 @@ ghci> map (`div` 10) [37,52]
 @ sections
 
 ## Finding the right test
+
 Say the condition as a sentence that begins with "for all" or "there is".
 
 #1. Choose `all` or `any`.
@@ -1661,12 +1715,15 @@ Say the condition as a sentence that begins with "for all" or "there is".
 ''',
   '5.3': r'''
 ## Interactive program
+
 ### Pure functions and actions
+
 A normal Haskell function is pure (rein): the same input always gives the same result, and nothing else happens. Reading from the keyboard and printing are different. They are called actions (Aktionen).
 
 @ pure
 
 ### IO action
+
 A value of type `IO a` is an action. When it is carried out, it does something and then returns a value of type `a`.
 
 | Action | Type | Effect |
@@ -1676,17 +1733,23 @@ A value of type `IO a` is an action. When it is carried out, it does something a
 | `return x` | `IO a` | Does nothing and returns `x` |
 
 ### Unit type
+
 The unit type (Einheitstyp) `()` has only one value. `IO ()` means that only the effect matters.
 
 ## Sequence of actions
+
 ### Block with do
+
 A `do` block carries out several actions one after the other. All lines begin in the same column.
 
 @ lines
 
 ### Using the result of an action
-`name <- action` carries out the action and gives its result a name. `let name = value` names a pure value without an action.
 
+~21
+`name <- action` carries out the action and gives its result a name. `let name = value` names a pure value without an action. The action itself is no value, so you cannot calculate with it directly.
+
+~6
 ```hs
 greet :: IO ()
 greet = do
@@ -1695,27 +1758,33 @@ greet = do
 ```
 
 ### Printing numbers
+
 `putStrLn` accepts only a string. `show` turns a number into a text, and `++` joins the parts.
 
 @ showit
 
 ### Choice between actions
+
 In an `if` both branches must have the same type, here `IO ()`. If a branch has several actions, it needs its own `do`.
 
 @ branch
 
 ## Loop by recursion
+
 ### Action that calls itself
+
 Haskell has no loop command. An action calls itself again at the end (rekursive Schleife). The values that change are given as parameters.
 
 @ again
 
 ### State
+
 The state (Zustand) is everything that the next round must know. Variables cannot be changed in Haskell. So the next call simply gets new arguments, for example a longer list or a smaller number.
 
 @ rounds
 
 ### Derived values
+
 Not everything needs its own parameter. The number of rounds so far is the length of the list of inputs. The remaining number is the maximum minus this length. This works only if the maximum itself is not reduced.
 
 $$! \text{remaining}=\text{maximum}-\text{length of the inputs} $$
@@ -1723,11 +1792,13 @@ $$! \text{remaining}=\text{maximum}-\text{length of the inputs} $$
 @ length
 
 ### Order of the checks
+
 Each round first tests whether the loop has to end. The order matters if both ends are possible at the same time. If somebody succeeds with the last attempt, success must be tested before the limit.
 
 @ loop
 
 ## Writing a loop with a state
+
 Plan one single round and assume that the next one works.
 
 #1. List the values of the state and write the signature with the result `IO ()`.
@@ -1808,12 +1879,15 @@ Start from the recursive version and add the output.
 ''',
   '5.5': r'''
 ## Main action of a program
+
 ### Reading and handing over
+
 A larger program consists of small functions. One main action (Hauptaktion) starts it. It reads the inputs and hands them over to the other functions.
 
 @ start
 
 ### Tasks of the main action
+
 - It prints what the user should enter.
 - It reads the values one after the other and gives them names.
 - It calls the loop with the start values.
@@ -1823,12 +1897,15 @@ It contains no rules of the game itself. So every part can be tested alone.
 @ threejobs
 
 ## Reading a checked number
+
 ### Text before number
+
 An input is always a text. Before it is used as a number it must be checked (Eingabeprüfung).
 
 @ checkfirst
 
 ### Function read
+
 `read` turns a text into a value. The type must be known, for example from the signature. A text that is not a number leads to an error.
 
 ```ghci
@@ -1839,15 +1916,16 @@ ghci> read "25" + 1
 @ read
 
 ### Helper getNat
+
 The given action `getNat` prints a text, reads a line and tests whether it contains only digits. If not, it asks again. Its type is `String -> IO Int`: the text is a parameter, the number is the result of the action.
 
 @ t0
 
-### Result of an action
-The number is only available after `n <- getNat "..."`. `getNat "..."` itself is an action and not a number, so you cannot calculate with it directly.
+## Start state {h7}
 
-## Start state
 ### Entered and fixed values
+
+~10
 The start state (Anfangszustand) contains the values before the first round. Ask for each parameter of the loop whether the user enters it or whether it is fixed.
 
 - An entered value comes from an action with `<-`.
@@ -1856,9 +1934,11 @@ The start state (Anfangszustand) contains the values before the first round. Ask
 @ where
 
 ### Order of the arguments
+
 The arguments must have the order and the types of the signature of the loop. A swapped order is often found by the type checker, but not if two parameters have the same type.
 
 ## Writing the main action
+
 Read the signatures of the finished parts first.
 
 #1. Write the signature `IO ()`, because only the effect matters.

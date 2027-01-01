@@ -13,11 +13,14 @@ import 'package:ub_learn_plus/reader.dart';
 import 'package:ub_learn_plus/status.dart';
 import 'package:ub_learn_plus/tests.dart';
 import 'package:ub_learn_plus/unclear.dart';
+import 'package:ub_ui/ub_ui.dart';
 
 final maths = scripts['mathematik_1']!;
 // The numbers of the first section test and of the final test of Mathematics I.
 final sheetRules = TestRules.of(maths, 1), finalRules = TestRules.of(maths, null);
 
+/// The list of a page. The main pages lie in a list that goes sideways.
+final vertical = find.byWidgetPredicate((widget) => widget is Scrollable && widget.axis == Axis.vertical).first;
 void phone(WidgetTester tester) {
   tester.view.physicalSize = const Size(1080, 2340);
   tester.view.devicePixelRatio = 3;
@@ -34,6 +37,8 @@ Future<void> press(WidgetTester tester, Finder finder) async {
 Future<void> openCourse(WidgetTester tester, String id) async {
   await tester.pumpWidget(const MathsReader());
   await tester.pumpAndSettle();
+  // After the first book the app begins in the last one.
+  await press(tester, find.byKey(const ValueKey('nav-courses')));
   await press(tester, find.byKey(ValueKey('course-$id')));
 }
 
@@ -140,12 +145,39 @@ void main() {
     }
   });
 
-  test('a task names the part of the sheet it is like', () {
-    expect(likeText('Aufgabe 2', []), 'Like Aufgabe 2');
-    expect(likeText('Aufgabe 2', ['(3)']), 'Like Aufgabe 2 (3)');
-    expect(likeText('Aufgabe 1', ['a) (1)', 'b) (2)']), 'Like Aufgabe 1 a) (1) and b) (2)');
-    expect(likeText('Aufgabe 3', ['3.']), 'Like Aufgabe 3, part 3');
-    expect(likeText('Aufgabe 4', ['1. (a)', '1. (b)']), 'Like Aufgabe 4, part 1 (a) and 1 (b)');
+  test('every task leads to its part of the original sheet', () {
+    for (final script in scripts.values) {
+      for (final question in questions[script.course.id]!.where((q) => q.likeSheet)) {
+        final lesson = lessonOf(script, question.lesson), reason = '${script.course.id} ${question.lesson} ${question.sheetParts}';
+        expect(lesson.worksheet.isNotEmpty || lesson.worksheetUrl != null, isTrue, reason: reason);
+        for (final sheet in [lesson.worksheet, lesson.worksheetEnglish]) {
+          if (sheet.isEmpty) continue;
+          final parts = {for (final (_, part) in piecesOf(sheet)) part.join(' ')};
+          for (final part in question.sheetParts) { expect(parts.any((one) => one == part || one.startsWith('$part ')), isTrue, reason: '$reason: $part is not in $parts'); }
+        }
+      }
+    }
+  });
+
+  test('every formula of the questions and of the sheets can be drawn inside a line', () {
+    final texts = {
+      for (final MapEntry(:key, :value) in questions.entries) for (final question in value) for (final text in [question.text, ...question.options, question.explanation]) text: '$key ${question.lesson}',
+      for (final script in scripts.values) for (final lesson in script.sheets.expand((sheet) => sheet.lessons)) for (final block in [...lesson.worksheet, ...lesson.worksheetEnglish])
+        if (block is TextBlock) block.text: '${script.course.id} ${lesson.number}, sheet',
+    };
+    final problems = <String>[];
+    for (final MapEntry(key: text, value: place) in texts.entries) {
+      try { parseInline(text); } on FormatException catch (problem) { problems.add('$place: ${problem.message} in ${problem.source}'); }
+    }
+    expect(problems, isEmpty);
+  });
+
+  test('a task names its part of the sheet', () {
+    expect(taskText('Aufgabe 2', []), 'Aufgabe 2');
+    expect(taskText('Aufgabe 2', ['(3)']), 'Aufgabe 2 (3)');
+    expect(taskText('Aufgabe 1', ['a) (1)', 'b) (2)']), 'Aufgabe 1 a) (1) and b) (2)');
+    expect(taskText('Aufgabe 3', ['3.']), 'Aufgabe 3, part 3');
+    expect(taskText('Aufgabe 4', ['1. (a)', '1. (b)']), 'Aufgabe 4, part 1 (a) and 1 (b)');
   });
 
   test('the rules hold for every draw, and the time fits the questions', () {
@@ -252,7 +284,17 @@ void main() {
     await press(tester, find.text('Start test'));
     final first = shown(tester).question;
     expect(first.sheetParts, isNotEmpty);
-    expect(find.text('Like Aufgabe ${first.task} (1)'), findsOneWidget);
+    final name = find.text('Aufgabe ${first.task} (1)');
+    expect(name, findsOneWidget);
+    // A tap on it shows the original text in both languages. The other parts of the exercise are pale.
+    await press(tester, name);
+    final original = find.byKey(const ValueKey('original-text'));
+    expect(find.descendant(of: original, matching: find.textContaining('Use truth tables', findRichText: true)), findsWidgets);
+    expect(find.descendant(of: original, matching: find.textContaining('Wahrheitstafeln', findRichText: true)), findsWidgets);
+    expect({for (final one in tester.widgetList<Opacity>(find.descendant(of: original, matching: find.byType(Opacity)))) one.opacity}, {1, .45});
+    await tester.tapAt(const Offset(180, 30));
+    await tester.pumpAndSettle();
+    expect(original, findsNothing);
     expect(find.text(placeOf(maths, first).title, findRichText: true), findsOneWidget);
     await takeSheetTest(tester, count: count, right: pass - 1);
     expect(find.text('Not passed yet'), findsWidgets);
@@ -271,7 +313,7 @@ void main() {
     // All of it happened inside the script, right before the next sheet.
     expect(find.byType(ReadingScreen), findsOneWidget);
     expect(find.text('ÜBUNGSBLATT 2'), findsOneWidget);
-    await press(tester, find.byType(BackButton));
+    await press(tester, find.byKey(const ValueKey('nav-courses')));
     expect(find.text('Hey Kossivi,'), findsOneWidget);
   });
 
@@ -307,10 +349,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(shown(tester).question, question);
     await press(tester, find.text('Check answer'));
-    await press(tester, find.byType(BackButton));
+    await press(tester, find.byKey(const ValueKey('nav-courses')));
     await press(tester, find.byKey(const ValueKey('course-functional_programming')));
-    // A started course opens where reading stopped, so the menu leads back to the test.
-    await press(tester, find.byKey(const ValueKey('more')));
+    // A started course opens where reading stopped, so the contents lead back to the test.
     await press(tester, find.byKey(const ValueKey('contents')));
     await press(tester, find.byKey(const ValueKey('menu-test-0')));
     expect(shown(tester).question, question);
@@ -343,10 +384,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(start(), isNull);
     final dot = find.byKey(ValueKey('dot-$last'));
-    await tester.scrollUntilVisible(dot, -300, scrollable: find.byType(Scrollable).first);
+    await tester.scrollUntilVisible(dot, -300, scrollable: vertical);
     await press(tester, dot);
     expect(clarityOf(marksOf(store.unclear(mathematik1))[last]), Clarity.clear);
-    await tester.scrollUntilVisible(find.text('Start test'), 300, scrollable: find.byType(Scrollable).first);
+    await tester.scrollUntilVisible(find.text('Start test'), 300, scrollable: vertical);
     expect(find.textContaining('are green'), findsNothing);
     expect(start(), isNotNull);
     await press(tester, find.text('Start test'));
@@ -434,7 +475,7 @@ void main() {
     expect(find.text('${pass + 2} of $count correct'), findsOneWidget);
     final store = await ProgressStore.open();
     expect(store.running(mathematik1, null), isNull);
-    await press(tester, find.byType(BackButton));
+    await press(tester, find.byKey(const ValueKey('nav-courses')));
     expect(find.text('Completed'), findsNWidgets(2)); // The group and the card.
     expect(tester.takeException(), isNull);
   });
@@ -447,7 +488,7 @@ void main() {
     for (final item in run.items.take(4)) { item.answer = item.question.solution; }
     await run.save(store, mathematik1);
     await openCourse(tester, 'mathematik_1');
-    await tester.scrollUntilVisible(find.textContaining('Time is up.'), 300, scrollable: find.byType(Scrollable).first);
+    await tester.scrollUntilVisible(find.textContaining('Time is up.'), 300, scrollable: vertical);
     expect(find.text('Time is up. 4 of ${finalRules.count} correct'), findsOneWidget);
     expect(bestScore(store, mathematik1, null), 4 * storedFinal ~/ finalRules.count);
   });
@@ -461,7 +502,7 @@ void main() {
       for (final item in run.items.take(right)) { item.answer = item.question.solution; }
       await run.save(store, mathematik1);
       await openCourse(tester, 'mathematik_1');
-      await tester.scrollUntilVisible(find.textContaining('Time is up.'), 400, scrollable: find.byType(Scrollable).first, maxScrolls: 200);
+      await tester.scrollUntilVisible(find.textContaining('Time is up.'), 400, scrollable: vertical, maxScrolls: 200);
       expect(find.text('Time is up. $right of ${sheetRules.count} correct'), findsOneWidget);
       expect(find.text(title), findsWidgets);
       expect(store.running(mathematik1, 1), isNull);

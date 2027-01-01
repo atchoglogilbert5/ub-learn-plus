@@ -1,17 +1,19 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter_math_fork/flutter_math.dart' as tex;
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:ub_content/ub_content.dart';
 import 'package:ub_ui/ub_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'code_screen.dart';
 import 'contents.dart';
 import 'diagram_view.dart';
 import 'figure_view.dart';
 import 'look.dart';
+import 'auto_scroll.dart';
 import 'more_button.dart';
 import 'progress.dart';
 import 'progress_circle.dart';
@@ -85,17 +87,24 @@ class _Index {
   };
   // The titles that stand directly below another one came later. They have no length, so that every stored place stays the same.
   static bool _added(Block? block) => block is HeadingBlock && block.id.endsWith('i');
-  static bool _reads(_Part part) => part.kind == _Kind.text && !_added(part.block) && part.block is! FigureBlock && part.block is! DiagramBlock;
+  static bool _readable(Block? block) => !_added(block) && block is! FigureBlock && block is! DiagramBlock;
+  static bool _reads(_Part part) => part.kind == _Kind.text && _readable(part.block);
   int _lengthOf(_Part part) => part.slide.fold(_length(part.block), (sum, block) => sum + _length(block));
   // Titles and labels of a lesson count this much together.
   static const _titles = 400;
   late final List<double> starts = () {
     final sums = <double>[0];
     for (final entry in entries) {
-      sums.add(sums.last + entry.lesson.blocks.fold(_titles, (sum, block) => sum + _length(block)));
+      sums.add(sums.last + entry.lesson.blocks.fold(_titles + (removedLengths[script.course.id]?[entry.lesson.number] ?? 0), (sum, block) => sum + _length(block)));
     }
     return [for (final sum in sums) sum / sums.last];
   }();
+  // The original sheet once stood before the worked example, and now it is the test. Its texts still count here, so that every
+  // stored place stays the same.
+  static List<Block?> _sheetOf(Lesson lesson) => [
+    if (lesson.worksheet.isNotEmpty) ...[null, null, null, ...lesson.worksheetEnglish.where(_readable), ...lesson.worksheet.where(_readable)],
+    if (lesson.worksheetUrl != null) ...[null, null],
+  ];
   // Where each part starts, and the end. Tests are no reading, so they have no length.
   late final List<double> partStarts = () {
     final counts = List.filled(entries.length, 0), sums = List.filled(entries.length, 0.0);
@@ -103,10 +112,16 @@ class _Index {
       counts[part.entry]++;
       sums[part.entry] += _lengthOf(part);
     }
+    final sheets = [for (final entry in entries) _sheetOf(entry.lesson)];
+    for (final (i, sheet) in sheets.indexed) {
+      counts[i] += sheet.length;
+      sums[i] += sheet.fold(0, (sum, block) => sum + _length(block));
+    }
     final result = <double>[], done = List.filled(entries.length, 0.0);
     for (final part in parts) {
       final i = part.entry, from = starts[i], to = starts[i + 1];
       if (part.kind != _Kind.text) { result.add(to); continue; }
+      if (part.worked) for (final block in sheets[i]) { done[i] += (_length(block) + _titles / counts[i]) / (sums[i] + _titles); }
       result.add(from + (to - from) * done[i]);
       if (_reads(part)) done[i] += (_lengthOf(part) + _titles / counts[i]) / (sums[i] + _titles);
     }
@@ -118,6 +133,12 @@ class _Index {
       if (_counts(part)) partStarts[i],
   ];
   bool _counts(_Part part) => part.worked || entries[part.entry].lesson.concepts.contains(part.block);
+  /// Every concept and worked example with the part behind its text: the next title, or the end of the lesson.
+  late final List<({String id, int end})> checks = [
+    for (final (i, part) in parts.indexed)
+      if (_counts(part)) (id: part.worked ? workedId(entries[part.entry].lesson) : part.block!.id, end: parts.indexWhere((next) =>
+        next.kind != _Kind.text || next.entry != part.entry || next.worked || !part.worked && next.block is HeadingBlock, i + 1)),
+  ];
   /// The place on the ring of an exercise course for this place in the text.
   double placeAt(double progress) {
     var step = _steps.length - 1;
@@ -202,7 +223,11 @@ class ReadingScreen extends StatefulWidget {
   final String? review;
   // The block of that lesson to begin with. Null for the beginning of the lesson.
   final String? reviewBlock;
-  const ReadingScreen(this.script, {super.key, this.review, this.reviewBlock});
+  // False while another main page is on the screen. Then the time does not count for this course.
+  final bool visible;
+  // Whether the app begins with this page. Until the progress is there it shows the book from outside.
+  final bool atStart;
+  const ReadingScreen(this.script, {super.key, this.review, this.reviewBlock, this.visible = true, this.atStart = false});
   @override
   State<ReadingScreen> createState() => _ReadingScreenState();
 }
@@ -215,6 +240,8 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
   Course get _course => widget.script.course;
   final ScrollController _scroll = ScrollController();
   final ValueNotifier<double> _progress = ValueNotifier(0);
+  // Whether the text scrolls by itself.
+  final ValueNotifier<bool> _auto = ValueNotifier(false);
   final GlobalKey _viewportKey = GlobalKey();
   late final List<_Part> _parts = _index.parts;
   late final List<GlobalKey> _itemKeys = List.generate(_parts.length, (_) => GlobalKey());
@@ -222,6 +249,8 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
   final Map<int?, TestState> _tests = {};
   int _anchor = 0; // The part placed at scroll offset zero.
   int _near = 0; // The part that was last at the top of the screen.
+  // The same part and the offset of the list, to see what a scroll went past. Null after a jump.
+  ({int part, double offset})? _seen;
   // The ranges of what is not clear, by block.
   Map<String, Marks> _marks = const {};
   SharedPreferences? _prefs;
@@ -246,10 +275,22 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     UseCounter.flush();
-    UseCounter.open.add(_course.id);
+    if (widget.visible) UseCounter.open.add(_course.id);
     _scroll.addListener(_scheduleUpdate);
     GithubProgressSync.instance.revision.addListener(_refreshStatus);
     _load();
+  }
+  @override
+  void didUpdateWidget(ReadingScreen old) {
+    super.didUpdateWidget(old);
+    if (old.visible == widget.visible) return;
+    if (widget.visible) {
+      UseCounter.open.add(_course.id);
+    } else {
+      UseCounter.open.removeAt(UseCounter.open.lastIndexOf(_course.id));
+      _saveTimer?.cancel();
+      _saveProgress();
+    }
   }
 
   Future<void> _load() async {
@@ -287,10 +328,13 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
   // The final test can complete the course.
   void _refreshStatus() {
     if (_store case final store? when mounted) {
+      final tracked = _tracking;
       setState(() {
         _status = statusOf(_course, store);
         _loadAttempts(store);
       });
+      // The app began without a connection, and the stored place came later.
+      if (!tracked && _tracking) _goTo(savedProgress(store, _course));
     }
   }
   void _start() {
@@ -394,6 +438,7 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
     if (viewport == null || !_scroll.position.hasContentDimensions) return;
     final first = _firstVisible(viewport);
     if (first == null) return;
+    _markPassed(first);
     // The tests are no reading, so the end is where the script ends, not the final test.
     final end = _topOf(_index.end, viewport);
     final atEnd = first > _index.end ||
@@ -410,6 +455,24 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
     _progress.value = next;
     _saveTimer?.cancel();
     _saveTimer = Timer(const Duration(milliseconds: 350), _saveProgress);
+  }
+  // What was scrolled past without a mark is not clear. If a test above closes, the text moves without a scroll, and that does not count.
+  void _markPassed(int first) {
+    final seen = _seen, offset = _scroll.offset;
+    _seen = (part: first, offset: offset);
+    if (seen == null || !_tracking || first <= seen.part || offset <= seen.offset) return;
+    for (final (:id, :end) in _index.checks) {
+      if (end > seen.part && end <= first && clarityOf(_marks[id]) == Clarity.open) _setMarks(id, (red: const [[0, 1]], green: const []));
+    }
+  }
+  // Whether an open test is on the screen.
+  bool _testOpen() {
+    final viewport = _box(_viewportKey);
+    return viewport != null && _tests.entries.any((test) {
+      if (!test.value.open) return false;
+      final index = _testAt(test.key), top = _topOf(index, viewport);
+      return top < viewport.size.height * .6 && top + _box(_itemKeys[index])!.size.height > 0;
+    });
   }
   int _testAt(int? section) => _parts.lastIndexWhere((part) => part.kind == _Kind.test && part.section == section);
   // Positions are read after layout, never while the offset is still changing.
@@ -428,6 +491,7 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
     final length = starts[index + 1] - starts[index];
     final fraction = length <= 0 ? 0.0 : ((target - starts[index]) / length).clamp(0.0, 1.0);
     _restoring = true;
+    _seen = null;
     setState(() => _anchor = _near = index);
     if (_scroll.hasClients) _scroll.jumpTo(0);
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -462,6 +526,7 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
   }
   void _goToPart(int index) {
     _restoring = true;
+    _seen = null;
     setState(() => _anchor = _near = index);
     if (_scroll.hasClients) _scroll.jumpTo(0);
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -495,7 +560,7 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
   @override
   void dispose() {
     UseCounter.flush();
-    UseCounter.open.removeAt(UseCounter.open.lastIndexOf(_course.id));
+    if (widget.visible) UseCounter.open.removeAt(UseCounter.open.lastIndexOf(_course.id));
     WidgetsBinding.instance.removeObserver(this);
     GithubProgressSync.instance.revision.removeListener(_refreshStatus);
     _store?.unclearRevision.removeListener(_loadMarks);
@@ -504,6 +569,7 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
     _scroll.removeListener(_scheduleUpdate);
     _scroll.dispose();
     _progress.dispose();
+    _auto.dispose();
     super.dispose();
   }
 
@@ -557,6 +623,8 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
     // In an exercise course the number grows with every green concept, and the ring goes to the furthest marked one.
     // In a lecture both are the place in the text.
     final reach = conceptsOf(widget.script).isEmpty ? null : reachOf(widget.script, _marks);
+    // The main page of the book has no arrow, because the bar at the bottom leads to the other pages.
+    final back = ModalRoute.canPopOf(context) ?? false, left = back ? 54.0 : 14.0;
     return PopScope(
       // The home page shows this progress, so store it before leaving.
       onPopInvokedWithResult: (_, _) => _saveProgress(),
@@ -579,7 +647,7 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
           )),
         ),
       ),
-      body: GithubRefresh(afterRefresh: () async => _refreshStatus(), background: background, builder: (context, physics) => SafeArea(
+      body: GithubRefresh(atStart: widget.atStart, afterRefresh: () async => _refreshStatus(), background: background, builder: (context, physics) => SafeArea(
         child: Column(children: [
           SizedBox(width: double.infinity, height: 80, child: Stack(alignment: Alignment.center, children: [
           ValueListenableBuilder<double>(
@@ -589,29 +657,31 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
               final shown = reach?.done ?? (widget.review == null && !_tracking ? 0.0 : progress);
               // The place on the screen, in real time.
               final here = reach == null ? progress : switch (_skippedTo) { final test? => _index.placeOfTest(test.section), null => _index.placeAt(progress) };
-              // Holding the circle changes its look.
-              return GestureDetector(
+              // A tap on the circle opens the contents, and holding it changes its look.
+              return Semantics(button: true, hint: 'Contents', child: GestureDetector(
+                key: const ValueKey('contents'),
+                behavior: HitTestBehavior.opaque,
+                onTap: _openContents,
                 onLongPress: () {
                   unawaited(Feedback.forLongPress(context));
                   unawaited(chooseProgressLook(context, shown, covered: reach?.share, pieces: reach?.pieces ?? const [], here: here));
                 },
                 child: ProgressCircle(shown, covered: reach?.share, pieces: reach?.pieces ?? const [], here: here),
-              );
+              ));
             },
           ),
-          if (Navigator.canPop(context))
-            Positioned(left: 4, child: BackButton(color: ink)),
+          if (back) Positioned(left: 4, child: BackButton(color: ink)),
           // The clock fits between the arrow and the circle, and the tests between the circle and the button.
-          Positioned(left: 54, width: math.max(0, screen.width / 2 - 54 - 32 - 8), child: const Align(alignment: Alignment.centerLeft, child: FittedBox(fit: BoxFit.scaleDown, child: LearnClock()))),
+          Positioned(left: left, width: math.max(0, screen.width / 2 - left - 32 - 8), child: const Align(alignment: Alignment.centerLeft, child: FittedBox(fit: BoxFit.scaleDown, child: LearnClock()))),
           if (_store case final store?) Positioned(right: 54, width: math.max(0, screen.width / 2 - 54 - 32 - 20), child: Align(alignment: Alignment.centerRight, child: FittedBox(fit: BoxFit.scaleDown, child: TestStatus(
             done: testsPassed(store, widget.script), count: widget.script.sheets.length, last: testPassed(store, widget.script.course, null), onTap: _openContents)))),
           Positioned(right: 4, child: MoreButton(actions: [
-            (key: 'search-theory', icon: Icons.search, name: 'Search', open: () => openSearch(context, widget.script, _entries[_index.entryAt(_progress.value)].lesson)),
-            (key: 'contents', icon: Icons.checklist_rounded, name: 'Contents', open: _openContents),
+            (key: 'search-theory', icon: Icons.search, name: 'Search', on: false, open: () => openSearch(context, widget.script, _entries[_index.entryAt(_progress.value)].lesson)),
+            (key: 'auto-scroll', icon: Icons.keyboard_double_arrow_down_rounded, name: 'Auto scroll', on: _auto.value, open: () => setState(() => _auto.value = !_auto.value)),
           ])),
           ])),
           Expanded(
-            child: NotificationListener<ScrollMetricsNotification>(
+            child: _store == null && widget.atStart ? _BookCover(_course, ink) : AutoScroll(controller: _scroll, on: _auto, visible: widget.visible, waits: _testOpen, onSave: _saveProgress, child: NotificationListener<ScrollMetricsNotification>(
               onNotification: (_) { _scheduleUpdate(); return false; },
               child: CustomScrollView(
                 physics: physics,
@@ -632,13 +702,27 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
                   ),
                 ],
               ),
-            ),
+            )),
           ),
         ]),
       )),
       ),
     );
   }
+}
+
+/// The picture and the name of a book, until its stored place is known.
+class _BookCover extends StatelessWidget {
+  final Course course;
+  final Color ink;
+  const _BookCover(this.course, this.ink);
+  @override
+  Widget build(BuildContext context) => Center(child: Padding(padding: const EdgeInsets.all(32), child: Column(mainAxisSize: MainAxisSize.min, children: [
+    Flexible(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 220, maxHeight: 220), child: ClipRRect(borderRadius: BorderRadius.circular(14),
+      child: Image.asset(course.image, package: contentPackage, fit: BoxFit.cover, excludeFromSemantics: true)))),
+    const SizedBox(height: 18),
+    Text(course.title, textAlign: TextAlign.center, style: TextStyle(color: ink, fontSize: 20, height: 1.3, fontWeight: FontWeight.w700)),
+  ])));
 }
 
 typedef MarkCallback = void Function(String id, Marks marks);
@@ -657,13 +741,11 @@ class _LessonView extends StatelessWidget {
   /// The parts of a lesson in the order of the page.
   // A lecture begins with its title and its topics. They are a part of their own, so that a link to its first page leads past them.
   static bool _hasTopics(_Entry entry) => entry.first && entry.lesson.place != null;
-  // The programs of the tests, by the number of the lesson in Functional Programming.
   static final _programs = _Programs();
   static List<_Part> partsOf(int entry, _Entry of) {
     final lesson = of.lesson, parts = <_Part>[];
     void add(_Build build, [Block? block]) => parts.add(_Part(entry, build, block));
     void lead(String label, {bool example = false}) => add((_, view, ink, dark) => view._lead(label, ink, dark, example: example));
-    void title(String text) => add((_, view, ink, _) => Padding(padding: const EdgeInsets.only(top: 24), child: view._title(text, ink)));
     void blocks(List<Block> all, {bool links = true}) {
       for (final (i, block) in all.indexed) {
         add((context, view, ink, dark) => view._block(context, block, ink, dark, links: links, next: all.elementAtOrNull(i + 1)), block);
@@ -692,14 +774,6 @@ class _LessonView extends StatelessWidget {
         task(task_, example: true);
       }
     }
-    if (lesson.worksheet.isNotEmpty || lesson.worksheetUrl != null) title('Original worksheet · ${lesson.worksheetLabel}');
-    if (lesson.worksheet.isNotEmpty) {
-      lead('English');
-      blocks(lesson.worksheetEnglish, links: false);
-      lead('German');
-      blocks(lesson.worksheet, links: false);
-    }
-    if (lesson.worksheetUrl case final url?) add((_, _, _, _) => _SheetLink(url));
     if (lesson.worked case final worked?) {
       parts.add(_Part.worked(entry, (context, view, ink, _) => Padding(padding: const EdgeInsets.only(top: 24, bottom: 10), child: view._marked(context, workedId(lesson), ink,
         (color) => Semantics(header: true, child: Text(workedTitle, style: TextStyle(color: color, fontSize: 20, height: 1.3, fontWeight: FontWeight.w800)))))));
@@ -737,13 +811,8 @@ class _LessonView extends StatelessWidget {
     ],
   ));
 
-  // The sizes of the titles, from the largest to the smallest: sheet 27, lesson 23, the three parts of a lesson 20,
-  // titles of the theory 18, 17 and 16, and the leads 17 or, inside an example, 14. The text has 16.
-  Widget _title(String text, Color ink) => Padding(
-    padding: const EdgeInsets.only(bottom: 10),
-    child: Semantics(header: true, child: Text(text, style: TextStyle(color: ink, fontSize: 20, height: 1.3, fontWeight: FontWeight.w800))),
-  );
-
+  // The sizes of the titles, from the largest to the smallest: sheet 27, lesson 23, titles of the theory 18, 17 and 16,
+  // and the leads 17 or, inside an example, 14. The text has 16.
   // The title of a sheet or lecture.
   Widget _unit(Color ink, Color accent) {
     final script = index.script;
@@ -1015,9 +1084,9 @@ class _LinkedTheoryState extends State<_LinkedTheory> {
 class _Formula extends StatelessWidget {
   final String expression;
   final Clarity clarity;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
   final bool important;
-  const _Formula({required this.important, required this.expression, required this.clarity, required this.onTap});
+  const _Formula({required this.important, required this.expression, this.clarity = Clarity.open, this.onTap});
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
@@ -1048,8 +1117,8 @@ class _Code extends StatelessWidget {
   final String code;
   final bool highlighted;
   final Clarity clarity;
-  final VoidCallback onTap;
-  const _Code({super.key, required this.code, required this.highlighted, required this.clarity, required this.onTap});
+  final VoidCallback? onTap;
+  const _Code({super.key, required this.code, required this.highlighted, this.clarity = Clarity.open, this.onTap});
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
@@ -1080,10 +1149,10 @@ class _Code extends StatelessWidget {
     );
   }
 }
-// The programs that belong to a lesson.
+// The programs to practise in a lesson. The ones of the original sheets stand only in the tests.
 class _Programs {
   late final _all = {for (final script in scripts.values) for (final lesson in script.sheets.expand((sheet) => sheet.lessons))
-    lesson: [for (final question in questions[script.course.id]!) if (question.program != null && question.lesson == lesson.number) question]};
+    lesson: [for (final question in practicePrograms[script.course.id] ?? const <Question>[]) if (question.lesson == lesson.number) question]};
   List<Question> operator [](Lesson lesson) => _all[lesson] ?? const [];
 }
 // A program to write without a test. The code stays while the app is open.
@@ -1106,30 +1175,11 @@ class _ProgramPractice extends StatelessWidget {
     ]));
   }
 }
-// Opens the official exercise sheet in the browser.
-class _SheetLink extends StatelessWidget {
-  final String url;
-  const _SheetLink(this.url);
-  @override
-  Widget build(BuildContext context) => Padding(padding: const EdgeInsets.only(bottom: 11), child: OutlinedButton.icon(
-    icon: const Icon(Icons.picture_as_pdf_outlined, size: 20),
-    label: const Text('Open the sheet'),
-    style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48),
-      foregroundColor: Theme.of(context).brightness == Brightness.dark ? const Color(0xff38bdf8) : const Color(0xff0369a1)),
-    onPressed: () async {
-      final messenger = ScaffoldMessenger.maybeOf(context);
-      var opened = false;
-      try { opened = await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication); } catch (_) {}
-      if (!opened) messenger?.showSnackBar(SnackBar(content: Text('Could not open $url')));
-    },
-  ));
-}
-
 class _TheoryTable extends StatelessWidget {
   final List<List<String>> data;
   final Clarity clarity;
-  final VoidCallback onHold;
-  const _TheoryTable({required this.data, required this.clarity, required this.onHold});
+  final VoidCallback? onHold;
+  const _TheoryTable({required this.data, this.clarity = Clarity.open, this.onHold});
   // A cell that is one formula shrinks to its column instead of wrapping.
   Widget _cell(String text, TextStyle style) {
     final formula = text.startsWith(r'$') && text.indexOf(r'$', 1) == text.length - 1;
@@ -1150,7 +1200,7 @@ class _TheoryTable extends StatelessWidget {
     final blue = dark ? const Color(0xff38bdf8) : const Color(0xff0369a1);
     // Holding it marks the whole table.
     return GestureDetector(
-      onLongPress: () { Feedback.forLongPress(context); onHold(); },
+      onLongPress: onHold == null ? null : () { Feedback.forLongPress(context); onHold!(); },
       child: ColoredBox(color: markColor(clarity, dark) ?? Colors.transparent, child: Table(
         columnWidths: _widths,
         border: TableBorder.all(color: blue.withValues(alpha: .3), borderRadius: BorderRadius.circular(8)),
@@ -1166,5 +1216,100 @@ class _TheoryTable extends StatelessWidget {
         ],
       )),
     );
+  }
+}
+
+/// The parts of an exercise on its sheet to which each piece belongs: a text is cut into its paragraphs, and `a)` with `(1)`
+/// below it is the part `a) (1)`. What stands above the parts belongs to all of them.
+List<(Block block, List<String> part)> piecesOf(List<Block> sheet) {
+  final result = <(Block, List<String>)>[];
+  String kind(String label) => label.replaceAll(RegExp(r'\d'), '1').replaceAll(RegExp('[a-z]'), 'a');
+  var part = <String>[];
+  for (final block in sheet) {
+    final texts = block is TextBlock ? block.text.trim().split(RegExp(r'\n\s*\n')) : [null];
+    for (final text in texts) {
+      if (RegExp(r'^(\((?:\d+|[a-z])\)|(?:\d+|[a-z])[.)])(?=\s|$)').firstMatch(text ?? '')?[1] case final label?) {
+        final level = part.indexWhere((one) => kind(one) == kind(label));
+        part = [...level < 0 ? part : part.take(level), label];
+      }
+      result.add((text == null ? block : TextBlock(block.id, text), part));
+    }
+  }
+  // Where a section is only `c)` of its exercise, this letter stands in the name of the exercise already.
+  final parts = [for (final (_, part) in result) if (part.isNotEmpty) part];
+  if (parts.any((part) => part.length > 1) && parts.every((part) => part.first == parts.first.first)) {
+    return [for (final (block, part) in result) (block, part.skip(1).toList())];
+  }
+  return result;
+}
+
+/// The name of the exercise of a question. A tap shows its original text, or the official sheet where the app does not have the text.
+class OriginalLink extends StatelessWidget {
+  final Lesson lesson;
+  final List<String> parts;
+  const OriginalLink(this.lesson, this.parts, {super.key});
+  Future<void> _open(BuildContext context) async {
+    if (lesson.worksheet.isNotEmpty) return _show(context);
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    var opened = false;
+    try { opened = await launchUrl(Uri.parse(lesson.worksheetUrl!), mode: LaunchMode.externalApplication); } catch (_) {}
+    if (!opened) messenger?.showSnackBar(SnackBar(content: Text('Could not open ${lesson.worksheetUrl}')));
+  }
+  Future<void> _show(BuildContext context) => showModalBottomSheet<void>(
+    context: context, isScrollControlled: true, useSafeArea: true, showDragHandle: true,
+    backgroundColor: Theme.of(context).brightness == Brightness.dark ? const Color(0xff15191e) : Colors.white,
+    builder: (context) {
+      final look = Look(context);
+      Widget title(String text, double size, Color color) => Semantics(header: true, child: Text(text, style: TextStyle(color: color, fontSize: size, height: 1.4, fontWeight: FontWeight.w700)));
+      return ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .8),
+        child: SingleChildScrollView(key: const ValueKey('original-text'), padding: const EdgeInsets.fromLTRB(20, 0, 20, 28), child: SafeArea(top: false, child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            title(taskText(lesson.worksheetLabel, parts), 18, look.accent),
+            const SizedBox(height: 10),
+            if (lesson.worksheetEnglish.isNotEmpty) ...[
+              ..._text(lesson.worksheetEnglish, look),
+              const SizedBox(height: 10),
+              title('German', 15, look.muted),
+              const SizedBox(height: 6),
+            ],
+            ..._text(lesson.worksheet, look),
+          ],
+        ))),
+      );
+    },
+  );
+  // The part of the question stands out, and the parts beside it are pale.
+  List<Widget> _text(List<Block> sheet, Look look) {
+    final own = [for (final part in parts) part.split(' ')];
+    bool starts(List<String> long, List<String> short) => short.length <= long.length && listEquals(long.sublist(0, short.length), short);
+    return [for (final (block, part) in piecesOf(sheet)) Padding(
+      padding: const EdgeInsets.only(bottom: 11),
+      child: Opacity(
+        opacity: own.isEmpty || own.any((one) => starts(one, part) || starts(part, one)) ? 1 : .45,
+        child: switch (block) {
+          TextBlock(:final text) => MathText(text, style: TextStyle(color: look.ink, fontSize: 16, height: 1.5)),
+          MathBlock(:final tex, :final important) => _Formula(expression: tex, important: important),
+          CodeBlock(:final code, :final highlighted) => _Code(code: code, highlighted: highlighted),
+          TableBlock(:final rows) => _TheoryTable(data: rows),
+          FigureBlock(:final figure) => FigureView(figure),
+          DiagramBlock(:final diagram) => DiagramView(diagram),
+          HeadingBlock(:final title) => Text(title, style: TextStyle(color: look.ink, fontSize: 16, fontWeight: FontWeight.w700)),
+        },
+      ),
+    )];
+  }
+  @override
+  Widget build(BuildContext context) {
+    final look = Look(context);
+    return Align(alignment: Alignment.centerLeft, child: Semantics(button: true, child: InkWell(
+      key: const ValueKey('original'),
+      borderRadius: BorderRadius.circular(8),
+      onTap: () => _open(context),
+      child: Padding(padding: const EdgeInsets.symmetric(vertical: 11), child: Row(mainAxisSize: MainAxisSize.min, spacing: 7, children: [
+        Icon(lesson.worksheet.isEmpty ? Icons.picture_as_pdf_outlined : Icons.description_outlined, size: 19, color: look.accent),
+        Flexible(child: Text(taskText(lesson.worksheetLabel, parts), style: TextStyle(color: look.accent, fontSize: 15, height: 1.3, fontWeight: FontWeight.w600))),
+      ])),
+    )));
   }
 }
