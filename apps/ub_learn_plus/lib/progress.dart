@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 import 'package:ub_content/ub_content.dart';
+import 'effort.dart';
 import 'progress_store.dart';
 import 'unclear.dart';
 
@@ -230,6 +232,8 @@ class RunningTest {
     final items = drawTest(script, section);
     final time = TestRules.forQuestions(items.map((item) => item.question), section).time;
     final run = RunningTest(section, DateTime.now().add(time), items);
+    // A new attempt is new work.
+    unawaited(store.workAgain(run._task(script.course)));
     run.save(store, script.course);
     return run;
   }
@@ -250,12 +254,24 @@ class RunningTest {
         .._paused = data['left'] is int ? Duration(milliseconds: data['left'] as int) : null;
     } catch (_) { return null; }
   }
-  Future<void> save(ProgressStore store, Course course) => store.saveRunning(course, section, jsonEncode({
-    'end': end?.millisecondsSinceEpoch, 'left': ?_paused?.inMilliseconds, 'at': at, 'checked': checked,
-    'items': [for (final item in items) {'q': _id(item.question), 'o': item.options, 'a': ?item.answer}],
-  }));
+  Future<void> save(ProgressStore store, Course course) {
+    _countWork(store, course);
+    return store.saveRunning(course, section, jsonEncode({
+      'end': end?.millisecondsSinceEpoch, 'left': ?_paused?.inMilliseconds, 'at': at, 'checked': checked,
+      'items': [for (final item in items) {'q': _id(item.question), 'o': item.options, 'a': ?item.answer}],
+    }));
+  }
+  String _task(Course course) => 'test/${course.id}/${section ?? 'final'}/';
+  // An answer is work as soon as it is final: its solution is shown, the next question is open, or the test has ended.
+  // A program is checked first, so it does not count when it is only left.
+  void _countWork(ProgressStore store, Course course, {bool all = false}) {
+    for (final (i, item) in items.indexed) {
+      if (item.answered && (all || (i == at ? checked : item.question.program == null))) unawaited(store.addWork('${_task(course)}$i', effortOfAnswer(item)));
+    }
+  }
   /// Ends the test. The best score is kept, and how each exercise went this time.
   Future<void> finish(ProgressStore store, Course course) async {
+    _countWork(store, course, all: true);
     await storeScore(store, course, section, _storedScore(section, items.where((item) => item.correct).length, items.length));
     await store.saveResult(course, section, ExerciseResult.encode(ExerciseResult.of(items)));
     await store.saveRunning(course, section, null);

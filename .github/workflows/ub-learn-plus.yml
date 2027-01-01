@@ -34,6 +34,13 @@ jobs:
             fi
           done
       - uses: actions/checkout@v4
+      # This repository is public. Progress, performance and answers belong only in the private progress repository.
+      - name: Check that no personal learning data is here
+        run: |
+          if git ls-files | grep -Ei '(progress|performance)[^/]*\.json$|\.(db|sqlite)$'; then
+            echo "::error::Personal learning data must not be in the public repository."
+            exit 1
+          fi
       # Every push to main is a release, so it needs a version of its own.
       - name: Check that the version is new
         if: github.ref == 'refs/heads/main'

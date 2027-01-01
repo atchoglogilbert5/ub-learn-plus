@@ -4,11 +4,13 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ub_content/ub_content.dart';
+import 'performance_view.dart';
 import 'points.dart';
 import 'progress.dart';
 import 'progress_circle.dart';
 import 'progress_store.dart';
 import 'reader.dart';
+import 'reminder.dart';
 import 'stats.dart';
 import 'status.dart';
 import 'usage.dart';
@@ -21,7 +23,7 @@ import 'look.dart';
 import 'bottom_nav.dart';
 
 /// The version in pubspec.yaml. A small fix raises the last number, a new feature the middle one.
-const appVersion = '2.12.0';
+const appVersion = '3.0.0';
 
 /// The version and the credit at the bottom of the home page. Names only: the logos need permission.
 class MadeWith extends StatelessWidget {
@@ -96,6 +98,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     GithubProgressSync.instance.revision.addListener(_refresh);
+    Reminders.tapped.addListener(_answer);
     _refresh();
   }
 
@@ -103,6 +106,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     GithubProgressSync.instance.revision.removeListener(_refresh);
+    Reminders.tapped.removeListener(_answer);
     _pages?.dispose();
     super.dispose();
   }
@@ -110,6 +114,20 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed || state == AppLifecycleState.paused) unawaited(GithubProgressSync.instance.syncNow());
+  }
+
+  // A message about the performance was tapped. An answer is stored and the page stays as it is, the message itself opens the statistics.
+  Future<void> _answer() async {
+    final tap = Reminders.tapped.value;
+    if (tap == null || _pages == null) return;
+    Reminders.tapped.value = null;
+    if (tap case (:final slump?, :final help?)) {
+      await answerSlump(await ProgressStore.open(), slump, help);
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Saved: ${help.title}')));
+      return;
+    }
+    Navigator.of(context).popUntil((route) => route.isFirst);
+    _go(NavPage.statistics);
   }
 
   Future<void> _github() async {
@@ -135,6 +153,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         _pages = PageController(initialPage: _home.index);
       });
     }
+    // The app may have been opened by a message. The pages must be there first.
+    WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) unawaited(_answer()); });
     final store = await ProgressStore.open();
     if (!mounted) return;
     await GithubProgressSync.instance.initialize(store);

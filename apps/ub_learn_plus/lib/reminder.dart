@@ -1,6 +1,10 @@
 import 'dart:math' as math;
+import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/timezone.dart' as tz;
+import 'performance.dart';
+import 'performance_model.dart';
+import 'performance_watch.dart';
 import 'stats.dart';
 import 'usage.dart';
 
@@ -36,7 +40,11 @@ class Reminders {
   static void _plan(List<Reminder> all) => _work = _work.then((_) => _send(all)).catchError((Object _) {});
   static Future<void> _prepare() async {
     if (_ready) return;
-    await _plugin.initialize(settings: const InitializationSettings(android: AndroidInitializationSettings('ic_learn')));
+    await _plugin.initialize(settings: const InitializationSettings(android: AndroidInitializationSettings('ic_learn')),
+      onDidReceiveNotificationResponse: (one) => _tapped(one.payload, one.actionId));
+    // A tap on a message can also have started the app.
+    final start = await _plugin.getNotificationAppLaunchDetails();
+    if (start?.didNotificationLaunchApp ?? false) _tapped(start!.notificationResponse?.payload, start.notificationResponse?.actionId);
     // Android asks the reader once.
     await _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()?.requestNotificationsPermission();
     _ready = true;
@@ -66,6 +74,42 @@ class Reminders {
       importance: Importance.low, priority: Priority.low, ongoing: true, autoCancel: false, onlyAlertOnce: true, showWhen: false, silent: true,
       timeoutAfter: midnight.difference(now).inMilliseconds, requestPromotedOngoing: true, shortCriticalText: shortTime(seconds))));
   }
+
+  /// The messages about the performance.
+  static final tapped = ValueNotifier<Tap?>(null);
+  static void _tapped(String? payload, String? action) { if (tapOf(payload, action) case final tap?) tapped.value = tap; }
+  static const _nowId = 101, _laterId = 102;
+  /// Shows a message at once.
+  static void Function(Notice message) say = _say;
+  static void _say(Notice one) => _work = _work.then((_) async {
+    await _prepare();
+    await _plugin.show(id: _nowId, title: one.title, body: one.text, payload: _payload(one.slump), notificationDetails: _details(one));
+  }).catchError((Object _) {});
+  /// Shows a message after the app was closed. Null takes it back.
+  static void Function(Notice? message) later = _later;
+  static void _later(Notice? one) => _work = _work.then((_) async {
+    await _prepare();
+    await _plugin.cancel(id: _laterId);
+    if (one == null) return;
+    await _plugin.zonedSchedule(id: _laterId, title: one.title, body: one.text, payload: _payload(one.slump), scheduledDate: tz.TZDateTime.from(one.at!, tz.UTC),
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle, notificationDetails: _details(one));
+  }).catchError((Object _) {});
+  // The locked screen shows only that there is a message. Android has room for three answers, the others stand in the statistics.
+  static NotificationDetails _details(Notice one) => NotificationDetails(android: AndroidNotificationDetails('performance', 'Performance',
+    channelDescription: 'When your performance drops or comes back', visibility: NotificationVisibility.private, styleInformation: BigTextStyleInformation(one.text),
+    actions: one.slump == null ? null : [for (final help in one.helps) AndroidNotificationAction(help.name, help.title, showsUserInterface: true)]));
+}
+
+/// What was tapped: a message about the performance, or one of its answers. The home page takes it.
+typedef Tap = ({Slump? slump, Help? help});
+String _payload(Slump? one) => ['performance', if (one != null) ...[one.from.toIso8601String(), one.back!.toIso8601String(), '${one.paused}', '${one.before}', '${one.after}']].join(' ');
+Tap? tapOf(String? payload, String? action) {
+  if (payload == null || !payload.startsWith('performance')) return null;
+  final help = Help.values.where((one) => one.name == action).firstOrNull;
+  return switch (payload.split(' ')) {
+    [_, final from, final back, final paused, final before, final after] => (slump: Slump(DateTime.parse(from), DateTime.parse(back), paused == 'true', int.parse(before), int.parse(after)), help: help),
+    _ => (slump: null, help: null),
+  };
 }
 
 /// The time for the label beside the clock, which has room for seven characters: `59 min` or `1:05 h`.

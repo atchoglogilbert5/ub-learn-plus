@@ -6,6 +6,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:ub_content/ub_content.dart';
 import 'github_oauth.dart';
+import 'performance.dart';
 import 'points.dart';
 import 'progress.dart';
 import 'progress_store.dart';
@@ -69,7 +70,8 @@ Json progressSnapshot(ProgressStore store, {Json? previous}) {
     };
   }
   return {'version': 1, 'courses': entries, 'points': pointsToJson(store.points.value),
-    if (store.usage.value.isNotEmpty) 'usage': usageToJson(store.usage.value)};
+    if (store.usage.value.isNotEmpty) 'usage': usageToJson(store.usage.value),
+    if (store.performance.value case final own when own.since > 0 || own.answers.isNotEmpty || own.doing.isNotEmpty) 'performance': performanceToJson(own)};
 }
 
 /// Only well-formed data is applied. A malformed remote file is never overwritten.
@@ -81,6 +83,7 @@ Future<void> mergeProgress(ProgressStore store, Json cloud) async {
   // A file from before the points has none.
   final points = cloud['points'] == null ? null : pointsFromJson(cloud['points']);
   final usage = cloud['usage'] == null ? null : usageFromJson(cloud['usage']);
+  final performance = cloud['performance'] == null ? null : performanceFromJson(cloud['performance']);
   for (final course in courses) {
     final row = rows[course.id];
     if (row == null) continue;
@@ -117,6 +120,7 @@ Future<void> mergeProgress(ProgressStore store, Json cloud) async {
   }
   if (points != null) await store.mergePoints(points);
   if (usage != null) await store.mergeUse(usage);
+  if (performance != null) await store.mergePerformance(performance);
   for (final course in courses) {
     final row = rows[course.id] as Json?;
     if (row == null) continue;

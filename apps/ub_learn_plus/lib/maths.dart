@@ -106,18 +106,21 @@ class Plot extends StatelessWidget {
   final List<(double, double)> dots, columns, curve;
   /// Many thin lines.
   final List<List<(double, double)>> paths;
-  /// The width of a column.
+  /// The colour of each column, and the width of all.
+  final List<Color> tints;
   final double wide;
   /// The number above and the name below each column.
   final List<(String, String)> labels;
   final List<PlotPoint> points;
   /// A dashed line at this place, and a light area between two places.
   final double? mark;
+  /// A thin line across at this height.
+  final double? level;
   final (double, double)? area;
   /// The names of the highest value and of both ends.
   final String high, from, to;
   const Plot(this.name, {super.key, required this.right, required this.top, this.dots = const [], this.columns = const [], this.curve = const [], this.paths = const [],
-    this.wide = 0, this.labels = const [], this.points = const [], this.mark, this.area, this.high = '', this.from = '', this.to = ''});
+    this.wide = 0, this.tints = const [], this.level, this.labels = const [], this.points = const [], this.mark, this.area, this.high = '', this.from = '', this.to = ''});
   static const height = 110.0;
   @override
   Widget build(BuildContext context) {
@@ -160,14 +163,18 @@ class _PlotPainter extends CustomPainter {
     canvas.save();
     canvas.clipRect(Rect.fromLTRB(-5, -5, size.width + 5, size.height));
     if (plot.area case (final from, final to)) canvas.drawRect(Rect.fromPoints(at(from, 0), at(to, plot.top)), Paint()..color = look.done.withValues(alpha: .14));
-    for (final (x, y) in plot.columns) {
+    for (final (i, (x, y)) in plot.columns.indexed) {
       final box = Rect.fromPoints(at(x - plot.wide / 2, y), at(x + plot.wide / 2, 0)), gap = math.min(1.0, box.width * .15);
       canvas.drawRRect(RRect.fromRectAndCorners(Rect.fromLTRB(box.left + gap, box.top, box.right - gap, box.bottom), topLeft: const Radius.circular(2), topRight: const Radius.circular(2)),
-        Paint()..color = look.accent.withValues(alpha: .6));
+        Paint()..color = plot.tints.elementAtOrNull(i) ?? look.accent.withValues(alpha: .6));
     }
     for (final path in plot.paths) { canvas.drawPath(Path()..addPolygon([for (final (x, y) in path) at(x, y)], false), line(look.accent.withValues(alpha: .28), 1)); }
     if (plot.curve.isNotEmpty) canvas.drawPath(Path()..addPolygon([for (final (x, y) in plot.curve) at(x, y)], false), line(look.done, 2.5));
     for (final (x, y) in plot.dots) { canvas.drawCircle(at(x, y), 4, Paint()..color = look.accent); }
+    if (plot.level case final height?) {
+      final y = at(0, height).dy;
+      for (var x = 0.0; x < size.width; x += 8) { canvas.drawLine(Offset(x, y), Offset(math.min(size.width, x + 4), y), line(look.ink.withValues(alpha: .7), 1.2)); }
+    }
     if (plot.mark case final place?) {
       final x = at(place, 0).dx;
       for (var y = size.height; y > 0; y -= 8) { canvas.drawLine(Offset(x, y), Offset(x, math.max(0, y - 4)), line(look.done, 2)); }

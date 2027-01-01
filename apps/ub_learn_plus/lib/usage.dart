@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'look.dart';
+import 'performance_watch.dart';
 import 'points.dart';
 import 'progress_store.dart';
 import 'reminder.dart';
@@ -89,6 +90,7 @@ class UseCounter extends StatefulWidget {
 class _UseCounterState extends State<UseCounter> with WidgetsBindingObserver {
   static const _step = Duration(minutes: 1);
   ProgressStore? _store;
+  PerformanceWatch? _watch;
   DateTime? _since;
   Timer? _timer;
   // The minutes that the notification bar shows.
@@ -104,6 +106,7 @@ class _UseCounterState extends State<UseCounter> with WidgetsBindingObserver {
     final store = await ProgressStore.open();
     if (!mounted) return;
     _store = store..usage.addListener(_show);
+    _watch = PerformanceWatch(store);
     _show();
     if (const [null, AppLifecycleState.resumed].contains(WidgetsBinding.instance.lifecycleState)) _start();
   }
@@ -112,9 +115,12 @@ class _UseCounterState extends State<UseCounter> with WidgetsBindingObserver {
     _since = pointsClock();
     // Nobody who is learning needs a reminder.
     Reminders.plan(const []);
+    _watch!.back();
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       final spent = pointsClock().difference(_since!);
-      spent >= _step || spent.isNegative ? _count() : _show();
+      if (spent < _step && !spent.isNegative) return _show();
+      _count();
+      _watch!.look();
     });
   }
   void _show() {
@@ -145,6 +151,7 @@ class _UseCounterState extends State<UseCounter> with WidgetsBindingObserver {
     if (_since == null) return;
     _count();
     Reminders.plan(remindersFor(_store!.usage.value, pointsClock()));
+    _watch!.leave();
     _since = null;
     _timer?.cancel();
   }

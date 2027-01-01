@@ -4,6 +4,9 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:ub_content/ub_content.dart';
+import 'performance.dart' as performing show mergePerformance;
+import 'performance.dart' hide mergePerformance;
+import 'performance_model.dart';
 import 'points.dart';
 import 'unclear.dart';
 import 'usage.dart';
@@ -13,6 +16,7 @@ typedef _Reading = ({double? position, bool started, bool read, int positionUpda
 typedef _Dated = ({String? data, int updated});
 typedef _Test = ({int? best, _Dated running, _Dated result});
 const _Dated _never = (data: null, updated: 0);
+typedef PhoneNotes = ({String day, Set<String> tasks, Map<String, int> told, List<int> breaks});
 
 /// A session-only view of the GitHub data. No new progress is written to SQLite
 /// or preferences, only the points and the marks of what is not clear. The former local database is read once for a safe migration.
@@ -29,6 +33,12 @@ class ProgressStore {
   // How long the app was used, by day and device.
   final _usage = ValueNotifier<Usage>(const {});
   ValueListenable<Usage> get usage => _usage;
+  // The learning work of every hour, and what helped after weak hours.
+  final _performance = ValueNotifier<Performance>(noPerformance);
+  ValueListenable<Performance> get performance => _performance;
+  /// Only for this phone: the tasks that counted as work today, the messages that were shown, and the minutes of the last breaks.
+  PhoneNotes _notes = (day: '', tasks: const {}, told: const {}, breaks: const []);
+  PhoneNotes get notes => _notes;
   late final String _device;
   String? _legacyPath;
   bool _migrationFinished = false;
@@ -58,6 +68,14 @@ class ProgressStore {
     try {
       if (prefs.getString(usageKey) case final saved?) store._usage.value = usageFromJson(jsonDecode(saved));
     } catch (_) { /* And for the time. */ }
+    try {
+      if (prefs.getString(performanceKey) case final saved?) store._performance.value = performanceFromJson(jsonDecode(saved));
+    } catch (_) { /* And for the performance. */ }
+    try {
+      if (jsonDecode(prefs.getString(notesKey) ?? '') case {'day': final String day, 'tasks': final List tasks, 'told': final Map<String, dynamic> told, 'breaks': final List breaks}) {
+        store._notes = (day: day, tasks: {...tasks.cast<String>()}, told: told.cast<String, int>(), breaks: breaks.cast<int>());
+      }
+    } catch (_) { /* Without them nothing is lost. */ }
     var device = prefs.getString(deviceKey);
     if (device == null) await prefs.setString(deviceKey, device = math.Random().nextInt(1 << 32).toRadixString(36));
     store._device = device;
@@ -192,6 +210,55 @@ class ProgressStore {
     await (await SharedPreferences.getInstance()).setString(usageKey, jsonEncode(usageToJson(value)));
   }
 
+  /// Work that is done now. A task counts once a day. It goes to GitHub together with the change that it belongs to.
+  Future<void> addWork(String task, double effort) async {
+    final now = pointsClock(), today = dayKey(now), tasks = _notes.day == today ? _notes.tasks : const <String>{};
+    if (tasks.contains(task)) return;
+    await _setNotes((day: today, tasks: {...tasks, task}, told: _notes.told, breaks: _notes.breaks));
+    await _setPerformance(withWork(_performance.value, _device, now, effort));
+  }
+  /// The tasks that begin like this count again today.
+  Future<void> workAgain(String prefix) => _setNotes((day: _notes.day, tasks: {for (final task in _notes.tasks) if (!task.startsWith(prefix)) task}, told: _notes.told, breaks: _notes.breaks));
+  /// What helped after weak hours. [key] is the hour in which they began.
+  Future<void> saveAnswer(String key, Answer answer) async {
+    final old = _performance.value;
+    await _setPerformance((since: old.since, work: old.work, doing: old.doing, answers: {...old.answers, key: (paused: answer.paused, hours: answer.hours, before: answer.before, after: answer.after,
+      helped: answer.helped, updated: _nextTime(old.answers[key]?.updated ?? 0))}));
+    onChanged?.call();
+  }
+  /// Begins an activity now, or ends it. One that ends within a minute was a mistake and does not count.
+  Future<void> toggleActivity(Activity what) {
+    final now = pointsClock(), running = Insight.didOf(_performance.value.doing, now).where((one) => one.running && one.what == what).firstOrNull;
+    if (running == null) return _setSpell((what: what, from: now.millisecondsSinceEpoch, to: null, updated: 0));
+    final from = running.from.millisecondsSinceEpoch;
+    return _setSpell((what: what, from: from, to: now.difference(running.from).inSeconds < 60 ? from : now.millisecondsSinceEpoch, updated: 0));
+  }
+  Future<void> removeActivity(Did one) => _setSpell((what: one.what, from: one.from.millisecondsSinceEpoch, to: one.from.millisecondsSinceEpoch, updated: 0));
+  Future<void> _setSpell(Spell one) async {
+    final old = _performance.value, key = spellKey(one.what, one.from);
+    await _setPerformance((since: old.since, work: old.work, answers: old.answers,
+      doing: {...old.doing, key: (what: one.what, from: one.from, to: one.to, updated: _nextTime(old.doing[key]?.updated ?? 0))}));
+    onChanged?.call();
+  }
+  Future<void> mergePerformance(Performance remote) => _setPerformance(performing.mergePerformance(_performance.value, remote));
+  Future<void> _setPerformance(Performance value) async {
+    _performance.value = value;
+    await (await SharedPreferences.getInstance()).setString(performanceKey, jsonEncode(performanceToJson(value)));
+  }
+  /// Remembers a message, so that it is shown only once.
+  Future<void> addTold(String message, DateTime at) {
+    final all = {..._notes.told, message: at.millisecondsSinceEpoch}.entries.toList();
+    return _setNotes((day: _notes.day, tasks: _notes.tasks, told: Map.fromEntries(all.skip(math.max(0, all.length - 40))), breaks: _notes.breaks));
+  }
+  Future<void> addBreak(int minutes) {
+    final all = [..._notes.breaks, minutes];
+    return _setNotes((day: _notes.day, tasks: _notes.tasks, told: _notes.told, breaks: all.sublist(math.max(0, all.length - 30))));
+  }
+  Future<void> _setNotes(PhoneNotes value) async {
+    _notes = value;
+    await (await SharedPreferences.getInstance()).setString(notesKey, jsonEncode({'day': value.day, 'tasks': [...value.tasks], 'told': value.told, 'breaks': value.breaks}));
+  }
+
   Future<void> mergeReading(Course course, {required double? position,
     required int updated, required bool started, required bool read}) async {
     final useRemote = position != null &&
@@ -220,6 +287,8 @@ class ProgressStore {
 const pointsKey = 'points.v1';
 // The copy of the time, and a random name of this phone.
 const usageKey = 'usage.v1', deviceKey = 'usage.device';
+// The copy of the performance, and the notes of this phone.
+const performanceKey = 'performance.v1', notesKey = 'performance.phone.v1';
 // Legacy progress keys are read only for migration to GitHub.
 const readerProgressKey = 'reader.progress.v2';
 // Mathematics I keeps the key from the time when it was the only course.

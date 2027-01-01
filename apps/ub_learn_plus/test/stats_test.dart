@@ -152,6 +152,7 @@ void main() {
     expect([0, 59, 60, 3600, 4800, 90000].map(spent), ['0 min', '1 min', '1 min', '1 h', '1 h 20 min', '25 h']);
   });
 
+  Future<void> choose(WidgetTester tester, StatsTab tab) async { await tester.tap(find.byKey(ValueKey('tab-${tab.name}'))); await tester.pumpAndSettle(); }
   Future<ProgressStore> home(WidgetTester tester, {Size size = const Size(384, 832), double text = 1, Brightness brightness = Brightness.dark}) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -294,6 +295,11 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('nav-statistics')));
     await tester.pumpAndSettle();
     double top(String key) => tester.getTopLeft(find.byKey(ValueKey(key))).dy;
+    // The clock runs on every subject, and a tap on it leads to the hours of the day.
+    for (final tab in StatsTab.values) { await choose(tester, tab); expect(shown(), '0 / 60 min this hour', reason: tab.title); }
+    await choose(tester, StatsTab.today);
+    await tester.tap(find.byType(LearnClock));
+    await tester.pumpAndSettle();
     expect((shown(), top('clock-hour') > top('clock-today')), ('0 / 60 min this hour', true));
     await tester.tap(find.byKey(const ValueKey('nav-read')));
     await tester.pumpAndSettle();
@@ -304,6 +310,7 @@ void main() {
     final store = await home(tester);
     await tester.tap(find.byType(TodayButton));
     await tester.pumpAndSettle();
+    await choose(tester, StatsTab.data);
     expect((find.text('0 min').evaluate().length, tester.widget<Text>(find.byKey(const ValueKey('clock-today'))).data), (2, '0:00:00'));
     Color color() => tester.widget<Text>(find.byKey(const ValueKey('points-today'))).style!.color!;
     final look = Look(tester.element(find.byType(StatsPage)));
@@ -321,6 +328,7 @@ void main() {
     expect((high('week-2026-12-30'), high('week-2026-12-31'), high('week-2026-12-29')), (120, 60, 2));
     expect((high('month-2026-12-05'), high('month-2026-12-02')), (40, 2));
     // The forecast begins with the first check.
+    await choose(tester, StatsTab.analytics);
     final all = [for (final script in scripts.values) ...conceptsOf(script)].length;
     expect(find.textContaining('Check your first concept'), findsOneWidget);
     Text rate() => tester.widget<Text>(find.byKey(const ValueKey('rate-day')));
@@ -332,11 +340,12 @@ void main() {
     expect((forecast.done, forecast.total, '${forecast.counts}'), (20, all, '[10, 10]'));
     expect(find.descendant(of: find.byKey(const ValueKey('graduation')), matching: find.text(grouped(all - 20))), findsOneWidget);
     expect(tester.widget<Text>(find.byKey(const ValueKey('graduation-day'))).data, endsWith('2027'));
-    // The methods stand inside the analytics, below the day that they calculate, and the data come after them.
+    // The methods stand inside the analytics, below the day that they calculate, and the data have their own place.
     expect(find.text('The maths'), findsNothing);
-    final places = [for (final key in ['points-today', 'group-Analytics', 'rate-day', 'graduation-day', 'maths-simulation', 'maths-smoothing', 'maths-regression', 'book-mathematik_1', 'group-Data', 'use-today'])
+    final places = [for (final key in ['points-today', 'tab-analytics', 'rate-day', 'graduation-day', 'maths-simulation', 'maths-smoothing', 'maths-regression', 'book-mathematik_1'])
       tester.getTopLeft(find.byKey(ValueKey(key))).dy];
     expect(places, [...places]..sort());
+    expect(find.byKey(const ValueKey('use-today')), findsNothing);
     // No line leaves its diagram.
     for (final plot in tester.widgetList<Plot>(find.byType(Plot))) { expect([for (final (_, y) in plot.curve) if (y > plot.top + 1e-9) y], isEmpty, reason: plot.name); }
     // The rate stands at the top in large figures, and every method has its name.
@@ -351,6 +360,7 @@ void main() {
     expect(find.descendant(of: find.byKey(const ValueKey('book-mathematik_1')), matching: find.text('${grouped(maths)} left')), findsOneWidget);
     expect(find.descendant(of: find.byKey(const ValueKey('book-mathematik_1')), matching: find.text('${forecast.days(forecast.pace, maths)} days')), findsOneWidget);
     // The hours of the days before, back to the first one.
+    await choose(tester, StatsTab.data);
     String clock() => tester.widget<Text>(find.descendant(of: find.byKey(const ValueKey('use-today')), matching: find.textContaining(RegExp(r'^\d+:\d\d:\d\d$')))).data!;
     Future<void> press(String key) async {
       await tester.ensureVisible(find.byKey(ValueKey(key)));
@@ -398,6 +408,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byType(TodayButton));
       await tester.pumpAndSettle();
+      await choose(tester, StatsTab.analytics);
       int plots(String key) => find.descendant(of: find.byKey(ValueKey(key)), matching: find.byType(Plot)).evaluate().length;
       expect(['maths-smoothing', 'maths-regression', 'maths-simulation'].map(plots), [3, 2, 3]);
       // Every text of a diagram stays on the screen.
@@ -419,7 +430,7 @@ void main() {
       await tester.tap(find.byType(TodayButton));
       await tester.pumpAndSettle();
       expect(find.byType(StatsPage), findsOneWidget);
-      expect(tester.takeException(), isNull);
+      for (final tab in StatsTab.values) { await choose(tester, tab); expect(tester.takeException(), isNull, reason: tab.title); }
     });
   }
 }

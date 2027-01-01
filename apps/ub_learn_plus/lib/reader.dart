@@ -11,10 +11,12 @@ import 'package:url_launcher/url_launcher.dart';
 import 'code_screen.dart';
 import 'contents.dart';
 import 'diagram_view.dart';
+import 'effort.dart';
 import 'figure_view.dart';
 import 'look.dart';
 import 'auto_scroll.dart';
 import 'more_button.dart';
+import 'points.dart' show pointsClock;
 import 'progress.dart';
 import 'progress_circle.dart';
 import 'progress_store.dart';
@@ -366,6 +368,10 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
   void _setMarks(String id, Marks marks) {
     final store = _store;
     if (store == null) return;
+    // A concept that becomes green is work that is done.
+    if (clarityOf(marks) == Clarity.clear && clarityOf(_marks[id]) != Clarity.clear && conceptsOf(widget.script).contains(id)) {
+      unawaited(store.addWork('${_course.id}/$id', effortOf(widget.script, id)));
+    }
     for (final (mark, ranges) in [(id, marks.red), (clearId(id), marks.green)]) { unawaited(store.saveUnclear(_course, mark, ranges, _index.wordsOf(mark, ranges))); }
   }
   // What is not clear yet, from the menu.
@@ -458,12 +464,23 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
   }
   // What was scrolled past without a mark is not clear. If a test above closes, the text moves without a scroll, and that does not count.
   void _markPassed(int first) {
+    _countPage(_index.parts[first].entry);
     final seen = _seen, offset = _scroll.offset;
     _seen = (part: first, offset: offset);
     if (seen == null || !_tracking || first <= seen.part || offset <= seen.offset) return;
     for (final (:id, :end) in _index.checks) {
       if (end > seen.part && end <= first && clarityOf(_marks[id]) == Clarity.open) _setMarks(id, (red: const [[0, 1]], green: const []));
     }
+  }
+  // A lecture has no marks, so a page counts as work when the reader goes on after a few seconds.
+  ({int entry, DateTime since})? _page;
+  void _countPage(int entry) {
+    final old = _page, now = pointsClock();
+    if (old?.entry == entry) return;
+    _page = (entry: entry, since: now);
+    if (old == null || entry < old.entry || !_tracking || conceptsOf(widget.script).isNotEmpty || now.difference(old.since).inSeconds < 4) return;
+    final page = titleId(_index.entries[old.entry].lesson);
+    unawaited(_store!.addWork('${_course.id}/$page', effortOf(widget.script, page)));
   }
   // Whether an open test is on the screen.
   bool _testOpen() {
