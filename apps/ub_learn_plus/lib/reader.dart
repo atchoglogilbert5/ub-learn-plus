@@ -283,6 +283,14 @@ class ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserve
     if (entry >= 0) _goToPart(_parts.indexWhere((part) => part.entry == entry));
   }
   void desktopSearch() => openSearch(context, widget.script, _entries[_parts[_near].entry].lesson);
+  void desktopScroll(int direction, {bool page = false}) {
+    if (!widget.desktop || !widget.visible || !_scroll.hasClients || _restoring) return;
+    final position = _scroll.position;
+    if (!position.hasContentDimensions) return;
+    final delta = direction * (page ? position.viewportDimension * .85 : 72.0);
+    final target = (position.pixels + delta).clamp(position.minScrollExtent, position.maxScrollExtent).toDouble();
+    if (target != position.pixels) _scroll.jumpTo(target);
+  }
   void _reportDesktopSheet() {
     if (widget.desktop && widget.visible && widget.desktopSheet != null) {
       widget.desktopSheet!.value = _entries[_parts[_near].entry].sheet;
@@ -717,7 +725,7 @@ class ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserve
       }
       Widget row(String title, VoidCallback action, {bool active = false, int indent = 0,
           Iterable<String>? members, String? countKey, String? branch, bool expanded = false}) {
-        return InkWell(onTap: action, hoverColor: Colors.transparent, child: Container(
+        return InkWell(onTap: action, mouseCursor: SystemMouseCursors.click, hoverColor: Colors.transparent, child: Container(
           decoration: BoxDecoration(border: Border(left: BorderSide(color: active ? accent : Colors.transparent, width: 2))),
           padding: EdgeInsets.fromLTRB(5 + indent * 9.0, 3, 9, 3),
           constraints: const BoxConstraints(minHeight: 32),
@@ -1261,6 +1269,7 @@ class _LinkedTheoryState extends State<_LinkedTheory> {
             spans.add(TextSpan(
               text: text.substring(start, end),
               recognizer: recognizer,
+              mouseCursor: recognizer != null ? SystemMouseCursors.click : MouseCursor.defer,
               style: (mathStyle(font, size) ?? const TextStyle()).copyWith(
                 color: color,
                 backgroundColor: background((range) => range[0] <= offset + start && offset + end <= range[1]),
@@ -1289,6 +1298,7 @@ class _Formula extends StatelessWidget {
     final ink = dark ? const Color(0xffeeeeee) : const Color(0xff152332);
     return InkWell(
       onTap: onTap,
+      mouseCursor: onTap != null ? SystemMouseCursors.click : SystemMouseCursors.basic,
       borderRadius: BorderRadius.circular(12),
       child: Container(
         width: double.infinity,
@@ -1324,6 +1334,7 @@ class _Code extends StatelessWidget {
         : [TextSpan(text: code)];
     return InkWell(
       onTap: onTap,
+      mouseCursor: onTap != null ? SystemMouseCursors.click : SystemMouseCursors.basic,
       borderRadius: BorderRadius.circular(8),
       child: Container(
         width: double.infinity,

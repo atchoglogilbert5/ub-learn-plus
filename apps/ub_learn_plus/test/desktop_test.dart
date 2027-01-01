@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ub_learn_plus/desktop.dart';
@@ -26,6 +27,17 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('desktop-tab-mathematik_1')), findsOneWidget);
     expect(find.text('Contents'), findsOneWidget);
+    final reading = find.descendant(of: find.byKey(const ValueKey('desktop-reader-mathematik_1')),
+      matching: find.byType(CustomScrollView));
+    final controller = tester.widget<CustomScrollView>(reading).controller!;
+    final initial = controller.offset;
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pumpAndSettle();
+    expect(controller.offset, greaterThan(initial));
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+    await tester.pumpAndSettle();
+    expect(controller.offset, closeTo(initial, 1));
+
     final first = find.byKey(const ValueKey('outline-toggle-lesson:1.1'));
     final second = find.byKey(const ValueKey('outline-toggle-lesson:1.2'));
     final scroll = find.descendant(of: find.byKey(const ValueKey('desktop-outline')), matching: find.byType(Scrollable));

@@ -316,6 +316,12 @@ class _DesktopHomeState extends State<DesktopHome> with WidgetsBindingObserver {
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: Colors.black,
     body: CallbackShortcuts(bindings: {
+      if (_page == NavPage.read) ...{
+        const SingleActivator(LogicalKeyboardKey.arrowUp): () => _selected?.key.currentState?.desktopScroll(-1),
+        const SingleActivator(LogicalKeyboardKey.arrowDown): () => _selected?.key.currentState?.desktopScroll(1),
+        const SingleActivator(LogicalKeyboardKey.pageUp): () => _selected?.key.currentState?.desktopScroll(-1, page: true),
+        const SingleActivator(LogicalKeyboardKey.pageDown): () => _selected?.key.currentState?.desktopScroll(1, page: true),
+      },
       const SingleActivator(LogicalKeyboardKey.keyK, control: true): _search,
       const SingleActivator(LogicalKeyboardKey.keyW, control: true): () { if (_page == NavPage.read && _selected != null) _close(_selected!); },
       const SingleActivator(LogicalKeyboardKey.keyT, control: true): _chooseCourse,

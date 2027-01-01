@@ -243,7 +243,7 @@ class ClarityDot extends StatelessWidget {
     void next() => onChanged(Clarity.values[(clarity.index + 1) % Clarity.values.length]);
     return Semantics(
       button: true, label: _names[clarity], excludeSemantics: true, onTap: next, onLongPress: () => _choose(context), onLongPressHint: 'choose',
-      child: InkWell(onTap: next, onLongPress: () => _choose(context), customBorder: const StadiumBorder(),
+      child: InkWell(onTap: next, mouseCursor: SystemMouseCursors.click, onLongPress: () => _choose(context), customBorder: const StadiumBorder(),
         child: Padding(padding: const EdgeInsets.fromLTRB(12, 5, 4, 5), child: _dot(clarity, Look(context)))),
     );
   }
