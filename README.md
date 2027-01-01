@@ -2,6 +2,13 @@
 
 One Flutter learning app: theory to read, and online tests on it.
 
+## Version roadmap
+
+| Major version | Main focus |
+| --- | --- |
+| **v3** | **Statistics & learning analytics** — deeper progress and performance tracking, visual statistics, and learning forecasts. |
+| **v4** | **AI-assisted learning** — integrated AI support for explaining and expanding theory directly in the learning app. |
+
 | Folder | What it is |
 | --- | --- |
 | `apps/ub_learn_plus` | **Copilot**, the theory reader (published) |
