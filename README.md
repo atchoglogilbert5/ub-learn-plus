@@ -9,6 +9,19 @@ One Flutter learning app: theory to read, and online tests on it.
 | **v3** | **Statistics & learning analytics** — deeper progress and performance tracking, visual statistics, and learning forecasts. |
 | **v4** | **AI-assisted learning** — integrated AI support for explaining and expanding theory directly in the learning app. |
 
+### v4 — Just-in-time content generation
+
+Instead of generating excessively detailed learning material upfront:
+
+- Initially generate concise, essential theory.
+- Study and identify actual knowledge gaps.
+- Expand only the concepts that require further explanation, directly within Copilot.
+- Permanently retain the additional theory.
+
+This reduces initial AI usage, unnecessary reading, content preparation time, and context switching.
+
+**Generate what is necessary initially. Expand what is necessary individually.**
+
 | Folder | What it is |
 | --- | --- |
 | `apps/ub_learn_plus` | **Copilot**, the theory reader (published) |
