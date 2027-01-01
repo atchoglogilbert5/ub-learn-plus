@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' show FontFeature;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
@@ -270,6 +271,10 @@ class ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserve
   Timer? _saveTimer;
   bool _restoring = true, _scheduled = false;
   int? _pendingDesktopSheet;
+  // The desktop outline is a tree, not an accordion. Each branch remembers
+  // its own choice, independently of the current reading position.
+  final _desktopExpansion = <String, bool>{};
+  final _desktopVisitedLessons = <String>{};
   void desktopGoToSheet(int sheet) {
     if (sheet < 0 || sheet >= widget.script.sheets.length) return;
     if (_store == null || _restoring) { _pendingDesktopSheet = sheet; return; }
@@ -687,18 +692,87 @@ class ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserve
       final script = widget.script, entry = _entries[_parts[_near].entry], sheet = script.sheets[entry.sheet];
       final all = conceptsIn(script, script.numberOf(entry.sheet));
       final clear = all.where((id) => clarityOf(_marks[id]) == Clarity.clear).length;
-      Widget row(String title, VoidCallback action, {bool active = false, int indent = 0, String? mark}) {
-        final state = mark == null ? null : clarityOf(_marks[mark]);
+      _desktopVisitedLessons.add(entry.lesson.number);
+      Widget counts(Iterable<String> ids, String key) {
+        final states = ids.map((id) => clarityOf(_marks[id])).toList();
+        final wrong = states.where((state) => state == Clarity.unclear).length;
+        final unchecked = states.where((state) => state == Clarity.open).length;
+        Widget pair(IconData icon, int count, Color color, String label) => Expanded(
+          child: Tooltip(message: '$count $label', child: FittedBox(
+            fit: BoxFit.scaleDown, alignment: Alignment.centerRight,
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(icon, size: 12, color: color),
+              const SizedBox(width: 3),
+              Text('$count', style: TextStyle(color: color, fontSize: 11,
+                fontFeatures: const [FontFeature.tabularFigures()])),
+            ]),
+          )),
+        );
+        const muted = Color(0xff777777);
+        return SizedBox(key: ValueKey('outline-count-$key'), width: 70, child: Row(children: [
+          pair(Icons.error_outline, wrong, wrong == 0 ? muted : Look(context).danger, 'unclear'),
+          const SizedBox(width: 5),
+          pair(Icons.radio_button_unchecked, unchecked, unchecked == 0 ? muted : ink, 'unchecked'),
+        ]));
+      }
+      Widget row(String title, VoidCallback action, {bool active = false, int indent = 0,
+          Iterable<String>? members, String? countKey, String? branch, bool expanded = false}) {
         return InkWell(onTap: action, hoverColor: Colors.transparent, child: Container(
           decoration: BoxDecoration(border: Border(left: BorderSide(color: active ? accent : Colors.transparent, width: 2))),
-          padding: EdgeInsets.fromLTRB(12 + indent * 9.0, 7, 9, 7),
+          padding: EdgeInsets.fromLTRB(5 + indent * 9.0, 3, 9, 3),
+          constraints: const BoxConstraints(minHeight: 32),
           child: Row(children: [
+            if (branch != null) SizedBox(width: 26, height: 28, child: IconButton(
+              key: ValueKey('outline-toggle-$branch'),
+              tooltip: expanded ? 'Collapse $title' : 'Expand $title',
+              padding: EdgeInsets.zero, constraints: const BoxConstraints(),
+              onPressed: () => setState(() => _desktopExpansion[branch] = !expanded),
+              icon: Icon(expanded ? Icons.expand_more : Icons.chevron_right, size: 17, color: ink),
+            )) else const SizedBox(width: 26),
             Expanded(child: MathText(title, style: TextStyle(color: active ? accent : ink, fontSize: 13, height: 1.35))),
-            if (state == Clarity.clear) const Icon(Icons.check_circle_outline, color: Color(0xff4ade80), size: 15)
-            else if (state == Clarity.unclear) Icon(Icons.error_outline, color: Look(context).danger, size: 15)
-            else if (state == Clarity.open) const Icon(Icons.radio_button_unchecked, color: Color(0xff777777), size: 14),
+            if (all.isNotEmpty && members != null && countKey != null) ...[
+              const SizedBox(width: 5),
+              counts(members, countKey),
+            ],
           ]),
         ));
+      }
+      List<Widget> lessonRows(Lesson lesson) {
+        final headings = lesson.general.whereType<HeadingBlock>().toList();
+        final branch = 'lesson:${lesson.number}';
+        final open = _desktopExpansion[branch] ?? _desktopVisitedLessons.contains(lesson.number);
+        final children = <Widget>[
+          row('${lesson.shown}  ${lesson.title}', () {
+            final target = _entries.indexWhere((one) => one.lesson == lesson);
+            if (target >= 0) { _skippedTo = null; _goToPart(_parts.indexWhere((part) => part.entry == target)); }
+          }, active: entry.lesson == lesson,
+            members: conceptsOfLesson(script, lesson), countKey: branch,
+            branch: headings.isNotEmpty || lesson.worked != null ? branch : null, expanded: open),
+        ];
+        if (!open) return children;
+        final ancestors = <({int level, bool open})>[];
+        for (var i = 0; i < headings.length; i++) {
+          final block = headings[i];
+          while (ancestors.isNotEmpty && ancestors.last.level >= block.level) {
+            ancestors.removeLast();
+          }
+          final nested = i + 1 < headings.length && headings[i + 1].level > block.level;
+          final id = 'heading:${block.id}';
+          final expanded = _desktopExpansion[id] ?? true;
+          if (ancestors.every((parent) => parent.open)) {
+            children.add(row('${lesson.shown}.${block.position}  ${block.title}', () => _goToMark(block.id),
+              indent: block.level,
+              members: lesson.concepts.where((concept) => concept.position == block.position ||
+                concept.position.startsWith('${block.position}.')).map((concept) => concept.id),
+              countKey: id,
+              active: _parts[_near].block?.id == block.id,
+              branch: nested ? id : null, expanded: expanded));
+          }
+          if (nested) ancestors.add((level: block.level, open: expanded));
+        }
+        if (lesson.worked != null) children.add(row('Worked example', () => _goToMark(workedId(lesson)),
+          indent: 1, members: [workedId(lesson)], countKey: 'worked:${lesson.number}'));
+        return children;
       }
       return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Padding(padding: const EdgeInsets.fromLTRB(14, 6, 4, 6), child: Row(children: [
@@ -706,20 +780,9 @@ class ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserve
           IconButton(tooltip: 'Hide contents', onPressed: widget.onHideOutline, icon: const Icon(Icons.chevron_right, size: 19)),
         ])),
         const Divider(height: 1, color: Color(0xff303030)),
-        Expanded(child: ListView(padding: const EdgeInsets.symmetric(vertical: 9), children: [
+        Expanded(child: ListView(key: const ValueKey('desktop-outline'), padding: const EdgeInsets.symmetric(vertical: 9), children: [
           Padding(padding: const EdgeInsets.fromLTRB(14, 0, 10, 10), child: Text(sheet.title, style: TextStyle(color: ink, fontWeight: FontWeight.w600, fontSize: 14))),
-          for (final lesson in sheet.lessons) ...[
-            row('${lesson.shown}  ${lesson.title}', () {
-              final target = _entries.indexWhere((one) => one.lesson == lesson);
-              if (target >= 0) { _skippedTo = null; _goToPart(_parts.indexWhere((part) => part.entry == target)); }
-            }, active: entry.lesson == lesson),
-            if (entry.lesson == lesson) ...[
-              for (final block in lesson.general.whereType<HeadingBlock>())
-                row('${lesson.shown}.${block.position}  ${block.title}', () => _goToMark(block.id),
-                  indent: block.level, mark: lesson.concepts.contains(block) ? block.id : null),
-              if (lesson.worked != null) row('Worked example', () => _goToMark(workedId(lesson)), indent: 1, mark: workedId(lesson)),
-            ],
-          ],
+          for (final lesson in sheet.lessons) ...lessonRows(lesson),
           if (widget.review == null) ...[
             const Divider(height: 18, color: Color(0xff303030)),
             row('Section test', () => _goToTest(script.numberOf(entry.sheet))),
