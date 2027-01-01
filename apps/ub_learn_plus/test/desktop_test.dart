@@ -16,6 +16,9 @@ void main() {
     await tester.pumpWidget(MaterialApp(theme: ThemeData.dark(), home: const DesktopHome()));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('desktop-nav-courses')), findsOneWidget);
+    for (final period in ['Day', 'Week', 'Month']) {
+      expect(find.byKey(ValueKey('desktop-mini-stats-$period')), findsOneWidget);
+    }
     final timer = find.byKey(const ValueKey('desktop-today-timer'));
     expect(timer, findsOneWidget);
     expect(tester.getTopLeft(timer).dy, lessThan(44));

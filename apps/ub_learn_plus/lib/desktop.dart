@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ub_content/ub_content.dart';
@@ -9,6 +11,7 @@ import 'github_progress.dart';
 import 'github_sign_in.dart';
 import 'github_ui.dart';
 import 'progress_store.dart';
+import 'points.dart' show pointsClock;
 import 'progress.dart';
 import 'reader.dart';
 import 'stats.dart';
@@ -190,6 +193,10 @@ class _DesktopHomeState extends State<DesktopHome> with WidgetsBindingObserver {
     for (final (page, icon) in [(NavPage.courses, Icons.home_outlined), (NavPage.read, Icons.menu_book_outlined), (NavPage.statistics, Icons.bar_chart_outlined)])
       _row(page == NavPage.courses ? 'Courses' : page.title, icon, () => _nav(page), selected: _page == page, key: ValueKey('desktop-nav-${page.name}')),
     const Divider(color: desktopLine, height: 24),
+    if (_store case final store?) ...[
+      _MiniStatistics(store: store, onOpen: () => _nav(NavPage.statistics)),
+      const Divider(color: desktopLine, height: 20),
+    ],
     for (final status in CourseStatus.values)
       if (courses.any((c) => _status(c) == status)) ...[
         Padding(padding: const EdgeInsets.fromLTRB(16, 10, 8, 5), child: Text(_group(status), style: const TextStyle(fontSize: 12, color: _muted))),
@@ -348,4 +355,84 @@ class _DesktopHomeState extends State<DesktopHome> with WidgetsBindingObserver {
       ]);
     }))),
   );
+}
+
+/// Compact, live study-time history for the desktop navigation column.
+class _MiniStatistics extends StatelessWidget {
+  const _MiniStatistics({required this.store, required this.onOpen});
+  final ProgressStore store;
+  final VoidCallback onOpen;
+  String _duration(int seconds) => '${seconds ~/ 3600}h ${seconds ~/ 60 % 60}m';
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: Listenable.merge([store.usage, UseCounter.today, UseCounter.hour]),
+    builder: (context, _) {
+      final now = pointsClock(), usage = store.usage.value;
+      final day = List<int>.generate(24, (hour) {
+        final recorded = secondsInHour(usage, DateTime(now.year, now.month, now.day, hour));
+        return hour == now.hour ? math.max(recorded, UseCounter.hour.value) : recorded;
+      });
+      final today = math.max(UseCounter.today.value, day.fold<int>(0, (a, b) => a + b));
+      List<int> days(int count) => List.generate(count, (i) {
+        if (i == count - 1) return today;
+        return secondsOn(usage, DateTime(now.year, now.month, now.day - (count - 1 - i)));
+      });
+      Widget chart(String name, String range, List<int> values, int total) => Padding(
+        key: ValueKey('desktop-mini-stats-$name'),
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Tooltip(message: '$range: ${_duration(total)}', child: Semantics(
+          label: '$name study time, ${_duration(total)}',
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(children: [
+              Text(name, style: const TextStyle(fontSize: 11, color: _muted)),
+              const Spacer(),
+              Text(_duration(total), style: const TextStyle(fontSize: 11, color: desktopBlue)),
+            ]),
+            const SizedBox(height: 4),
+            SizedBox(height: 23, child: CustomPaint(painter: _MiniStudyBars(values))),
+          ]),
+        )),
+      );
+      final week = days(7), month = days(30);
+      return Padding(
+        key: const ValueKey('desktop-mini-statistics'),
+        padding: const EdgeInsets.fromLTRB(16, 0, 14, 0),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          InkWell(onTap: onOpen, child: const Padding(padding: EdgeInsets.only(bottom: 9),
+            child: Row(children: [
+              Text('Study time', style: TextStyle(fontSize: 12, color: _muted)),
+              Spacer(),
+              Icon(Icons.chevron_right, size: 15, color: _muted),
+            ]))),
+          chart('Day', 'Today by hour', day, today),
+          chart('Week', 'Last 7 days', week, week.fold<int>(0, (a, b) => a + b)),
+          chart('Month', 'Last 30 days', month, month.fold<int>(0, (a, b) => a + b)),
+        ]),
+      );
+    },
+  );
+}
+
+class _MiniStudyBars extends CustomPainter {
+  const _MiniStudyBars(this.values);
+  final List<int> values;
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (values.isEmpty || size.width == 0) return;
+    final peak = values.fold<int>(1, (a, b) => math.max(a, b));
+    final step = size.width / values.length;
+    final width = math.max(1.0, step * .7);
+    final empty = Paint()..color = desktopLine;
+    final filled = Paint()..color = desktopBlue;
+    for (var i = 0; i < values.length; i++) {
+      final value = values[i], x = i * step + (step - width) / 2;
+      final height = value == 0 ? 1.0 : math.max(2.0, (size.height - 1) * value / peak);
+      canvas.drawRRect(RRect.fromRectAndRadius(
+        Rect.fromLTWH(x, size.height - height, width, height), const Radius.circular(1.5)),
+        value == 0 ? empty : filled);
+    }
+  }
+  @override
+  bool shouldRepaint(_MiniStudyBars oldDelegate) => !listEquals(values, oldDelegate.values);
 }
