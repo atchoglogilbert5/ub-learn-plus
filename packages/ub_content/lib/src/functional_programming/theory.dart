@@ -511,6 +511,8 @@ The product for $n$ contains the product for $n-1$. This gives the recursive for
 ### Right side as a lambda
 
 The right side of the recursive case can be written as a lambda expression. For `power2` it is $\lambda n\to2\cdot p(n-1)$. The name $p$ inside stands for the same function again.
+
+~10
 $$ (\lambda n\to2\cdot p(n-1))\,3=2\cdot p(2) $$
 
 ### Unfolding the call {h8}

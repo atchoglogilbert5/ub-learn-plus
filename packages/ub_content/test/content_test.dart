@@ -257,6 +257,14 @@ void main() {
       expect(value.keys.where((number) => !lessons.contains(number)), isEmpty, reason: key);
     }
   });
+  test('a formula or a table directly below a text is a block of its own', () {
+    expect(parseBlocks('x', 'one\ntwo\n\$\$! a=b \$\$\nthree\n| a | b |').map((block) => (block.runtimeType, block.id)), [(TextBlock, 'x0'), (MathBlock, 'x1'), (TextBlock, 'x2'), (TableBlock, 'x3')]);
+    for (final script in scripts.values) {
+      for (final block in script.sheets.expand((sheet) => sheet.lessons).expand((lesson) => lesson.blocks).whereType<TextBlock>()) {
+        expect(block.text, isNot(contains(r'$$')), reason: '${script.course.id} ${block.id}');
+      }
+    }
+  });
   test('no id stands twice, and no concept is empty', () {
     for (final MapEntry(:key, :value) in scripts.entries) {
       for (final lesson in value.sheets.expand((sheet) => sheet.lessons)) {

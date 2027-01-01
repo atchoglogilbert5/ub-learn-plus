@@ -24,11 +24,10 @@ Iterable<String> allTexts() sync* {
       if (block is TableBlock) { for (final row in block.rows) { yield* row; } }
     }
   }
-  for (final lesson in scripts['formal_logic']!.sheets.expand((sheet) => sheet.lessons)) {
-    for (final block in [...lesson.worked!.problem, ...lesson.worked!.solution]) {
-      if (block is TextBlock) yield block.text;
-      if (block is TableBlock) { for (final row in block.rows) { yield* row; } }
-    }
+  final logic = scripts['formal_logic']!.sheets.expand((sheet) => sheet.lessons);
+  for (final block in logic.expand((lesson) => [...lesson.general, ...lesson.worked!.problem, ...lesson.worked!.solution])) {
+    if (block is TextBlock) yield block.text;
+    if (block is TableBlock) { for (final row in block.rows) { yield* row; } }
   }
   for (final table in tables.values) { for (final row in table) { yield* row; } }
 }

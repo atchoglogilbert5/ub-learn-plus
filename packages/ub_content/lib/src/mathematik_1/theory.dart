@@ -514,6 +514,8 @@ A statement about elements can be written as a statement about sets. The variabl
 
 ~3
 The set difference (Differenzmenge) $A\setminus B$ contains the elements of $A$ that are not in $B$. The order matters: $\{1,2\}\setminus\{2,3\}=\{1\}$, but $\{2,3\}\setminus\{1,2\}=\{3\}$.
+
+~1000
 $$! x\in A\setminus B\iff x\in A\land x\notin B $$
 
 @ differences
@@ -522,6 +524,7 @@ $$! x\in A\setminus B\iff x\in A\land x\notin B $$
 
 ### Set that is not empty
 
+~4
 The empty set (leere Menge) $\emptyset$ has no element. So "there is an $x$ with this property" says that the set of these $x$ is not empty.
 
 $$! \exists x:\ x\in S\iff S\ne\emptyset $$
@@ -3340,6 +3343,7 @@ Each component of the formula gives one row. For $f(x,y)=(4x-y,3y)$ the rows are
 
 The product (Matrixprodukt) $GF$ is calculated row by column. The entry in row $i$ and column $j$ comes from row $i$ of $G$ and column $j$ of $F$.
 $$! (GF)_{ij}=\sum_kG_{ik}F_{kj} $$
+~1000
 For example, the row $(1,3)$ times the column $(4,1)$ gives $1\cdot4+3\cdot1=7$.
 
 @ product
@@ -3349,6 +3353,7 @@ For example, the row $(1,3)$ times the column $(4,1)$ gives $1\cdot4+3\cdot1=7$.
 ~7
 The left matrix must have as many columns as the right one has rows.
 $$! (m\times k)\cdot(k\times n)=(m\times n) $$
+~1001
 A vector is a matrix with one column. So $(m\times n)\cdot(n\times1)=(m\times1)$.
 
 @ fit

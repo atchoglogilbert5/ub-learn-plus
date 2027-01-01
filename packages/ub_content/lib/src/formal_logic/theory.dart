@@ -718,6 +718,7 @@ If a formula has two models whose intersection is no model, it has no equivalent
 ~9
 A clause is a tautology exactly if it contains an atom and its negation. Otherwise all its literals can be made false at the same time.
 $$! A\lor\neg A\lor\ldots $$
+~1000
 A CNF is a tautology if every clause is of this kind. In any other CNF such a clause gives no information and can be left out.
 
 @ opposite

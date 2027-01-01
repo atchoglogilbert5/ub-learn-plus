@@ -375,7 +375,7 @@ List<Block> parseBlocks(String id, String source) {
       blocks.add(TableBlock(next(), rows));
     } else {
       final text = <String>[];
-      while (i < lines.length && lines[i].trim().isNotEmpty && !lines[i].trim().startsWith(RegExp(r'```|- |@ |#\d+\. |##'))) {
+      while (i < lines.length && lines[i].trim().isNotEmpty && !lines[i].trim().startsWith(RegExp(r'```|\$\$|\||- |@ |#\d+\. |##'))) {
         text.add(lines[i].trim());
         i++;
       }
