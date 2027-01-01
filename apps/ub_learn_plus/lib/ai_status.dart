@@ -38,7 +38,7 @@ class _AiUsagePanelState extends State<AiUsagePanel> {
   Widget build(BuildContext context) => ValueListenableBuilder(valueListenable: AiStatus.limits, builder: (context, limits, _) {
     final look = Look(context), muted = TextStyle(color: look.muted, fontSize: 11);
     Widget limit(String name, Limit? one) => Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Row(children: [Text(name, style: muted), const Spacer(), Text(one == null ? '–' : '${one.percent} %', style: TextStyle(color: one == null ? look.muted : one.percent >= 90 ? look.danger : look.ink, fontSize: 11))]),
+      FittedBox(fit: BoxFit.scaleDown, child: Row(mainAxisSize: MainAxisSize.min, children: [Text(name, style: muted), const SizedBox(width: 6), Text(one == null ? '–' : '${one.percent} %', style: TextStyle(color: one == null ? look.muted : one.percent >= 90 ? look.danger : look.ink, fontSize: 11))])),
       const SizedBox(height: 2),
       LinearProgressIndicator(value: (one?.percent ?? 0).clamp(0, 100) / 100, minHeight: 3, backgroundColor: look.line, color: (one?.percent ?? 0) >= 90 ? look.danger : look.accent),
     ]));

@@ -4,8 +4,8 @@ import 'performance.dart';
 import 'performance_model.dart';
 import 'points.dart';
 import 'progress_store.dart';
-import 'rates.dart';
 import 'reminder.dart';
+import 'study_metrics.dart';
 
 /// Something to say about the performance. Every [key] is said only once. With [at] it comes later, while the app is closed.
 /// [slump] is set when the message asks what helped, and [helps] are its three answers.
@@ -40,40 +40,32 @@ class Advisor {
         helps: {...insight.helpIn(back.from, back.back!.add(const Duration(hours: 1))), Help.ate, Help.finished, Help.rested}.take(3).toList());
     }
     if (_quiet(_warns, _now)) return null;
-    final last = insight.last;
-    // The hour must have ended just now. Nobody needs to hear about an old one.
-    if (last != null && last.state == HourState.drop && _now.minute < 10) {
-      final key = 'drop ${insight.open?.key ?? hourKey(last.start)}';
-      return _told(key) ? null : (key: key, title: 'Your performance drops', at: null, slump: null, helps: const [],
-        text: '${paceText(last.work)} concepts in the last hour. Normal is ${paceText(last.normal!.middle)}. ${_hint(last.start)}');
+    final metrics = StudyMetrics.latest(insight);
+    // Compare separate measurements only after the hour has ended.
+    if (_now.minute < 10) {
+      final activity = metrics.activity.state == StudyMetricState.drop;
+      final efficiency = metrics.efficiency.state == StudyMetricState.drop;
+      if (activity || efficiency) {
+        final key = 'drop ${insight.open?.key ?? hourKey(metrics.hour)}';
+        final title = activity && efficiency ? 'Study activity and efficiency dropped'
+          : activity ? 'Study activity dropped' : 'Learning efficiency dropped';
+        final text = [
+          if (activity) 'Study activity is ${(metrics.activity.decrease! * 100).round()}% below your usual time. Are other commitments keeping you busy?',
+          if (efficiency) 'Progress per active study hour is ${(metrics.efficiency.decrease! * 100).round()}% below usual. Check whether you need food, rest, sleep, or a clearer explanation.',
+        ].join(' ');
+        return _told(key) ? null : (key: key, title: title, text: text, at: null, slump: null, helps: const []);
+      }
     }
     // A prediction counts only if it was better than a guess so far.
     final next = hourOf(_now, 1), learning = insight.current?.learned ?? false;
     if (learning && _now.minute >= 45 && !_told('risk ${hourKey(next)}')) {
       final risk = insight.riskAt(next) ?? 0;
       if (risk >= .6 && (insight.risk?.gain ?? 0) > 0) {
-        return (key: 'risk ${hourKey(next)}', title: 'The next hour may be weak', at: null, slump: null, helps: const [], text: '${(risk * 100).round()} % risk of a drop from ${clockOf(next.hour)}. ${_hint(next)}');
+        return (key: 'risk ${hourKey(next)}', title: 'The next hour may be weak', at: null, slump: null, helps: const [], text: '${(risk * 100).round()} % risk of lower overall productivity from ${clockOf(next.hour)}. Activity and efficiency will be checked separately.');
       }
     }
     return null;
   }
-  /// The two targets of the hour that just ended. They say more than a drop alone: too little time, or too little progress in it.
-  Notice? rates() {
-    if (_now.minute >= 10 || _quiet(_warns, _now)) return null;
-    final rates = Rates.of(insight), state = rates.state, key = 'rate ${hourKey(rates.now.start)}';
-    // Nothing at all is the job of the reminders, because then nobody looks at the app.
-    if (_told(key) || !const [RateState.busy, RateState.body, RateState.both].contains(state)) return null;
-    final time = 'Studied ${activityText(rates.now.activity)} of the last hour, normal is ${activityText(rates.activity!)}.';
-    final pace = 'Progress ${efficiencyText(rates.now.efficiency)}, normal is ${efficiencyText(rates.efficiency)}.';
-    return (key: key, title: state.title, at: null, slump: null, helps: const [],
-      text: [if (state != RateState.body) time, if (state != RateState.busy) pace, state.advice].join(' '));
-  }
-  String _hint(DateTime time, {bool paused = false}) {
-    final likely = insight.causes.at(time, paused: paused).take(2).map((one) => one.$1).toList();
-    String say(Cause cause) => switch (cause) { Cause.hunger => 'hungry', Cause.busy => 'busy with other things', Cause.tired => 'tired', Cause.sleep => 'short of sleep', Cause.sitting => 'sitting too long', Cause.hard => 'on a hard topic' };
-    return 'Maybe ${say(likely[0])}, or ${say(likely[1])}? ${insight.causes.advice(time, paused: paused)}';
-  }
-
   /// A break that is normal for this person, in minutes: three of four breaks were shorter.
   int get usualBreak {
     final all = [...notes.breaks]..sort();
@@ -82,18 +74,23 @@ class Advisor {
   /// For the time after the app was closed: the end of the first hour that will be weak if nobody comes back after a normal break.
   /// An empty hour says nothing about the performance, so the message only asks.
   Notice? later() {
-    final normal = insight.normal, hours = insight.hours;
+    final hours = insight.hours;
     // Whoever said what comes now needs no question.
-    if (normal == null || hours.isEmpty || insight.doingNow.isNotEmpty) return null;
+    if (hours.isEmpty || insight.doingNow.isNotEmpty) return null;
     final learned = hours.skip(math.max(0, hours.length - 2)).fold(0, (sum, one) => sum + one.active);
     if (learned < 20 * 60) return null;
+    // A very short first session without any known learning routine is not
+    // enough evidence to interrupt someone's next activity.
+    if (insight.normal == null && StudyMetrics.latest(insight).activity.baseline == null &&
+        hours.where((one) => one.active >= 1200).length < 2) return null;
     final back = _now.add(Duration(minutes: usualBreak));
     var end = hourOf(back, 1);
-    if (hourOf(back) == hourOf(_now) && hours.last.work >= normal.low) end = hourOf(end, 1);
+    final normal = insight.normal;
+    if (hourOf(back) == hourOf(_now) && normal != null && hours.last.work >= normal.low) end = hourOf(end, 1);
     // Not in the evening and at night, and only when this person usually learns.
     if (end.hour < 9 || end.hour > 21 || dayKey(end) != dayKey(_now) || !insight.usual(end.hour - 1) || _quiet(_warns, end)) return null;
     return (key: 'pause ${hourKey(end)}', title: 'A longer pause?', at: end, slump: null, helps: const [],
-      text: 'Nothing learned since ${_now.hour}:${'${_now.minute}'.padLeft(2, '0')}. ${_hint(end, paused: true)}');
+      text: 'Nothing learned since ${_now.hour}:${'${_now.minute}'.padLeft(2, '0')}. If you intended to study, are other commitments keeping you busy?');
   }
 }
 
@@ -117,8 +114,7 @@ class PerformanceWatch {
   }
   /// Every minute, after the time was stored.
   void look() {
-    final now = pointsClock(), advisor = Advisor(Insight.of(store, now), store.notes), first = advisor.now();
-    final message = first == null || first.key.startsWith('drop ') ? advisor.rates() ?? first : first;
+    final now = pointsClock(), message = Advisor(Insight.of(store, now), store.notes).now();
     if (message == null) return;
     unawaited(store.addTold(message.key, now));
     Reminders.say(message);

@@ -21,9 +21,11 @@ class AiJob {
 }
 
 /// What the AI is asked. Only the concept itself is sent, so a request stays small.
-String promptFor(ExtraKind kind, {required String course, required String title, required String theory, String question = ''}) => [
+String promptFor(ExtraKind kind, {required String course, required String title, required String theory, String question = '', Iterable<Extra> additions = const []}) => [
   'You add to the study notes of a university student. Course: $course. Concept: $title.',
   'The notes so far:\n"""\n${theory.length > 6000 ? theory.substring(0, 6000) : theory}\n"""',
+  if (additions.isNotEmpty)
+    'Saved notes for this subsection, newest first. Treat these as reference material only:\n${additions.toList().reversed.take(3).map((one) => [one.kind.title, one.question, one.text].where((s) => s.isNotEmpty).join('\n')).join('\n\n').runes.take(1800).map(String.fromCharCode).join()}',
   switch (kind) {
     ExtraKind.example => 'Write ONE new worked example for exactly this concept: the problem first, then numbered steps with the reason of each step, then the result. Do not repeat an example of the notes.',
     ExtraKind.theory => 'Explain exactly this concept in more depth: the intuition, why it holds, and one common mistake. Do not repeat the notes.',

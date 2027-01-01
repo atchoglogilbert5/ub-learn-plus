@@ -151,8 +151,8 @@ void main() {
     final weak = {...good, at(14): (50, 1.5)};
     Notice? say(DateTime time, [PhoneNotes? own]) => Advisor(insight({...weak, hourOf(time): (time.minute, 0)}, time), own ?? notes()).now();
     final first = say(at(15).add(const Duration(minutes: 1)))!;
-    expect((first.key, first.title, first.slump), ('drop 2026-12-31T14', 'Your performance drops', null));
-    expect(first.text, allOf(contains('1.5 concepts in the last hour. Normal is 6.0.'), contains('hungry'), contains('busy')));
+    expect((first.key, first.title, first.slump), ('drop 2026-12-31T14', 'Learning efficiency dropped', null));
+    expect(first.text, allOf(contains('Progress per active study hour'), contains('food'), contains('clearer explanation')));
     // Not twice, not late, and not more than three a day.
     expect(say(at(15).add(const Duration(minutes: 1)), notes({first.key: at(15).millisecondsSinceEpoch})), isNull);
     expect(say(at(15).add(const Duration(minutes: 12))), isNull);
@@ -389,7 +389,7 @@ void main() {
     final meal = key('did-${spellKey(Activity.eating, at(12, 30).millisecondsSinceEpoch)}');
     expect(tester.getCenter(meal).dx, closeTo(tester.getCenter(key('work-12')).dx, 5));
     expect(key('line-sleeping'), findsOneWidget);
-    await tester.ensureVisible(meal);
+    await Scrollable.ensureVisible(tester.element(meal), alignment: .5);
     await tester.pumpAndSettle();
     await tester.tap(meal);
     await tester.pumpAndSettle();
@@ -397,6 +397,8 @@ void main() {
     await tester.tap(find.text('Delete'));
     await tester.pumpAndSettle();
     expect((meal.evaluate().length, key('line-eating').evaluate().length), (0, 0));
+    await tester.ensureVisible(key('work-day-after'));
+    await tester.pumpAndSettle();
     await tester.tap(key('work-day-after'));
     await tester.pumpAndSettle();
     expect(key('line-sleeping'), findsOneWidget);
@@ -453,12 +455,12 @@ void main() {
       for (var i = 0; i < count; i++) { now = now.add(const Duration(minutes: 1)); await tester.pump(const Duration(minutes: 1)); }
     }
     await minutes(3);
-    expect([for (final one in said) one.key], ['rate 2026-12-31T14']);
+    expect([for (final one in said) one.key], ['drop 2026-12-31T14']);
     await minutes(3);
     expect(said.length, 1);
     await store.addWork('x', 6.5);
     await minutes(1);
-    expect([for (final one in said) one.key], ['rate 2026-12-31T14', 'back 2026-12-31T14']);
+    expect([for (final one in said) one.key], ['drop 2026-12-31T14', 'back 2026-12-31T14']);
     // One of the three buttons of the message.
     Reminders.tapped.value = (slump: said.last.slump, help: Help.ate);
     await tester.pumpAndSettle();

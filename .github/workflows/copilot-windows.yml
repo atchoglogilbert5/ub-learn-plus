@@ -88,7 +88,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Test desktop navigation
         working-directory: apps/ub_learn_plus
-        run: flutter test test/desktop_test.dart
+        run: flutter test test/desktop_test.dart test/study_metrics_test.dart
       - name: Build Windows x64
         working-directory: apps/ub_learn_plus
         shell: pwsh

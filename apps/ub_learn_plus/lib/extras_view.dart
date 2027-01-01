@@ -34,6 +34,7 @@ class _Draft extends ChangeNotifier {
     try {
       final answer = await AiEngine.write(prompt(kind, question), own);
       if (job != own) return;
+      if (answer.text.trim().isEmpty) throw const AiException('Empty answer. Try again.');
       if (kind == ExtraKind.diagram && FlowChart.parse(answer.text) == null) throw const AiException('This was no diagram. Try again.');
       result = answer;
     } on AiException catch (problem) {
@@ -76,7 +77,8 @@ class _ExtrasPanelState extends State<ExtrasPanel> {
   @override
   void dispose() { _question.dispose(); super.dispose(); }
 
-  String _prompt(ExtraKind kind, String question) => promptFor(kind, course: widget.course.title, title: widget.title, theory: widget.theory(), question: question);
+  String _prompt(ExtraKind kind, String question) => promptFor(kind, course: widget.course.title, title: widget.title, theory: widget.theory(), question: question,
+    additions: widget.store.extrasOf(widget.course, widget.place).map((entry) => entry.value));
   void _send() {
     final text = _question.text.trim();
     if (text.isEmpty) return;
@@ -117,8 +119,8 @@ class _ExtrasPanelState extends State<ExtrasPanel> {
         Wrap(spacing: 8, runSpacing: 8, children: [for (final kind in ExtraKind.values) OutlinedButton.icon(
           key: ValueKey('add-${kind.name}'), onPressed: busy ? null : kind == ExtraKind.question ? _draft.ask : () => unawaited(_draft.write(kind, _prompt)),
           icon: Icon(_icon(kind), size: 16, color: busy ? look.muted : look.accent), label: Text(kind.button),
-          style: OutlinedButton.styleFrom(foregroundColor: look.ink, side: BorderSide(color: look.line), padding: const EdgeInsets.symmetric(horizontal: 12), minimumSize: const Size(0, 38),
-            textStyle: const TextStyle(fontSize: 14), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))))]),
+          style: OutlinedButton.styleFrom(foregroundColor: look.ink, side: BorderSide(color: look.line), padding: const EdgeInsets.symmetric(horizontal: 8), minimumSize: const Size(0, 36),
+            textStyle: const TextStyle(fontSize: 13), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))))]),
         if (_draft.asking) Padding(padding: const EdgeInsets.only(top: 10), child: TextField(key: const ValueKey('ask-field'), controller: _question, autofocus: true, minLines: 1, maxLines: 4,
           textInputAction: TextInputAction.send, onSubmitted: (_) => _send(), style: TextStyle(color: look.ink, fontSize: 15),
           decoration: InputDecoration(hintText: 'What is not clear?', isDense: true, border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),

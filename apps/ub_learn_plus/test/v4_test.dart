@@ -44,19 +44,19 @@ void main() {
     expect((fine.now.activity, fine.now.efficiency, fine.productivity, fine.activity, fine.efficiency), (.5, 12.0, 6.0, .5, 12.0));
     expect(fine.recent.length, 12);
     expect([for (final last in [(30, 6.0), (15, 3.0), (30, 2.0), (15, 1.0), null]) Rates.of(_insight(last)).state],
-      [RateState.fine, RateState.busy, RateState.body, RateState.both, RateState.inactive]);
+      [RateState.fine, RateState.busy, RateState.body, RateState.busy, RateState.inactive]);
     // A few minutes say nothing about the efficiency, and nothing is low without hours to compare.
-    expect(Rates.of(_insight((5, 0))).now.efficiency, isNull);
+    expect(Rates.of(_insight((5, 0))).metrics.efficiency.decrease, isNull);
     final (own, use) = dataOf({DateTime(2026, 12, 31, 14): (10, .1)});
     expect(Rates.of(Insight.from(own, use, const [], _now)).state, RateState.learning);
   });
   test('a weak target gives one message', () {
     PhoneNotes notes([Map<String, int> told = const {}]) => (day: '', tasks: const {}, told: told, breaks: const []);
-    final body = Advisor(_insight((30, 2)), notes()).rates()!;
-    expect((body.title, body.text.contains('Check food')), ('Less progress than normal', true));
-    expect(Advisor(_insight((15, 3)), notes()).rates()!.title, 'Less study time than normal');
-    expect(Advisor(_insight((30, 6)), notes()).rates(), isNull);
-    expect(Advisor(_insight((30, 2)), notes({body.key: 1})).rates(), isNull);
+    final body = Advisor(_insight((30, 2)), notes()).now()!;
+    expect((body.title, body.text.contains('food')), ('Learning efficiency dropped', true));
+    expect(Advisor(_insight((15, 3)), notes()).now()!.title, 'Study activity dropped');
+    expect(Advisor(_insight((30, 6)), notes()).now(), isNull);
+    expect(Advisor(_insight((30, 2)), notes({body.key: 1})).now(), isNull);
   });
   test('days without learning are told, also how many', () {
     final (_, use) = dataOf({DateTime(2026, 12, 29, 15): (40, 2)});
@@ -120,7 +120,7 @@ void main() {
     };
     pointsClock = () => _now;
     try {
-      if (Platform.isWindows) {
+      if (Platform.isWindows && Platform.environment['SHOTS'] != null) {
         for (final (name, file) in [('Segoe UI', r'C:\Windows\Fonts\segoeui.ttf'), ('Roboto', r'C:\Windows\Fonts\segoeui.ttf'), ('FlutterTest', r'C:\Windows\Fonts\segoeui.ttf')]) {
           await (FontLoader(name)..addFont(Future.value(ByteData.sublistView(File(file).readAsBytesSync())))).load();
         }
@@ -193,11 +193,23 @@ void main() {
       await tester.testTextInput.receiveAction(TextInputAction.send);
       await tester.pumpAndSettle();
       expect(prompts.last, contains('Why?'));
+      expect(prompts.last, contains('a dog has four legs'));
+      expect(prompts.last, contains('impossible together'));
       await tester.ensureVisible(find.byKey(const ValueKey('extra-discard')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('extra-discard')));
       await tester.pumpAndSettle();
       expect(store.extrasOf(script.course, id).length, 2);
+      await tester.scrollUntilVisible(find.byKey(const ValueKey('add-theory')), -150,
+        scrollable: find.descendant(of: find.byKey(const ValueKey('desktop-reader-mathematik_1')), matching: find.byType(Scrollable)).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('add-theory')));
+      await tester.pumpAndSettle();
+      expect(prompts.last, contains('in more depth'));
+      await tester.ensureVisible(find.byKey(const ValueKey('extra-discard')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('extra-discard')));
+      await tester.pumpAndSettle();
       // When it is clear, the additions stay and the buttons go.
       await store.saveUnclear(script.course, id, const [], '');
       await tester.pumpAndSettle();
@@ -234,6 +246,7 @@ void main() {
       AppSettings.theme.value = ThemeMode.dark;
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
+      await tester.pumpAndSettle();
     } finally {
       AiEngine.available = old.$1; AiEngine.write = old.$2; AiEngine.openAiConnected = old.$3; AiUsage.read = old.$4; pointsClock = old.$5;
       debugDefaultTargetPlatformOverride = null;
