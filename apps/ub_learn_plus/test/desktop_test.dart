@@ -14,6 +14,9 @@ void main() {
     await tester.pumpWidget(MaterialApp(theme: ThemeData.dark(), home: const DesktopHome()));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('desktop-nav-courses')), findsOneWidget);
+    final timer = find.byKey(const ValueKey('desktop-today-timer'));
+    expect(timer, findsOneWidget);
+    expect(tester.getTopLeft(timer).dy, lessThan(44));
     await tester.tap(find.byKey(const ValueKey('desktop-course-mathematik_1')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('desktop-tab-mathematik_1')), findsOneWidget);

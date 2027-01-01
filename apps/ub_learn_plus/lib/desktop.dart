@@ -260,6 +260,7 @@ class _DesktopHomeState extends State<DesktopHome> with WidgetsBindingObserver {
       for (final tab in _tabs) _tab(tab),
       _icon(Icons.add, 'Open another course', _chooseCourse),
     ]))),
+    _todayTimer(width),
     _icon(Icons.search, 'Search (Ctrl+K)', _search),
     _icon(Icons.view_sidebar_outlined, 'Toggle contents', () => _layout(() => _right = !_right)),
     _icon(Icons.fullscreen, 'Toggle focus mode (Ctrl+Shift+F)', () => _layout(() { final hidden = !_left && !_right; _left = _right = hidden; })),
@@ -270,10 +271,24 @@ class _DesktopHomeState extends State<DesktopHome> with WidgetsBindingObserver {
     ],
   ]));
 
+  Widget _todayTimer(double width) => Tooltip(
+    message: 'Study time today',
+    child: Padding(
+      key: const ValueKey('desktop-today-timer'),
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        const Icon(Icons.timer_outlined, size: 16),
+        const SizedBox(width: 6),
+        ValueListenableBuilder<int>(valueListenable: UseCounter.today, builder: (_, seconds, _) =>
+          Text(width >= 740
+            ? 'Today ${seconds ~/ 3600}h ${seconds ~/ 60 % 60}min'
+            : '${seconds ~/ 3600}h ${seconds ~/ 60 % 60}m',
+            style: const TextStyle(fontSize: 12))),
+      ]),
+    ),
+  );
+
   Widget _statusBar() => SizedBox(height: 30, child: Row(children: [
-    const SizedBox(width: 12), const Icon(Icons.timer_outlined, size: 15), const SizedBox(width: 7),
-    ValueListenableBuilder<int>(valueListenable: UseCounter.today, builder: (_, seconds, _) =>
-      Text('Today ${seconds ~/ 3600}h ${seconds ~/ 60 % 60}min', style: const TextStyle(fontSize: 12))),
     const Spacer(),
     ListenableBuilder(listenable: Listenable.merge([GithubProgressSync.instance.status, GithubProgressSync.instance.state]), builder: (_, _) {
       final sync = GithubProgressSync.instance;
