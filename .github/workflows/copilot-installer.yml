@@ -1,10 +1,6 @@
 name: Publish Copilot Windows installer
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/copilot-installer.yml'
   workflow_dispatch:
   workflow_run:
     workflows: ['Build and publish Copilot (Windows)']
@@ -73,6 +69,10 @@ jobs:
           [Icons]
           Name: "{userprograms}\Copilot"; Filename: "{app}\Copilot.exe"; WorkingDir: "{app}"
           Name: "{userdesktop}\Copilot"; Filename: "{app}\Copilot.exe"; WorkingDir: "{app}"
+          [Registry]
+          Root: HKCU; Subkey: "Software\Classes\com.ub.ublearnplus"; ValueType: string; ValueName: ""; ValueData: "URL:Copilot GitHub callback"; Flags: uninsdeletekey
+          Root: HKCU; Subkey: "Software\Classes\com.ub.ublearnplus"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""
+          Root: HKCU; Subkey: "Software\Classes\com.ub.ublearnplus\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\Copilot.exe"" ""%1"""
           [Run]
           Filename: "{app}\Copilot.exe"; Description: "Launch Copilot"; WorkingDir: "{app}"; Flags: nowait postinstall skipifsilent
           '@.Replace('VERSION_PLACEHOLDER', $env:VERSION) | Set-Content installer.iss -Encoding utf8
@@ -88,6 +88,11 @@ jobs:
           foreach ($item in @('Copilot.exe','flutter_windows.dll','data/flutter_assets','data/app.so')) {
             if (!(Test-Path "$app/$item")) { throw "Installation missing $item" }
           }
+          if (!(Test-Path 'HKCU:\Software\Classes\com.ub.ublearnplus\shell\open\command')) { throw 'Callback registration missing' }
+          $process = Start-Process -FilePath "$app\Copilot.exe" -WorkingDirectory $app -PassThru
+          Start-Sleep -Seconds 8
+          if ($process.HasExited) { throw "Copilot exited at startup: $($process.ExitCode)" }
+          Stop-Process -Id $process.Id -Force
       - uses: actions/upload-artifact@v4
         with:
           name: Copilot-Setup

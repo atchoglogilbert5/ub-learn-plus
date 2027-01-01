@@ -225,7 +225,7 @@ class ClarityDot extends StatelessWidget {
     final chosen = await showMenu<Clarity>(
       context: context,
       position: RelativeRect.fromLTRB(place.left, place.bottom, page.size.width - place.right, 0),
-      color: look.dark ? const Color(0xff15191e) : Colors.white,
+      color: look.desktop ? Colors.black : look.dark ? const Color(0xff15191e) : Colors.white,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       items: [for (final MapEntry(key: one, value: name) in _names.entries) PopupMenuItem(
         key: ValueKey('choose-${one.name}'), value: one,
@@ -255,7 +255,7 @@ Future<void> showUnclear(BuildContext context, {required List<UnclearEntry> entr
   required void Function(String id, Clarity clarity) onChanged, required void Function(UnclearEntry entry) onOpen}) {
   return showModalBottomSheet<void>(
     context: context, isScrollControlled: true, useSafeArea: true, showDragHandle: true,
-    backgroundColor: Theme.of(context).brightness == Brightness.dark ? const Color(0xff15191e) : Colors.white,
+    backgroundColor: Look(context).desktop ? Colors.black : Theme.of(context).brightness == Brightness.dark ? const Color(0xff15191e) : Colors.white,
     builder: (sheet) => StatefulBuilder(builder: (sheet, update) {
       final look = Look(sheet), open = entries.where((entry) => clarity(entry.id) == Clarity.unclear).length;
       // The button stands above the navigation bar of the phone.

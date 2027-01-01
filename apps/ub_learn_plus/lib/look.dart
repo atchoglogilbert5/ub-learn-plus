@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:ub_ui/ub_ui.dart';
 
 /// Colours of the tests.
@@ -10,15 +11,16 @@ class Look {
   Color get muted => dark ? const Color(0xffa3adb8) : const Color(0xff5b6875);
   Color get accent => dark ? const Color(0xff38bdf8) : const Color(0xff0369a1);
   Color get onAccent => dark ? Colors.black : Colors.white;
-  Color get line => dark ? const Color(0xff1c4453) : const Color(0xffc5d5df);
+  bool get desktop => defaultTargetPlatform == TargetPlatform.windows;
+  Color get line => desktop ? const Color(0xff303030) : dark ? const Color(0xff1c4453) : const Color(0xffc5d5df);
   Color get outline => dark ? const Color(0xff2b5566) : const Color(0xff8ea6b5);
-  Color get selected => dark ? const Color(0xff06222f) : const Color(0xffe0f2fe);
+  Color get selected => desktop ? Colors.black : dark ? const Color(0xff06222f) : const Color(0xffe0f2fe);
   Color get done => dark ? const Color(0xff4ade80) : const Color(0xff15803d);
   Color get wrong => dark ? const Color(0xfffdba74) : const Color(0xffb45309);
   Color get danger => dark ? const Color(0xfff87171) : const Color(0xffc81e1e);
-  Color get dangerBackground => dark ? const Color(0xff2a0a0a) : const Color(0xfffff0f0);
-  Color get doneBackground => dark ? const Color(0xff06210f) : const Color(0xfff0fdf4);
-  Color get wrongBackground => dark ? const Color(0xff2a1505) : const Color(0xfffff3e6);
+  Color get dangerBackground => desktop ? Colors.black : dark ? const Color(0xff2a0a0a) : const Color(0xfffff0f0);
+  Color get doneBackground => desktop ? Colors.black : dark ? const Color(0xff06210f) : const Color(0xfff0fdf4);
+  Color get wrongBackground => desktop ? Colors.black : dark ? const Color(0xff2a1505) : const Color(0xfffff3e6);
 }
 
 class StudyButton extends StatelessWidget {

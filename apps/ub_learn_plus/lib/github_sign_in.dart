@@ -1,4 +1,5 @@
 import 'github_browser.dart';
+import 'windows_auth.dart';
 import 'package:flutter_web_auth_2/flutter_web_auth_2.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
@@ -21,6 +22,7 @@ class GithubSignInDialog extends StatefulWidget {
 class _GithubSignInDialogState extends State<GithubSignInDialog> {
   final _client = http.Client();
   GithubDeviceGrant? _grant;
+  WindowsAuthCallback? _windows;
   String? _error;
   bool _cancelled = false;
 
@@ -34,9 +36,11 @@ class _GithubSignInDialogState extends State<GithubSignInDialog> {
 
   Future<void> _authorize() async {
     try {
-      if (authOrigin.isNotEmpty && defaultTargetPlatform == TargetPlatform.android) {
+      if (authOrigin.isNotEmpty && (defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.windows)) {
         final browser = BrowserAuth(_client);
-        final result = await FlutterWebAuth2.authenticate(
+        final result = defaultTargetPlatform == TargetPlatform.windows
+          ? (await (_windows = WindowsAuthCallback()).open(browser.authorize)).toString()
+          : await FlutterWebAuth2.authenticate(
           url: browser.authorize.toString(),
           callbackUrlScheme: callbackScheme,
         );
@@ -89,6 +93,7 @@ class _GithubSignInDialogState extends State<GithubSignInDialog> {
   @override
   void dispose() {
     _cancelled = true;
+    _windows?.cancel();
     _client.close();
     super.dispose();
   }

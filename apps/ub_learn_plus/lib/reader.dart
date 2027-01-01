@@ -229,12 +229,19 @@ class ReadingScreen extends StatefulWidget {
   final bool visible;
   // Whether the app begins with this page. Until the progress is there it shows the book from outside.
   final bool atStart;
-  const ReadingScreen(this.script, {super.key, this.review, this.reviewBlock, this.visible = true, this.atStart = false});
+  final bool desktop, desktopOutline;
+  final double desktopOutlineWidth;
+  final ValueNotifier<int>? desktopSheet;
+  final ValueChanged<double>? onResizeOutline;
+  final VoidCallback? onHideOutline;
+  const ReadingScreen(this.script, {super.key, this.review, this.reviewBlock, this.visible = true, this.atStart = false,
+    this.desktop = false, this.desktopOutline = false, this.desktopOutlineWidth = 300,
+    this.desktopSheet, this.onResizeOutline, this.onHideOutline});
   @override
-  State<ReadingScreen> createState() => _ReadingScreenState();
+  State<ReadingScreen> createState() => ReadingScreenState();
 }
 
-class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserver {
+class ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserver {
   static const blue = Color(0xff38bdf8);
   late final _Index _index = _Index.of(widget.script);
   late final List<_Entry> _entries = _index.entries;
@@ -262,6 +269,26 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
   ({int? section})? _skippedTo;
   Timer? _saveTimer;
   bool _restoring = true, _scheduled = false;
+  int? _pendingDesktopSheet;
+  void desktopGoToSheet(int sheet) {
+    if (sheet < 0 || sheet >= widget.script.sheets.length) return;
+    if (_store == null || _restoring) { _pendingDesktopSheet = sheet; return; }
+    _skippedTo = null;
+    final entry = _entries.indexWhere((one) => one.sheet == sheet);
+    if (entry >= 0) _goToPart(_parts.indexWhere((part) => part.entry == entry));
+  }
+  void desktopSearch() => openSearch(context, widget.script, _entries[_parts[_near].entry].lesson);
+  void _reportDesktopSheet() {
+    if (widget.desktop && widget.visible && widget.desktopSheet != null) {
+      widget.desktopSheet!.value = _entries[_parts[_near].entry].sheet;
+    }
+  }
+  void _pendingJump() {
+    if (_pendingDesktopSheet case final sheet?) {
+      _pendingDesktopSheet = null;
+      desktopGoToSheet(sheet);
+    }
+  }
   // Null until loaded. Until "Start reading" is pressed, looking around stores no progress.
   CourseStatus? _status;
   // How each exercise went in the last test of its sheet.
@@ -288,6 +315,7 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
     if (old.visible == widget.visible) return;
     if (widget.visible) {
       UseCounter.open.add(_course.id);
+      if (widget.desktop) { _seen = null; _scheduleUpdate(); }
     } else {
       UseCounter.open.removeAt(UseCounter.open.lastIndexOf(_course.id));
       _saveTimer?.cancel();
@@ -439,11 +467,12 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
     return all <= 0 ? 0 : (above(y.clamp(0, height)) / all).clamp(0.0, 1.0);
   }
   void _updateProgress() {
-    if (!mounted || !_scroll.hasClients || _restoring) return;
+    if (!mounted || !_scroll.hasClients || _restoring || (widget.desktop && !widget.visible)) return;
     final viewport = _box(_viewportKey);
     if (viewport == null || !_scroll.position.hasContentDimensions) return;
     final first = _firstVisible(viewport);
     if (first == null) return;
+    _reportDesktopSheet();
     _markPassed(first);
     // The tests are no reading, so the end is where the script ends, not the final test.
     final end = _topOf(_index.end, viewport);
@@ -523,7 +552,9 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
       }
       _restoring = false;
       _progress.value = target;
+      _reportDesktopSheet();
       _saveProgress();
+      _pendingJump();
       _scheduleUpdate();
     });
   }
@@ -549,6 +580,8 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _restoring = false;
+      _reportDesktopSheet();
+      _pendingJump();
       _scheduleUpdate();
     });
   }
@@ -630,6 +663,78 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
     });
   }
 
+  Widget _desktopHeader(Color accent, Color ink) => ValueListenableBuilder<double>(
+    valueListenable: _progress, builder: (context, progress, _) {
+      final script = widget.script, sheet = _entries[_parts[_near].entry].sheet;
+      final share = conceptsOf(script).isEmpty ? progress : reachOf(script, _marks).done;
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 20), height: 43,
+        decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xff303030)))),
+        child: Row(children: [
+          if (ModalRoute.canPopOf(context) ?? false) BackButton(color: ink),
+          Expanded(child: Text('${_course.title}  /  ${script.heading} ${script.numberOf(sheet)}',
+            maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: accent, fontSize: 13))),
+          Text('${(share * 100).round()}%', style: TextStyle(color: accent, fontSize: 12)),
+          IconButton(tooltip: 'Contents and review', onPressed: _openContents, icon: const Icon(Icons.list, size: 19)),
+          IconButton(tooltip: 'Auto scroll', onPressed: () => setState(() => _auto.value = !_auto.value),
+            icon: Icon(_auto.value ? Icons.pause : Icons.keyboard_double_arrow_down, size: 19, color: _auto.value ? accent : ink)),
+        ]),
+      );
+    });
+
+  Widget _desktopContents(Color accent, Color ink) => ValueListenableBuilder<double>(
+    valueListenable: _progress, builder: (context, _, _) {
+      final script = widget.script, entry = _entries[_parts[_near].entry], sheet = script.sheets[entry.sheet];
+      final all = conceptsIn(script, script.numberOf(entry.sheet));
+      final clear = all.where((id) => clarityOf(_marks[id]) == Clarity.clear).length;
+      Widget row(String title, VoidCallback action, {bool active = false, int indent = 0, String? mark}) {
+        final state = mark == null ? null : clarityOf(_marks[mark]);
+        return InkWell(onTap: action, hoverColor: Colors.transparent, child: Container(
+          decoration: BoxDecoration(border: Border(left: BorderSide(color: active ? accent : Colors.transparent, width: 2))),
+          padding: EdgeInsets.fromLTRB(12 + indent * 9.0, 7, 9, 7),
+          child: Row(children: [
+            Expanded(child: MathText(title, style: TextStyle(color: active ? accent : ink, fontSize: 13, height: 1.35))),
+            if (state == Clarity.clear) const Icon(Icons.check_circle_outline, color: Color(0xff4ade80), size: 15)
+            else if (state == Clarity.unclear) Icon(Icons.error_outline, color: Look(context).danger, size: 15)
+            else if (state == Clarity.open) const Icon(Icons.radio_button_unchecked, color: Color(0xff777777), size: 14),
+          ]),
+        ));
+      }
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Padding(padding: const EdgeInsets.fromLTRB(14, 6, 4, 6), child: Row(children: [
+          Expanded(child: Text('Contents', style: TextStyle(color: accent, fontWeight: FontWeight.w600, fontSize: 17))),
+          IconButton(tooltip: 'Hide contents', onPressed: widget.onHideOutline, icon: const Icon(Icons.chevron_right, size: 19)),
+        ])),
+        const Divider(height: 1, color: Color(0xff303030)),
+        Expanded(child: ListView(padding: const EdgeInsets.symmetric(vertical: 9), children: [
+          Padding(padding: const EdgeInsets.fromLTRB(14, 0, 10, 10), child: Text(sheet.title, style: TextStyle(color: ink, fontWeight: FontWeight.w600, fontSize: 14))),
+          for (final lesson in sheet.lessons) ...[
+            row('${lesson.shown}  ${lesson.title}', () {
+              final target = _entries.indexWhere((one) => one.lesson == lesson);
+              if (target >= 0) { _skippedTo = null; _goToPart(_parts.indexWhere((part) => part.entry == target)); }
+            }, active: entry.lesson == lesson),
+            if (entry.lesson == lesson) ...[
+              for (final block in lesson.general.whereType<HeadingBlock>())
+                row('${lesson.shown}.${block.position}  ${block.title}', () => _goToMark(block.id),
+                  indent: block.level, mark: lesson.concepts.contains(block) ? block.id : null),
+              if (lesson.worked != null) row('Worked example', () => _goToMark(workedId(lesson)), indent: 1, mark: workedId(lesson)),
+            ],
+          ],
+          if (widget.review == null) ...[
+            const Divider(height: 18, color: Color(0xff303030)),
+            row('Section test', () => _goToTest(script.numberOf(entry.sheet))),
+            row('Final test', () => _goToTest(null)),
+            row('All contents and review', _openContents),
+          ],
+        ])),
+        if (all.isNotEmpty) Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text('Section progress  $clear / ${all.length}', style: TextStyle(color: ink, fontSize: 12)),
+          const SizedBox(height: 7),
+          LinearProgressIndicator(value: clear / all.length, minHeight: 4, backgroundColor: const Color(0xff303030), color: accent),
+        ])),
+      ]);
+    });
+
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
@@ -665,8 +770,8 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
         ),
       ),
       body: GithubRefresh(atStart: widget.atStart, afterRefresh: () async => _refreshStatus(), background: background, builder: (context, physics) => SafeArea(
-        child: Column(children: [
-          SizedBox(width: double.infinity, height: 80, child: Stack(alignment: Alignment.center, children: [
+        child: Row(children: [Expanded(child: Column(children: [
+          if (widget.desktop) _desktopHeader(accent, ink) else SizedBox(width: double.infinity, height: 80, child: Stack(alignment: Alignment.center, children: [
           ValueListenableBuilder<double>(
             valueListenable: _progress,
             builder: (context, progress, _) {
@@ -721,6 +826,17 @@ class _ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserv
               ),
             )),
           ),
+        ])),
+        if (widget.desktop && widget.desktopOutline) ...[
+          MouseRegion(cursor: SystemMouseCursors.resizeColumn, child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onHorizontalDragUpdate: (event) => widget.onResizeOutline?.call(event.delta.dx),
+            child: const SizedBox(width: 5, child: Center(child: VerticalDivider(width: 1, color: Color(0xff303030)))),
+          )),
+          LayoutBuilder(builder: (context, constraints) => SizedBox(
+            width: math.min(widget.desktopOutlineWidth, screen.width * .32),
+            child: _desktopContents(accent, ink))),
+        ],
         ]),
       )),
       ),
@@ -776,7 +892,7 @@ class _LessonView extends StatelessWidget {
     }
     if (_hasTopics(of)) {
       add((context, view, ink, dark) {
-        final accent = dark ? _ReadingScreenState.blue : const Color(0xff0369a1);
+        final accent = dark ? ReadingScreenState.blue : const Color(0xff0369a1);
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [view._unit(ink, accent), view._contents(context, ink, accent)]);
       });
     }
@@ -841,13 +957,13 @@ class _LessonView extends StatelessWidget {
         Text('${script.heading.toUpperCase()} ${script.numberOf(entry.sheet)}', style: TextStyle(color: ink,
           fontWeight: FontWeight.w800, letterSpacing: 1.0, fontSize: 12)),
         const SizedBox(height: 8),
-        Text(script.sheets[entry.sheet].title, style: TextStyle(color: ink, fontSize: 27, fontWeight: FontWeight.w800)),
+        Text(script.sheets[entry.sheet].title, style: TextStyle(color: defaultTargetPlatform == TargetPlatform.windows ? accent : ink, fontSize: 27, fontWeight: FontWeight.w800)),
       ]),
     );
   }
 
   Widget _header(BuildContext context, Color ink, bool dark) {
-    final accent = dark ? _ReadingScreenState.blue : const Color(0xff0369a1);
+    final accent = dark ? ReadingScreenState.blue : const Color(0xff0369a1);
     Widget title(Color color) => Text(lesson.title,
       style: TextStyle(fontSize: _depth > 2 ? 20 : 23, height: 1.25, fontWeight: FontWeight.w800, color: color));
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -865,7 +981,7 @@ class _LessonView extends StatelessWidget {
       ]),
       const SizedBox(height: 5),
       // In an exercise course only the concepts below it and the worked example are marked.
-      if (lesson.page == null) title(ink) else _marked(context, titleId(lesson), ink, title),
+      if (lesson.page == null) title(defaultTargetPlatform == TargetPlatform.windows ? accent : ink) else _marked(context, titleId(lesson), ink, title),
       const SizedBox(height: 10),
     ]);
   }
@@ -908,7 +1024,7 @@ class _LessonView extends StatelessWidget {
 
   // What the page of the lecture says, below the name of the page.
   Widget _slide(BuildContext context, Color ink, bool dark) {
-    final accent = dark ? _ReadingScreenState.blue : const Color(0xff0369a1);
+    final accent = dark ? ReadingScreenState.blue : const Color(0xff0369a1);
     return Padding(
       padding: const EdgeInsets.only(bottom: 5),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -931,7 +1047,7 @@ class _LessonView extends StatelessWidget {
         part++;
         result.add(Padding(padding: EdgeInsets.only(top: i == 0 ? 0 : 7), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           if (numbered) Padding(padding: const EdgeInsets.only(right: 9), child: Text('${lesson.shown}.$part',
-            style: TextStyle(color: dark ? _ReadingScreenState.blue : const Color(0xff0369a1), fontSize: _textSize, height: 1.65, fontWeight: FontWeight.w700))),
+            style: TextStyle(color: dark ? ReadingScreenState.blue : const Color(0xff0369a1), fontSize: _textSize, height: 1.65, fontWeight: FontWeight.w700))),
           Expanded(child: _block(context, block, ink, dark, next: next, slide: true)),
         ])));
       } else {
@@ -950,8 +1066,8 @@ class _LessonView extends StatelessWidget {
 
   Widget _point(Block block, bool dark, Widget text) => block is! PointBlock ? text : Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
     if (block.number.isEmpty) Container(width: 6, height: 6, margin: const EdgeInsets.fromLTRB(2, 10.5, 10, 0),
-      decoration: BoxDecoration(color: dark ? _ReadingScreenState.blue : const Color(0xff0369a1), shape: BoxShape.circle))
-    else SizedBox(width: 24, child: Text(block.number, style: TextStyle(color: dark ? _ReadingScreenState.blue : const Color(0xff0369a1),
+      decoration: BoxDecoration(color: dark ? ReadingScreenState.blue : const Color(0xff0369a1), shape: BoxShape.circle))
+    else SizedBox(width: 24, child: Text(block.number, style: TextStyle(color: dark ? ReadingScreenState.blue : const Color(0xff0369a1),
       fontSize: _textSize, height: 1.65, fontWeight: FontWeight.w700))),
     Expanded(child: text),
   ]);
@@ -1274,7 +1390,7 @@ class OriginalLink extends StatelessWidget {
   }
   Future<void> _show(BuildContext context) => showModalBottomSheet<void>(
     context: context, isScrollControlled: true, useSafeArea: true, showDragHandle: true,
-    backgroundColor: Theme.of(context).brightness == Brightness.dark ? const Color(0xff15191e) : Colors.white,
+    backgroundColor: Look(context).desktop ? Colors.black : Theme.of(context).brightness == Brightness.dark ? const Color(0xff15191e) : Colors.white,
     builder: (context) {
       final look = Look(context);
       Widget title(String text, double size, Color color) => Semantics(header: true, child: Text(text, style: TextStyle(color: color, fontSize: size, height: 1.4, fontWeight: FontWeight.w700)));

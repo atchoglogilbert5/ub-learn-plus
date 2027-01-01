@@ -57,14 +57,17 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           flutter analyze --no-fatal-infos
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Test desktop navigation
+        working-directory: apps/ub_learn_plus
+        run: flutter test test/desktop_test.dart
       - name: Build Windows x64
         working-directory: apps/ub_learn_plus
         shell: pwsh
         env:
           UB_GITHUB_CLIENT_ID: ${{ vars.UB_GITHUB_CLIENT_ID }}
+          UB_AUTH_ORIGIN: ${{ vars.UB_AUTH_ORIGIN || 'https://ub-learn-plus-auth.atchoglogilbert5.workers.dev' }}
         run: |
-          # Windows uses the existing GitHub device-code flow rather than the Android callback.
-          flutter build windows --release --dart-define="UB_GITHUB_CLIENT_ID=$env:UB_GITHUB_CLIENT_ID"
+          flutter build windows --release --dart-define="UB_GITHUB_CLIENT_ID=$env:UB_GITHUB_CLIENT_ID" --dart-define="UB_AUTH_ORIGIN=$env:UB_AUTH_ORIGIN"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Package complete runnable app
         shell: pwsh
