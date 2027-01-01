@@ -45,6 +45,7 @@ void paintTitleBar(bool dark) {
   try {
     final user = DynamicLibrary.open('user32.dll'), dwm = DynamicLibrary.open('dwmapi.dll');
     final find = user.lookupFunction<IntPtr Function(IntPtr, IntPtr, Pointer<Utf16>, Pointer<Utf16>), int Function(int, int, Pointer<Utf16>, Pointer<Utf16>)>('FindWindowExW');
+    final title = user.lookupFunction<Int32 Function(IntPtr, Pointer<Utf16>), int Function(int, Pointer<Utf16>)>('SetWindowTextW');
     final owner = user.lookupFunction<Uint32 Function(IntPtr, Pointer<Uint32>), int Function(int, Pointer<Uint32>)>('GetWindowThreadProcessId');
     final set = dwm.lookupFunction<Int32 Function(IntPtr, Uint32, Pointer<Uint32>, Uint32), int Function(int, int, Pointer<Uint32>, int)>('DwmSetWindowAttribute');
     using((arena) {
@@ -52,6 +53,7 @@ void paintTitleBar(bool dark) {
       for (var window = find(0, 0, kind, nullptr); window != 0; window = find(0, window, kind, nullptr)) {
         owner(window, value);
         if (value.value != pid) continue;
+        title(window, 'Copilot v4.1.0'.toNativeUtf16(allocator: arena));
         // Dark mode, then the colours of the bar, its text and the border.
         for (final (what, colour) in [(20, dark ? 1 : 0), (35, dark ? 0 : 0xffffff), (36, dark ? 0xffffff : 0), (34, dark ? 0x303030 : 0xdfd5c5)]) { value.value = colour; set(window, what, value, 4); }
       }

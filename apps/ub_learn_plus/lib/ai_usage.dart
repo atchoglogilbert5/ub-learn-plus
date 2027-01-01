@@ -8,6 +8,24 @@ typedef Limit = ({int percent, DateTime? resets});
 typedef PlanUse = ({Limit? hours, Limit? week, DateTime at});
 typedef AiLimits = ({PlanUse? openai, PlanUse? claude});
 
+/// Estimate on the same quota window, only if a fresh sample was observed.
+class RequestUsage {
+  final int? hours, week;
+  final bool local;
+  const RequestUsage({this.hours, this.week, this.local = false});
+  String get label => hours == null ? (week == null ? 'N/A' : '≈${week}%/wk') : '≈${hours}%';
+  String get description => local ? 'Local model: no cloud quota used'
+    : 'Estimated quota change (percentage points), 5h: ${hours ?? 'N/A'}, week: ${week ?? 'N/A'}. Rounded provider readings; concurrent requests may contribute.';
+}
+RequestUsage requestUsage(PlanUse? before, PlanUse? after) {
+  if (before == null || after == null || !after.at.isAfter(before.at)) return const RequestUsage();
+  int? delta(Limit? a, Limit? b) {
+    if (a == null || b == null || a.resets == null || a.resets != b.resets || b.percent < a.percent) return null;
+    return b.percent - a.percent;
+  }
+  return RequestUsage(hours: delta(before.hours, after.hours), week: delta(before.week, after.week));
+}
+
 /// Reads the limits from what Codex and the Claude app already store on this computer. No tokens are read, and nothing is sent.
 /// Neither file is an official interface, so anything unknown is shown as not known and never guessed.
 class AiUsage {

@@ -21,7 +21,12 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(MaterialApp(theme: ThemeData.dark(), home: const DesktopHome()));
     await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('desktop-assignments')), findsOneWidget);
+    await tester.tap(find.byTooltip('Navigation'));
+    await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('desktop-nav-courses')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('desktop-nav-courses')));
+    await tester.pumpAndSettle();
     for (final period in ['Day', 'Week', 'Month']) {
       expect(find.byKey(ValueKey('desktop-mini-stats-$period')), findsOneWidget);
     }
@@ -34,6 +39,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('desktop-tab-mathematik_1')), findsOneWidget);
     expect(find.text('Contents'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('desktop-panel-courses')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('desktop-outline')), findsNothing);
+    expect(find.byKey(const ValueKey('desktop-course-mathematik_1')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('desktop-panel-contents')));
+    await tester.pumpAndSettle();
     final reading = find.descendant(of: find.byKey(const ValueKey('desktop-reader-mathematik_1')),
       matching: find.byType(CustomScrollView));
     final controller = tester.widget<CustomScrollView>(reading).controller!;

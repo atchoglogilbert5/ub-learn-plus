@@ -108,6 +108,13 @@ The button with three vertical dots at the top right opens a menu below it (`mor
 ## Search
 **Search** in the menu of every script opens the search (`search.dart`). It suggests names while typing, in English or German, and never shows a definition: every title of the script and every technical word of the glossary (`concepts` and `suggest` in `script.dart`). The German names are the ones that stand in brackets in the text. The line in front of a name has the colour of its mark. A tap opens the place, and Back leads to the text that was read before.
 
+## Windows workspace (4.1)
+
+- Use the hamburger menu to open Courses, Read, Statistics, or the editable university timetable. The left panel places AI quotas above the scrollable assignment list and study statistics. Course overview and Contents share compact attached tabs on the right.
+- The university schedule is local and editable; the initial timetable is a draft and unconfirmed deadlines have no date. Open the schedule to correct or add dates.
+- The daily timer starts on an explicit keyboard, mouse-click or scroll interaction in the foreground and pauses after 90 seconds of inactivity or focus loss.
+- AI action buttons sit next to the concept check marker on Windows. The existing Keep / Discard review and persisted additions are unchanged. After a successful request the action button shows an estimated 5-hour quota change (weekly in its tooltip); N/A means no newer comparable provider sample was observed. Local model responses use no cloud quota.
+
 ## Windows download
 
 Download the Windows x64 ZIP from the [Windows releases](../../releases?q=Windows). Extract the entire archive and open `Copilot.exe`. The DLLs and data folder must stay beside the executable. Sign in with the GitHub device-code flow to sync with the same private progress repository as Android. Android system notifications and legacy Android SQLite migration are not available on Windows; the learning and performance statistics remain available.

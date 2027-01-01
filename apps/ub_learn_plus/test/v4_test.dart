@@ -218,6 +218,8 @@ void main() {
       await tester.pumpAndSettle();
       await shot('kept');
       expect((find.byKey(const ValueKey('add-example')).evaluate().length, kept.evaluate().length), (0, 1));
+      await tester.tap(find.byTooltip('Navigation'));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('desktop-nav-statistics')));
       await tester.pumpAndSettle();
       await shot('statistics');
@@ -238,6 +240,8 @@ void main() {
       await tester.tap(find.text('Close'));
       await tester.pumpAndSettle();
       expect(Theme.of(tester.element(find.byTooltip('Settings'))).brightness, Brightness.light);
+      await tester.tap(find.byTooltip('Navigation'));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('desktop-nav-read')));
       await tester.pumpAndSettle();
       await shot('light');

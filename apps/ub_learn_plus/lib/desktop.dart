@@ -23,6 +23,7 @@ import 'reader.dart';
 import 'stats.dart';
 import 'status.dart';
 import 'usage.dart';
+import 'university_schedule.dart';
 
 // The colours of the window. The page sets the theme before it builds anything with them.
 bool _dark = true;
@@ -207,14 +208,7 @@ class _DesktopHomeState extends State<DesktopHome> with WidgetsBindingObserver {
   String _group(CourseStatus s) => s == CourseStatus.ready ? 'Can do' : s.label;
   CourseStatus _status(Course c) => _store == null ? (c.hasContent ? CourseStatus.ready : CourseStatus.notReady) : statusOf(c, _store!);
 
-  Widget _sidebar() => ListView(padding: const EdgeInsets.symmetric(vertical: 10), children: [
-    for (final (page, icon) in [(NavPage.courses, Icons.home_outlined), (NavPage.read, Icons.menu_book_outlined), (NavPage.statistics, Icons.bar_chart_outlined)])
-      _row(page == NavPage.courses ? 'Courses' : page.title, icon, () => _nav(page), selected: _page == page, key: ValueKey('desktop-nav-${page.name}')),
-    Divider(color: desktopLine, height: 24),
-    if (_store case final store?) ...[
-      _MiniStatistics(store: store, onOpen: () => _nav(NavPage.statistics)),
-      Divider(color: desktopLine, height: 20),
-    ],
+  Widget _courseTree() => ListView(padding: const EdgeInsets.symmetric(vertical: 6), children: [
     for (final status in CourseStatus.values)
       if (courses.any((c) => _status(c) == status)) ...[
         Padding(padding: const EdgeInsets.fromLTRB(16, 10, 8, 5), child: Text(_group(status), style: TextStyle(fontSize: 12, color: _muted))),
@@ -249,7 +243,7 @@ class _DesktopHomeState extends State<DesktopHome> with WidgetsBindingObserver {
       if (courses.any((c) => _status(c) == status)) ...[
         Padding(padding: const EdgeInsets.only(top: 26, bottom: 10), child: Text(_group(status), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600))),
         for (final c in courses.where((c) => _status(c) == status))
-          InkWell(onTap: c.hasContent ? () => _open(c) : null, child: Padding(padding: const EdgeInsets.symmetric(vertical: 9), child: Row(children: [
+          InkWell(key: ValueKey('desktop-course-${c.id}'), onTap: c.hasContent ? () => _open(c) : null, child: Padding(padding: const EdgeInsets.symmetric(vertical: 9), child: Row(children: [
             ClipRRect(borderRadius: BorderRadius.circular(4), child: Image.asset(c.image, package: contentPackage, width: 90, height: 51, fit: BoxFit.cover)),
             const SizedBox(width: 14),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -278,8 +272,25 @@ class _DesktopHomeState extends State<DesktopHome> with WidgetsBindingObserver {
       ]),
     );
   }
+  Widget _navigationMenu() => PopupMenuButton<String>(
+    tooltip: 'Navigation', icon: Icon(Icons.menu, color: _ink, size: 19),
+    padding: EdgeInsets.zero,
+    onSelected: (choice) { switch (choice) {
+      case 'courses': _nav(NavPage.courses); break;
+      case 'read': _nav(NavPage.read); break;
+      case 'statistics': _nav(NavPage.statistics); break;
+      case 'schedule': unawaited(showUniversitySchedule(context)); break;
+      case 'left': _layout(() => _left = !_left); break;
+    }},
+    itemBuilder: (_) => [
+      for (final page in NavPage.values) PopupMenuItem(value: page.name, key: ValueKey('desktop-nav-${page.name}'), child: Text(page == NavPage.courses ? 'Courses' : page.title)),
+      const PopupMenuItem(value: 'schedule', child: Text('University schedule')),
+      const PopupMenuDivider(),
+      PopupMenuItem(value: 'left', child: Text(_left ? 'Hide left panel' : 'Show left panel')),
+    ],
+  );
   Widget _toolbar(double width) => SizedBox(height: 44, child: Row(children: [
-    _icon(Icons.menu, 'Toggle course sidebar', () => _layout(() => _left = !_left)),
+    SizedBox(width: 38, child: _navigationMenu()),
     _icon(Icons.arrow_back, 'Return to courses', _page == NavPage.courses ? null : () => _nav(NavPage.courses)),
     Expanded(child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
       for (final tab in _tabs) _tab(tab),
@@ -298,17 +309,19 @@ class _DesktopHomeState extends State<DesktopHome> with WidgetsBindingObserver {
 
   Widget _todayTimer(double width) => Tooltip(
     message: 'Study time today',
-    child: Padding(
+    child: Container(
       key: const ValueKey('desktop-today-timer'),
-      padding: const EdgeInsets.symmetric(horizontal: 8),
+      margin: const EdgeInsets.symmetric(horizontal: 5),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+      decoration: BoxDecoration(color: _dark ? const Color(0xff102c3c) : const Color(0xffdbeafe), borderRadius: BorderRadius.circular(4)),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
-        const Icon(Icons.timer_outlined, size: 16),
+        Icon(Icons.timer_outlined, size: 16, color: desktopBlue),
         const SizedBox(width: 6),
         ValueListenableBuilder<int>(valueListenable: UseCounter.today, builder: (_, seconds, _) =>
           Text(width >= 740
             ? 'Today ${seconds ~/ 3600}h ${seconds ~/ 60 % 60}min'
             : '${seconds ~/ 3600}h ${seconds ~/ 60 % 60}m',
-            style: const TextStyle(fontSize: 12))),
+            style: TextStyle(fontSize: 12, color: desktopBlue, fontWeight: FontWeight.w600))),
       ]),
     ),
   );
@@ -361,10 +374,16 @@ class _DesktopHomeState extends State<DesktopHome> with WidgetsBindingObserver {
         Divider(height: 1, color: desktopLine),
         Expanded(child: Row(children: [
           if (_left && wide) ...[
-            SizedBox(width: navWidth, child: Column(children: [
-              Expanded(child: _sidebar()),
-              if (space.maxHeight >= 560) ...[Divider(height: 1, color: desktopLine), const AiUsagePanel()],
-            ])),
+            SizedBox(width: navWidth, child: LayoutBuilder(builder: (context, pane) => Column(children: [
+              const AiUsagePanel(),
+              Divider(height: 1, color: desktopLine),
+              SizedBox(height: math.min(240.0, math.max(80.0, pane.maxHeight * .36)),
+                child: const AssignmentPanel()),
+              Divider(height: 1, color: desktopLine),
+              Expanded(child: ListView(padding: const EdgeInsets.symmetric(vertical: 12), children: [
+                if (_store case final store?) _MiniStatistics(store: store, onOpen: () => _nav(NavPage.statistics)),
+              ])),
+            ]))),
             MouseRegion(cursor: SystemMouseCursors.resizeColumn, child: GestureDetector(
               behavior: HitTestBehavior.opaque,
               onHorizontalDragUpdate: (event) => setState(() => _leftWidth = (_leftWidth + event.delta.dx).clamp(160, 400).toDouble()),
@@ -379,6 +398,7 @@ class _DesktopHomeState extends State<DesktopHome> with WidgetsBindingObserver {
               data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(_zoom)),
               child: ReadingScreen(scripts[tab.course.id]!, key: tab.key, visible: current == _tabs.indexOf(tab) + 2,
                 desktop: true, desktopSheet: tab.sheet, desktopOutline: _right && wide, desktopOutlineWidth: _rightWidth,
+                desktopCourses: _courseTree(),
                 onResizeOutline: (delta) => setState(() => _rightWidth = (_rightWidth - delta).clamp(210, 450).toDouble()),
                 onHideOutline: () => _layout(() => _right = false)),
             ),

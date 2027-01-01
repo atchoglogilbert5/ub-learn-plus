@@ -157,9 +157,9 @@ class _Index {
     for (final (:id, :end) in checks) {
       add(id, parts.indexWhere((part) => part.worked ? workedId(entries[part.entry].lesson) == id : part.block?.id == id), end);
     }
-    if (checks.isEmpty) {
+    {
       for (final (i, entry) in entries.indexed) {
-        if (entry.lesson.page == null) continue;
+        if (result.values.expand((values) => values).any((extra) => parts[extra.from].entry == i)) continue;
         final from = parts.indexWhere((part) => part.entry == i);
         add(titleId(entry.lesson), from, parts.indexWhere((part) => part.entry != i || part.kind != _Kind.text, from));
       }
@@ -266,15 +266,17 @@ class ReadingScreen extends StatefulWidget {
   final ValueNotifier<int>? desktopSheet;
   final ValueChanged<double>? onResizeOutline;
   final VoidCallback? onHideOutline;
+  final Widget? desktopCourses;
   const ReadingScreen(this.script, {super.key, this.review, this.reviewBlock, this.visible = true, this.atStart = false,
     this.desktop = false, this.desktopOutline = false, this.desktopOutlineWidth = 300,
-    this.desktopSheet, this.onResizeOutline, this.onHideOutline});
+    this.desktopSheet, this.onResizeOutline, this.onHideOutline, this.desktopCourses});
   @override
   State<ReadingScreen> createState() => ReadingScreenState();
 }
 
 class ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserver {
   static const blue = Color(0xff38bdf8);
+  bool _showDesktopCourses = false;
   late final _Index _index = _Index.of(widget.script);
   late final List<_Entry> _entries = _index.entries;
   late final List<double> _starts = _index.starts;
@@ -690,7 +692,38 @@ class ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserve
     if (store == null || extras == null) return child;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [child, for (final (:id, :from) in extras) ExtrasPanel(
       key: ValueKey('extras-$id'), store: store, course: _course, place: id, title: _index.titleOf(id, from),
-      toCheck: clarityOf(_marks[id]) == Clarity.unclear, theory: () => _index.theoryOf(from, index))]);
+      toCheck: clarityOf(_marks[id]) == Clarity.unclear, showActions: !widget.desktop, theory: () => _index.theoryOf(from, index))]);
+  }
+
+  Widget? _headingActions(String id) {
+    final store = _store;
+    if (!widget.desktop || store == null || clarityOf(_marks[id]) != Clarity.unclear) return null;
+    for (final entry in _index.extras.entries) {
+      for (final extra in entry.value) {
+        if (extra.id != id) continue;
+        return ExtrasPanel(key: ValueKey('heading-extra-$id'), store: store, course: _course,
+          place: id, title: _index.titleOf(id, extra.from), toCheck: true, actionsOnly: true,
+          theory: () => _index.theoryOf(extra.from, entry.key));
+      }
+    }
+    return null;
+  }
+
+  void _explainSelection(int index, String passage, String selected) {
+    final store = _store;
+    if (store == null || selected.trim().isEmpty) return;
+    final options = [for (final entry in _index.extras.entries) for (final extra in entry.value)
+      if (_parts[extra.from].entry == _parts[index].entry) (id: extra.id, from: extra.from, last: entry.key)];
+    if (options.isEmpty) return;
+    options.sort((a, b) {
+      int distance(({String id, int from, int last}) value) => index < value.from ? value.from - index : index > value.last ? index - value.last : 0;
+      final order = distance(a).compareTo(distance(b));
+      return order != 0 ? order : (a.last - a.from).compareTo(b.last - b.from);
+    });
+    final own = options.first;
+    unawaited(explainSelectedText(context, store: store, course: _course, place: own.id,
+      title: _index.titleOf(own.id, own.from), theory: () => 'Current passage:\n$passage\n\n${_index.theoryOf(own.from, own.last)}',
+      selected: selected));
   }
 
   Widget _item(int index, Color ink, Color accent) {
@@ -713,7 +746,7 @@ class ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserve
           constraints: const BoxConstraints(maxWidth: 760),
           child: SizedBox(width: double.infinity, child: Align(alignment: Alignment.topLeft, heightFactor: 1,
             child: _withExtras(index, _LessonView(index: _index, entry: _entries[part.entry], part: part,
-              attempt: _attempts[_entries[part.entry].lesson.number], marks: _marks, onMark: _setMarks, onToggle: _toggleMark)))),
+              attempt: _attempts[_entries[part.entry].lesson.number], marks: _marks, onMark: _setMarks, onToggle: _toggleMark, actionsFor: _headingActions, explainSelection: widget.desktop && _store != null ? (passage, selected) => _explainSelection(index, passage, selected) : null)))),
         )),
       ),
     });
@@ -741,6 +774,30 @@ class ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserve
       );
     });
 
+  Widget _desktopPanelTabs(BuildContext context, Color accent, Color ink) {
+    final line = Look(context).line;
+    Widget tab(String text, bool course) {
+      final selected = course == _showDesktopCourses;
+      return InkWell(
+        key: ValueKey('desktop-panel-${text.toLowerCase()}'),
+        onTap: () => setState(() => _showDesktopCourses = course),
+        child: Container(height: 26, alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          decoration: BoxDecoration(border: selected
+            ? Border(top: BorderSide(color: line), left: BorderSide(color: line), right: BorderSide(color: line))
+            : Border(bottom: BorderSide(color: line))),
+          child: Text(text, style: TextStyle(fontSize: 12, color: selected ? accent : Look(context).muted))),
+      );
+    }
+    return Padding(padding: const EdgeInsets.only(top: 5, left: 7), child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+      tab('Contents', false),
+      if (widget.desktopCourses != null) tab('Courses', true),
+      Expanded(child: Container(height: 1, color: line)),
+      InkWell(onTap: widget.onHideOutline, child: Container(height: 26, width: 28,
+        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: line))),
+        child: Icon(Icons.chevron_right, size: 15, color: ink))),
+    ]));
+  }
   Widget _desktopContents(Color accent, Color ink) => ValueListenableBuilder<double>(
     valueListenable: _progress, builder: (context, _, _) {
       final script = widget.script, entry = _entries[_parts[_near].entry], sheet = script.sheets[entry.sheet];
@@ -832,11 +889,10 @@ class ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserve
         return children;
       }
       return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Padding(padding: const EdgeInsets.fromLTRB(14, 6, 4, 6), child: Row(children: [
-          Expanded(child: Text('Contents', style: TextStyle(color: accent, fontWeight: FontWeight.w600, fontSize: 17))),
-          IconButton(tooltip: 'Hide contents', onPressed: widget.onHideOutline, icon: const Icon(Icons.chevron_right, size: 19)),
-        ])),
-        Divider(height: 1, color: Look(context).line),
+        _desktopPanelTabs(context, accent, ink),
+        if (_showDesktopCourses && widget.desktopCourses != null)
+          Expanded(child: widget.desktopCourses!)
+        else ...[
         Expanded(child: ListView(key: const ValueKey('desktop-outline'), padding: const EdgeInsets.symmetric(vertical: 9), children: [
           Padding(padding: const EdgeInsets.fromLTRB(14, 0, 10, 10), child: Text(sheet.title, style: TextStyle(color: ink, fontWeight: FontWeight.w600, fontSize: 14))),
           for (final lesson in sheet.lessons) ...lessonRows(lesson),
@@ -852,6 +908,7 @@ class ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserve
           const SizedBox(height: 7),
           LinearProgressIndicator(value: clear / all.length, minHeight: 4, backgroundColor: Look(context).line, color: accent),
         ])),
+        ],
       ]);
     });
 
@@ -989,7 +1046,9 @@ class _LessonView extends StatelessWidget {
   final Map<String, Marks> marks;
   final MarkCallback onMark;
   final void Function(String) onToggle;
-  const _LessonView({required this.index, required this.entry, required this.part, required this.attempt, required this.marks, required this.onMark, required this.onToggle});
+  final Widget? Function(String)? actionsFor;
+  final void Function(String passage, String selected)? explainSelection;
+  const _LessonView({required this.index, required this.entry, required this.part, required this.attempt, required this.marks, required this.onMark, required this.onToggle, this.actionsFor, this.explainSelection});
   Lesson get lesson => entry.lesson;
 
   /// The parts of a lesson in the order of the page.
@@ -1137,6 +1196,7 @@ class _LessonView extends StatelessWidget {
         decoration: BoxDecoration(border: Border(left: BorderSide(color: color ?? look.line, width: 4))),
         child: title(color ?? ink),
       )),
+      if (actionsFor?.call(id) case final actions?) Flexible(flex: 2, child: Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: actions)),
       ClarityDot(clarity, (chosen) => onMark(id, switch (chosen) {
         Clarity.open => noMarks, Clarity.unclear => (red: const [[0, 1]], green: const []), Clarity.clear => (red: const [], green: const [[0, 1]]),
       }), key: ValueKey('dot-$id')),
@@ -1210,6 +1270,7 @@ class _LessonView extends StatelessWidget {
           own: index.script.partOf(block),
           onTerm: links ? (term) => _explain(context, terms, term) : null,
           onMark: (marks) => onMark(id, marks),
+          onExplain: explainSelection == null ? null : (selected) => explainSelection!(text, selected),
         )),
         MathBlock(:final tex, :final important) => _Formula(expression: tex, important: important, clarity: clarityOf(marks[id]), onTap: () => onToggle(id)),
         CodeBlock(:final code, :final highlighted) => _Code(key: ValueKey(id), code: code, highlighted: highlighted,
@@ -1257,8 +1318,9 @@ class _LinkedTheory extends StatefulWidget {
   // The part of the theory in which the text stands. A term that is explained right here is no link.
   final TheoryPart? own;
   final ValueChanged<Marks> onMark;
+  final ValueChanged<String>? onExplain;
   const _LinkedTheory({super.key, required this.index, required this.text, required this.ink, required this.dark, this.bold = false,
-    required this.marks, this.onTerm, this.own, required this.onMark});
+    required this.marks, this.onTerm, this.own, required this.onMark, this.onExplain});
   @override
   State<_LinkedTheory> createState() => _LinkedTheoryState();
 }
@@ -1331,8 +1393,24 @@ class _LinkedTheoryState extends State<_LinkedTheory> {
     }
     return TextSpan(style: TextStyle(color: widget.ink, fontSize: size, height: 1.65, fontWeight: widget.bold ? FontWeight.w600 : null), children: spans);
   }
+  String _selected(List<int> range) {
+    final out = StringBuffer();
+    var offset = 0;
+    for (final piece in _piecesFor(widget.text)) {
+      switch (piece) {
+        case TextPiece(:final text):
+          final start = (range[0] - offset).clamp(0, text.length).toInt(), end = (range[1] - offset).clamp(0, text.length).toInt();
+          if (end > start) out.write(text.substring(start, end));
+          offset += text.length;
+        case TexPiece(:final tex):
+          if (range[0] <= offset && offset <= range[1]) out.write('\$$tex\$');
+      }
+    }
+    return out.toString().trim();
+  }
   @override
   Widget build(BuildContext context) => Highlighter(marks: widget.marks, onMarks: widget.onMark, text: _linkedSpan,
+    onExplain: widget.onExplain == null ? null : (range) { final selected = _selected(range); if (selected.isNotEmpty) widget.onExplain!(selected); },
     // Lines that hold only maths stay as high as the others.
     strut: const StrutStyle(fontSize: _textSize, height: 1.65));
 }

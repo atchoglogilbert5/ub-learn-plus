@@ -14,7 +14,8 @@ class Highlighter extends StatefulWidget {
   /// The text with its marks, and with the range that is being changed, which can be green.
   final TextSpan Function(Marks marks, List<int>? held, bool green) text;
   final StrutStyle strut;
-  const Highlighter({super.key, required this.marks, required this.onMarks, required this.text, required this.strut});
+  final ValueChanged<List<int>>? onExplain;
+  const Highlighter({super.key, required this.marks, required this.onMarks, required this.text, required this.strut, this.onExplain});
   @override
   State<Highlighter> createState() => _HighlighterState();
 }
@@ -35,6 +36,8 @@ class _HighlighterState extends State<Highlighter> {
   Offset _from = Offset.zero, _to = Offset.zero, _grab = Offset.zero, _down = Offset.zero;
   double _edge = 0;
   bool _above = false;
+  Offset? _mouseStart;
+  bool _mouseSelecting = false;
 
   RenderParagraph get _paragraph => _key.currentContext!.findRenderObject()! as RenderParagraph;
   // In the paragraph each formula counts as one character.
@@ -165,7 +168,7 @@ class _HighlighterState extends State<Highlighter> {
       // The handles end where the page ends.
       Positioned(left: 0, right: 0, top: _edge, bottom: 0, child: ClipRect(child: Stack(children: [_handle(true), _handle(false)]))),
       Positioned(left: 12, right: 12, top: _above ? _edge + 8 : null, bottom: _above ? null : 12 + edges.bottom, child: Center(heightFactor: 1, child: TapRegion(groupId: this,
-        child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 440), child: Material(
+        child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: widget.onExplain == null ? 440 : 580), child: Material(
           key: const ValueKey('mark-bar'), elevation: 8,
           color: look.dark ? const Color(0xff1c2127) : Colors.white,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: color.withValues(alpha: .6))),
@@ -177,6 +180,10 @@ class _HighlighterState extends State<Highlighter> {
                   padding: const EdgeInsets.symmetric(horizontal: 8), minimumSize: const Size(0, 48), shape: shape), child: FittedBox(fit: BoxFit.scaleDown, child: label('! Not clear', null)))
               : FilledButton(key: const ValueKey('mark-turn'), onPressed: _turn, style: FilledButton.styleFrom(backgroundColor: look.done, foregroundColor: onColor,
                   padding: const EdgeInsets.symmetric(horizontal: 8), minimumSize: const Size(0, 48), shape: shape), child: FittedBox(fit: BoxFit.scaleDown, child: ClearLabel('Clear now', color: onColor, size: 16)))),
+            if (widget.onExplain != null) TextButton.icon(key: const ValueKey('explain-selection'),
+              onPressed: () { final range = List<int>.of(_held!); _close(); widget.onExplain!(range); },
+              icon: Icon(Icons.auto_awesome_outlined, size: 15, color: look.accent), label: const Text('Explain selection'),
+              style: TextButton.styleFrom(foregroundColor: look.accent, padding: const EdgeInsets.symmetric(horizontal: 6))),
             TextButton(onPressed: () { widget.onMarks(_others); _close(); },
               style: TextButton.styleFrom(foregroundColor: look.ink, minimumSize: const Size(64, 48)), child: const Text('Delete')),
             const SizedBox(width: 4),
@@ -197,7 +204,20 @@ class _HighlighterState extends State<Highlighter> {
       // Scrolling is no tap: the red words stay open then.
       onTapOutside: (event) => _down = event.position,
       onTapUpOutside: (event) { if ((event.position - _down).distance < kTouchSlop) _close(); },
-      child: OverlayPortal(controller: _portal, overlayChildBuilder: _tools, child: GestureDetector(
+      child: OverlayPortal(controller: _portal, overlayChildBuilder: _tools, child: Listener(
+        onPointerDown: (event) { if (widget.onExplain != null && event.kind == PointerDeviceKind.mouse && event.buttons == kPrimaryMouseButton) { _mouseStart = event.position; _mouseSelecting = false; } },
+        onPointerMove: (event) {
+          final start = _mouseStart;
+          if (start == null || event.kind != PointerDeviceKind.mouse || event.buttons != kPrimaryMouseButton) return;
+          if (!_mouseSelecting && (event.position - start).distance > kTouchSlop) { _mouseSelecting = true; _hold(_wordAt(_paragraph.globalToLocal(start))); }
+          if (_mouseSelecting && _held != null) {
+            final word = _wordAt(_paragraph.globalToLocal(event.position));
+            _change([math.min(_first[0], word[0]), math.max(_first[1], word[1])]);
+          }
+        },
+        onPointerUp: (_) { if (_mouseSelecting && _held != null) _store(); _mouseStart = null; _mouseSelecting = false; },
+        onPointerCancel: (_) { _mouseStart = null; _mouseSelecting = false; },
+        child: GestureDetector(
         onLongPressStart: (details) { Feedback.forLongPress(context); _hold(_wordAt(details.localPosition)); _store(); },
         // Without lifting the finger more words are taken.
         onLongPressMoveUpdate: (details) {
@@ -208,7 +228,7 @@ class _HighlighterState extends State<Highlighter> {
         onLongPressEnd: (_) { if (_held != null) _store(); },
         onTapUp: held == null && widget.marks.red.isEmpty && widget.marks.green.isEmpty ? null : (details) => _tap(details.localPosition),
         child: held == null ? text : CompositedTransformTarget(link: _link, child: text),
-      )),
+      ))),
     );
   }
 }

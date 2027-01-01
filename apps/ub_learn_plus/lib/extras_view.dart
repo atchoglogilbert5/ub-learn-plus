@@ -6,6 +6,7 @@ import 'package:ub_content/ub_content.dart';
 import 'package:ub_ui/ub_ui.dart';
 import 'ai_engine.dart';
 import 'ai_status.dart';
+import 'ai_usage.dart';
 import 'extras.dart';
 import 'look.dart';
 import 'progress_store.dart';
@@ -19,7 +20,9 @@ class _Draft extends ChangeNotifier {
   String question = '', error = '', sofar = '';
   ({String text, String by})? result;
   bool asking = false;
+  final usageEstimates = <ExtraKind, RequestUsage>{};
 
+  Future<PlanUse?> _snapshot() async { try { return (await AiUsage.read()).openai; } catch (_) { return null; } }
   Future<void> write(ExtraKind kind, String Function(ExtraKind kind, String question) prompt, [String question = '']) async {
     job?.cancel();
     final own = job = AiJob();
@@ -32,11 +35,20 @@ class _Draft extends ChangeNotifier {
     asking = false;
     notifyListeners();
     try {
+      final before = await _snapshot();
+      if (job != own) return;
       final answer = await AiEngine.write(prompt(kind, question), own);
       if (job != own) return;
       if (answer.text.trim().isEmpty) throw const AiException('Empty answer. Try again.');
       if (kind == ExtraKind.diagram && FlowChart.parse(answer.text) == null) throw const AiException('This was no diagram. Try again.');
       result = answer;
+      if (answer.by.toLowerCase().contains('codex')) {
+        final after = await _snapshot();
+        if (job != own) return;
+        usageEstimates[kind] = requestUsage(before, after);
+      } else {
+        usageEstimates[kind] = const RequestUsage(hours: 0, week: 0, local: true);
+      }
     } on AiException catch (problem) {
       if (job != own) return;
       error = own.cancelled ? '' : problem.message;
@@ -59,14 +71,35 @@ class _Draft extends ChangeNotifier {
   void ask() { asking = !asking; error = ''; notifyListeners(); }
 }
 
+/// Start a contextual question without changing the saved study text.
+Future<void> explainSelectedText(BuildContext context, {required ProgressStore store, required Course course,
+  required String place, required String title, required String Function() theory, required String selected}) async {
+  if (!AiEngine.available) {
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(const SnackBar(content: Text('AI is not available on this device.')));
+    return;
+  }
+  final draft = _Draft.of('${course.id}/$place');
+  final question = 'Explain what “$selected” means specifically in this passage. Clarify why it matters here, rather than giving only a generic definition.';
+  if (draft.job == null && draft.result == null && !draft.asking) {
+    unawaited(draft.write(ExtraKind.question, (kind, question) => promptFor(kind, course: course.title, title: title,
+      theory: theory(), question: question, additions: store.extrasOf(course, place).map((entry) => entry.value)), question));
+  }
+  await showDialog<void>(context: context, builder: (context) => AlertDialog(
+    title: const Text('Explain selection'),
+    content: SizedBox(width: 540, child: SingleChildScrollView(child: ExtrasPanel(store: store, course: course,
+      place: place, title: title, toCheck: true, theory: theory, showActions: false))),
+    actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close'))],
+  ));
+}
+
 /// Below a concept: what was added to it, and while it is to check the four buttons to add more.
 class ExtrasPanel extends StatefulWidget {
   final ProgressStore store;
   final Course course;
   final String place, title;
-  final bool toCheck;
+  final bool toCheck, actionsOnly, showActions;
   final String Function() theory;
-  const ExtrasPanel({super.key, required this.store, required this.course, required this.place, required this.title, required this.toCheck, required this.theory});
+  const ExtrasPanel({super.key, required this.store, required this.course, required this.place, required this.title, required this.toCheck, required this.theory, this.actionsOnly = false, this.showActions = true});
   @override
   State<ExtrasPanel> createState() => _ExtrasPanelState();
 }
@@ -90,6 +123,7 @@ class _ExtrasPanelState extends State<ExtrasPanel> {
     unawaited(widget.store.addExtra(widget.course, (place: widget.place, kind: _draft.kind!, question: _draft.question, text: result.text, by: result.by, updated: 0)));
     _draft.clear();
   }
+
   void _delete(String key, Extra one) {
     unawaited(widget.store.setExtraText(widget.course, key, ''));
     ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text('${one.kind.title} removed'),
@@ -103,7 +137,20 @@ class _ExtrasPanelState extends State<ExtrasPanel> {
   Widget build(BuildContext context) => ListenableBuilder(listenable: Listenable.merge([_draft, widget.store.extrasRevision]), builder: (context, _) {
     final look = Look(context), kept = widget.store.extrasOf(widget.course, widget.place), result = _draft.result, busy = _draft.job != null;
     final edit = widget.toCheck && AiEngine.available;
-    if (kept.isEmpty && !edit) return const SizedBox.shrink();
+    Widget buttons({bool compact = false}) => Wrap(alignment: compact ? WrapAlignment.end : WrapAlignment.start,
+      spacing: compact ? 4 : 8, runSpacing: 4, children: [for (final kind in ExtraKind.values)
+        OutlinedButton.icon(
+          key: ValueKey('add-${kind.name}'), onPressed: busy ? null : kind == ExtraKind.question ? _draft.ask : () => unawaited(_draft.write(kind, _prompt)),
+          icon: Icon(_icon(kind), size: compact ? 13 : 16, color: busy ? look.muted : look.accent), label: Tooltip(
+            message: _draft.usageEstimates[kind]?.description ?? kind.button,
+            child: Text('${kind.button}${_draft.usageEstimates[kind] == null ? '' : ' ${_draft.usageEstimates[kind]!.label}'}')),
+          style: OutlinedButton.styleFrom(foregroundColor: look.ink, side: BorderSide(color: look.line),
+            tapTargetSize: compact ? MaterialTapTargetSize.shrinkWrap : MaterialTapTargetSize.padded,
+            padding: EdgeInsets.symmetric(horizontal: compact ? 5 : 8), minimumSize: Size(0, compact ? 25 : 36),
+            textStyle: TextStyle(fontSize: compact ? 11 : 13), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4))))]);
+    if (widget.actionsOnly) return edit ? buttons(compact: true) : const SizedBox.shrink();
+    final reviewing = busy || _draft.asking || result != null || _draft.error.isNotEmpty;
+    if (kept.isEmpty && !reviewing && !(edit && widget.showActions)) return const SizedBox.shrink();
     Widget head(ExtraKind kind, String by, [Widget? action]) => Row(children: [
       Icon(_icon(kind), size: 16, color: look.accent), const SizedBox(width: 7),
       Text(kind.title, style: TextStyle(color: look.accent, fontSize: 14, fontWeight: FontWeight.w700)), const SizedBox(width: 8),
@@ -115,12 +162,8 @@ class _ExtrasPanelState extends State<ExtrasPanel> {
         if (one.question.isNotEmpty) asked(one.question),
         ExtraBody(one.kind, one.text),
       ])),
-      if (edit) ...[
-        Wrap(spacing: 8, runSpacing: 8, children: [for (final kind in ExtraKind.values) OutlinedButton.icon(
-          key: ValueKey('add-${kind.name}'), onPressed: busy ? null : kind == ExtraKind.question ? _draft.ask : () => unawaited(_draft.write(kind, _prompt)),
-          icon: Icon(_icon(kind), size: 16, color: busy ? look.muted : look.accent), label: Text(kind.button),
-          style: OutlinedButton.styleFrom(foregroundColor: look.ink, side: BorderSide(color: look.line), padding: const EdgeInsets.symmetric(horizontal: 8), minimumSize: const Size(0, 36),
-            textStyle: const TextStyle(fontSize: 13), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))))]),
+      if (edit || reviewing) ...[
+        if (edit && widget.showActions) buttons(),
         if (_draft.asking) Padding(padding: const EdgeInsets.only(top: 10), child: TextField(key: const ValueKey('ask-field'), controller: _question, autofocus: true, minLines: 1, maxLines: 4,
           textInputAction: TextInputAction.send, onSubmitted: (_) => _send(), style: TextStyle(color: look.ink, fontSize: 15),
           decoration: InputDecoration(hintText: 'What is not clear?', isDense: true, border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
@@ -172,7 +215,8 @@ class ExtraBody extends StatelessWidget {
         TextBlock(:final text) => MathText(text, style: style),
         MathBlock(tex: final formula) => Center(child: FittedBox(fit: BoxFit.scaleDown, child: tex.Math.tex(formula, mathStyle: tex.MathStyle.display,
           textStyle: TextStyle(fontSize: 18, color: look.ink), onErrorFallback: (_) => Text(formula, style: style)))),
-        CodeBlock(:final code) => CodeBox(code),
+        CodeBlock(:final code) => code.trim().isEmpty ? const SizedBox.shrink() : Text(code,
+          style: style.copyWith(fontFamily: 'JetBrains Mono', fontSize: 14)),
         _ => const SizedBox.shrink(),
       }),
     ]));

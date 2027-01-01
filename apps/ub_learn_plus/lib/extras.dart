@@ -30,7 +30,12 @@ List<Block> blocksOf(String text, String id) {
     paragraph.clear();
   }
   // Other ways to write formulas, and marks for bold text that the reader does not have.
-  final lines = text.replaceAll('\r', '').replaceAllMapped(RegExp(r'\\\[(.+?)\\\]', dotAll: true), (one) => '\n\$\$${one[1]!}\$\$\n')
+  // A provider may wrap an entire Markdown response in a fence. It is prose,
+  // not a code block, and must not become an oversized placeholder.
+  final trimmed = text.trim();
+  final fenced = RegExp(r'^\x60\x60\x60(?:markdown|md|text)\s*\n([\s\S]*?)\n\x60\x60\x60$', caseSensitive: false).firstMatch(trimmed);
+  final source = fenced?[1] ?? text;
+  final lines = source.replaceAll('\r', '').replaceAllMapped(RegExp(r'\\\[(.+?)\\\]', dotAll: true), (one) => '\n\$\$${one[1]!}\$\$\n')
     .replaceAllMapped(RegExp(r'\\\((.+?)\\\)'), (one) => '\$${one[1]!.trim()}\$').split('\n');
   for (var i = 0; i < lines.length; i++) {
     final line = lines[i].trim();

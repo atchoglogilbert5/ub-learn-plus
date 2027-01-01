@@ -97,12 +97,15 @@ class _UseCounterState extends State<UseCounter> with WidgetsBindingObserver {
   DateTime? _since;
   Timer? _timer;
   // On a computer the window often stays open while nobody is there. After this time without mouse, keys or scrolling nothing counts.
-  static const _away = Duration(minutes: 5);
+  static const _away = Duration(seconds: 90);
+  bool get _desktop => defaultTargetPlatform == TargetPlatform.windows;
+  bool get _foreground => const [null, AppLifecycleState.resumed].contains(WidgetsBinding.instance.lifecycleState);
   DateTime _touched = pointsClock();
   bool _waiting = false;
   void _touch() {
+    if (!_foreground) return;
     _touched = pointsClock();
-    if (_waiting) { _waiting = false; _start(); }
+    if (_waiting || _desktop && _since == null) { _waiting = false; _start(); }
   }
   bool _key(KeyEvent event) { _touch(); return false; }
   // The minutes that the notification bar shows.
@@ -121,7 +124,8 @@ class _UseCounterState extends State<UseCounter> with WidgetsBindingObserver {
     _store = store..usage.addListener(_show);
     _watch = PerformanceWatch(store);
     _show();
-    if (const [null, AppLifecycleState.resumed].contains(WidgetsBinding.instance.lifecycleState)) _start();
+    if (_foreground && !_desktop) _start();
+    if (_desktop) _waiting = true;
   }
   void _start() {
     if (_store == null || _since != null) return;
@@ -132,7 +136,7 @@ class _UseCounterState extends State<UseCounter> with WidgetsBindingObserver {
     Reminders.idle(const []);
     _watch!.back();
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (defaultTargetPlatform == TargetPlatform.windows && pointsClock().difference(_touched) > _away) { _stop(); _waiting = true; return; }
+      if (_desktop && (!_foreground || pointsClock().difference(_touched) > _away)) { _stop(); _waiting = true; return; }
       final spent = pointsClock().difference(_since!);
       if (spent < _step && !spent.isNegative) return _show();
       _count();
@@ -171,11 +175,14 @@ class _UseCounterState extends State<UseCounter> with WidgetsBindingObserver {
     _watch!.leave();
     _since = null;
     _timer?.cancel();
+    _show();
   }
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _waiting = false;
-    state == AppLifecycleState.resumed ? _start() : _stop();
+    if (state == AppLifecycleState.resumed) {
+      if (_desktop) { _waiting = true; } else { _start(); }
+    } else { _stop(); }
   }
   // The messages for the time after must reach Windows before the window closes.
   @override
@@ -194,8 +201,8 @@ class _UseCounterState extends State<UseCounter> with WidgetsBindingObserver {
     super.dispose();
   }
   @override
-  Widget build(BuildContext context) => Listener(behavior: HitTestBehavior.translucent, onPointerDown: (_) => _touch(), onPointerHover: (_) => _touch(), onPointerMove: (_) => _touch(), onPointerSignal: (_) => _touch(),
-    child: NotificationListener<ScrollUpdateNotification>(onNotification: (_) { _touch(); return false; }, child: widget.child));
+  Widget build(BuildContext context) => Listener(behavior: HitTestBehavior.translucent, onPointerDown: (_) => _touch(), onPointerHover: (_) { if (!_desktop) _touch(); }, onPointerMove: (_) => _touch(), onPointerSignal: (_) => _touch(),
+    child: NotificationListener<ScrollUpdateNotification>(onNotification: (event) { if (!_desktop || event.dragDetails != null) _touch(); return false; }, child: widget.child));
 }
 
 /// 8414 seconds are `2:20:14`.
