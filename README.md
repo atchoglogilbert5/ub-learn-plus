@@ -1,16 +1,16 @@
-# UB Learn Plus (UB Read)
+# Copilot (formerly UB Learn Plus)
 
 One Flutter learning app: theory to read, and online tests on it.
 
 | Folder | What it is |
 | --- | --- |
-| `apps/ub_learn_plus` | **UB Read**, the theory reader (published) |
+| `apps/ub_learn_plus` | **Copilot**, the theory reader (published) |
 | `packages/ub_ui` | Shared widgets, such as text with maths, and the fonts STIX Two Text (maths and text) and JetBrains Mono (code) |
 | `packages/ub_content` | Courses, theory, exercises, glossary, solutions and pictures used by the app |
 
 The app loads content with `import 'package:ub_content/ub_content.dart';`. Each course has its own folder in `packages/ub_content/lib/src/` and a picture in `packages/ub_content/assets/courses/`; add new courses to `courses.dart`. Write maths in any text between dollar signs in a raw string, such as `r'The map $f_{A}(x)=Ax$'`. Changes to the reader or shared packages build the reader.
 
-## UB Read
+## Copilot
 A standalone, blue-themed Flutter theory reader. Includes 63 theory sections covering Mathematik I Übungsblätter 1–10, 24 on functional programming in Haskell covering Übungsblätter 1–5, 44 on Formal Logic exercise sheets 1–11, 15 on databases (E-R model, relational algebra, SQL) covering Heimübungen 1–4, and general theory for Business Administration (Betriebswirtschaftslehre) and Economics (Volkswirtschaftslehre). The circular reading progress stays visible as content scrolls.
 
 The home page groups the courses by status (`apps/ub_learn_plus/lib/status.dart`):
@@ -83,6 +83,12 @@ The button with three vertical dots at the top right opens a menu below it (`mor
 
 ## Search
 **Search** in the menu of every script opens the search (`search.dart`). It suggests names while typing, in English or German, and never shows a definition: every title of the script and every technical word of the glossary (`concepts` and `suggest` in `script.dart`). The German names are the ones that stand in brackets in the text. The line in front of a name has the colour of its mark. A tap opens the place, and Back leads to the text that was read before.
+
+## Windows download
+
+Download the Windows x64 ZIP from the [Windows releases](../../releases?q=Windows). Extract the entire archive and open `Copilot.exe`. The DLLs and data folder must stay beside the executable. Sign in with the GitHub device-code flow to sync with the same private progress repository as Android. Android system notifications and legacy Android SQLite migration are not available on Windows; the learning and performance statistics remain available.
+
+To build on Windows, install Flutter and Visual Studio with Desktop development with C++, then in `apps/ub_learn_plus` run `flutter create --no-pub --platforms=windows --org com.ub --project-name ub_learn_plus .`, followed by `flutter pub get` and `flutter build windows --release`. CI applies the Copilot executable and product branding.
 
 ## Android download
 Every push to `main` is a release and needs a new version: raise `version` in `apps/ub_learn_plus/pubspec.yaml` and `appVersion` in `home.dart`, which the home page shows above the credit. A small fix raises the last number, a new feature the middle one.

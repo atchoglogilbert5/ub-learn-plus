@@ -2,6 +2,7 @@ import 'github_browser.dart';
 import 'package:flutter_web_auth_2/flutter_web_auth_2.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
@@ -33,7 +34,7 @@ class _GithubSignInDialogState extends State<GithubSignInDialog> {
 
   Future<void> _authorize() async {
     try {
-      if (authOrigin.isNotEmpty) {
+      if (authOrigin.isNotEmpty && defaultTargetPlatform == TargetPlatform.android) {
         final browser = BrowserAuth(_client);
         final result = await FlutterWebAuth2.authenticate(
           url: browser.authorize.toString(),
@@ -101,7 +102,7 @@ class _GithubSignInDialogState extends State<GithubSignInDialog> {
       final look = Look(context);
       return GithubPopup(
         title: 'Enter this code on GitHub',
-        text: 'The button copies the code and opens GitHub. Paste it there and authorize Learn Plus.',
+        text: 'The button copies the code and opens GitHub. Paste it there and authorize the existing Learn Plus GitHub App for Copilot.',
         action: 'Copy code and open GitHub',
         onAction: _openGithub,
         close: 'Cancel',

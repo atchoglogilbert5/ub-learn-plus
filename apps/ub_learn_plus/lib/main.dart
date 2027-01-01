@@ -16,7 +16,7 @@ class MathsReader extends StatelessWidget {
   @override
   Widget build(BuildContext context) => UseCounter(child: MaterialApp(
     debugShowCheckedModeBanner: false,
-    title: 'UB Read',
+    title: 'Copilot',
     theme: _theme(Brightness.light),
     darkTheme: _theme(Brightness.dark),
     themeMode: ThemeMode.system,

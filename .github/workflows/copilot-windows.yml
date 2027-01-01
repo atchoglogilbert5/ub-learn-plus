@@ -1,0 +1,97 @@
+name: Build and publish Copilot (Windows)
+
+on:
+  push:
+    branches: ['**']
+    paths:
+      - 'apps/ub_learn_plus/**'
+      - 'packages/**'
+      - '.github/workflows/copilot-windows.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: copilot-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check that no personal learning data is here
+        shell: bash
+        run: |
+          if git ls-files | grep -Ei '(progress|performance)[^/]*\.json$|\.(db|sqlite)$'; then
+            echo "::error::Personal learning data must not be in the public repository."
+            exit 1
+          fi
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.3'
+          channel: stable
+          cache: true
+      - name: Generate and brand Windows runner
+        working-directory: apps/ub_learn_plus
+        shell: pwsh
+        run: |
+          flutter config --enable-windows-desktop
+          flutter create --no-pub --platforms=windows --org com.ub --project-name ub_learn_plus .
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Remove-Item test/widget_test.dart -ErrorAction SilentlyContinue
+          $cmake = Get-Content windows/CMakeLists.txt -Raw
+          $cmake = $cmake.Replace('set(BINARY_NAME "ub_learn_plus")', 'set(BINARY_NAME "Copilot")')
+          if ($cmake -notmatch 'set\(BINARY_NAME "Copilot"\)') { throw 'Binary name was not updated' }
+          Set-Content windows/CMakeLists.txt $cmake -Encoding utf8NoBOM
+          $main = Get-Content windows/runner/main.cpp -Raw
+          Set-Content windows/runner/main.cpp ($main.Replace('L"ub_learn_plus"', 'L"Copilot"')) -Encoding utf8NoBOM
+          $rc = Get-Content windows/runner/Runner.rc -Raw
+          Set-Content windows/runner/Runner.rc ($rc.Replace('ub_learn_plus.exe','Copilot.exe').Replace('ub_learn_plus','Copilot')) -Encoding utf8NoBOM
+      - name: Restore dependencies and analyze
+        working-directory: apps/ub_learn_plus
+        shell: pwsh
+        run: |
+          flutter pub get
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          flutter analyze --no-fatal-infos
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Build Windows x64
+        working-directory: apps/ub_learn_plus
+        shell: pwsh
+        env:
+          UB_GITHUB_CLIENT_ID: ${{ vars.UB_GITHUB_CLIENT_ID }}
+        run: |
+          # Windows uses the existing GitHub device-code flow rather than the Android callback.
+          flutter build windows --release --dart-define="UB_GITHUB_CLIENT_ID=$env:UB_GITHUB_CLIENT_ID"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Package complete runnable app
+        shell: pwsh
+        run: |
+          $release = 'apps/ub_learn_plus/build/windows/x64/runner/Release'
+          foreach ($item in @('Copilot.exe','flutter_windows.dll','data/flutter_assets','data/app.so')) {
+            if (!(Test-Path "$release/$item")) { throw "Missing $item" }
+          }
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Compress-Archive -Path "$release/*" -DestinationPath dist/Copilot-Windows-x64.zip -Force
+          $version = (Select-String '^version: ([0-9.]+)\+' apps/ub_learn_plus/pubspec.yaml).Matches[0].Groups[1].Value
+          "VERSION=$version" >> $env:GITHUB_ENV
+      - name: Upload Windows build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Copilot-Windows-x64
+          path: dist/Copilot-Windows-x64.zip
+          if-no-files-found: error
+      - name: Publish direct Windows download
+        if: github.ref == 'refs/heads/main'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="windows-v$VERSION"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" dist/Copilot-Windows-x64.zip --clobber
+          else
+            gh release create "$tag" dist/Copilot-Windows-x64.zip --target "$GITHUB_SHA" --title "Copilot $VERSION · Windows x64" --notes "Extract the full ZIP and launch Copilot.exe. Sign in with GitHub to sync your studies." --latest=false
+          fi

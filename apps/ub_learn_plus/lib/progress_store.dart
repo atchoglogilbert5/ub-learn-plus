@@ -79,7 +79,8 @@ class ProgressStore {
     var device = prefs.getString(deviceKey);
     if (device == null) await prefs.setString(deviceKey, device = math.Random().nextInt(1 << 32).toRadixString(36));
     store._device = device;
-    if (!_inMemory) {
+    // Desktop has no legacy Android SQLite database to migrate.
+    if (!_inMemory && defaultTargetPlatform == TargetPlatform.android) {
       final path = '${await getDatabasesPath()}/progress.db';
       if (await databaseExists(path)) {
         final db = await openDatabase(path, readOnly: true);

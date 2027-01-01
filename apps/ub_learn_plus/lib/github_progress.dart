@@ -193,7 +193,7 @@ class GithubProgressApi {
       final desired = progressSnapshot(store, previous: cloud);
       if (cloud != null && jsonEncode(cloud) == jsonEncode(desired)) return;
       final write = await _request(_filePath, body: {
-        'message': 'Sync UB Learn Plus progress',
+        'message': 'Sync Copilot progress',
         'content': base64Encode(utf8.encode('${const JsonEncoder.withIndent("  ").convert(desired)}\n')),
         if (file != null) 'sha': file['sha'],
       });

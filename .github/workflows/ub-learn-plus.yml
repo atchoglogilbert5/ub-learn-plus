@@ -1,5 +1,5 @@
-# UB Learn Plus has one Android app; all learning features belong in the reader.
-name: Build and publish UB Read
+# Copilot has one Android app; all learning features belong in the reader.
+name: Build and publish Copilot (Android)
 on:
   push:
     branches: ['**']
@@ -52,8 +52,8 @@ jobs:
           echo "VERSION=$version" >> "$GITHUB_ENV"
           # The same commit may be built again.
           others=$(gh release list --limit 100 --json name,tagName --jq '.[] | "\(.tagName) \(.name)"' | grep -v "^ub-learn-plus-${GITHUB_SHA:0:8} " || true)
-          if grep -qF "UB Read $version ·" <<< "$others"; then
-            echo "::error::UB Read $version is already released. Raise the version in pubspec.yaml and appVersion in home.dart."
+          if grep -qF "UB Read $version ·" <<< "$others" || grep -qF "Copilot $version · Android" <<< "$others"; then
+            echo "::error::Copilot $version is already released. Raise the version in pubspec.yaml and appVersion in home.dart."
             exit 1
           fi
       - uses: actions/setup-java@v4
@@ -70,8 +70,8 @@ jobs:
         run: |
           flutter create --no-pub --platforms=android --org com.ub --project-name ub_learn_plus .
           rm -f test/widget_test.dart
-          sed -i 's/android:label="ub_learn_plus"/android:label="UB Read"/' android/app/src/main/AndroidManifest.xml
-          grep -q 'android:label="UB Read"' android/app/src/main/AndroidManifest.xml
+          sed -i 's/android:label="ub_learn_plus"/android:label="Copilot"/' android/app/src/main/AndroidManifest.xml
+          grep -q 'android:label="Copilot"' android/app/src/main/AndroidManifest.xml
           grep -q 'android.permission.INTERNET' android/app/src/main/AndroidManifest.xml || sed -i '/<application/i\            <uses-permission android:name="android.permission.INTERNET" />' android/app/src/main/AndroidManifest.xml
           sed -i '/<\/application>/i\        <activity android:name="com.linusu.flutter_web_auth_2.CallbackActivity" android:exported="true" android:taskAffinity="">\n            <intent-filter>\n                <action android:name="android.intent.action.VIEW" />\n                <category android:name="android.intent.category.DEFAULT" />\n                <category android:name="android.intent.category.BROWSABLE" />\n                <data android:scheme="com.ub.ublearnplus" android:host="signin" android:path="/callback" />\n            </intent-filter>\n        </activity>' android/app/src/main/AndroidManifest.xml
           grep -q 'flutter_web_auth_2.CallbackActivity' android/app/src/main/AndroidManifest.xml
@@ -176,5 +176,5 @@ jobs:
           if gh release view "$tag" >/dev/null 2>&1; then
             gh release upload "$tag" dist/UB-Read.apk dist/UB-Read-all-phones.apk --clobber
           else
-            gh release create "$tag" dist/UB-Read.apk dist/UB-Read-all-phones.apk --target "$GITHUB_SHA" --title "UB Read $VERSION · Android preview" --notes "Courses and theory for studying. Install UB-Read.apk. Only if your phone refuses it, take UB-Read-all-phones.apk, which is larger. Both are signed with the permanent UB Read Android release key." --latest
+            gh release create "$tag" dist/UB-Read.apk dist/UB-Read-all-phones.apk --target "$GITHUB_SHA" --title "Copilot $VERSION · Android" --notes "Courses and theory for studying. Install UB-Read.apk. Only if your phone refuses it, take UB-Read-all-phones.apk, which is larger. Both are signed with the permanent Copilot Android release key." --latest
           fi
