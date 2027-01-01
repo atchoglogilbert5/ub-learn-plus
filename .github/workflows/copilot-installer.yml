@@ -1,0 +1,102 @@
+name: Publish Copilot Windows installer
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/copilot-installer.yml'
+  workflow_dispatch:
+  workflow_run:
+    workflows: ['Build and publish Copilot (Windows)']
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: copilot-windows-installer
+  cancel-in-progress: false
+
+jobs:
+  installer:
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - name: Download verified release bundle
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $version = (Select-String '^version: ([0-9.]+)\+' apps/ub_learn_plus/pubspec.yaml).Matches[0].Groups[1].Value
+          "VERSION=$version" >> $env:GITHUB_ENV
+          gh release download "windows-v$version" --pattern 'Copilot-Windows-x64.zip' --output bundle.zip
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Expand-Archive -Path bundle.zip -DestinationPath bundle -Force
+          foreach ($item in @('Copilot.exe','flutter_windows.dll','data/flutter_assets','data/app.so')) {
+            if (!(Test-Path "bundle/$item")) { throw "Missing $item" }
+          }
+      - name: Compile single executable installer
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $iscc)) {
+            choco install innosetup -y --no-progress
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          if (!(Test-Path $iscc)) { throw 'Inno Setup compiler missing' }
+          @'
+          [Setup]
+          AppId=Copilot.UBLearnPlus.Windows
+          AppName=Copilot
+          AppVersion=VERSION_PLACEHOLDER
+          AppPublisher=Copilot
+          DefaultDirName={localappdata}\Programs\Copilot
+          DefaultGroupName=Copilot
+          UninstallDisplayIcon={app}\Copilot.exe
+          PrivilegesRequired=lowest
+          ArchitecturesAllowed=x64compatible
+          ArchitecturesInstallIn64BitMode=x64compatible
+          OutputDir=dist
+          OutputBaseFilename=Copilot-Setup
+          Compression=lzma2
+          SolidCompression=yes
+          WizardStyle=modern
+          DisableProgramGroupPage=yes
+          CloseApplications=yes
+          SetupLogging=yes
+          [Files]
+          Source: "bundle\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+          [Icons]
+          Name: "{userprograms}\Copilot"; Filename: "{app}\Copilot.exe"; WorkingDir: "{app}"
+          Name: "{userdesktop}\Copilot"; Filename: "{app}\Copilot.exe"; WorkingDir: "{app}"
+          [Run]
+          Filename: "{app}\Copilot.exe"; Description: "Launch Copilot"; WorkingDir: "{app}"; Flags: nowait postinstall skipifsilent
+          '@.Replace('VERSION_PLACEHOLDER', $env:VERSION) | Set-Content installer.iss -Encoding utf8
+          & $iscc installer.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (!(Test-Path dist/Copilot-Setup.exe)) { throw 'Installer is missing' }
+      - name: Verify silent install and executable
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath (Resolve-Path dist/Copilot-Setup.exe) -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -PassThru -Wait
+          if ($p.ExitCode -ne 0) { throw "Setup failed: $($p.ExitCode)" }
+          $app = Join-Path $env:LOCALAPPDATA 'Programs\Copilot'
+          foreach ($item in @('Copilot.exe','flutter_windows.dll','data/flutter_assets','data/app.so')) {
+            if (!(Test-Path "$app/$item")) { throw "Installation missing $item" }
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Copilot-Setup
+          path: dist/Copilot-Setup.exe
+          if-no-files-found: error
+      - name: Publish direct EXE
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "windows-v$env:VERSION" dist/Copilot-Setup.exe --clobber
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
