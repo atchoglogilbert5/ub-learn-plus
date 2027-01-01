@@ -136,6 +136,7 @@ class Slump {
 /// Everything that the stored hours say about the performance.
 class Insight {
   final DateTime now;
+  final int trackingSince;
   final Map<String, Answer> answers;
   /// What was done, in the order of the time.
   final List<Did> did;
@@ -143,7 +144,7 @@ class Insight {
   final List<LearnHour> hours;
   final Normal? normal;
   final List<Slump> slumps;
-  Insight._(this.now, this.answers, this.did, this.hours, this.normal, this.slumps);
+  Insight._(this.now, this.trackingSince, this.answers, this.did, this.hours, this.normal, this.slumps);
 
   factory Insight.of(ProgressStore store, DateTime now) {
     final data = store.performance.value;
@@ -163,7 +164,7 @@ class Insight {
       for (final use in devices.values) { for (final MapEntry(key: hour, :value) in use.hours.entries) { active.update(hourOf(date, hour), (sum) => sum + value, ifAbsent: () => value); } }
     }
     final current = hourOf(now), times = active.keys.where((time) => !time.isAfter(current));
-    if (times.isEmpty) return Insight._(now, data.answers, did, const [], null, const []);
+    if (times.isEmpty) return Insight._(now, data.since, data.answers, did, const [], null, const []);
     final starts = [for (var time = times.reduce((a, b) => a.isBefore(b) ? a : b); !time.isAfter(current); time = hourOf(time, 1)) time];
     bool learned(int i) => i >= 0 && i < starts.length && (active[starts[i]] ?? 0) >= 600;
     // A full hour has at least half an hour of learning, or learning in the hours before and after it.
@@ -187,7 +188,7 @@ class Insight {
         : [for (var far = 1; far <= 4; far++) far].any((back) => learned(i - back) && [for (var on = 1; on <= 4 - back + 1; on++) on].any((on) => learned(i + on))) ? HourState.pause
         : HourState.none, normal));
     }
-    return Insight._(now, data.answers, did, hours, normal, _slumps(hours, did, now));
+    return Insight._(now, data.since, data.answers, did, hours, normal, _slumps(hours, did, now));
   }
 
   static List<Did> didOf(Map<String, Spell> doing, DateTime now) => [

@@ -151,8 +151,8 @@ void main() {
     final weak = {...good, at(14): (50, 1.5)};
     Notice? say(DateTime time, [PhoneNotes? own]) => Advisor(insight({...weak, hourOf(time): (time.minute, 0)}, time), own ?? notes()).now();
     final first = say(at(15).add(const Duration(minutes: 1)))!;
-    expect((first.key, first.title, first.slump), ('drop 2026-12-31T14', 'Your performance drops', null));
-    expect(first.text, allOf(contains('1.5 concepts in the last hour. Normal is 6.0.'), contains('hungry'), contains('busy')));
+    expect((first.key, first.title, first.slump), ('drop 2026-12-31T14', 'Learning efficiency dropped', null));
+    expect(first.text, allOf(contains('Progress per active study hour'), contains('food'), contains('clearer explanation')));
     // Not twice, not late, and not more than three a day.
     expect(say(at(15).add(const Duration(minutes: 1)), notes({first.key: at(15).millisecondsSinceEpoch})), isNull);
     expect(say(at(15).add(const Duration(minutes: 12))), isNull);

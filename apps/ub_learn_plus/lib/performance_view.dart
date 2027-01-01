@@ -7,6 +7,7 @@ import 'performance.dart';
 import 'performance_model.dart';
 import 'performance_watch.dart';
 import 'progress_store.dart';
+import 'study_metrics.dart';
 import 'stats.dart' show StatsTab, spent;
 
 Color colorOf(Look look, HourState state) => switch (state) {
@@ -42,6 +43,7 @@ class PerformanceView extends StatelessWidget {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       ...switch (tab) {
         StatsTab.today => [
+          part(_StudyMetricsView(StudyMetrics.latest(one))),
           part(_Now(one)),
           part(_Doing(store, one)),
           HelpQuestion(store, one),
@@ -154,6 +156,66 @@ class PerformanceView extends StatelessWidget {
   }
 }
 
+/// Independent indicators for the latest complete hour; no health diagnosis.
+class _StudyMetricsView extends StatelessWidget {
+  final StudyMetrics metrics;
+  const _StudyMetricsView(this.metrics);
+
+  @override
+  Widget build(BuildContext context) {
+    final look = Look(context);
+    String percent(double? value) => value == null ? '—' : '${(value * 100).round()}%';
+    String efficiency(double? value) => value == null ? '—' : '${value.toStringAsFixed(1)} units/h';
+    Widget tile(String title, String key, StudyMetric metric, String Function(double?) format, String sampleUnit) {
+      final state = metric.state;
+      final color = switch (state) {
+        StudyMetricState.drop => look.danger,
+        StudyMetricState.warning => look.wrong,
+        StudyMetricState.normal => look.accent,
+        _ => look.muted,
+      };
+      final description = switch (state) {
+        StudyMetricState.insufficient when metric.samples < metric.needed =>
+          'Learning baseline: ${metric.samples}/${metric.needed} $sampleUnit',
+        StudyMetricState.insufficient when key == 'efficiency' && metrics.activeSeconds < StudyMetrics.minimumActive =>
+          'Need 30 min study for comparison',
+        StudyMetricState.insufficient => 'No reliable comparison yet',
+        StudyMetricState.notExpected => 'No study expected',
+        StudyMetricState.normal => 'Within usual range',
+        StudyMetricState.warning || StudyMetricState.drop =>
+          '${(metric.decrease! * 100).round()}% below usual',
+      };
+      return Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(border: Border.all(color: look.line), borderRadius: BorderRadius.circular(8)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(title, style: TextStyle(fontSize: 13, color: look.muted)),
+          const SizedBox(height: 7),
+          Text(format(metric.value), key: ValueKey('study-metric-$key'),
+            style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: look.accent)),
+          const SizedBox(height: 4),
+          if (metric.baseline != null) Text('Usual: ${format(metric.baseline)}',
+            style: TextStyle(fontSize: 12, color: look.muted)),
+          Text(description, style: TextStyle(fontSize: 12, color: color)),
+        ]),
+      );
+    }
+    return Column(key: const ValueKey('study-metrics'), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Text('Last hour · ${clockOf(metrics.hour.hour)}–${clockOf(metrics.hour.hour + 1)}',
+        style: TextStyle(color: look.muted, fontSize: 12)),
+      const SizedBox(height: 8),
+      LayoutBuilder(builder: (_, space) {
+        final activity = tile('Study activity', 'activity', metrics.activity, percent, 'days');
+        final pace = tile('Learning efficiency', 'efficiency', metrics.efficiency, efficiency, 'hours');
+        return space.maxWidth >= 310
+          ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Expanded(child: activity), const SizedBox(width: 8), Expanded(child: pace)])
+          : Column(children: [activity, const SizedBox(height: 8), pace]);
+      }),
+    ]);
+  }
+}
+
 /// The current hour beside the normal one, and what to do if the performance drops.
 class _Now extends StatelessWidget {
   final Insight insight;
@@ -177,13 +239,13 @@ class _Now extends StatelessWidget {
         number('performance-normal-now', normal == null ? '–' : paceText(normal.middle), 'normal', look.ink),
       ]),
       const SizedBox(height: 4),
-      Text('Concepts an hour. Long ones count more.', textAlign: TextAlign.center, style: TextStyle(color: look.muted, fontSize: 12, height: 1.35)),
+      Text('Overall productivity: weighted concepts per clock hour.', textAlign: TextAlign.center, style: TextStyle(color: look.muted, fontSize: 12, height: 1.35)),
       if (icon != null) Padding(padding: const EdgeInsets.only(top: 12), child: Row(key: const ValueKey('performance-state'), mainAxisAlignment: MainAxisAlignment.center, children: [
         Icon(icon, size: 20, color: colorOf(look, state)),
         const SizedBox(width: 7),
         Flexible(child: Text(text, style: TextStyle(color: colorOf(look, state), fontSize: 15, height: 1.3, fontWeight: FontWeight.w700))),
       ])),
-      if (dropped) Padding(padding: const EdgeInsets.only(top: 4), child: Text(insight.causes.advice(insight.now), key: const ValueKey('performance-advice'),
+      if (dropped) Padding(padding: const EdgeInsets.only(top: 4), child: Text('Check activity and efficiency separately to understand the drop.', key: const ValueKey('performance-advice'),
         textAlign: TextAlign.center, style: TextStyle(color: look.ink, fontSize: 15, height: 1.35))),
     ]);
   }

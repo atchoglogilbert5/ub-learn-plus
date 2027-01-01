@@ -77,14 +77,21 @@ class Reminders {
 
   /// The messages about the performance.
   static final tapped = ValueNotifier<Tap?>(null);
+  static final desktopNotice = ValueNotifier<Notice?>(null);
   static void _tapped(String? payload, String? action) { if (tapOf(payload, action) case final tap?) tapped.value = tap; }
   static const _nowId = 101, _laterId = 102;
   /// Shows a message at once.
   static void Function(Notice message) say = _say;
-  static void _say(Notice one) => _work = _work.then((_) async {
-    await _prepare();
-    await _plugin.show(id: _nowId, title: one.title, body: one.text, payload: _payload(one.slump), notificationDetails: _details(one));
-  }).catchError((Object _) {});
+  static void _say(Notice one) {
+    if (defaultTargetPlatform == TargetPlatform.windows) {
+      desktopNotice.value = one;
+      return;
+    }
+    _work = _work.then((_) async {
+      await _prepare();
+      await _plugin.show(id: _nowId, title: one.title, body: one.text, payload: _payload(one.slump), notificationDetails: _details(one));
+    }).catchError((Object _) {});
+  }
   /// Shows a message after the app was closed. Null takes it back.
   static void Function(Notice? message) later = _later;
   static void _later(Notice? one) => _work = _work.then((_) async {

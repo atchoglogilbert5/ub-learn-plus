@@ -14,6 +14,7 @@ import 'progress_store.dart';
 import 'points.dart' show pointsClock;
 import 'progress.dart';
 import 'reader.dart';
+import 'reminder.dart';
 import 'stats.dart';
 import 'status.dart';
 import 'usage.dart';
@@ -49,6 +50,7 @@ class _DesktopHomeState extends State<DesktopHome> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     GithubProgressSync.instance.revision.addListener(_changed);
+    Reminders.desktopNotice.addListener(_notice);
     unawaited(_load());
   }
   Future<void> _load() async {
@@ -73,6 +75,22 @@ class _DesktopHomeState extends State<DesktopHome> with WidgetsBindingObserver {
     });
   }
   void _changed() { if (mounted) setState(() {}); }
+  void _notice() {
+    final notice = Reminders.desktopNotice.value;
+    if (notice == null || !mounted) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        backgroundColor: Colors.black,
+        duration: const Duration(seconds: 10),
+        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(notice.title, style: const TextStyle(color: desktopBlue, fontWeight: FontWeight.w600)),
+          Text(notice.text, style: const TextStyle(color: Colors.white)),
+        ]),
+        action: SnackBarAction(label: 'Statistics', textColor: desktopBlue, onPressed: () => _nav(NavPage.statistics)),
+      ));
+    });
+  }
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed || state == AppLifecycleState.paused) {
@@ -83,6 +101,7 @@ class _DesktopHomeState extends State<DesktopHome> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     GithubProgressSync.instance.revision.removeListener(_changed);
+    Reminders.desktopNotice.removeListener(_notice);
     for (final tab in _tabs) { tab.sheet.dispose(); }
     super.dispose();
   }
