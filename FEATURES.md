@@ -1,0 +1,24 @@
+# Copilot features — v4.1
+
+This is the numbered feature register for the Windows application. The original black-and-cyan interface remains the visual baseline.
+
+| ID | Feature | Acceptance criteria | Status |
+| --- | --- | --- | --- |
+| 01 | Active study timer | Count only when the app is in the foreground and recently interacted with. Do not count merely opening it; pause after 90 seconds of inactivity. | Implemented; verify |
+| 02 | University schedule | Provide an editable weekly university timetable; verify the initial times. | Implemented; verify |
+| 03 | Assignment deadlines | Show upcoming submissions and dates; allow editing. Unconfirmed deadlines must not look confirmed. | Implemented; verify |
+| 04 | Fixed-height submissions | Keep the submissions area at a bounded height with independent scrolling. | Implemented; verify |
+| 05 | AI usage position | Show OpenAI and Claude quota information at the top of the left sidebar. | Implemented; verify |
+| 06 | Right sidebar | Contents and Courses share one right-side pane, with contents first. | Implemented; verify |
+| 07 | Connected tabs | Tight rectangular tabs, with the selected tab outlined above and on both sides, open into the content below. | Implemented; verify |
+| 08 | Daily timer | Preserve the original small font; make Today noticeable with a dark-blue background and cyan text. | Implemented; verify |
+| 09 | AI action positioning | Move + Example, + Diagram, + Theory and Ask AI to the left of the concept clarity control. | Implemented; verify |
+| 10 | Automatic inline embedding | **Do not implement.** Preserve existing Keep/Discard review and saved additions. | Canceled by user |
+| 11 | Rendering defect | Prevent erroneous grey rectangles in generated theory; verify the original reproduction. | Candidate fix; verify |
+| 12 | Version indicator | Display the current version beside Copilot in the native title bar. | Implemented; verify |
+| 13 | Clean Windows title bar | Keep the native Windows title bar without a menu beside the app name. | Implemented; verify |
+| 14 | Sidebar layout | AI usage, fixed submissions area, then existing study statistics; use available space without unnecessary headings. | Implemented; verify |
+| 15 | AI request usage estimate | After a request completes, show estimated percentage-point consumption in the AI action box; report unknown when fresh matching quota data is unavailable. Local AI consumes no cloud quota. | Implemented; verify |
+| 16 | Contextual text explanation | Highlight a passage with the mouse (or existing highlight interaction), choose Explain selection, and receive an explanation specific to the surrounding passage and concept. Keep/Discard remain available; original theory is not rewritten automatically. | Implemented; verify |
+
+Release gate: Windows analysis, relevant automated tests, release build, and publication of the ZIP containing Copilot.exe and its runtime dependencies. Visual and interactive checks on an installed Windows build remain necessary.
