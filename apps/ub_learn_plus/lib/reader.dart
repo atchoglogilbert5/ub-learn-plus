@@ -27,6 +27,7 @@ import 'github_refresh.dart';
 import 'highlight.dart';
 import 'status.dart';
 import 'tests.dart';
+import 'extras_view.dart';
 import 'unclear.dart';
 import 'usage.dart';
 
@@ -142,6 +143,33 @@ class _Index {
       if (_counts(part)) (id: part.worked ? workedId(entries[part.entry].lesson) : part.block!.id, end: parts.indexWhere((next) =>
         next.kind != _Kind.text || next.entry != part.entry || next.worked || !part.worked && next.block is HeadingBlock, i + 1)),
   ];
+  /// The part below which the additions to a concept stand: the last one with a text of it, or of the whole page of a lecture.
+  late final Map<int, List<({String id, int from})>> extras = () {
+    final result = <int, List<({String id, int from})>>{};
+    void add(String id, int from, int end) {
+      var last = end - 1;
+      while (last > from && parts[last].block == null && parts[last].slide.isEmpty) { last--; }
+      (result[last] ??= []).add((id: id, from: from));
+    }
+    for (final (:id, :end) in checks) {
+      add(id, parts.indexWhere((part) => part.worked ? workedId(entries[part.entry].lesson) == id : part.block?.id == id), end);
+    }
+    if (checks.isEmpty) {
+      for (final (i, entry) in entries.indexed) {
+        if (entry.lesson.page == null) continue;
+        final from = parts.indexWhere((part) => part.entry == i);
+        add(titleId(entry.lesson), from, parts.indexWhere((part) => part.entry != i || part.kind != _Kind.text, from));
+      }
+    }
+    return result;
+  }();
+  /// The title and the text from one part to another, as the AI gets them.
+  String titleOf(String id, int from) => switch (parts[from].block) { HeadingBlock(:final title) => title,
+    _ => isWorkedId(id) ? '${entries[parts[from].entry].lesson.title}, worked example' : entries[parts[from].entry].lesson.title };
+  String theoryOf(int from, int last) => [for (final part in parts.sublist(from, last + 1)) for (final block in [?part.block, ...part.slide]) switch (block) {
+    HeadingBlock(:final title) => title, PointBlock(:final text, :final number) => '${number.isEmpty ? '-' : number} $text', TextBlock(:final text) => text,
+    MathBlock(:final tex) => '\$\$$tex\$\$', CodeBlock(:final code) => code, TableBlock(:final rows) => rows.map((row) => row.join(' | ')).join('\n'), _ => ''}].where((one) => one.isNotEmpty).join('\n');
+
   /// The place on the ring of an exercise course for this place in the text.
   double placeAt(double progress) {
     var step = _steps.length - 1;
@@ -463,7 +491,7 @@ class ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserve
     final box = _box(_itemKeys[index]), result = <(double, double)>[];
     if (box == null) return result;
     void visit(Element element) {
-      if (element.widget is! FigureView && element.widget is! DiagramView) { element.visitChildren(visit); return; }
+      if (element.widget is! FigureView && element.widget is! DiagramView && element.widget is! ExtrasPanel) { element.visitChildren(visit); return; }
       if (element.findRenderObject() case final RenderBox own when own.hasSize) {
         final top = own.localToGlobal(Offset.zero, ancestor: box).dy;
         result.add((top, top + own.size.height));
@@ -650,6 +678,15 @@ class ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserve
     );
   }
 
+  // What was added to a concept stands at the end of it, also after it became clear.
+  Widget _withExtras(int index, Widget child) {
+    final store = _store, extras = _index.extras[index];
+    if (store == null || extras == null) return child;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [child, for (final (:id, :from) in extras) ExtrasPanel(
+      key: ValueKey('extras-$id'), store: store, course: _course, place: id, title: _index.titleOf(id, from),
+      toCheck: clarityOf(_marks[id]) == Clarity.unclear, theory: () => _index.theoryOf(from, index))]);
+  }
+
   Widget _item(int index, Color ink, Color accent) {
     final part = _parts[index];
     return KeyedSubtree(key: _itemKeys[index], child: switch (part.kind) {
@@ -669,8 +706,8 @@ class ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserve
         child: Center(heightFactor: 1, child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 760),
           child: SizedBox(width: double.infinity, child: Align(alignment: Alignment.topLeft, heightFactor: 1,
-            child: _LessonView(index: _index, entry: _entries[part.entry], part: part,
-              attempt: _attempts[_entries[part.entry].lesson.number], marks: _marks, onMark: _setMarks, onToggle: _toggleMark))),
+            child: _withExtras(index, _LessonView(index: _index, entry: _entries[part.entry], part: part,
+              attempt: _attempts[_entries[part.entry].lesson.number], marks: _marks, onMark: _setMarks, onToggle: _toggleMark)))),
         )),
       ),
     });
@@ -682,7 +719,7 @@ class ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserve
       final share = conceptsOf(script).isEmpty ? progress : reachOf(script, _marks).done;
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 20), height: 43,
-        decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xff303030)))),
+        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: Look(context).line))),
         child: Row(children: [
           if (ModalRoute.canPopOf(context) ?? false) BackButton(color: ink),
           Expanded(child: Text('${_course.title}  /  ${script.heading} ${script.numberOf(sheet)}',
@@ -790,12 +827,12 @@ class ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserve
           Expanded(child: Text('Contents', style: TextStyle(color: accent, fontWeight: FontWeight.w600, fontSize: 17))),
           IconButton(tooltip: 'Hide contents', onPressed: widget.onHideOutline, icon: const Icon(Icons.chevron_right, size: 19)),
         ])),
-        const Divider(height: 1, color: Color(0xff303030)),
+        Divider(height: 1, color: Look(context).line),
         Expanded(child: ListView(key: const ValueKey('desktop-outline'), padding: const EdgeInsets.symmetric(vertical: 9), children: [
           Padding(padding: const EdgeInsets.fromLTRB(14, 0, 10, 10), child: Text(sheet.title, style: TextStyle(color: ink, fontWeight: FontWeight.w600, fontSize: 14))),
           for (final lesson in sheet.lessons) ...lessonRows(lesson),
           if (widget.review == null) ...[
-            const Divider(height: 18, color: Color(0xff303030)),
+            Divider(height: 18, color: Look(context).line),
             row('Section test', () => _goToTest(script.numberOf(entry.sheet))),
             row('Final test', () => _goToTest(null)),
             row('All contents and review', _openContents),
@@ -804,7 +841,7 @@ class ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserve
         if (all.isNotEmpty) Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text('Section progress  $clear / ${all.length}', style: TextStyle(color: ink, fontSize: 12)),
           const SizedBox(height: 7),
-          LinearProgressIndicator(value: clear / all.length, minHeight: 4, backgroundColor: const Color(0xff303030), color: accent),
+          LinearProgressIndicator(value: clear / all.length, minHeight: 4, backgroundColor: Look(context).line, color: accent),
         ])),
       ]);
     });
@@ -905,7 +942,7 @@ class ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserve
           MouseRegion(cursor: SystemMouseCursors.resizeColumn, child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onHorizontalDragUpdate: (event) => widget.onResizeOutline?.call(event.delta.dx),
-            child: const SizedBox(width: 5, child: Center(child: VerticalDivider(width: 1, color: Color(0xff303030)))),
+            child: SizedBox(width: 5, child: Center(child: VerticalDivider(width: 1, color: Look(context).line))),
           )),
           LayoutBuilder(builder: (context, constraints) => SizedBox(
             width: math.min(widget.desktopOutlineWidth, screen.width * .32),
@@ -1467,7 +1504,7 @@ class OriginalLink extends StatelessWidget {
   }
   Future<void> _show(BuildContext context) => showModalBottomSheet<void>(
     context: context, isScrollControlled: true, useSafeArea: true, showDragHandle: true,
-    backgroundColor: Look(context).desktop ? Colors.black : Theme.of(context).brightness == Brightness.dark ? const Color(0xff15191e) : Colors.white,
+    backgroundColor: Look(context).desktop && Look(context).dark ? Colors.black : Theme.of(context).brightness == Brightness.dark ? const Color(0xff15191e) : Colors.white,
     builder: (context) {
       final look = Look(context);
       Widget title(String text, double size, Color color) => Semantics(header: true, child: Text(text, style: TextStyle(color: color, fontSize: size, height: 1.4, fontWeight: FontWeight.w700)));

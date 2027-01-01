@@ -4,6 +4,7 @@ import 'performance.dart';
 import 'performance_model.dart';
 import 'points.dart';
 import 'progress_store.dart';
+import 'rates.dart';
 import 'reminder.dart';
 
 /// Something to say about the performance. Every [key] is said only once. With [at] it comes later, while the app is closed.
@@ -56,6 +57,17 @@ class Advisor {
     }
     return null;
   }
+  /// The two targets of the hour that just ended. They say more than a drop alone: too little time, or too little progress in it.
+  Notice? rates() {
+    if (_now.minute >= 10 || _quiet(_warns, _now)) return null;
+    final rates = Rates.of(insight), state = rates.state, key = 'rate ${hourKey(rates.now.start)}';
+    // Nothing at all is the job of the reminders, because then nobody looks at the app.
+    if (_told(key) || !const [RateState.busy, RateState.body, RateState.both].contains(state)) return null;
+    final time = 'Studied ${activityText(rates.now.activity)} of the last hour, normal is ${activityText(rates.activity!)}.';
+    final pace = 'Progress ${efficiencyText(rates.now.efficiency)}, normal is ${efficiencyText(rates.efficiency)}.';
+    return (key: key, title: state.title, at: null, slump: null, helps: const [],
+      text: [if (state != RateState.body) time, if (state != RateState.busy) pace, state.advice].join(' '));
+  }
   String _hint(DateTime time, {bool paused = false}) {
     final likely = insight.causes.at(time, paused: paused).take(2).map((one) => one.$1).toList();
     String say(Cause cause) => switch (cause) { Cause.hunger => 'hungry', Cause.busy => 'busy with other things', Cause.tired => 'tired', Cause.sleep => 'short of sleep', Cause.sitting => 'sitting too long', Cause.hard => 'on a hard topic' };
@@ -105,7 +117,8 @@ class PerformanceWatch {
   }
   /// Every minute, after the time was stored.
   void look() {
-    final now = pointsClock(), message = Advisor(Insight.of(store, now), store.notes).now();
+    final now = pointsClock(), advisor = Advisor(Insight.of(store, now), store.notes), first = advisor.now();
+    final message = first == null || first.key.startsWith('drop ') ? advisor.rates() ?? first : first;
     if (message == null) return;
     unawaited(store.addTold(message.key, now));
     Reminders.say(message);

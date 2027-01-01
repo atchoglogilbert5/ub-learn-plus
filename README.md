@@ -20,6 +20,10 @@ Instead of generating excessively detailed learning material upfront:
 
 This reduces initial AI usage, unnecessary reading, content preparation time, and context switching.
 
+In the Windows app every concept that is to check has four buttons: **+ Example**, **+ Diagram**, **+ Theory** and **Ask AI**. They write with Codex (your own ChatGPT sign-in) or, near its limit, with a local Ollama model. Nothing is added before you press **Keep**; kept additions are synced with the private progress repository and shown on the phone too.
+
+The statistics show two targets for every hour and compare them with the median of similar hours: **study activity** (study time / time) and **learning efficiency** (concepts / study time).
+
 **Generate what is necessary initially. Expand what is necessary individually.**
 
 | Folder | What it is |

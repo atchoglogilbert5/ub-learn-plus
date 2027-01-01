@@ -7,6 +7,8 @@ import 'performance.dart';
 import 'performance_model.dart';
 import 'performance_watch.dart';
 import 'progress_store.dart';
+import 'rates.dart';
+import 'rates_view.dart';
 import 'stats.dart' show StatsTab, spent;
 
 Color colorOf(Look look, HourState state) => switch (state) {
@@ -42,6 +44,7 @@ class PerformanceView extends StatelessWidget {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       ...switch (tab) {
         StatsTab.today => [
+          part(RatesView(Rates.of(one))),
           part(_Now(one)),
           part(_Doing(store, one)),
           HelpQuestion(store, one),

@@ -1,7 +1,10 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' show AppExitResponse;
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:flutter/services.dart';
 import 'look.dart';
 import 'performance_watch.dart';
 import 'points.dart';
@@ -93,6 +96,15 @@ class _UseCounterState extends State<UseCounter> with WidgetsBindingObserver {
   PerformanceWatch? _watch;
   DateTime? _since;
   Timer? _timer;
+  // On a computer the window often stays open while nobody is there. After this time without mouse, keys or scrolling nothing counts.
+  static const _away = Duration(minutes: 5);
+  DateTime _touched = pointsClock();
+  bool _waiting = false;
+  void _touch() {
+    _touched = pointsClock();
+    if (_waiting) { _waiting = false; _start(); }
+  }
+  bool _key(KeyEvent event) { _touch(); return false; }
   // The minutes that the notification bar shows.
   int? _told;
   @override
@@ -100,6 +112,7 @@ class _UseCounterState extends State<UseCounter> with WidgetsBindingObserver {
     super.initState();
     UseCounter._running = this;
     WidgetsBinding.instance.addObserver(this);
+    HardwareKeyboard.instance.addHandler(_key);
     _load();
   }
   Future<void> _load() async {
@@ -112,11 +125,14 @@ class _UseCounterState extends State<UseCounter> with WidgetsBindingObserver {
   }
   void _start() {
     if (_store == null || _since != null) return;
-    _since = pointsClock();
+    _since = _touched = pointsClock();
+    _waiting = false;
     // Nobody who is learning needs a reminder.
     Reminders.plan(const []);
+    Reminders.idle(const []);
     _watch!.back();
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (defaultTargetPlatform == TargetPlatform.windows && pointsClock().difference(_touched) > _away) { _stop(); _waiting = true; return; }
       final spent = pointsClock().difference(_since!);
       if (spent < _step && !spent.isNegative) return _show();
       _count();
@@ -151,22 +167,35 @@ class _UseCounterState extends State<UseCounter> with WidgetsBindingObserver {
     if (_since == null) return;
     _count();
     Reminders.plan(remindersFor(_store!.usage.value, pointsClock()));
+    Reminders.idle(inactivityFor(_store!.usage.value, pointsClock()));
     _watch!.leave();
     _since = null;
     _timer?.cancel();
   }
   @override
-  void didChangeAppLifecycleState(AppLifecycleState state) => state == AppLifecycleState.resumed ? _start() : _stop();
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _waiting = false;
+    state == AppLifecycleState.resumed ? _start() : _stop();
+  }
+  // The messages for the time after must reach Windows before the window closes.
+  @override
+  Future<AppExitResponse> didRequestAppExit() async {
+    _stop();
+    await Reminders.settled.timeout(const Duration(seconds: 3), onTimeout: () {});
+    return AppExitResponse.exit;
+  }
   @override
   void dispose() {
     _timer?.cancel();
     _store?.usage.removeListener(_show);
     if (UseCounter._running == this) UseCounter._running = null;
     WidgetsBinding.instance.removeObserver(this);
+    HardwareKeyboard.instance.removeHandler(_key);
     super.dispose();
   }
   @override
-  Widget build(BuildContext context) => widget.child;
+  Widget build(BuildContext context) => Listener(behavior: HitTestBehavior.translucent, onPointerDown: (_) => _touch(), onPointerHover: (_) => _touch(), onPointerMove: (_) => _touch(), onPointerSignal: (_) => _touch(),
+    child: NotificationListener<ScrollUpdateNotification>(onNotification: (_) { _touch(); return false; }, child: widget.child));
 }
 
 /// 8414 seconds are `2:20:14`.

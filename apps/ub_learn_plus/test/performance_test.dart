@@ -389,6 +389,8 @@ void main() {
     final meal = key('did-${spellKey(Activity.eating, at(12, 30).millisecondsSinceEpoch)}');
     expect(tester.getCenter(meal).dx, closeTo(tester.getCenter(key('work-12')).dx, 5));
     expect(key('line-sleeping'), findsOneWidget);
+    await tester.ensureVisible(meal);
+    await tester.pumpAndSettle();
     await tester.tap(meal);
     await tester.pumpAndSettle();
     expect(find.text('12:00 – 12:30'), findsOneWidget);
@@ -451,12 +453,12 @@ void main() {
       for (var i = 0; i < count; i++) { now = now.add(const Duration(minutes: 1)); await tester.pump(const Duration(minutes: 1)); }
     }
     await minutes(3);
-    expect([for (final one in said) one.key], ['drop 2026-12-31T14']);
+    expect([for (final one in said) one.key], ['rate 2026-12-31T14']);
     await minutes(3);
     expect(said.length, 1);
     await store.addWork('x', 6.5);
     await minutes(1);
-    expect([for (final one in said) one.key], ['drop 2026-12-31T14', 'back 2026-12-31T14']);
+    expect([for (final one in said) one.key], ['rate 2026-12-31T14', 'back 2026-12-31T14']);
     // One of the three buttons of the message.
     Reminders.tapped.value = (slump: said.last.slump, help: Help.ate);
     await tester.pumpAndSettle();

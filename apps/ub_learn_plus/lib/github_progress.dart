@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:ub_content/ub_content.dart';
+import 'extras.dart';
 import 'github_oauth.dart';
 import 'performance.dart';
 import 'points.dart';
@@ -67,6 +68,7 @@ Json progressSnapshot(ProgressStore store, {Json? previous}) {
           '${section ?? 'final'}': {'data': store.result(course, section), 'updatedAt': store.resultUpdated(course, section)},
       },
       if (store.unclear(course) case final marks when marks.isNotEmpty) 'unclear': unclearToJson(marks),
+      if (store.extras(course) case final extras when extras.isNotEmpty) 'extras': extrasToJson(extras),
     };
   }
   return {'version': 1, 'courses': entries, 'points': pointsToJson(store.points.value),
@@ -113,6 +115,7 @@ Future<void> mergeProgress(ProgressStore store, Json cloud) async {
       if (marks is! Json) throw const FormatException('Invalid marks');
       unclearFromJson(marks);
     }
+    if (row['extras'] case final extras?) extrasFromJson(extras);
     final score = row['finalTest'];
     if (score != null && (score is! int || score < 0 || score > storedFinal)) {
       throw const FormatException('Invalid final score');
@@ -130,6 +133,7 @@ Future<void> mergeProgress(ProgressStore store, Json cloud) async {
       updated: read['updatedAt'] as int, started: row['started'] as bool,
       read: counts && read['completed'] as bool);
     if (row['unclear'] case final marks?) await store.mergeUnclear(course, unclearFromJson(marks));
+    if (row['extras'] case final extras?) await store.mergeExtras(course, extrasFromJson(extras));
     final script = scripts[course.id];
     if (script != null) {
       for (var i = 0; i < script.sheets.length; i++) {

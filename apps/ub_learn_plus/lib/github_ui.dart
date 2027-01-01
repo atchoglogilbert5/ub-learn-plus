@@ -124,7 +124,7 @@ class GithubPopup extends StatelessWidget {
     final look = Look(context);
     final link = TextButton.styleFrom(foregroundColor: look.accent, minimumSize: const Size(0, 48));
     return Dialog(
-      backgroundColor: look.desktop ? Colors.black : look.dark ? const Color(0xff15191e) : Colors.white,
+      backgroundColor: look.desktop && look.dark ? Colors.black : look.dark ? const Color(0xff15191e) : Colors.white,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: ConstrainedBox(

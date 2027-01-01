@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:ub_content/ub_content.dart';
+import 'extras.dart';
 import 'performance.dart' as performing show mergePerformance;
 import 'performance.dart' hide mergePerformance;
 import 'performance_model.dart';
@@ -28,6 +29,9 @@ class ProgressStore {
   // What is not clear, by course and block. A copy on the phone also keeps it without a connection to GitHub.
   final _unclear = <String, Map<String, Unclear>>{};
   final unclearRevision = ValueNotifier<int>(0);
+  // What the AI added to the theory, by course. It is kept like the marks.
+  final _extras = <String, Map<String, Extra>>{};
+  final extrasRevision = ValueNotifier<int>(0);
   final _points = ValueNotifier<Points>(noPoints);
   ValueListenable<Points> get points => _points;
   // How long the app was used, by day and device.
@@ -61,6 +65,9 @@ class ProgressStore {
       try {
         store._unclear[script.course.id] = withConcepts(script, unclearFromJson(jsonDecode(prefs.getString(marksKeyFor(script.course)) ?? '{}')));
       } catch (_) { /* A damaged copy is no reason to stay closed. */ }
+      try {
+        if (prefs.getString(extrasKeyFor(script.course)) case final saved?) store._extras[script.course.id] = extrasFromJson(jsonDecode(saved));
+      } catch (_) { /* The same holds for the additions. */ }
     }
     try {
       if (prefs.getString(pointsKey) case final saved?) store._points.value = pointsFromJson(jsonDecode(saved));
@@ -190,6 +197,27 @@ class ProgressStore {
     await (await SharedPreferences.getInstance()).setString(marksKeyFor(course), jsonEncode(unclearToJson(marks)));
   }
 
+  Map<String, Extra> extras(Course course) => _extras[course.id] ?? const {};
+  /// What stands below this concept, the oldest first.
+  List<MapEntry<String, Extra>> extrasOf(Course course, String place) => [for (final one in extras(course).entries) if (one.value.place == place && one.value.text.isNotEmpty) one]..sort((a, b) => a.key.compareTo(b.key));
+  Future<void> addExtra(Course course, Extra one) => _saveExtra(course, '${DateTime.now().microsecondsSinceEpoch}-$_device', one);
+  /// An empty text deletes it.
+  Future<void> setExtraText(Course course, String key, String text) async {
+    if (extras(course)[key] case final old?) await _saveExtra(course, key, (place: old.place, kind: old.kind, question: old.question, text: text, by: old.by, updated: old.updated));
+  }
+  Future<void> _saveExtra(Course course, String key, Extra one) async {
+    await _setExtras(course, {key: (place: one.place, kind: one.kind, question: one.question, text: one.text, by: one.by, updated: _nextTime(one.updated))});
+    onChanged?.call();
+  }
+  Future<void> mergeExtras(Course course, Map<String, Extra> remote) => _setExtras(course, {
+    for (final MapEntry(:key, :value) in remote.entries) if (value.updated > (extras(course)[key]?.updated ?? 0)) key: value});
+  Future<void> _setExtras(Course course, Map<String, Extra> changed) async {
+    if (changed.isEmpty) return;
+    final all = _extras[course.id] = {...extras(course), ...changed};
+    extrasRevision.value++;
+    await (await SharedPreferences.getInstance()).setString(extrasKeyFor(course), jsonEncode(extrasToJson(all)));
+  }
+
   Future<void> savePoints({required int points, required int total, required Map<String, int> days}) async {
     await _setPoints((points: points, total: total, days: {...days}, updated: _nextTime(_points.value.updated)));
     onChanged?.call();
@@ -295,6 +323,7 @@ const readerProgressKey = 'reader.progress.v2';
 // Mathematics I keeps the key from the time when it was the only course.
 String progressKeyFor(Course course) => course.id == mathematik1.id ? readerProgressKey : '$readerProgressKey.${course.id}';
 String marksKeyFor(Course course) => course.id == mathematik1.id ? 'reader.unclear.v3' : 'reader.unclear.v3.${course.id}';
+String extrasKeyFor(Course course) => 'reader.extras.v1.${course.id}';
 String completedKeyFor(Course course) => 'course.completed.${course.id}';
 String startedKeyFor(Course course) => 'course.started.${course.id}';
 String bestKeyFor(Course course, int? section) => 'test.best.${course.id}.${section ?? 'final'}';

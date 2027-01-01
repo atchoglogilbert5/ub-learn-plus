@@ -1,26 +1,36 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ub_content/ub_content.dart';
+import 'ai_status.dart';
+import 'app_settings.dart';
 import 'bottom_nav.dart';
 import 'github_oauth.dart';
 import 'github_progress.dart';
 import 'github_sign_in.dart';
 import 'github_ui.dart';
 import 'progress_store.dart';
+import 'look.dart';
+import 'performance.dart';
 import 'points.dart' show pointsClock;
+import 'rates.dart';
+import 'rates_view.dart';
+import 'reminder.dart';
 import 'progress.dart';
 import 'reader.dart';
 import 'stats.dart';
 import 'status.dart';
 import 'usage.dart';
 
-const desktopBlue = Color(0xff38bdf8);
-const desktopLine = Color(0xff303030);
-const _muted = Color(0xffababab);
+// The colours of the window. The page sets the theme before it builds anything with them.
+bool _dark = true;
+Color get desktopBlue => _dark ? const Color(0xff38bdf8) : const Color(0xff0369a1);
+Color get desktopLine => _dark ? const Color(0xff303030) : const Color(0xffc5d5df);
+Color get _muted => _dark ? const Color(0xffababab) : const Color(0xff5b6875);
+Color get _ink => _dark ? Colors.white : const Color(0xff152332);
+Color get _paper => _dark ? Colors.black : Colors.white;
 
 class _Tab {
   _Tab(this.course, int initialSheet) : sheet = ValueNotifier(initialSheet);
@@ -49,6 +59,7 @@ class _DesktopHomeState extends State<DesktopHome> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     GithubProgressSync.instance.revision.addListener(_changed);
+    Reminders.tapped.addListener(_told);
     unawaited(_load());
   }
   Future<void> _load() async {
@@ -73,6 +84,12 @@ class _DesktopHomeState extends State<DesktopHome> with WidgetsBindingObserver {
     });
   }
   void _changed() { if (mounted) setState(() {}); }
+  // A message of Windows was clicked. The statistics say more, and ask what helped.
+  void _told() {
+    if (!mounted || Reminders.tapped.value == null) return;
+    Reminders.tapped.value = null;
+    _nav(NavPage.statistics);
+  }
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed || state == AppLifecycleState.paused) {
@@ -83,6 +100,7 @@ class _DesktopHomeState extends State<DesktopHome> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     GithubProgressSync.instance.revision.removeListener(_changed);
+    Reminders.tapped.removeListener(_told);
     for (final tab in _tabs) { tab.sheet.dispose(); }
     super.dispose();
   }
@@ -142,7 +160,7 @@ class _DesktopHomeState extends State<DesktopHome> with WidgetsBindingObserver {
   }
   Future<void> _chooseCourse() async {
     final course = await showDialog<Course>(context: context, builder: (context) => SimpleDialog(
-      title: const Text('Open course'), backgroundColor: Colors.black,
+      title: const Text('Open course'), backgroundColor: _paper,
       children: [for (final c in courses.where((c) => c.hasContent))
         SimpleDialogOption(onPressed: () => Navigator.pop(context, c), child: Text(c.title))],
     ));
@@ -170,7 +188,7 @@ class _DesktopHomeState extends State<DesktopHome> with WidgetsBindingObserver {
   Widget _icon(IconData icon, String tooltip, VoidCallback? action) => IconButton(
     tooltip: tooltip, onPressed: action, icon: Icon(icon, size: 19),
     constraints: const BoxConstraints.tightFor(width: 38, height: 36), padding: EdgeInsets.zero,
-    style: IconButton.styleFrom(foregroundColor: Colors.white, hoverColor: Colors.transparent),
+    style: IconButton.styleFrom(foregroundColor: _ink, hoverColor: Colors.transparent),
   );
   Widget _row(String title, IconData icon, VoidCallback? action, {bool selected = false, double indent = 0, Widget? trailing, Key? key}) =>
     InkWell(key: key, onTap: action, mouseCursor: action == null ? SystemMouseCursors.basic : SystemMouseCursors.click,
@@ -179,10 +197,10 @@ class _DesktopHomeState extends State<DesktopHome> with WidgetsBindingObserver {
         padding: EdgeInsets.fromLTRB(13 + indent, 6, 8, 6),
         constraints: const BoxConstraints(minHeight: 34),
         child: Row(children: [
-          Icon(icon, size: 16, color: selected ? desktopBlue : action == null ? _muted : Colors.white),
+          Icon(icon, size: 16, color: selected ? desktopBlue : action == null ? _muted : _ink),
           const SizedBox(width: 8),
           Expanded(child: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 13, color: selected ? desktopBlue : action == null ? _muted : Colors.white))),
+            style: TextStyle(fontSize: 13, color: selected ? desktopBlue : action == null ? _muted : _ink))),
           if (trailing != null) trailing,
         ]),
       ));
@@ -192,14 +210,14 @@ class _DesktopHomeState extends State<DesktopHome> with WidgetsBindingObserver {
   Widget _sidebar() => ListView(padding: const EdgeInsets.symmetric(vertical: 10), children: [
     for (final (page, icon) in [(NavPage.courses, Icons.home_outlined), (NavPage.read, Icons.menu_book_outlined), (NavPage.statistics, Icons.bar_chart_outlined)])
       _row(page == NavPage.courses ? 'Courses' : page.title, icon, () => _nav(page), selected: _page == page, key: ValueKey('desktop-nav-${page.name}')),
-    const Divider(color: desktopLine, height: 24),
+    Divider(color: desktopLine, height: 24),
     if (_store case final store?) ...[
       _MiniStatistics(store: store, onOpen: () => _nav(NavPage.statistics)),
-      const Divider(color: desktopLine, height: 20),
+      Divider(color: desktopLine, height: 20),
     ],
     for (final status in CourseStatus.values)
       if (courses.any((c) => _status(c) == status)) ...[
-        Padding(padding: const EdgeInsets.fromLTRB(16, 10, 8, 5), child: Text(_group(status), style: const TextStyle(fontSize: 12, color: _muted))),
+        Padding(padding: const EdgeInsets.fromLTRB(16, 10, 8, 5), child: Text(_group(status), style: TextStyle(fontSize: 12, color: _muted))),
         for (final c in courses.where((c) => _status(c) == status)) ...[
           _row(c.title, c.hasContent ? Icons.menu_book_outlined : Icons.lock_outline,
             c.hasContent ? () => _open(c) : null, selected: _selected?.course.id == c.id && _page == NavPage.read,
@@ -226,7 +244,7 @@ class _DesktopHomeState extends State<DesktopHome> with WidgetsBindingObserver {
   ]);
 
   Widget _dashboard() => ListView(padding: const EdgeInsets.fromLTRB(32, 24, 32, 28), children: [
-    const Text('Courses', style: TextStyle(fontSize: 28, color: desktopBlue, fontWeight: FontWeight.w600)),
+    Text('Courses', style: TextStyle(fontSize: 28, color: desktopBlue, fontWeight: FontWeight.w600)),
     for (final status in CourseStatus.values)
       if (courses.any((c) => _status(c) == status)) ...[
         Padding(padding: const EdgeInsets.only(top: 26, bottom: 10), child: Text(_group(status), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600))),
@@ -236,16 +254,16 @@ class _DesktopHomeState extends State<DesktopHome> with WidgetsBindingObserver {
             const SizedBox(width: 14),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(c.title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
-              if (c.german.isNotEmpty) Text(c.german, style: const TextStyle(color: _muted, fontSize: 12)),
+              if (c.german.isNotEmpty) Text(c.german, style: TextStyle(color: _muted, fontSize: 12)),
               if (_store != null && status == CourseStatus.active)
               if (scripts[c.id] case final script?) ...[
                 const SizedBox(height: 7),
-                Text('${(courseShare(_store!, script) * 100).round()}% reading  ·  ${CourseSteps(_store!, script).passed}/${script.sheets.length} tests', style: const TextStyle(color: desktopBlue, fontSize: 12)),
+                Text('${(courseShare(_store!, script) * 100).round()}% reading  ·  ${CourseSteps(_store!, script).passed}/${script.sheets.length} tests', style: TextStyle(color: desktopBlue, fontSize: 12)),
               ],
             ])),
             Icon(c.hasContent ? Icons.chevron_right : Icons.lock_outline, color: _muted, size: 19),
           ]))),
-        const Divider(color: desktopLine, height: 1),
+        Divider(color: desktopLine, height: 1),
       ],
   ]);
 
@@ -255,7 +273,7 @@ class _DesktopHomeState extends State<DesktopHome> with WidgetsBindingObserver {
       decoration: BoxDecoration(border: Border(bottom: BorderSide(color: selected ? desktopBlue : Colors.transparent, width: 2))),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         InkWell(key: ValueKey('desktop-tab-${tab.course.id}'), onTap: () => _open(tab.course),
-          child: Padding(padding: const EdgeInsets.fromLTRB(12, 8, 4, 8), child: Text(tab.course.title, style: TextStyle(fontSize: 13, color: selected ? desktopBlue : Colors.white)))),
+          child: Padding(padding: const EdgeInsets.fromLTRB(12, 8, 4, 8), child: Text(tab.course.title, style: TextStyle(fontSize: 13, color: selected ? desktopBlue : _ink)))),
         _icon(Icons.close, 'Close ${tab.course.title}', () => _close(tab)),
       ]),
     );
@@ -297,24 +315,31 @@ class _DesktopHomeState extends State<DesktopHome> with WidgetsBindingObserver {
 
   Widget _statusBar() => SizedBox(height: 30, child: Row(children: [
     const Spacer(),
+    const AiButtons(),
     ListenableBuilder(listenable: Listenable.merge([GithubProgressSync.instance.status, GithubProgressSync.instance.state]), builder: (_, _) {
       final sync = GithubProgressSync.instance;
       final (icon, label, color) = switch (sync.state.value) {
-        SyncState.synced => (Icons.check_circle_outline, 'Synced', const Color(0xff4ade80)),
+        SyncState.synced => (Icons.check_circle_outline, 'Synced', Look(context).done),
         SyncState.syncing => (Icons.sync, 'Syncing…', desktopBlue),
         SyncState.problem => (Icons.error_outline, 'Sync issue', _muted),
         SyncState.signedOut => (Icons.cloud_off_outlined, 'Sign in', desktopBlue),
       };
       return InkWell(onTap: _github, child: Padding(padding: const EdgeInsets.symmetric(horizontal: 10), child: Row(children: [
+        const GithubMark(size: 15), const SizedBox(width: 7),
         Icon(icon, color: color, size: 15), const SizedBox(width: 6), Text(label, style: TextStyle(fontSize: 12, color: color)),
       ])));
     }),
     _icon(Icons.refresh, 'Sync now', _refresh),
+    _icon(Icons.settings_outlined, 'Settings', () => unawaited(showSettings(context))),
   ]));
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: Colors.black,
+  Widget build(BuildContext context) {
+    _dark = Theme.of(context).brightness == Brightness.dark;
+    return _window(context);
+  }
+  Widget _window(BuildContext context) => Scaffold(
+    backgroundColor: _paper,
     body: CallbackShortcuts(bindings: {
       if (_page == NavPage.read) ...{
         const SingleActivator(LogicalKeyboardKey.arrowUp): () => _selected?.key.currentState?.desktopScroll(-1),
@@ -333,14 +358,17 @@ class _DesktopHomeState extends State<DesktopHome> with WidgetsBindingObserver {
       final current = _page == NavPage.read ? _tabs.indexOf(_selected!) + 2 : _page == NavPage.statistics ? 1 : 0;
       return Column(children: [
         _toolbar(space.maxWidth),
-        const Divider(height: 1, color: desktopLine),
+        Divider(height: 1, color: desktopLine),
         Expanded(child: Row(children: [
           if (_left && wide) ...[
-            SizedBox(width: navWidth, child: _sidebar()),
+            SizedBox(width: navWidth, child: Column(children: [
+              Expanded(child: _sidebar()),
+              if (space.maxHeight >= 560) ...[Divider(height: 1, color: desktopLine), const AiUsagePanel()],
+            ])),
             MouseRegion(cursor: SystemMouseCursors.resizeColumn, child: GestureDetector(
               behavior: HitTestBehavior.opaque,
               onHorizontalDragUpdate: (event) => setState(() => _leftWidth = (_leftWidth + event.delta.dx).clamp(160, 400).toDouble()),
-              child: const SizedBox(width: 5, child: Center(child: VerticalDivider(width: 1, color: desktopLine))),
+              child: SizedBox(width: 5, child: Center(child: VerticalDivider(width: 1, color: desktopLine))),
             )),
           ],
           Expanded(child: IndexedStack(index: current, sizing: StackFit.expand, children: [
@@ -356,7 +384,7 @@ class _DesktopHomeState extends State<DesktopHome> with WidgetsBindingObserver {
             ),
           ])),
         ])),
-        const Divider(height: 1, color: desktopLine),
+        Divider(height: 1, color: desktopLine),
         _statusBar(),
       ]);
     }))),
@@ -372,7 +400,7 @@ class _MiniStatistics extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: Listenable.merge([store.usage, UseCounter.today, UseCounter.hour]),
+    listenable: Listenable.merge([store.usage, store.performance, UseCounter.today, UseCounter.hour]),
     builder: (context, _) {
       final now = pointsClock(), usage = store.usage.value;
       final day = List<int>.generate(24, (hour) {
@@ -391,21 +419,27 @@ class _MiniStatistics extends StatelessWidget {
           label: '$name study time, ${_duration(total)}',
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Row(children: [
-              Text(name, style: const TextStyle(fontSize: 11, color: _muted)),
+              Text(name, style: TextStyle(fontSize: 11, color: _muted)),
               const Spacer(),
-              Text(_duration(total), style: const TextStyle(fontSize: 11, color: desktopBlue)),
+              Text(_duration(total), style: TextStyle(fontSize: 11, color: desktopBlue)),
             ]),
             const SizedBox(height: 4),
             SizedBox(height: 23, child: CustomPaint(painter: _MiniStudyBars(values))),
           ]),
         )),
       );
-      final week = days(7), month = days(30);
+      final week = days(7), month = days(30), look = Look(context), rates = Rates.of(Insight.of(store, now));
+      Widget target(String name, String tip, String value, bool low, List<double?> bars, double? normal, [double? top]) => Padding(
+        key: ValueKey('desktop-target-$name'), padding: const EdgeInsets.only(bottom: 8), child: Tooltip(message: tip, child: Column(children: [
+          Row(children: [Text(name, style: TextStyle(fontSize: 11, color: _muted)), const Spacer(), Text(value, style: TextStyle(fontSize: 11, color: low ? look.danger : desktopBlue))]),
+          const SizedBox(height: 4),
+          RateBars(bars, color: desktopBlue, normal: normal, top: top),
+        ])));
       return Padding(
         key: const ValueKey('desktop-mini-statistics'),
         padding: const EdgeInsets.fromLTRB(16, 0, 14, 0),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          InkWell(onTap: onOpen, child: const Padding(padding: EdgeInsets.only(bottom: 9),
+          InkWell(onTap: onOpen, child: Padding(padding: EdgeInsets.only(bottom: 9),
             child: Row(children: [
               Text('Study time', style: TextStyle(fontSize: 12, color: _muted)),
               Spacer(),
@@ -414,6 +448,10 @@ class _MiniStatistics extends StatelessWidget {
           chart('Day', 'Today by hour', day, today),
           chart('Week', 'Last 7 days', week, week.fold<int>(0, (a, b) => a + b)),
           chart('Month', 'Last 30 days', month, month.fold<int>(0, (a, b) => a + b)),
+          Padding(padding: EdgeInsets.only(top: 6, bottom: 7), child: Text('Targets, last 12 hours', style: TextStyle(fontSize: 12, color: _muted))),
+          target('Activity', 'Study time divided by the time that passed', activityText(rates.now.activity), rates.now.activity < 1 / 60 || rates.lowActivity, [for (final one in rates.recent) one.activity], rates.activity, 1),
+          target('Efficiency', 'Concepts per hour of study', efficiencyText(rates.now.efficiency), rates.lowEfficiency, [for (final one in rates.recent) one.efficiency], rates.efficiency),
+          Text(rates.state.title, key: const ValueKey('desktop-rate-state'), style: TextStyle(fontSize: 11, color: rateColor(look, rates.state))),
         ]),
       );
     },
@@ -440,5 +478,5 @@ class _MiniStudyBars extends CustomPainter {
     }
   }
   @override
-  bool shouldRepaint(_MiniStudyBars oldDelegate) => !listEquals(values, oldDelegate.values);
+  bool shouldRepaint(_MiniStudyBars oldDelegate) => true;
 }

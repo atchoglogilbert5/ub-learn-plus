@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:ub_learn_plus/ai_engine.dart';
+import 'package:ub_learn_plus/ai_usage.dart';
 import 'package:ub_learn_plus/desktop.dart';
 import 'package:ub_content/ub_content.dart';
 import 'package:ub_learn_plus/progress.dart';
@@ -10,6 +12,8 @@ import 'package:ub_learn_plus/unclear.dart';
 
 void main() {
   testWidgets('Desktop opens a course and can hide its outline', (tester) async {
+    AiEngine.openAiConnected = () async => false;
+    AiUsage.read = () async => (openai: null, claude: null);
     SharedPreferences.setMockInitialValues({});
     ProgressStore.useMemory();
     tester.view.physicalSize = const Size(1280, 800);
@@ -24,6 +28,8 @@ void main() {
     final timer = find.byKey(const ValueKey('desktop-today-timer'));
     expect(timer, findsOneWidget);
     expect(tester.getTopLeft(timer).dy, lessThan(44));
+    await tester.ensureVisible(find.byKey(const ValueKey('desktop-course-mathematik_1')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('desktop-course-mathematik_1')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('desktop-tab-mathematik_1')), findsOneWidget);
