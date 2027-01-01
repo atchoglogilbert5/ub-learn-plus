@@ -6,6 +6,7 @@ import 'package:ub_learn_plus/desktop.dart';
 import 'package:ub_content/ub_content.dart';
 import 'package:ub_learn_plus/progress.dart';
 import 'package:ub_learn_plus/progress_store.dart';
+import 'package:ub_learn_plus/unclear.dart';
 
 void main() {
   testWidgets('Desktop opens a course and can hide its outline', (tester) async {
@@ -46,9 +47,27 @@ void main() {
     final counts = find.byKey(const ValueKey('outline-count-lesson:1.1'));
     final script = scripts['mathematik_1']!;
     final unchecked = conceptsOfLesson(script, script.sheets.first.lessons.first).length;
-    expect(find.descendant(of: counts, matching: find.text('0')), findsOneWidget);
+    expect(find.descendant(of: counts, matching: find.text('0')), findsNothing);
+    expect(find.descendant(of: counts, matching: find.byIcon(Icons.error_outline)), findsNothing);
     expect(find.descendant(of: counts, matching: find.text('$unchecked')), findsOneWidget);
     expect(find.descendant(of: counts, matching: find.byIcon(Icons.check_circle_outline)), findsNothing);
+    final store = await ProgressStore.open();
+    final ids = conceptsOfLesson(script, script.sheets.first.lessons.first).toList();
+    // Clear all except one unclear concept: only the error count remains.
+    for (final id in ids.skip(1)) {
+      await store.saveUnclear(script.course, clearId(id), const [[0, 1]], '');
+    }
+    await store.saveUnclear(script.course, ids.first, const [[0, 1]], '');
+    await tester.pumpAndSettle();
+    expect(find.descendant(of: counts, matching: find.byIcon(Icons.radio_button_unchecked)), findsNothing);
+    expect(find.descendant(of: counts, matching: find.byIcon(Icons.error_outline)), findsOneWidget);
+    expect(find.descendant(of: counts, matching: find.text('1')), findsOneWidget);
+    // When every concept is clear, the entire counts group disappears.
+    await store.saveUnclear(script.course, ids.first, const [], '');
+    await store.saveUnclear(script.course, clearId(ids.first), const [[0, 1]], '');
+    await tester.pumpAndSettle();
+    expect(counts, findsNothing);
+
     await tester.tap(first);
     await tester.pumpAndSettle();
     expect(expanded(first), isFalse);

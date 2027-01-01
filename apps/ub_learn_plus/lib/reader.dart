@@ -701,11 +701,13 @@ class ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserve
       final all = conceptsIn(script, script.numberOf(entry.sheet));
       final clear = all.where((id) => clarityOf(_marks[id]) == Clarity.clear).length;
       _desktopVisitedLessons.add(entry.lesson.number);
-      Widget counts(Iterable<String> ids, String key) {
+      Widget? counts(Iterable<String> ids, String key) {
         final states = ids.map((id) => clarityOf(_marks[id])).toList();
         final wrong = states.where((state) => state == Clarity.unclear).length;
         final unchecked = states.where((state) => state == Clarity.open).length;
-        Widget pair(IconData icon, int count, Color color, String label) => Expanded(
+        if (wrong == 0 && unchecked == 0) return null;
+        Widget pair(IconData icon, int count, Color color, String label) => SizedBox(
+          width: 32,
           child: Tooltip(message: '$count $label', child: FittedBox(
             fit: BoxFit.scaleDown, alignment: Alignment.centerRight,
             child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -716,15 +718,16 @@ class ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserve
             ]),
           )),
         );
-        const muted = Color(0xff777777);
-        return SizedBox(key: ValueKey('outline-count-$key'), width: 70, child: Row(children: [
-          pair(Icons.error_outline, wrong, wrong == 0 ? muted : Look(context).danger, 'unclear'),
-          const SizedBox(width: 5),
-          pair(Icons.radio_button_unchecked, unchecked, unchecked == 0 ? muted : ink, 'unchecked'),
-        ]));
+        return Row(key: ValueKey('outline-count-$key'), mainAxisSize: MainAxisSize.min, children: [
+          if (wrong > 0) pair(Icons.error_outline, wrong, Look(context).danger, 'unclear'),
+          if (wrong > 0 && unchecked > 0) const SizedBox(width: 5),
+          if (unchecked > 0) pair(Icons.radio_button_unchecked, unchecked, ink, 'unchecked'),
+        ]);
       }
       Widget row(String title, VoidCallback action, {bool active = false, int indent = 0,
           Iterable<String>? members, String? countKey, String? branch, bool expanded = false}) {
+        final indicators = all.isNotEmpty && members != null && countKey != null
+          ? counts(members, countKey) : null;
         return InkWell(onTap: action, mouseCursor: SystemMouseCursors.click, hoverColor: Colors.transparent, child: Container(
           decoration: BoxDecoration(border: Border(left: BorderSide(color: active ? accent : Colors.transparent, width: 2))),
           padding: EdgeInsets.fromLTRB(5 + indent * 9.0, 3, 9, 3),
@@ -738,9 +741,9 @@ class ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserve
               icon: Icon(expanded ? Icons.expand_more : Icons.chevron_right, size: 17, color: ink),
             )) else const SizedBox(width: 26),
             Expanded(child: MathText(title, style: TextStyle(color: active ? accent : ink, fontSize: 13, height: 1.35))),
-            if (all.isNotEmpty && members != null && countKey != null) ...[
+            if (indicators != null) ...[
               const SizedBox(width: 5),
-              counts(members, countKey),
+              indicators,
             ],
           ]),
         ));
