@@ -26,7 +26,7 @@ Release gate: Windows analysis, relevant automated tests, release build, and pub
 
 - [ ] **V4 — AI usage refresh:** Refresh the displayed AI usage and remaining quota after each completed AI request and when the provider quota resets. Provide a manual refresh option; distinguish estimates from provider-reported usage.
 
-## Copilot 5.1.0 — Windows study timeline
+## Copilot 5.1.1 — Windows study timeline
 
 Courses & Contents combines the expandable course tree with local completion times. Today's items show HH:mm. Other days show the date. Hover for the full timestamp. The right columns show unchecked and incorrect counts. Zero counts are hidden.
 
@@ -34,7 +34,7 @@ The footer assumes continuous study across active courses in tree order. It excl
 
 | Setting | Default |
 | --- | --- |
-| Target | 10.0 weighted concepts per hour, adjustable from 1.0 to 60.0 in 0.1 steps |
+| Target | 10.0 weighted concepts per hour, adjustable from 1.0 to 60.0 in 1.0 steps. Hold to accelerate or Shift-click for 0.1 |
 | Concept time | 3600 seconds × workload × difficulty / target, bounded to 1–60 minutes |
 | Validation | Five V3 baseline samples, then completed hours with at least 20 active minutes |
 | Voluntary increase | Offer 10% more after three eligible hours at or above 115% of target |

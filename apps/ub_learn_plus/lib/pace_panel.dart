@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'package:flutter/services.dart';
 import 'study_timeline.dart';
 import 'points.dart' show pointsClock;
 import 'package:flutter/material.dart';
@@ -118,6 +120,101 @@ class InactivityPauseOverlay extends StatelessWidget {
   }
 }
 
+class _PaceStep extends StatefulWidget {
+  const _PaceStep({required this.controller, required this.up});
+  final PaceController controller;
+  final bool up;
+  @override
+  State<_PaceStep> createState() => _PaceStepState();
+}
+
+class _PaceStepState extends State<_PaceStep> with WidgetsBindingObserver {
+  Timer? _repeat;
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  void _stop() {
+    _repeat?.cancel();
+    _repeat = null;
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) _stop();
+  }
+
+  @override
+  void dispose() {
+    _stop();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  void _adjust() {
+    final pace = widget.controller;
+    final step = HardwareKeyboard.instance.isShiftPressed ? 1 : 10;
+    final next = (pace.selected.tenths + (widget.up ? step : -step)).clamp(
+      10,
+      pace.unlockedMax.tenths,
+    );
+    if (next == pace.selected.tenths) {
+      _stop();
+      return;
+    }
+    pace.selectPace(StudyPace(next));
+  }
+
+  void _hold(LongPressStartDetails details) {
+    _stop();
+    _adjust();
+    _repeat = Timer.periodic(const Duration(milliseconds: 200), (timer) {
+      _adjust();
+      if (timer.tick == 5 && timer.isActive) {
+        timer.cancel();
+        _repeat = Timer.periodic(
+          const Duration(milliseconds: 100),
+          (_) => _adjust(),
+        );
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final pace = widget.controller, up = widget.up;
+    final next = up ? pace.selected.faster : pace.selected.slower;
+    final locked = next != null && pace.isLocked(next);
+    final enabled = next != null && !locked;
+    return Tooltip(
+      message: locked
+          ? pace.lockReason(next)
+          : '${up ? "Increase" : "Decrease"} by 1 c/h · Hold to accelerate · Shift for 0.1',
+      child: GestureDetector(
+        onLongPressStart: enabled ? _hold : null,
+        onLongPressEnd: (_) => _stop(),
+        onLongPressCancel: _stop,
+        child: IconButton(
+          key: ValueKey(up ? 'pace-plus' : 'pace-minus'),
+          constraints: const BoxConstraints.tightFor(width: 30, height: 30),
+          padding: EdgeInsets.zero,
+          icon: Icon(
+            locked
+                ? Icons.lock_outline
+                : up
+                ? Icons.add_circle_outline
+                : Icons.remove_circle_outline,
+            size: 19,
+          ),
+          onPressed: enabled ? _adjust : null,
+        ),
+      ),
+    );
+  }
+}
+
 /// Compact pace selector, live speed readout, voluntary upgrade suggestion,
 /// and forced reduction notice.
 class PaceControlBar extends StatelessWidget {
@@ -143,29 +240,7 @@ class PaceControlBar extends StatelessWidget {
             : delta > 0
             ? 'Ahead'
             : 'Behind';
-        final capped = rate.faster != null && pace.isLocked(rate.faster!);
-        Widget step(bool up) {
-          final next = up ? rate.faster : rate.slower;
-          return IconButton(
-            key: ValueKey(up ? 'pace-plus' : 'pace-minus'),
-            tooltip: up && capped
-                ? pace.lockReason(next!)
-                : '${up ? "Increase" : "Decrease"} pace by 0.1 c/h',
-            constraints: const BoxConstraints.tightFor(width: 30, height: 30),
-            padding: EdgeInsets.zero,
-            icon: Icon(
-              up && capped
-                  ? Icons.lock_outline
-                  : up
-                  ? Icons.add_circle_outline
-                  : Icons.remove_circle_outline,
-              size: 19,
-            ),
-            onPressed: next == null || pace.isLocked(next)
-                ? null
-                : () => pace.selectPace(next),
-          );
-        }
+        Widget step(bool up) => _PaceStep(controller: pace, up: up);
 
         return Padding(
           padding: const EdgeInsets.fromLTRB(10, 4, 8, 6),

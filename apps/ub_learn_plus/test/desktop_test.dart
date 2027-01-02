@@ -89,7 +89,7 @@ void main() {
     expect(find.byKey(const ValueKey('active-forecast')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('pace-plus')));
     await tester.pumpAndSettle();
-    expect(PaceController.instance.selected.rate,10.1);
+    expect(PaceController.instance.selected.rate,11.0);
     await tester.tap(find.byKey(const ValueKey('pace-minus')));
     await tester.pumpAndSettle();
     expect(PaceController.instance.selected.rate,10.0);

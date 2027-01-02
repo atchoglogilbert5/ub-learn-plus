@@ -646,10 +646,16 @@ class PaceController extends ChangeNotifier {
       slowStreak: 0,
       clearSuggestion: true,
     );
-    if (_store != null) {
-      final result = evaluatePace(_state, Insight.of(_store!, pointsClock()));
-      _evaluation = result.evaluation;
-    }
+    // Changing the target needs no history rescan, including during key repeat.
+    final actual = _evaluation.actualRate;
+    _evaluation = PaceEvaluation(
+      actualRate: actual,
+      baselineRate: _evaluation.baselineRate,
+      targetRate: pace.rate,
+      ratio: actual == null ? null : actual / pace.rate,
+      samples: _evaluation.samples,
+      ready: _evaluation.ready,
+    );
     unawaited(_persist());
     notifyListeners();
     return true;

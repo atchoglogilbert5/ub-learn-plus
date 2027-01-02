@@ -1,3 +1,5 @@
+import 'dart:ui' show PointerDeviceKind;
+import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -169,6 +171,47 @@ void main() {
     expect(formatCountdown(272), '04:32');
     expect(formatCountdown(-18), '-00:18');
   });
+
+  testWidgets(
+    'pace steps, precise adjustment, accelerating hold, release and cap',
+    (tester) async {
+      final p = PaceController.fresh();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: PaceControlBar(controller: p)),
+        ),
+      );
+      final plus = find.byKey(const ValueKey('pace-plus'));
+      await tester.tap(plus);
+      await tester.pump();
+      expect(p.selected.rate, 11);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.tap(plus);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.pump();
+      expect(p.selected.rate, 11.1);
+      final press = await tester.startGesture(
+        tester.getCenter(plus),
+        kind: PointerDeviceKind.mouse,
+      );
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pump(const Duration(milliseconds: 1500));
+      expect(p.selected.rate, greaterThan(20));
+      await press.up();
+      final released = p.selected;
+      await tester.pump(const Duration(seconds: 1));
+      expect(p.selected, released);
+      p.setStateForTest(
+        const PaceState(selected: StudyPace(256), unlockedMax: StudyPace(260)),
+      );
+      await tester.pump();
+      await tester.tap(plus);
+      await tester.pump();
+      expect(p.selected.rate, 26);
+      await tester.tap(plus);
+      expect(p.selected.rate, 26);
+    },
+  );
 
   testWidgets('inactivity overlay requires explicit Resume studying click', (
     tester,
