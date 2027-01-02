@@ -422,6 +422,80 @@ class _MergedOutlinePanelState extends State<MergedOutlinePanel> {
     setState(() => _expanded[key] = !current);
   }
 
+  final _targets = <String, ({BuildContext context, StudySlot slot})>{};
+  final _viewport = GlobalKey();
+  final _scroll = ScrollController();
+  int? _drag;
+  double? _dragY;
+  Timer? _edgeTimer;
+  int _shift = 0;
+  @override
+  void dispose() {
+    _endDrag();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _endDrag() {
+    _drag = null;
+    _dragY = null;
+    _edgeTimer?.cancel();
+    _edgeTimer = null;
+  }
+
+  void _startDrag(PointerDownEvent e) {
+    if (UseCounter.pausedForInactivity.value || e.buttons != 1) return;
+    _drag = e.pointer;
+    _edgeTimer ??= Timer.periodic(const Duration(milliseconds: 50), (_) {
+      final box = _viewport.currentContext?.findRenderObject() as RenderBox?;
+      final y = _dragY;
+      if (box == null || y == null || !_scroll.hasClients) return;
+      final dy = y - box.localToGlobal(Offset.zero).dy;
+      final step = dy < 20
+          ? -12
+          : dy > box.size.height - 20
+          ? 12
+          : 0;
+      if (step != 0) {
+        _scroll.jumpTo(
+          (_scroll.offset + step).clamp(0.0, _scroll.position.maxScrollExtent),
+        );
+        _moveTo(y);
+      }
+    });
+  }
+
+  void _moveTo(double y) {
+    if (UseCounter.pausedForInactivity.value) {
+      _endDrag();
+      return;
+    }
+    _dragY = y;
+    var distance = double.infinity;
+    int? tick;
+    for (final target in _targets.values) {
+      if (!target.context.mounted) continue;
+      final box = target.context.findRenderObject() as RenderBox?;
+      if (box == null || !box.attached || !box.hasSize) continue;
+      final top = box.localToGlobal(Offset.zero).dy;
+      final fraction = ((y - top) / box.size.height).clamp(0.0, 1.0);
+      final gap = (y - top - fraction * box.size.height).abs();
+      if (gap >= distance) continue;
+      distance = gap;
+      final slot = target.slot;
+      tick =
+          slot.start +
+          ((slot.end - slot.start) * fraction).floor().clamp(
+            0,
+            slot.end - slot.start - 1,
+          );
+    }
+    if (tick != null && tick != _ticks) {
+      final offset = tick - _plan.ticks(_pace.state);
+      setState(() => _shift = offset);
+    }
+  }
+
   StudyTimeline? _cached;
   Object? _signature;
   late StudyTimeline _plan;
@@ -444,6 +518,7 @@ class _MergedOutlinePanelState extends State<MergedOutlinePanel> {
     );
     if (_signature != signature) {
       _signature = signature;
+      _shift = 0;
       _cached = StudyTimeline(store, _pace.state, statuses);
     }
     _plan = _cached!;
@@ -453,7 +528,9 @@ class _MergedOutlinePanelState extends State<MergedOutlinePanel> {
       _pausedAt = null;
       _now = pointsClock();
     }
-    _ticks = _plan.ticks(_pace.state);
+    if (UseCounter.pausedForInactivity.value) _endDrag();
+    _ticks = (_plan.ticks(_pace.state) + _shift).clamp(0, _plan.activeSeconds);
+    _targets.clear();
     _cursorPlaced = false;
   }
 
@@ -589,6 +666,7 @@ class _MergedOutlinePanelState extends State<MergedOutlinePanel> {
     return ListenableBuilder(
       listenable: Listenable.merge([
         widget.store.unclearRevision,
+        widget.store.testRevision,
         widget.store.performance,
         _pace,
         UseCounter.running,
@@ -621,6 +699,13 @@ class _MergedOutlinePanelState extends State<MergedOutlinePanel> {
                       ),
                     ),
                   ),
+                  if (_shift != 0)
+                    IconButton(
+                      key: const ValueKey('reset-cursor'),
+                      tooltip: 'Reset cursor',
+                      icon: const Icon(Icons.restore, size: 16),
+                      onPressed: () => setState(() => _shift = 0),
+                    ),
                   if (widget.onOpenContents != null)
                     IconButton(
                       tooltip: 'All contents and review',
@@ -654,29 +739,42 @@ class _MergedOutlinePanelState extends State<MergedOutlinePanel> {
             Divider(height: 1, color: look.line),
             _legend(look),
             Expanded(
-              child: ListView(
-                key: const ValueKey('desktop-outline'),
-                padding: const EdgeInsets.symmetric(vertical: 6),
-                children: [
-                  for (final status in CourseStatus.values)
-                    if (courses.any((c) => _status(c) == status)) ...[
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(12, 8, 8, 4),
-                        child: Text(
-                          _groupLabel(status),
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: look.muted,
-                            fontWeight: FontWeight.w600,
+              child: Listener(
+                key: _viewport,
+                onPointerMove: (e) {
+                  if (_drag == e.pointer) _moveTo(e.position.dy);
+                },
+                onPointerUp: (e) {
+                  if (_drag == e.pointer) _endDrag();
+                },
+                onPointerCancel: (e) {
+                  if (_drag == e.pointer) _endDrag();
+                },
+                child: ListView(
+                  controller: _scroll,
+                  key: const ValueKey('desktop-outline'),
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  children: [
+                    for (final status in CourseStatus.values)
+                      if (courses.any((c) => _status(c) == status)) ...[
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(12, 8, 8, 4),
+                          child: Text(
+                            _groupLabel(status),
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: look.muted,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
-                      ),
-                      for (final course in courses.where(
-                        (c) => _status(c) == status,
-                      ))
-                        ..._courseNodes(look, course),
-                    ],
-                ],
+                        for (final course in courses.where(
+                          (c) => _status(c) == status,
+                        ))
+                          ..._connect(look, _courseNodes(look, course)),
+                      ],
+                  ],
+                ),
               ),
             ),
             _footer(look),
@@ -686,7 +784,87 @@ class _MergedOutlinePanelState extends State<MergedOutlinePanel> {
     );
   }
 
-  List<Widget> _courseNodes(Look look, Course course) {
+  // The next sibling at each depth determines which guides continue
+  // through a subtree. Recompute from the visible rows after every toggle.
+  Iterable<Widget> _connect(Look look, List<_TreeEntry> entries) {
+    var mask = 0;
+    final result = <Widget>[];
+    for (var i = entries.length - 1; i >= 0; i--) {
+      final entry = entries[i], depth = entry.depth;
+      final children = i + 1 < entries.length && entries[i + 1].depth > depth;
+      mask &= (1 << (depth + 1)) - 1;
+      result.add(
+        CustomPaint(
+          painter: _BranchPainter(
+            depth,
+            mask,
+            children,
+            look.muted.withValues(alpha: .5),
+          ),
+          child: entry.row,
+        ),
+      );
+      mask |= 1 << depth;
+    }
+    return result.reversed;
+  }
+
+  ({Widget cell, Clarity status}) _testBadge(
+    Look look,
+    Script script,
+    int? section,
+  ) {
+    final store = widget.store, course = script.course;
+    final score = store.best(course, section);
+    final passed = testPassed(store, course, section);
+    final running = store.running(course, section) != null;
+    final status = passed
+        ? Clarity.clear
+        : score != null
+        ? Clarity.unclear
+        : Clarity.open;
+    final text = running
+        ? 'In progress'
+        : passed
+        ? 'Passed'
+        : score == null
+        ? 'Not taken'
+        : 'Failed';
+    final color = running
+        ? look.accent
+        : passed
+        ? look.done
+        : score == null
+        ? look.muted
+        : look.danger;
+    final detail = score == null
+        ? text
+        : '$text · Best $score/${TestRules.of(script, section).count}';
+    return (
+      status: status,
+      cell: Tooltip(
+        message: detail,
+        child: SizedBox(
+          width: 78,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerRight,
+            child: Text(
+              text,
+              key: ValueKey('test-status-${course.id}-${section ?? "final"}'),
+              style: TextStyle(
+                color: color,
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  List<_TreeEntry> _courseNodes(Look look, Course course) {
     final script = scripts[course.id];
     final hasScript = course.hasContent && script != null;
     final courseKey = 'course:${course.id}';
@@ -698,7 +876,7 @@ class _MergedOutlinePanelState extends State<MergedOutlinePanel> {
         ? marksOf(widget.store.unclear(course))
         : const <String, Marks>{};
     final allConcepts = hasScript ? conceptsOf(script) : const <String>[];
-    final out = <Widget>[
+    final out = <_TreeEntry>[
       _treeRow(
         look,
         key: ValueKey('desktop-course-${course.id}'),
@@ -734,6 +912,7 @@ class _MergedOutlinePanelState extends State<MergedOutlinePanel> {
           key: ValueKey('outline-final:${course.id}'),
           slotKey: 'final:${course.id}',
           title: 'Final test',
+          trailing: _testBadge(look, script, null),
           active: false,
           indent: 1,
           leadingIcon: Icons.assignment_outlined,
@@ -744,7 +923,7 @@ class _MergedOutlinePanelState extends State<MergedOutlinePanel> {
     return out;
   }
 
-  List<Widget> _sheetNodes(
+  List<_TreeEntry> _sheetNodes(
     Look look,
     Course course,
     Script script,
@@ -759,7 +938,7 @@ class _MergedOutlinePanelState extends State<MergedOutlinePanel> {
     final open = _isOpen(sheetKey, fallback: isCurrentSheet);
     final sheetConcepts = conceptsIn(script, number);
 
-    final out = <Widget>[
+    final out = <_TreeEntry>[
       _treeRow(
         look,
         key: ValueKey('desktop-sheet-${course.id}-$index'),
@@ -788,6 +967,7 @@ class _MergedOutlinePanelState extends State<MergedOutlinePanel> {
         key: ValueKey('outline-test:${course.id}:$index'),
         slotKey: 'test:${course.id}:$index',
         title: 'Section test',
+        trailing: _testBadge(look, script, number),
         active: false,
         indent: 2,
         leadingIcon: Icons.quiz_outlined,
@@ -797,7 +977,7 @@ class _MergedOutlinePanelState extends State<MergedOutlinePanel> {
     return out;
   }
 
-  List<Widget> _lessonNodes(
+  List<_TreeEntry> _lessonNodes(
     Look look,
     Course course,
     Script script,
@@ -814,7 +994,7 @@ class _MergedOutlinePanelState extends State<MergedOutlinePanel> {
     final open = hasChildren && _isOpen(lessonKey, fallback: isCurrentLesson);
     final members = conceptsOfLesson(script, lesson);
 
-    final out = <Widget>[
+    final out = <_TreeEntry>[
       _treeRow(
         look,
         key: ValueKey('outline-lesson-${course.id}:${lesson.number}'),
@@ -990,7 +1170,7 @@ class _MergedOutlinePanelState extends State<MergedOutlinePanel> {
     return slots.isEmpty ? null : StudySlot(slots.first.start, slots.last.end);
   }
 
-  Widget _treeRow(
+  _TreeEntry _treeRow(
     Look look, {
     required String title,
     required bool active,
@@ -1039,155 +1219,239 @@ class _MergedOutlinePanelState extends State<MergedOutlinePanel> {
     final date = slot == null || slot.start == slot.end
         ? null
         : _finish(slot.end);
-    return InkWell(
-      key: key,
-      onTap: onTap,
-      child: Stack(
-        children: [
-          Positioned(
-            top: 0,
-            bottom: 0,
-            left: 59,
-            child: ColoredBox(
-              color: look.line,
-              child: const SizedBox(width: 1),
-            ),
-          ),
-          if (color != null && traveled > 0)
-            Positioned(
-              top: 0,
-              bottom: 0,
-              left: 58,
-              width: 3,
-              child: IgnorePointer(
-                child: FractionallySizedBox(
-                  key: ValueKey('trail-$slotKey'),
-                  alignment: Alignment.topCenter,
-                  heightFactor: traveled,
-                  child: ColoredBox(color: color),
-                ),
-              ),
-            ),
-
-          Padding(
-            padding: const EdgeInsets.only(right: 6),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: cursor ? 46 : 32),
-              child: Row(
+    return (
+      depth: indent,
+      row: Builder(
+        builder: (context) {
+          if (!expanded &&
+              slot != null &&
+              slot.end > slot.start &&
+              slot.start < _plan.activeSeconds) {
+            _targets[slotKey] = (context: context, slot: slot);
+          }
+          return KeyedSubtree(
+            key: ValueKey(slotKey),
+            child: InkWell(
+              key: key,
+              onTap: onTap,
+              child: Stack(
                 children: [
-                  SizedBox(
-                    width: 53,
-                    child: date == null
-                        ? null
-                        : Tooltip(
-                            key: ValueKey('deadline-$slotKey'),
-                            message:
-                                '${dayLabel(date)} ${date.year} · ${clockLabel(date)}',
-                            child: Transform.translate(
-                              offset: Offset(
-                                0,
-                                cursor
-                                    ? (slot.fraction(_ticks) < .5 ? 13 : -13)
-                                    : 0,
-                              ),
-                              child: Text(
-                                timelineLabel(date, _now),
-                                textAlign: TextAlign.right,
-                                style: TextStyle(
-                                  color: date.isBefore(_now)
-                                      ? look.danger
-                                      : active
-                                      ? look.accent
-                                      : look.muted,
-                                  fontSize: 10.5,
-                                  fontFeatures: const [
-                                    FontFeature.tabularFigures(),
-                                  ],
+                  Positioned(
+                    top: 0,
+                    bottom: 0,
+                    left: 59,
+                    child: ColoredBox(
+                      color: look.line,
+                      child: const SizedBox(width: 1),
+                    ),
+                  ),
+                  if (color != null && traveled > 0)
+                    Positioned(
+                      top: 0,
+                      bottom: 0,
+                      left: 58,
+                      width: 3,
+                      child: IgnorePointer(
+                        child: FractionallySizedBox(
+                          key: ValueKey('trail-$slotKey'),
+                          alignment: Alignment.topCenter,
+                          heightFactor: traveled,
+                          child: ColoredBox(color: color),
+                        ),
+                      ),
+                    ),
+
+                  Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(minHeight: cursor ? 46 : 32),
+                      child: Row(
+                        children: [
+                          SizedBox(
+                            width: 53,
+                            child: date == null
+                                ? null
+                                : Tooltip(
+                                    key: ValueKey('deadline-$slotKey'),
+                                    message:
+                                        '${dayLabel(date)} ${date.year} · ${clockLabel(date)}',
+                                    child: Transform.translate(
+                                      offset: Offset(
+                                        0,
+                                        cursor
+                                            ? (slot.fraction(_ticks) < .5
+                                                  ? 13
+                                                  : -13)
+                                            : 0,
+                                      ),
+                                      child: Text(
+                                        timelineLabel(date, _now),
+                                        textAlign: TextAlign.right,
+                                        style: TextStyle(
+                                          color: date.isBefore(_now)
+                                              ? look.danger
+                                              : active
+                                              ? look.accent
+                                              : look.muted,
+                                          fontSize: 10.5,
+                                          fontFeatures: const [
+                                            FontFeature.tabularFigures(),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                          ),
+                          SizedBox(
+                            width: 13,
+                            child: Center(
+                              child: Container(
+                                width: bold ? 9 : 6,
+                                height: bold ? 9 : 6,
+                                decoration: BoxDecoration(
+                                  color: active ? look.accent : look.background,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: active ? look.accent : look.muted,
+                                  ),
                                 ),
                               ),
                             ),
                           ),
+                          SizedBox(width: indent * 11.0),
+                          if (branchKey != null)
+                            SizedBox(
+                              width: 19,
+                              height: 28,
+                              child: IconButton(
+                                key: toggleKey,
+                                tooltip: expanded
+                                    ? 'Collapse $title'
+                                    : 'Expand $title',
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints(),
+                                onPressed: () => _toggle(branchKey, expanded),
+                                icon: Icon(
+                                  expanded
+                                      ? Icons.expand_more
+                                      : Icons.chevron_right,
+                                  size: 15,
+                                  color: fg,
+                                ),
+                              ),
+                            )
+                          else
+                            SizedBox(
+                              width: 19,
+                              child: leadingIcon == null
+                                  ? null
+                                  : Icon(leadingIcon, size: 13, color: fg),
+                            ),
+                          Expanded(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 6),
+                              child: MathText(
+                                title,
+                                style: TextStyle(
+                                  color: fg,
+                                  fontSize: bold ? 13 : 12,
+                                  fontWeight: bold || active
+                                      ? FontWeight.w600
+                                      : FontWeight.w400,
+                                  height: 1.3,
+                                ),
+                              ),
+                            ),
+                          ),
+                          if (trailing != null) trailing.cell,
+                        ],
+                      ),
+                    ),
                   ),
-                  SizedBox(
-                    width: 13,
-                    child: Center(
-                      child: Container(
-                        width: bold ? 9 : 6,
-                        height: bold ? 9 : 6,
-                        decoration: BoxDecoration(
-                          color: active ? look.accent : look.background,
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: active ? look.accent : look.muted,
+                  if (cursor)
+                    Positioned(
+                      top: 0,
+                      bottom: 0,
+                      left: 0,
+                      width: 68,
+                      child: MouseRegion(
+                        cursor: SystemMouseCursors.resizeUpDown,
+                        child: Listener(
+                          key: const ValueKey('cursor-handle'),
+                          behavior: HitTestBehavior.opaque,
+                          onPointerDown: _startDrag,
+                          child: const SizedBox.expand(),
+                        ),
+                      ),
+                    ),
+                  if (cursor)
+                    Positioned.fill(
+                      child: IgnorePointer(
+                        child: CustomPaint(
+                          key: const ValueKey('timeline-cursor'),
+                          painter: _NowPainter(
+                            slot.fraction(_ticks),
+                            look.accent,
+                            clockLabel(_now),
+                            DefaultTextStyle.of(context).style.fontFamily,
                           ),
                         ),
                       ),
                     ),
-                  ),
-                  SizedBox(width: indent.clamp(0, 6) * 7.0),
-                  if (branchKey != null)
-                    SizedBox(
-                      width: 19,
-                      height: 28,
-                      child: IconButton(
-                        key: toggleKey,
-                        tooltip: expanded ? 'Collapse $title' : 'Expand $title',
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(),
-                        onPressed: () => _toggle(branchKey, expanded),
-                        icon: Icon(
-                          expanded ? Icons.expand_more : Icons.chevron_right,
-                          size: 15,
-                          color: fg,
-                        ),
-                      ),
-                    )
-                  else
-                    SizedBox(
-                      width: 19,
-                      child: leadingIcon == null
-                          ? null
-                          : Icon(leadingIcon, size: 13, color: fg),
-                    ),
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 6),
-                      child: MathText(
-                        title,
-                        style: TextStyle(
-                          color: fg,
-                          fontSize: bold ? 13 : 12,
-                          fontWeight: bold || active
-                              ? FontWeight.w600
-                              : FontWeight.w400,
-                          height: 1.3,
-                        ),
-                      ),
-                    ),
-                  ),
-                  if (trailing != null) trailing.cell,
                 ],
               ),
             ),
-          ),
-          if (cursor)
-            Positioned.fill(
-              child: IgnorePointer(
-                child: CustomPaint(
-                  key: const ValueKey('timeline-cursor'),
-                  painter: _NowPainter(
-                    slot.fraction(_ticks),
-                    look.accent,
-                    clockLabel(_now),
-                    DefaultTextStyle.of(context).style.fontFamily,
-                  ),
-                ),
-              ),
-            ),
-        ],
+          );
+        },
       ),
     );
   }
+}
+
+typedef _TreeEntry = ({int depth, Widget row});
+
+class _BranchPainter extends CustomPainter {
+  final int depth, mask;
+  final bool children;
+  final Color color;
+  const _BranchPainter(this.depth, this.mask, this.children, this.color);
+  @override
+  void paint(Canvas canvas, Size size) {
+    final pen = Paint()
+      ..color = color
+      ..strokeWidth = 1;
+    final mid = (size.height / 2).floor() + .5;
+    double x(int level) => 75.5 + level * 11;
+    for (var d = 1; d <= depth; d++) {
+      final continues = (mask & (1 << d)) != 0;
+      if (d == depth || continues) {
+        canvas.drawLine(
+          Offset(x(d - 1), 0),
+          Offset(x(d - 1), continues ? size.height : mid),
+          pen,
+        );
+      }
+    }
+    if (depth > 0)
+      canvas.drawLine(
+        Offset(x(depth - 1), mid),
+        Offset(x(depth) - 5, mid),
+        pen,
+      );
+    if (children)
+      canvas.drawLine(
+        Offset(x(depth), mid + 6),
+        Offset(x(depth), size.height),
+        pen,
+      );
+  }
+
+  @override
+  bool shouldRepaint(_BranchPainter old) =>
+      depth != old.depth ||
+      mask != old.mask ||
+      children != old.children ||
+      color != old.color;
 }
 
 class _NowPainter extends CustomPainter {

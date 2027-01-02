@@ -15,7 +15,11 @@ import 'package:ub_learn_plus/usage.dart';
 void main() {
   testWidgets('Desktop merges Courses & Contents with timeline deadlines and pace controls', (tester) async {
     AiEngine.openAiConnected = () async => false;
-    AiUsage.read = () async => (openai: null, claude: null);
+    var reads = 0;
+    AiUsage.read = () async {
+      reads++;
+      return (openai: null, claude: null);
+    };
     SharedPreferences.setMockInitialValues({});
     ProgressStore.useMemory();
     PaceController.resetInstance();
@@ -27,6 +31,12 @@ void main() {
     await tester.pumpWidget(MaterialApp(theme: ThemeData.dark(), home: const DesktopHome()));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('desktop-assignments')), findsOneWidget);
+    expect(tester.getTopLeft(find.byKey(const ValueKey('ai-usage'))).dy,
+        greaterThan(tester.getBottomLeft(find.byKey(const ValueKey('desktop-assignments'))).dy));
+    final originalReads = reads;
+    await tester.tap(find.byKey(const ValueKey('refresh-ai-usage')));
+    await tester.pumpAndSettle();
+    expect(reads, originalReads + 1);
     await tester.tap(find.byTooltip('Navigation'));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('desktop-nav-courses')), findsOneWidget);
@@ -110,6 +120,16 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('pace-plus')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('timeline-cursor')), findsOneWidget);
+    final handle = find.byKey(const ValueKey('cursor-handle'));
+    final reset = find.byKey(const ValueKey('reset-cursor'));
+    final before = PaceController.instance.state.elapsedSeconds;
+    await tester.drag(handle, const Offset(0, 40));
+    await tester.pumpAndSettle();
+    expect(reset,findsOneWidget);
+    expect(PaceController.instance.state.elapsedSeconds,before);
+    await tester.tap(reset);
+    await tester.pumpAndSettle();
+    expect(reset,findsNothing);
     final ids = conceptsOfLesson(script, firstLesson).toList();
     for (final id in ids.skip(1)) {
       await store.saveUnclear(script.course, clearId(id), const [[0, 1]], '');
@@ -141,6 +161,16 @@ void main() {
     expect((tester.widget<FractionallySizedBox>(trail).child as ColoredBox).color, const Color(0xff4ade80));
     expect(counts, findsNothing);
 
+    final section = script.numberOf(0);
+    final badge = find.byKey(ValueKey('test-status-mathematik_1-$section'));
+    await tester.scrollUntilVisible(badge, 160, scrollable: scroll);
+    expect(tester.widget<Text>(badge).data,'Not taken');
+    await store.saveBest(script.course,section,3);
+    await tester.pumpAndSettle();
+    expect(tester.widget<Text>(badge).data,'Failed');
+    await store.saveBest(script.course,section,6);
+    await tester.pumpAndSettle();
+    expect(tester.widget<Text>(badge).data,'Passed');
     // Independent multi-branch expand/collapse.
     await tester.scrollUntilVisible(first, -100, scrollable: scroll);
     await tester.tap(first);

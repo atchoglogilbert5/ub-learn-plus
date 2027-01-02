@@ -26,11 +26,25 @@ class AiUsagePanel extends StatefulWidget {
 
 class _AiUsagePanelState extends State<AiUsagePanel> {
   late final Timer _timer;
+  bool _refreshing = false;
+  Future<void> _refresh({bool manual = false}) async {
+    if (_refreshing) return;
+    setState(() => _refreshing = true);
+    try {
+      await AiStatus.refresh();
+    } catch (_) {
+      if (mounted && manual) {
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(const SnackBar(content: Text('Could not refresh AI usage. Try again.')));
+      }
+    } finally {
+      if (mounted) setState(() => _refreshing = false);
+    }
+  }
   @override
   void initState() {
     super.initState();
-    unawaited(AiStatus.refresh());
-    _timer = Timer.periodic(const Duration(minutes: 2), (_) => unawaited(AiStatus.refresh()));
+    unawaited(_refresh());
+    _timer = Timer.periodic(const Duration(minutes: 2), (_) => unawaited(_refresh()));
   }
   @override
   void dispose() { _timer.cancel(); super.dispose(); }
@@ -47,7 +61,20 @@ class _AiUsagePanelState extends State<AiUsagePanel> {
         : [if (use.hours?.resets case final at?) '5 h resets ${TimeOfDay.fromDateTime(at).format(context)}', if (use.week?.resets case final at?) 'week resets ${at.day}.${at.month}.', 'seen ${_ago(use.at)}'].join(' · '),
       child: Padding(key: ValueKey('ai-usage-$name'), padding: const EdgeInsets.only(top: 7), child: Row(children: [
         SizedBox(width: 50, child: Text(name, style: TextStyle(color: look.ink, fontSize: 12))), limit('5 h', use?.hours), const SizedBox(width: 12), limit('Week', use?.week)])));
-    return Padding(key: const ValueKey('ai-usage'), padding: const EdgeInsets.fromLTRB(16, 1, 14, 9), child: Column(mainAxisSize: MainAxisSize.min, children: [plan('OpenAI', limits.openai), plan('Claude', limits.claude)]));
+    return Padding(key: const ValueKey('ai-usage'), padding: const EdgeInsets.fromLTRB(12, 1, 6, 9),
+      child: Row(children: [
+        Expanded(child: Column(mainAxisSize: MainAxisSize.min, children: [plan('OpenAI', limits.openai), plan('Claude', limits.claude)])),
+        IconButton(
+          key: const ValueKey('refresh-ai-usage'),
+          tooltip: 'Refresh AI usage',
+          constraints: const BoxConstraints.tightFor(width: 28, height: 32),
+          padding: EdgeInsets.zero,
+          onPressed: _refreshing ? null : () => _refresh(manual: true),
+          icon: _refreshing
+              ? SizedBox.square(dimension: 14, child: CircularProgressIndicator(strokeWidth: 1.5, color: look.accent))
+              : Icon(Icons.refresh, size: 17, color: look.muted),
+        ),
+      ]));
   });
 }
 

@@ -28,6 +28,7 @@ class ProgressStore {
   final _tests = <(String, int), _Test>{};
   // What is not clear, by course and block. A copy on the phone also keeps it without a connection to GitHub.
   final _unclear = <String, Map<String, Unclear>>{};
+  final testRevision = ValueNotifier<int>(0);
   final unclearRevision = ValueNotifier<int>(0);
   // What the AI added to the theory, by course. It is kept like the marks.
   final _extras = <String, Map<String, Extra>>{};
@@ -176,6 +177,7 @@ class ProgressStore {
   Future<void> _saveTest(Course course, int? section, _Test row, {bool notify = true}) async {
     if (_tests[(course.id, section ?? 0)] == row) return;
     _tests[(course.id, section ?? 0)] = row;
+    testRevision.value++;
     if (notify) onChanged?.call();
   }
 

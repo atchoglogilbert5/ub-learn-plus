@@ -382,14 +382,14 @@ class _DesktopHomeState extends State<DesktopHome> with WidgetsBindingObserver {
         Expanded(child: Row(children: [
           if (_left && wide) ...[
             SizedBox(width: navWidth, child: LayoutBuilder(builder: (context, pane) => Column(children: [
-              const AiUsagePanel(),
-              Divider(height: 1, color: desktopLine),
               SizedBox(height: math.min(240.0, math.max(80.0, pane.maxHeight * .36)),
                 child: const AssignmentPanel()),
               Divider(height: 1, color: desktopLine),
               Expanded(child: ListView(padding: const EdgeInsets.symmetric(vertical: 12), children: [
                 if (_store case final store?) _MiniStatistics(store: store, onOpen: () => _nav(NavPage.statistics)),
               ])),
+              Divider(height: 1, color: desktopLine),
+              const AiUsagePanel(),
             ]))),
             MouseRegion(cursor: SystemMouseCursors.resizeColumn, child: GestureDetector(
               behavior: HitTestBehavior.opaque,

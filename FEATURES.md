@@ -26,9 +26,13 @@ Release gate: Windows analysis, relevant automated tests, release build, and pub
 
 - [ ] **V4 — AI usage refresh:** Refresh the displayed AI usage and remaining quota after each completed AI request and when the provider quota resets. Provide a manual refresh option; distinguish estimates from provider-reported usage.
 
-## Copilot 5.1.1 — Windows study timeline
+## Copilot 5.1.2 — Windows study timeline
 
 Courses & Contents combines the expandable course tree with local completion times. Today's items show HH:mm. Other days show the date. Hover for the full timestamp. The right columns show unchecked and incorrect counts. Zero counts are hidden.
+
+Drag the blue timestamp to move the planned position within active courses. Reset cursor returns to the automatic position. Changes to workload or target rebuild the plan. Dragging does not record work or change answers. Thin branches show hierarchy. Traveled concept segments use green for clear, red for incorrect and gray for unchecked. Section and final tests show their status and a best-score tooltip.
+
+The left sidebar pins AI usage below the statistics. Refresh AI usage rereads local OpenAI and Claude records. Hold a pace button to accelerate. The daily timer shows seconds.
 
 The footer assumes continuous study across active courses in tree order. It excludes available course previews. Work is estimated from V3 effort, content difficulty, elapsed study time and the existing test durations. The blue cursor advances in active study seconds. A pause shifts the projected finish when study resumes.
 
