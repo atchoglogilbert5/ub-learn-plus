@@ -168,7 +168,7 @@ class _HighlighterState extends State<Highlighter> {
       // The handles end where the page ends.
       Positioned(left: 0, right: 0, top: _edge, bottom: 0, child: ClipRect(child: Stack(children: [_handle(true), _handle(false)]))),
       Positioned(left: 12, right: 12, top: _above ? _edge + 8 : null, bottom: _above ? null : 12 + edges.bottom, child: Center(heightFactor: 1, child: TapRegion(groupId: this,
-        child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: widget.onExplain == null ? 440 : 580), child: Material(
+        child: ConstrainedBox(constraints: BoxConstraints(maxWidth: widget.onExplain == null ? 440 : 580), child: Material(
           key: const ValueKey('mark-bar'), elevation: 8,
           color: look.dark ? const Color(0xff1c2127) : Colors.white,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: color.withValues(alpha: .6))),
