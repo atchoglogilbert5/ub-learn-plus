@@ -920,7 +920,7 @@ class _MergedOutlinePanelState extends State<MergedOutlinePanel> {
     return out;
   }
 
-  Widget _counts(
+  ({Widget cell, Clarity status}) _counts(
     Look look,
     Map<String, Marks> marks,
     Iterable<String> ids,
@@ -966,15 +966,22 @@ class _MergedOutlinePanelState extends State<MergedOutlinePanel> {
               ),
             ),
     );
-    return SizedBox(
-      width: 68,
-      key: ValueKey('outline-count-$key'),
-      child: open + bad == 0
-          ? Align(
-              alignment: Alignment.centerRight,
-              child: Icon(Icons.check_circle, size: 14, color: look.done),
-            )
-          : Row(children: [cell(open, false), cell(bad, true)]),
+    return (
+      status: bad > 0
+          ? Clarity.unclear
+          : open > 0
+          ? Clarity.open
+          : Clarity.clear,
+      cell: SizedBox(
+        width: 68,
+        key: ValueKey('outline-count-$key'),
+        child: open + bad == 0
+            ? Align(
+                alignment: Alignment.centerRight,
+                child: Icon(Icons.check_circle, size: 14, color: look.done),
+              )
+            : Row(children: [cell(open, false), cell(bad, true)]),
+      ),
     );
   }
 
@@ -998,7 +1005,7 @@ class _MergedOutlinePanelState extends State<MergedOutlinePanel> {
     bool bold = false,
     IconData? leadingIcon,
     VoidCallback? onTap,
-    Widget? trailing,
+    ({Widget cell, Clarity status})? trailing,
   }) {
     final fg = active
         ? look.accent
@@ -1013,6 +1020,21 @@ class _MergedOutlinePanelState extends State<MergedOutlinePanel> {
         slot.contains(_ticks) &&
         _plan.hasActive &&
         _ticks < _plan.activeSeconds;
+    // A zero-duration completed item at the same timestamp may lie on
+    // either side of the cursor. Resolve ties in visible tree order.
+    final traveled =
+        expanded || slot == null || _cursorPlaced || !_plan.hasActive
+        ? 0.0
+        : slot.end <= _ticks
+        ? 1.0
+        : cursor
+        ? slot.fraction(_ticks)
+        : 0.0;
+    final color = switch (trailing?.status) {
+      Clarity.clear => look.done,
+      Clarity.unclear => look.danger,
+      _ => null,
+    };
     if (cursor) _cursorPlaced = true;
     final date = slot == null || slot.start == slot.end
         ? null
@@ -1031,6 +1053,22 @@ class _MergedOutlinePanelState extends State<MergedOutlinePanel> {
               child: const SizedBox(width: 1),
             ),
           ),
+          if (color != null && traveled > 0)
+            Positioned(
+              top: 0,
+              bottom: 0,
+              left: 58,
+              width: 3,
+              child: IgnorePointer(
+                child: FractionallySizedBox(
+                  key: ValueKey('trail-$slotKey'),
+                  alignment: Alignment.topCenter,
+                  heightFactor: traveled,
+                  child: ColoredBox(color: color),
+                ),
+              ),
+            ),
+
           Padding(
             padding: const EdgeInsets.only(right: 6),
             child: ConstrainedBox(
@@ -1127,7 +1165,7 @@ class _MergedOutlinePanelState extends State<MergedOutlinePanel> {
                       ),
                     ),
                   ),
-                  if (trailing != null) trailing,
+                  if (trailing != null) trailing.cell,
                 ],
               ),
             ),

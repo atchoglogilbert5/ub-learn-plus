@@ -124,11 +124,21 @@ void main() {
     final statusUnclear = find.byKey(ValueKey('status-unclear-$conceptKey'));
     await tester.scrollUntilVisible(deadline, 100, scrollable: scroll);
     expect(statusUnclear, findsOneWidget);
+    final trail = find.byKey(ValueKey('trail-$conceptKey'));
+    expect(trail, findsNothing);
+    final pace = PaceController.instance;
+    pace.setActiveConcept(conceptKey);
+    pace.tickActiveSecond();
+    await tester.pump();
+    expect(tester.widget<FractionallySizedBox>(trail).heightFactor, inExclusiveRange(0, 1));
+    expect((tester.widget<FractionallySizedBox>(trail).child as ColoredBox).color, const Color(0xfff87171));
     expect(tester.getTopLeft(deadline).dx, lessThan(tester.getTopLeft(statusUnclear).dx));
 
     await store.saveUnclear(script.course, ids.first, const [], '');
     await store.saveUnclear(script.course, clearId(ids.first), const [[0, 1]], '');
     await tester.pumpAndSettle();
+    expect(tester.widget<FractionallySizedBox>(trail).heightFactor, 1);
+    expect((tester.widget<FractionallySizedBox>(trail).child as ColoredBox).color, const Color(0xff4ade80));
     expect(counts, findsNothing);
 
     // Independent multi-branch expand/collapse.
