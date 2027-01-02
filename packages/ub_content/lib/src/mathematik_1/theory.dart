@@ -413,6 +413,18 @@ A proof by elements (Elementbeweis) compares the membership conditions of both s
 #4. Translate the new statement back into sets. It must be the right side.
 #5. If every step is an equivalence, both inclusions are proved at the same time.
 
+To prove set identities using element proofs, we translate set expressions into logical statements and vice versa using the following equivalences.
+
+| Set theory | Logic |
+| $x\in A\cap B$ | $x\in A\land x\in B$ |
+| $x\in A\cup B$ | $x\in A\lor x\in B$ |
+| $x\in A^{c}$ | $\neg(x\in A)$ |
+| $x\in A\setminus B$ | $x\in A\land\neg(x\in B)$ |
+| $A\subseteq B$ | $\forall x:(x\in A\Rightarrow x\in B)$ |
+| $A=B$ | $\forall x:(x\in A\iff x\in B)$ |
+
+All elements $x$ are considered within the universe $M$.
+
 ## Proof by cases
 
 ### Cases for the position of x
