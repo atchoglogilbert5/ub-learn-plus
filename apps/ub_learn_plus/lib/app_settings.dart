@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'look.dart';
+import 'pace_panel.dart';
 
 /// The settings of this computer: the theme, and whether the app opens together with Windows.
 class AppSettings {
@@ -53,7 +54,7 @@ void paintTitleBar(bool dark) {
       for (var window = find(0, 0, kind, nullptr); window != 0; window = find(0, window, kind, nullptr)) {
         owner(window, value);
         if (value.value != pid) continue;
-        title(window, 'Copilot v4.1.0'.toNativeUtf16(allocator: arena));
+        title(window, 'Copilot v5.0.0'.toNativeUtf16(allocator: arena));
         // Dark mode, then the colours of the bar, its text and the border.
         for (final (what, colour) in [(20, dark ? 1 : 0), (35, dark ? 0 : 0xffffff), (36, dark ? 0xffffff : 0), (34, dark ? 0x303030 : 0xdfd5c5)]) { value.value = colour; set(window, what, value, 4); }
       }
@@ -94,6 +95,10 @@ class _SettingsDialogState extends State<_SettingsDialog> {
         key: const ValueKey('settings-theme'), showSelectedIcon: false, selected: {mode}, onSelectionChanged: (all) => unawaited(AppSettings.setTheme(all.single)),
         segments: const [ButtonSegment(value: ThemeMode.light, label: Text('Light'), icon: Icon(Icons.light_mode_outlined)), ButtonSegment(value: ThemeMode.dark, label: Text('Dark'), icon: Icon(Icons.dark_mode_outlined)),
           ButtonSegment(value: ThemeMode.system, label: Text('Auto'), icon: Icon(Icons.brightness_auto_outlined))])),
+      const SizedBox(height: 18),
+      Text('Study pace', style: name),
+      const SizedBox(height: 8),
+      const PaceControlBar(compact: false),
       const SizedBox(height: 18),
       Row(children: [Expanded(child: Text('Open when Windows starts', style: name)), Switch(key: const ValueKey('settings-start'), value: _start ?? false, onChanged: _start == null ? null : (on) => unawaited(_change(on)))]),
       if (_problem.isNotEmpty) Text(_problem, style: TextStyle(color: look.danger, fontSize: 13)),

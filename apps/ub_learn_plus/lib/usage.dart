@@ -1,3 +1,4 @@
+import 'pace.dart';
 import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' show AppExitResponse;
@@ -84,8 +85,16 @@ class UseCounter extends StatefulWidget {
   static final today = ValueNotifier(0);
   /// The seconds of the current hour, from 14:00 to 15:00 for example.
   static final hour = ValueNotifier(0);
+  /// Whether active foreground study time is currently counting.
+  static final running = ValueNotifier(false);
+  /// Whether the session was frozen due to inactivity and awaits explicit user confirmation to resume.
+  static final pausedForInactivity = ValueNotifier(false);
   /// Stores what was not stored yet.
   static void flush() => _running?._count();
+  /// Explicitly confirms resuming study after an inactivity pause.
+  static void confirmResume() => _running?._confirmResume();
+  /// Freezes the active study session and shows the persistent confirmation prompt.
+  static void pauseForInactivity() => _running?._pauseForInactivity();
   @override
   State<UseCounter> createState() => _UseCounterState();
 }
@@ -102,10 +111,25 @@ class _UseCounterState extends State<UseCounter> with WidgetsBindingObserver {
   bool get _foreground => const [null, AppLifecycleState.resumed].contains(WidgetsBinding.instance.lifecycleState);
   DateTime _touched = pointsClock();
   bool _waiting = false;
+  bool _waitingForConfirmation = false;
   void _touch() {
-    if (!_foreground) return;
+    if (!_foreground || _waitingForConfirmation) return;
     _touched = pointsClock();
     if (_waiting || _desktop && _since == null) { _waiting = false; _start(); }
+  }
+  void _pauseForInactivity() {
+    _stop();
+    _waiting = false;
+    _waitingForConfirmation = true;
+    UseCounter.pausedForInactivity.value = true;
+  }
+  void _confirmResume() {
+    if (!_waitingForConfirmation && !UseCounter.pausedForInactivity.value) return;
+    _waitingForConfirmation = false;
+    _waiting = false;
+    UseCounter.pausedForInactivity.value = false;
+    _touched = pointsClock();
+    if (_foreground) _start();
   }
   bool _key(KeyEvent event) { _touch(); return false; }
   // The minutes that the notification bar shows.
@@ -128,15 +152,16 @@ class _UseCounterState extends State<UseCounter> with WidgetsBindingObserver {
     if (_desktop) _waiting = true;
   }
   void _start() {
-    if (_store == null || _since != null) return;
+    if (_store == null || _since != null || _waitingForConfirmation) return;
     _since = _touched = pointsClock();
     _waiting = false;
+    UseCounter.running.value = true;
     // Nobody who is learning needs a reminder.
     Reminders.plan(const []);
     Reminders.idle(const []);
     _watch!.back();
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (_desktop && (!_foreground || pointsClock().difference(_touched) > _away)) { _stop(); _waiting = true; return; }
+      if (_desktop && (!_foreground || pointsClock().difference(_touched) > _away)) { _pauseForInactivity(); return; }
       final spent = pointsClock().difference(_since!);
       if (spent < _step && !spent.isNegative) return _show();
       _count();
@@ -172,17 +197,25 @@ class _UseCounterState extends State<UseCounter> with WidgetsBindingObserver {
     _count();
     Reminders.plan(remindersFor(_store!.usage.value, pointsClock()));
     Reminders.idle(inactivityFor(_store!.usage.value, pointsClock()));
+    PaceController.instance.flush();
     _watch!.leave();
     _since = null;
     _timer?.cancel();
+    UseCounter.running.value = false;
     _show();
   }
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    _waiting = false;
     if (state == AppLifecycleState.resumed) {
+      if (_waitingForConfirmation) return;
+      _waiting = false;
       if (_desktop) { _waiting = true; } else { _start(); }
-    } else { _stop(); }
+    } else if (_desktop && _since != null) {
+      _pauseForInactivity();
+    } else {
+      _waiting = false;
+      _stop();
+    }
   }
   // The messages for the time after must reach Windows before the window closes.
   @override
@@ -194,6 +227,7 @@ class _UseCounterState extends State<UseCounter> with WidgetsBindingObserver {
   @override
   void dispose() {
     _timer?.cancel();
+    UseCounter.running.value = false;
     _store?.usage.removeListener(_show);
     if (UseCounter._running == this) UseCounter._running = null;
     WidgetsBinding.instance.removeObserver(this);

@@ -13,6 +13,8 @@ import 'github_sign_in.dart';
 import 'github_ui.dart';
 import 'progress_store.dart';
 import 'look.dart';
+import 'pace.dart';
+import 'pace_panel.dart';
 import 'performance.dart';
 import 'points.dart' show pointsClock;
 import 'rates.dart';
@@ -38,6 +40,8 @@ class _Tab {
   final Course course;
   final key = GlobalKey<ReadingScreenState>();
   final ValueNotifier<int> sheet;
+  String? lesson;
+  String? mark;
 }
 
 class DesktopHome extends StatefulWidget {
@@ -53,7 +57,8 @@ class _DesktopHomeState extends State<DesktopHome> with WidgetsBindingObserver {
   NavPage _page = NavPage.courses;
   bool _left = true, _right = true;
   double _leftWidth = 250, _rightWidth = 300, _zoom = 1;
-  final _expanded = <String>{};
+  final _keyboardFocus = FocusNode();
+  Timer? _paceTick;
 
   @override
   void initState() {
@@ -61,11 +66,20 @@ class _DesktopHomeState extends State<DesktopHome> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     GithubProgressSync.instance.revision.addListener(_changed);
     Reminders.tapped.addListener(_told);
+    _paceTick = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (_page == NavPage.read &&
+          _selected?.key.currentState?.studyingConcept == true &&
+          UseCounter.running.value &&
+          !UseCounter.pausedForInactivity.value) {
+        PaceController.instance.tickActiveSecond();
+      }
+    });
     unawaited(_load());
   }
   Future<void> _load() async {
     final prefs = await SharedPreferences.getInstance();
     final store = await ProgressStore.open();
+    PaceController.instance.attachStore(store);
     await GithubProgressSync.instance.initialize(store);
     if (!mounted) return;
     setState(() {
@@ -79,7 +93,6 @@ class _DesktopHomeState extends State<DesktopHome> with WidgetsBindingObserver {
         final tab = _Tab(course, sheetAtProgress(scripts[course.id]!, store.position(course) ?? 0));
         _tabs.add(tab);
         _selected = tab;
-        _expanded.add(course.id);
         _page = NavPage.read;
       }
     });
@@ -99,6 +112,9 @@ class _DesktopHomeState extends State<DesktopHome> with WidgetsBindingObserver {
   }
   @override
   void dispose() {
+    _paceTick?.cancel();
+    PaceController.instance..flush()..detachStore();
+    _keyboardFocus.dispose();
     WidgetsBinding.instance.removeObserver(this);
     GithubProgressSync.instance.revision.removeListener(_changed);
     Reminders.tapped.removeListener(_told);
@@ -113,7 +129,15 @@ class _DesktopHomeState extends State<DesktopHome> with WidgetsBindingObserver {
     await prefs.setDouble('desktop.zoom', _zoom);
   }
   void _layout(VoidCallback change) { setState(change); unawaited(_saveLayout()); }
-  void _open(Course course, {int? sheet}) {
+  void _syncActiveConcept() {
+    final tab = _selected;
+    if (_page == NavPage.read && tab != null && tab.mark != null) {
+      PaceController.instance.setActiveConcept('${tab.course.id}/${tab.mark}');
+    } else {
+      PaceController.instance.setActiveConcept(null);
+    }
+  }
+  void _open(Course course, {int? sheet, String? lesson, String? mark, ({bool set, int? section})? test}) {
     if (!course.hasContent || _store == null || !scripts.containsKey(course.id)) return;
     UseCounter.flush();
     final tab = _tabs.where((t) => t.course.id == course.id).firstOrNull ??
@@ -122,13 +146,26 @@ class _DesktopHomeState extends State<DesktopHome> with WidgetsBindingObserver {
       if (!_tabs.contains(tab)) _tabs.add(tab);
       _selected = tab;
       _page = NavPage.read;
-      _expanded.add(course.id);
+      if (sheet != null) tab.sheet.value = sheet;
+      if (lesson != null) tab.lesson = lesson;
+      if (mark != null) tab.mark = mark;
     });
-    if (sheet != null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && _selected == tab) tab.key.currentState?.desktopGoToSheet(sheet);
-      });
-    }
+    _syncActiveConcept();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _selected != tab) return;
+      _keyboardFocus.requestFocus();
+      final state = tab.key.currentState;
+      if (state == null) return;
+      if (test != null && test.set) {
+        state.desktopGoToTest(test.section);
+      } else if (mark != null) {
+        state.desktopGoToMark(mark);
+      } else if (lesson != null && sheet != null) {
+        state.desktopGoToLesson(sheet, lesson);
+      } else if (sheet != null) {
+        state.desktopGoToSheet(sheet);
+      }
+    });
   }
   void _close(_Tab tab) {
     UseCounter.flush();
@@ -140,6 +177,7 @@ class _DesktopHomeState extends State<DesktopHome> with WidgetsBindingObserver {
         if (_selected == null) _page = NavPage.courses;
       }
     });
+    _syncActiveConcept();
     WidgetsBinding.instance.addPostFrameCallback((_) => tab.sheet.dispose());
   }
   void _nav(NavPage page) {
@@ -151,6 +189,7 @@ class _DesktopHomeState extends State<DesktopHome> with WidgetsBindingObserver {
     UseCounter.flush();
     FocusManager.instance.primaryFocus?.unfocus();
     setState(() => _page = page);
+    _syncActiveConcept();
   }
   void _search() {
     if (_selected != null && _page == NavPage.read) {
@@ -191,51 +230,8 @@ class _DesktopHomeState extends State<DesktopHome> with WidgetsBindingObserver {
     constraints: const BoxConstraints.tightFor(width: 38, height: 36), padding: EdgeInsets.zero,
     style: IconButton.styleFrom(foregroundColor: _ink, hoverColor: Colors.transparent),
   );
-  Widget _row(String title, IconData icon, VoidCallback? action, {bool selected = false, double indent = 0, Widget? trailing, Key? key}) =>
-    InkWell(key: key, onTap: action, mouseCursor: action == null ? SystemMouseCursors.basic : SystemMouseCursors.click,
-      hoverColor: Colors.transparent, child: Container(
-        decoration: BoxDecoration(border: Border(left: BorderSide(color: selected ? desktopBlue : Colors.transparent, width: 3))),
-        padding: EdgeInsets.fromLTRB(13 + indent, 6, 8, 6),
-        constraints: const BoxConstraints(minHeight: 34),
-        child: Row(children: [
-          Icon(icon, size: 16, color: selected ? desktopBlue : action == null ? _muted : _ink),
-          const SizedBox(width: 8),
-          Expanded(child: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 13, color: selected ? desktopBlue : action == null ? _muted : _ink))),
-          if (trailing != null) trailing,
-        ]),
-      ));
   String _group(CourseStatus s) => s == CourseStatus.ready ? 'Can do' : s.label;
   CourseStatus _status(Course c) => _store == null ? (c.hasContent ? CourseStatus.ready : CourseStatus.notReady) : statusOf(c, _store!);
-
-  Widget _courseTree() => ListView(padding: const EdgeInsets.symmetric(vertical: 6), children: [
-    for (final status in CourseStatus.values)
-      if (courses.any((c) => _status(c) == status)) ...[
-        Padding(padding: const EdgeInsets.fromLTRB(16, 10, 8, 5), child: Text(_group(status), style: TextStyle(fontSize: 12, color: _muted))),
-        for (final c in courses.where((c) => _status(c) == status)) ...[
-          _row(c.title, c.hasContent ? Icons.menu_book_outlined : Icons.lock_outline,
-            c.hasContent ? () => _open(c) : null, selected: _selected?.course.id == c.id && _page == NavPage.read,
-            key: ValueKey('desktop-course-${c.id}'),
-            trailing: c.hasContent ? IconButton(
-              tooltip: _expanded.contains(c.id) ? 'Collapse course' : 'Expand course',
-              visualDensity: VisualDensity.compact, padding: EdgeInsets.zero, constraints: const BoxConstraints.tightFor(width: 26, height: 25),
-              onPressed: () => setState(() { if (!_expanded.remove(c.id)) _expanded.add(c.id); }),
-              icon: Icon(_expanded.contains(c.id) ? Icons.expand_less : Icons.expand_more, size: 16),
-            ) : null),
-          if (_expanded.contains(c.id))
-          if (scripts[c.id] case final script?) ...[
-            for (var i = 0; i < script.sheets.length; i++)
-              if (_selected?.course.id == c.id) ValueListenableBuilder<int>(
-                valueListenable: _selected!.sheet,
-                builder: (_, sheet, _) => _row('${script.heading} ${script.numberOf(i)}', Icons.description_outlined,
-                  () => _open(c, sheet: i), indent: 18, selected: _page == NavPage.read && sheet == i,
-                  key: ValueKey('desktop-sheet-${c.id}-$i')),
-              ) else _row('${script.heading} ${script.numberOf(i)}', Icons.description_outlined,
-                () => _open(c, sheet: i), indent: 18, key: ValueKey('desktop-sheet-${c.id}-$i')),
-          ],
-        ],
-      ],
-  ]);
 
   Widget _dashboard() => ListView(padding: const EdgeInsets.fromLTRB(32, 24, 32, 28), children: [
     Text('Courses', style: TextStyle(fontSize: 28, color: desktopBlue, fontWeight: FontWeight.w600)),
@@ -307,22 +303,31 @@ class _DesktopHomeState extends State<DesktopHome> with WidgetsBindingObserver {
     ],
   ]));
 
-  Widget _todayTimer(double width) => Tooltip(
-    message: 'Study time today',
-    child: Container(
-      key: const ValueKey('desktop-today-timer'),
-      margin: const EdgeInsets.symmetric(horizontal: 5),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-      decoration: BoxDecoration(color: _dark ? const Color(0xff102c3c) : const Color(0xffdbeafe), borderRadius: BorderRadius.circular(4)),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Icon(Icons.timer_outlined, size: 16, color: desktopBlue),
-        const SizedBox(width: 6),
-        ValueListenableBuilder<int>(valueListenable: UseCounter.today, builder: (_, seconds, _) =>
-          Text(width >= 740
-            ? 'Today ${seconds ~/ 3600}h ${seconds ~/ 60 % 60}min'
-            : '${seconds ~/ 3600}h ${seconds ~/ 60 % 60}m',
-            style: TextStyle(fontSize: 12, color: desktopBlue, fontWeight: FontWeight.w600))),
-      ]),
+  Widget _todayTimer(double width) => ValueListenableBuilder<bool>(
+    valueListenable: UseCounter.pausedForInactivity,
+    builder: (context, paused, _) => Tooltip(
+      message: paused ? 'Study session paused — Inactivity detected.' : 'Study time today',
+      child: Container(
+        key: const ValueKey('desktop-today-timer'),
+        margin: const EdgeInsets.symmetric(horizontal: 5),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+        decoration: BoxDecoration(
+          color: paused
+              ? (_dark ? const Color(0xff3a2a10) : const Color(0xfffef3c7))
+              : (_dark ? const Color(0xff102c3c) : const Color(0xffdbeafe)),
+          borderRadius: BorderRadius.circular(4),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(paused ? Icons.pause_circle_outline : Icons.timer_outlined, size: 16,
+              color: paused ? Look(context).wrong : desktopBlue),
+          const SizedBox(width: 6),
+          ValueListenableBuilder<int>(valueListenable: UseCounter.today, builder: (_, seconds, _) =>
+            Text(width >= 740
+              ? '${paused ? 'Paused' : 'Today'} ${seconds ~/ 3600}h ${seconds ~/ 60 % 60}min'
+              : '${seconds ~/ 3600}h ${seconds ~/ 60 % 60}m',
+              style: TextStyle(fontSize: 12, color: paused ? Look(context).wrong : desktopBlue, fontWeight: FontWeight.w600))),
+        ]),
+      ),
     ),
   );
 
@@ -353,7 +358,8 @@ class _DesktopHomeState extends State<DesktopHome> with WidgetsBindingObserver {
   }
   Widget _window(BuildContext context) => Scaffold(
     backgroundColor: _paper,
-    body: CallbackShortcuts(bindings: {
+    body: Stack(children: [
+      CallbackShortcuts(bindings: {
       if (_page == NavPage.read) ...{
         const SingleActivator(LogicalKeyboardKey.arrowUp): () => _selected?.key.currentState?.desktopScroll(LogicalKeyboardKey.arrowUp, -1),
         const SingleActivator(LogicalKeyboardKey.arrowDown): () => _selected?.key.currentState?.desktopScroll(LogicalKeyboardKey.arrowDown, 1),
@@ -365,9 +371,10 @@ class _DesktopHomeState extends State<DesktopHome> with WidgetsBindingObserver {
       const SingleActivator(LogicalKeyboardKey.keyT, control: true): _chooseCourse,
       const SingleActivator(LogicalKeyboardKey.keyR, control: true): _refresh,
       const SingleActivator(LogicalKeyboardKey.keyF, control: true, shift: true): () => _layout(() { final hidden = !_left && !_right; _left = _right = hidden; }),
-    }, child: Focus(autofocus: true, child: LayoutBuilder(builder: (context, space) {
+    }, child: Focus(focusNode: _keyboardFocus, autofocus: true, child: LayoutBuilder(builder: (context, space) {
       final wide = space.maxWidth >= 740;
       final navWidth = _leftWidth.clamp(160.0, (space.maxWidth * .38).clamp(160, 400)).toDouble();
+      final rightWidth = _rightWidth.clamp(230.0, math.min(460.0, space.maxWidth * .34)).toDouble();
       final current = _page == NavPage.read ? _tabs.indexOf(_selected!) + 2 : _page == NavPage.statistics ? 1 : 0;
       return Column(children: [
         _toolbar(space.maxWidth),
@@ -397,17 +404,48 @@ class _DesktopHomeState extends State<DesktopHome> with WidgetsBindingObserver {
               key: ValueKey('desktop-reader-${tab.course.id}'),
               data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(_zoom)),
               child: ReadingScreen(scripts[tab.course.id]!, key: tab.key, visible: current == _tabs.indexOf(tab) + 2,
-                desktop: true, desktopSheet: tab.sheet, desktopOutline: _right && wide, desktopOutlineWidth: _rightWidth,
-                desktopCourses: _courseTree(),
-                onResizeOutline: (delta) => setState(() => _rightWidth = (_rightWidth - delta).clamp(210, 450).toDouble()),
-                onHideOutline: () => _layout(() => _right = false)),
+                desktop: true, desktopSheet: tab.sheet,
+                onDesktopLocation: (loc) {
+                  if (tab.lesson != loc.lesson || tab.mark != loc.mark || tab.sheet.value != loc.sheet) {
+                    tab.lesson = loc.lesson;
+                    tab.mark = loc.mark;
+                    if (_selected == tab) _syncActiveConcept();
+                    if (mounted) setState(() {});
+                  }
+                }),
             ),
           ])),
+          if (_right && wide && _store != null && _page == NavPage.read) ...[
+            MouseRegion(cursor: SystemMouseCursors.resizeColumn, child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onHorizontalDragUpdate: (event) => setState(() => _rightWidth = (_rightWidth - event.delta.dx).clamp(230, 460).toDouble()),
+              child: SizedBox(width: 5, child: Center(child: VerticalDivider(width: 1, color: desktopLine))),
+            )),
+            SizedBox(
+              width: rightWidth,
+              child: MergedOutlinePanel(
+                store: _store!,
+                activeCourseId: _selected?.course.id,
+                activeSheetIndex: _selected?.sheet.value,
+                activeLessonNumber: _selected?.lesson,
+                activeMarkId: _selected?.mark,
+                onOpenCourse: (course) => _open(course),
+                onOpenSheet: (course, sheet) => _open(course, sheet: sheet),
+                onOpenLesson: (course, sheet, lesson) => _open(course, sheet: sheet, lesson: lesson),
+                onOpenMark: (course, sheet, mark) => _open(course, sheet: sheet, mark: mark),
+                onOpenTest: (course, section) => _open(course, test: (set: true, section: section)),
+                onOpenContents: _selected == null ? null : () => _selected!.key.currentState?.desktopOpenContents(),
+                onHide: () => _layout(() => _right = false),
+              ),
+            ),
+          ],
         ])),
         Divider(height: 1, color: desktopLine),
         _statusBar(),
       ]);
     }))),
+      const InactivityPauseOverlay(),
+    ]),
   );
 }
 

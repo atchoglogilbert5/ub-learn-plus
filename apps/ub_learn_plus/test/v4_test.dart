@@ -168,6 +168,8 @@ void main() {
       expect(store.extrasOf(script.course, id), isEmpty);
       await tester.ensureVisible(find.byKey(const ValueKey('extra-keep')));
       await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(add, -150, scrollable: find.descendant(of: find.byKey(const ValueKey('desktop-reader-mathematik_1')), matching: find.byType(Scrollable)).first);
+      await tester.pumpAndSettle();
       await Scrollable.ensureVisible(tester.element(add), alignment: .35);
       await tester.pumpAndSettle();
       await shot('draft');
@@ -176,7 +178,8 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('extra-keep')));
       await tester.pumpAndSettle();
       expect(store.extrasOf(script.course, id).single.value.kind, ExtraKind.example);
-      await tester.ensureVisible(find.byKey(const ValueKey('add-diagram')));
+      final readerScroll = find.descendant(of: find.byKey(const ValueKey('desktop-reader-mathematik_1')), matching: find.byType(Scrollable)).first;
+      await tester.scrollUntilVisible(find.byKey(const ValueKey('add-diagram')), -150, scrollable: readerScroll);
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('add-diagram')));
       await tester.pumpAndSettle();
@@ -185,7 +188,7 @@ void main() {
       await shot('diagram');
       await tester.tap(find.byKey(const ValueKey('extra-keep')));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.byKey(const ValueKey('add-question')));
+      await tester.scrollUntilVisible(find.byKey(const ValueKey('add-question')), -150, scrollable: readerScroll);
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('add-question')));
       await tester.pumpAndSettle();

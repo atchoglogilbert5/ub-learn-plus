@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:math' as math;
-import 'dart:ui' show FontFeature;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -264,19 +263,19 @@ class ReadingScreen extends StatefulWidget {
   final bool desktop, desktopOutline;
   final double desktopOutlineWidth;
   final ValueNotifier<int>? desktopSheet;
+  final ValueChanged<({int sheet, String lesson, String? mark})>? onDesktopLocation;
   final ValueChanged<double>? onResizeOutline;
   final VoidCallback? onHideOutline;
   final Widget? desktopCourses;
   const ReadingScreen(this.script, {super.key, this.review, this.reviewBlock, this.visible = true, this.atStart = false,
     this.desktop = false, this.desktopOutline = false, this.desktopOutlineWidth = 300,
-    this.desktopSheet, this.onResizeOutline, this.onHideOutline, this.desktopCourses});
+    this.desktopSheet, this.onDesktopLocation, this.onResizeOutline, this.onHideOutline, this.desktopCourses});
   @override
   State<ReadingScreen> createState() => ReadingScreenState();
 }
 
 class ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserver {
   static const blue = Color(0xff38bdf8);
-  bool _showDesktopCourses = false;
   late final _Index _index = _Index.of(widget.script);
   late final List<_Entry> _entries = _index.entries;
   late final List<double> _starts = _index.starts;
@@ -305,17 +304,55 @@ class ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserve
   Timer? _saveTimer;
   bool _restoring = true, _scheduled = false;
   int? _pendingDesktopSheet;
-  // The desktop outline is a tree, not an accordion. Each branch remembers
-  // its own choice, independently of the current reading position.
-  final _desktopExpansion = <String, bool>{};
-  final _desktopVisitedLessons = <String>{};
+  String? _pendingDesktopLesson;
+  String? _pendingDesktopMark;
+  ({bool set, int? section})? _pendingDesktopTest;
   void desktopGoToSheet(int sheet) {
     if (sheet < 0 || sheet >= widget.script.sheets.length) return;
-    if (_store == null || _restoring) { _pendingDesktopSheet = sheet; return; }
+    if (_store == null || _restoring) {
+      _pendingDesktopSheet = sheet;
+      _pendingDesktopLesson = null;
+      _pendingDesktopMark = null;
+      _pendingDesktopTest = null;
+      return;
+    }
     _skippedTo = null;
     final entry = _entries.indexWhere((one) => one.sheet == sheet);
     if (entry >= 0) _goToPart(_parts.indexWhere((part) => part.entry == entry));
   }
+  void desktopGoToLesson(int sheet, String lesson) {
+    if (_store == null || _restoring) {
+      _pendingDesktopSheet = sheet;
+      _pendingDesktopLesson = lesson;
+      _pendingDesktopMark = null;
+      _pendingDesktopTest = null;
+      return;
+    }
+    _skippedTo = null;
+    final entry = _entries.indexWhere((one) => one.sheet == sheet && one.lesson.number == lesson);
+    if (entry >= 0) _goToPart(_parts.indexWhere((part) => part.entry == entry));
+  }
+  void desktopGoToMark(String mark) {
+    if (_store == null || _restoring) {
+      _pendingDesktopMark = mark;
+      _pendingDesktopSheet = null;
+      _pendingDesktopLesson = null;
+      _pendingDesktopTest = null;
+      return;
+    }
+    _goToMark(mark);
+  }
+  void desktopGoToTest(int? section) {
+    if (_store == null || _restoring) {
+      _pendingDesktopTest = (set: true, section: section);
+      _pendingDesktopSheet = null;
+      _pendingDesktopLesson = null;
+      _pendingDesktopMark = null;
+      return;
+    }
+    _goToTest(section);
+  }
+  void desktopOpenContents() => unawaited(_openContents());
   void desktopSearch() => openSearch(context, widget.script, _entries[_parts[_near].entry].lesson);
   void desktopScroll(LogicalKeyboardKey key, int direction, {bool page = false}) {
     if (!widget.desktop || !widget.visible || !_scroll.hasClients || _restoring) return;
@@ -323,13 +360,39 @@ class ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserve
     if (!position.hasContentDimensions) return;
     _glide.press(key, direction * (page ? position.viewportDimension * .85 : 72.0), page ? 2400 : 800);
   }
-  void _reportDesktopSheet() {
-    if (widget.desktop && widget.visible && widget.desktopSheet != null) {
-      widget.desktopSheet!.value = _entries[_parts[_near].entry].sheet;
+  String? _activeMarkAt(int index) {
+    if (index < 0 || index >= _parts.length) return null;
+    final part = _parts[index];
+    final lesson = _entries[part.entry].lesson;
+    if (conceptsOf(widget.script).isEmpty) return titleId(lesson);
+    if (part.worked && lesson.worked != null) return workedId(lesson);
+    if (part.block case final HeadingBlock heading when lesson.concepts.contains(heading)) return heading.id;
+    for (var i = index - 1; i >= 0; i--) {
+      final candidate = _parts[i];
+      if (_entries[candidate.entry].lesson != lesson) break;
+      if (candidate.block case final HeadingBlock heading when lesson.concepts.contains(heading)) return heading.id;
     }
+    return lesson.concepts.firstOrNull?.id ?? (lesson.worked != null ? workedId(lesson) : null);
+  }
+  void _reportDesktopSheet() {
+    if (!widget.desktop || !widget.visible) return;
+    final entry = _entries[_parts[_near].entry];
+    widget.desktopSheet?.value = entry.sheet;
+    widget.onDesktopLocation?.call((sheet: entry.sheet, lesson: entry.lesson.number, mark: _activeMarkAt(_near)));
   }
   void _pendingJump() {
-    if (_pendingDesktopSheet case final sheet?) {
+    if (_pendingDesktopTest case final test? when test.set) {
+      _pendingDesktopTest = null;
+      desktopGoToTest(test.section);
+    } else if (_pendingDesktopMark case final mark?) {
+      _pendingDesktopMark = null;
+      desktopGoToMark(mark);
+    } else if (_pendingDesktopLesson case final lesson?) {
+      final sheet = _pendingDesktopSheet ?? 0;
+      _pendingDesktopLesson = null;
+      _pendingDesktopSheet = null;
+      desktopGoToLesson(sheet, lesson);
+    } else if (_pendingDesktopSheet case final sheet?) {
       _pendingDesktopSheet = null;
       desktopGoToSheet(sheet);
     }
@@ -558,6 +621,9 @@ class ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserve
     unawaited(_store!.addWork('${_course.id}/$page', effortOf(widget.script, page)));
   }
   // Whether an open test is on the screen.
+  bool get studyingConcept => widget.visible && _tracking && !_restoring &&
+      !_testOpen() && ModalRoute.of(context)?.isCurrent == true;
+
   bool _testOpen() {
     final viewport = _box(_viewportKey);
     return viewport != null && _tests.entries.any((test) {
@@ -774,144 +840,6 @@ class ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserve
       );
     });
 
-  Widget _desktopPanelTabs(BuildContext context, Color accent, Color ink) {
-    final line = Look(context).line;
-    Widget tab(String text, bool course) {
-      final selected = course == _showDesktopCourses;
-      return InkWell(
-        key: ValueKey('desktop-panel-${text.toLowerCase()}'),
-        onTap: () => setState(() => _showDesktopCourses = course),
-        child: Container(height: 26, alignment: Alignment.center,
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-          decoration: BoxDecoration(border: selected
-            ? Border(top: BorderSide(color: line), left: BorderSide(color: line), right: BorderSide(color: line))
-            : Border(bottom: BorderSide(color: line))),
-          child: Text(text, style: TextStyle(fontSize: 12, color: selected ? accent : Look(context).muted))),
-      );
-    }
-    return Padding(padding: const EdgeInsets.only(top: 5, left: 7), child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-      tab('Contents', false),
-      if (widget.desktopCourses != null) tab('Courses', true),
-      Expanded(child: Container(height: 1, color: line)),
-      InkWell(onTap: widget.onHideOutline, child: Container(height: 26, width: 28,
-        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: line))),
-        child: Icon(Icons.chevron_right, size: 15, color: ink))),
-    ]));
-  }
-  Widget _desktopContents(Color accent, Color ink) => ValueListenableBuilder<double>(
-    valueListenable: _progress, builder: (context, _, _) {
-      final script = widget.script, entry = _entries[_parts[_near].entry], sheet = script.sheets[entry.sheet];
-      final all = conceptsIn(script, script.numberOf(entry.sheet));
-      final clear = all.where((id) => clarityOf(_marks[id]) == Clarity.clear).length;
-      _desktopVisitedLessons.add(entry.lesson.number);
-      Widget? counts(Iterable<String> ids, String key) {
-        final states = ids.map((id) => clarityOf(_marks[id])).toList();
-        final wrong = states.where((state) => state == Clarity.unclear).length;
-        final unchecked = states.where((state) => state == Clarity.open).length;
-        if (wrong == 0 && unchecked == 0) return null;
-        Widget pair(IconData icon, int count, Color color, String label) => SizedBox(
-          width: 32,
-          child: Tooltip(message: '$count $label', child: FittedBox(
-            fit: BoxFit.scaleDown, alignment: Alignment.centerRight,
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(icon, size: 12, color: color),
-              const SizedBox(width: 3),
-              Text('$count', style: TextStyle(color: color, fontSize: 11,
-                fontFeatures: const [FontFeature.tabularFigures()])),
-            ]),
-          )),
-        );
-        return Row(key: ValueKey('outline-count-$key'), mainAxisSize: MainAxisSize.min, children: [
-          if (wrong > 0) pair(Icons.error_outline, wrong, Look(context).danger, 'unclear'),
-          if (wrong > 0 && unchecked > 0) const SizedBox(width: 5),
-          if (unchecked > 0) pair(Icons.radio_button_unchecked, unchecked, ink, 'unchecked'),
-        ]);
-      }
-      Widget row(String title, VoidCallback action, {bool active = false, int indent = 0,
-          Iterable<String>? members, String? countKey, String? branch, bool expanded = false}) {
-        final indicators = all.isNotEmpty && members != null && countKey != null
-          ? counts(members, countKey) : null;
-        return InkWell(onTap: action, mouseCursor: SystemMouseCursors.click, hoverColor: Colors.transparent, child: Container(
-          decoration: BoxDecoration(border: Border(left: BorderSide(color: active ? accent : Colors.transparent, width: 2))),
-          padding: EdgeInsets.fromLTRB(5 + indent * 9.0, 3, 9, 3),
-          constraints: const BoxConstraints(minHeight: 32),
-          child: Row(children: [
-            if (branch != null) SizedBox(width: 26, height: 28, child: IconButton(
-              key: ValueKey('outline-toggle-$branch'),
-              tooltip: expanded ? 'Collapse $title' : 'Expand $title',
-              padding: EdgeInsets.zero, constraints: const BoxConstraints(),
-              onPressed: () => setState(() => _desktopExpansion[branch] = !expanded),
-              icon: Icon(expanded ? Icons.expand_more : Icons.chevron_right, size: 17, color: ink),
-            )) else const SizedBox(width: 26),
-            Expanded(child: MathText(title, style: TextStyle(color: active ? accent : ink, fontSize: 13, height: 1.35))),
-            if (indicators != null) ...[
-              const SizedBox(width: 5),
-              indicators,
-            ],
-          ]),
-        ));
-      }
-      List<Widget> lessonRows(Lesson lesson) {
-        final headings = lesson.general.whereType<HeadingBlock>().toList();
-        final branch = 'lesson:${lesson.number}';
-        final open = _desktopExpansion[branch] ?? _desktopVisitedLessons.contains(lesson.number);
-        final children = <Widget>[
-          row('${lesson.shown}  ${lesson.title}', () {
-            final target = _entries.indexWhere((one) => one.lesson == lesson);
-            if (target >= 0) { _skippedTo = null; _goToPart(_parts.indexWhere((part) => part.entry == target)); }
-          }, active: entry.lesson == lesson,
-            members: conceptsOfLesson(script, lesson), countKey: branch,
-            branch: headings.isNotEmpty || lesson.worked != null ? branch : null, expanded: open),
-        ];
-        if (!open) return children;
-        final ancestors = <({int level, bool open})>[];
-        for (var i = 0; i < headings.length; i++) {
-          final block = headings[i];
-          while (ancestors.isNotEmpty && ancestors.last.level >= block.level) {
-            ancestors.removeLast();
-          }
-          final nested = i + 1 < headings.length && headings[i + 1].level > block.level;
-          final id = 'heading:${block.id}';
-          final expanded = _desktopExpansion[id] ?? true;
-          if (ancestors.every((parent) => parent.open)) {
-            children.add(row('${lesson.shown}.${block.position}  ${block.title}', () => _goToMark(block.id),
-              indent: block.level,
-              members: lesson.concepts.where((concept) => concept.position == block.position ||
-                concept.position.startsWith('${block.position}.')).map((concept) => concept.id),
-              countKey: id,
-              active: _parts[_near].block?.id == block.id,
-              branch: nested ? id : null, expanded: expanded));
-          }
-          if (nested) ancestors.add((level: block.level, open: expanded));
-        }
-        if (lesson.worked != null) children.add(row('Worked example', () => _goToMark(workedId(lesson)),
-          indent: 1, members: [workedId(lesson)], countKey: 'worked:${lesson.number}'));
-        return children;
-      }
-      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        _desktopPanelTabs(context, accent, ink),
-        if (_showDesktopCourses && widget.desktopCourses != null)
-          Expanded(child: widget.desktopCourses!)
-        else ...[
-        Expanded(child: ListView(key: const ValueKey('desktop-outline'), padding: const EdgeInsets.symmetric(vertical: 9), children: [
-          Padding(padding: const EdgeInsets.fromLTRB(14, 0, 10, 10), child: Text(sheet.title, style: TextStyle(color: ink, fontWeight: FontWeight.w600, fontSize: 14))),
-          for (final lesson in sheet.lessons) ...lessonRows(lesson),
-          if (widget.review == null) ...[
-            Divider(height: 18, color: Look(context).line),
-            row('Section test', () => _goToTest(script.numberOf(entry.sheet))),
-            row('Final test', () => _goToTest(null)),
-            row('All contents and review', _openContents),
-          ],
-        ])),
-        if (all.isNotEmpty) Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text('Section progress  $clear / ${all.length}', style: TextStyle(color: ink, fontSize: 12)),
-          const SizedBox(height: 7),
-          LinearProgressIndicator(value: clear / all.length, minHeight: 4, backgroundColor: Look(context).line, color: accent),
-        ])),
-        ],
-      ]);
-    });
-
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
@@ -1005,16 +933,6 @@ class ReadingScreenState extends State<ReadingScreen> with WidgetsBindingObserve
             )),
           ),
         ])),
-        if (widget.desktop && widget.desktopOutline) ...[
-          MouseRegion(cursor: SystemMouseCursors.resizeColumn, child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onHorizontalDragUpdate: (event) => widget.onResizeOutline?.call(event.delta.dx),
-            child: SizedBox(width: 5, child: Center(child: VerticalDivider(width: 1, color: Look(context).line))),
-          )),
-          LayoutBuilder(builder: (context, constraints) => SizedBox(
-            width: math.min(widget.desktopOutlineWidth, screen.width * .32),
-            child: _desktopContents(accent, ink))),
-        ],
         ]),
       )),
       ),

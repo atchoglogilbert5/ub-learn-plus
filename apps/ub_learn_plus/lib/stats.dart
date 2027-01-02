@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'forecast.dart';
 import 'look.dart';
 import 'maths.dart';
+import 'pace_panel.dart';
 import 'performance.dart';
 import 'performance_view.dart';
 import 'performance_watch.dart';
@@ -296,6 +297,7 @@ class _StatsPageState extends State<StatsPage> {
       final learned = learningDays(checks.checked, usage, {for (final course in checks.left.keys) course.id});
       final hourly = forecast?.hourly((learned.fold(0.0, (sum, one) => sum + one.$1) * 3600).round());
       return column([
+        part(const PaceSummaryCard()),
         part(_rate(look, forecast, hourly)),
         part(_graduation(look, checks, forecast, hourly)),
         if (forecast != null && forecast.left > 0) ...[
