@@ -13,7 +13,7 @@ import 'package:ub_learn_plus/unclear.dart';
 import 'package:ub_learn_plus/usage.dart';
 
 void main() {
-  testWidgets('Desktop merges Courses & Contents with right-aligned deadlines and pace controls', (tester) async {
+  testWidgets('Desktop merges Courses & Contents with timeline deadlines and pace controls', (tester) async {
     AiEngine.openAiConnected = () async => false;
     AiUsage.read = () async => (openai: null, claude: null);
     SharedPreferences.setMockInitialValues({});
@@ -84,18 +84,23 @@ void main() {
     await tester.scrollUntilVisible(deadline, 100, scrollable: scroll);
     expect(statusOpen, findsOneWidget);
     expect(deadline, findsOneWidget);
-    expect(tester.getTopLeft(deadline).dx, greaterThan(tester.getTopLeft(statusOpen).dx));
+    expect(tester.getTopLeft(deadline).dx, lessThan(tester.getTopLeft(statusOpen).dx));
 
-    // Switching pace from Normal to Intensive lowers the concept deadline.
-    final normalText = tester.widget<Text>(find.descendant(of: deadline, matching: find.byType(Text))).data!;
-    await tester.tap(find.byKey(const ValueKey('pace-option-intensive')));
+    expect(find.byKey(const ValueKey('active-forecast')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('pace-plus')));
     await tester.pumpAndSettle();
-    final intensiveText = tester.widget<Text>(find.descendant(of: deadline, matching: find.byType(Text))).data!;
-    expect(intensiveText, isNot(normalText));
+    expect(PaceController.instance.selected.rate,10.1);
+    await tester.tap(find.byKey(const ValueKey('pace-minus')));
+    await tester.pumpAndSettle();
+    expect(PaceController.instance.selected.rate,10.0);
 
     // Clarity counts update cleanly as marks change.
     final counts = find.byKey(const ValueKey('outline-count-lesson:1.1'));
     final store = await ProgressStore.open();
+    await store.markStarted(script.course);
+    await tester.tap(find.byKey(const ValueKey('pace-plus')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('timeline-cursor')), findsOneWidget);
     final ids = conceptsOfLesson(script, firstLesson).toList();
     for (final id in ids.skip(1)) {
       await store.saveUnclear(script.course, clearId(id), const [[0, 1]], '');
@@ -106,11 +111,11 @@ void main() {
     expect(find.descendant(of: counts, matching: find.byIcon(Icons.radio_button_unchecked)), findsNothing);
     expect(find.descendant(of: counts, matching: find.byIcon(Icons.error_outline)), findsOneWidget);
     expect(find.descendant(of: counts, matching: find.text('1')), findsOneWidget);
-    // Unclear concept icon is left of its deadline too.
+    // Unclear concept icon is right of its deadline too.
     final statusUnclear = find.byKey(ValueKey('status-unclear-$conceptKey'));
     await tester.scrollUntilVisible(deadline, 100, scrollable: scroll);
     expect(statusUnclear, findsOneWidget);
-    expect(tester.getTopLeft(deadline).dx, greaterThan(tester.getTopLeft(statusUnclear).dx));
+    expect(tester.getTopLeft(deadline).dx, lessThan(tester.getTopLeft(statusUnclear).dx));
 
     await store.saveUnclear(script.course, ids.first, const [], '');
     await store.saveUnclear(script.course, clearId(ids.first), const [[0, 1]], '');

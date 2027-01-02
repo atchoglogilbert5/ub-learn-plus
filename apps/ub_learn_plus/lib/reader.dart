@@ -1309,7 +1309,7 @@ class _LinkedTheoryState extends State<_LinkedTheory> {
           offset += text.length;
       }
     }
-    return TextSpan(style: TextStyle(color: widget.ink, fontSize: size, height: 1.65, fontWeight: widget.bold ? FontWeight.w600 : null), children: spans);
+    return TextSpan(style: TextStyle(fontFamily: DefaultTextStyle.of(context).style.fontFamily, color: widget.ink, fontSize: size, height: 1.65, fontWeight: widget.bold ? FontWeight.w600 : null), children: spans);
   }
   String _selected(List<int> range) {
     final out = StringBuffer();

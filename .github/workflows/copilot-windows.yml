@@ -86,9 +86,9 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           flutter analyze --no-fatal-infos
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Test desktop navigation
+      - name: Test desktop navigation, pace and scheduling
         working-directory: apps/ub_learn_plus
-        run: flutter test test/desktop_test.dart test/study_metrics_test.dart
+        run: flutter test test/desktop_test.dart test/study_metrics_test.dart test/pace_test.dart test/study_timeline_test.dart
       - name: Build Windows x64
         working-directory: apps/ub_learn_plus
         shell: pwsh

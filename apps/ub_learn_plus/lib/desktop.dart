@@ -56,7 +56,7 @@ class _DesktopHomeState extends State<DesktopHome> with WidgetsBindingObserver {
   ProgressStore? _store;
   NavPage _page = NavPage.courses;
   bool _left = true, _right = true;
-  double _leftWidth = 250, _rightWidth = 300, _zoom = 1;
+  double _leftWidth = 250, _rightWidth = 390, _zoom = 1;
   final _keyboardFocus = FocusNode();
   Timer? _paceTick;
 
@@ -374,7 +374,7 @@ class _DesktopHomeState extends State<DesktopHome> with WidgetsBindingObserver {
     }, child: Focus(focusNode: _keyboardFocus, autofocus: true, child: LayoutBuilder(builder: (context, space) {
       final wide = space.maxWidth >= 740;
       final navWidth = _leftWidth.clamp(160.0, (space.maxWidth * .38).clamp(160, 400)).toDouble();
-      final rightWidth = _rightWidth.clamp(230.0, math.min(460.0, space.maxWidth * .34)).toDouble();
+      final rightWidth = _rightWidth.clamp(290.0, math.max(290.0, math.min(560.0, space.maxWidth * .42))).toDouble();
       final current = _page == NavPage.read ? _tabs.indexOf(_selected!) + 2 : _page == NavPage.statistics ? 1 : 0;
       return Column(children: [
         _toolbar(space.maxWidth),
@@ -418,7 +418,7 @@ class _DesktopHomeState extends State<DesktopHome> with WidgetsBindingObserver {
           if (_right && wide && _store != null && _page == NavPage.read) ...[
             MouseRegion(cursor: SystemMouseCursors.resizeColumn, child: GestureDetector(
               behavior: HitTestBehavior.opaque,
-              onHorizontalDragUpdate: (event) => setState(() => _rightWidth = (_rightWidth - event.delta.dx).clamp(230, 460).toDouble()),
+              onHorizontalDragUpdate: (event) => setState(() => _rightWidth = (_rightWidth - event.delta.dx).clamp(290, 560).toDouble()),
               child: SizedBox(width: 5, child: Center(child: VerticalDivider(width: 1, color: desktopLine))),
             )),
             SizedBox(

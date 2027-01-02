@@ -26,16 +26,18 @@ Release gate: Windows analysis, relevant automated tests, release build, and pub
 
 - [ ] **V4 — AI usage refresh:** Refresh the displayed AI usage and remaining quota after each completed AI request and when the provider quota resets. Provide a manual refresh option; distinguish estimates from provider-reported usage.
 
-## Copilot V5 — Adaptive Pace & Deadlines
+## Copilot 5.1.0 — Windows study timeline
 
-Implemented in `5.0.0+26` using existing V3 `Insight` / `StudyMetrics` / `effortOf` tracking without duplicating tracking stores.
+Courses & Contents combines the expandable course tree with local completion times. Today's items show HH:mm. Other days show the date. Hover for the full timestamp. The right columns show unchecked and incorrect counts. Zero counts are hidden.
 
-| Parameter | Default | Description |
-| --- | --- | --- |
-| Base concept duration | 6 min | Time limit for effort `1.0`, difficulty `1.0` at Normal pace (`10.0` weighted concepts/hour). |
-| Relaxed / Slow / Normal / Fast / Intensive | `1.60×` / `1.25×` / `1.00×` / `0.78×` / `0.60×` | Time multipliers applied to every concept & worked example deadline. |
-| Difficulty factor | `0.80×` – `1.85×` | Derived from math blocks, inline math, code, diagrams/figures, proof keywords, and worked examples. |
-| Suggested pace increase | `≥ 115%` for 3 consecutive eligible hours | Voluntary prompt only; never auto-increases. |
-| Forced pace reduction | `≤ 75%` for 3 consecutive eligible hours | Auto-downgrades by 1 level, recalculates deadlines, and locks faster levels. |
-| Trust-based unlock | `≥ 95%` for 4 consecutive reliable hours | Unlocks one faster level at a time; resets below `85%`. |
-| Inactivity protection | 90 s idle or focus loss | Freezes daily timer and concept countdowns behind a blocking `'Resume studying'` prompt. |
+The footer assumes continuous study across active courses in tree order. It excludes available course previews. Work is estimated from V3 effort, content difficulty, elapsed study time and the existing test durations. The blue cursor advances in active study seconds. A pause shifts the projected finish when study resumes.
+
+| Setting | Default |
+| --- | --- |
+| Target | 10.0 weighted concepts per hour, adjustable from 1.0 to 60.0 in 0.1 steps |
+| Concept time | 3600 seconds × workload × difficulty / target, bounded to 1–60 minutes |
+| Validation | Five V3 baseline samples, then completed hours with at least 20 active minutes |
+| Voluntary increase | Offer 10% more after three eligible hours at or above 115% of target |
+| Forced reduction | Reduce by 20% after three eligible hours at or below 75% of target |
+| Unlock | Four hours at or above 95% restore increases. Below 85% resets the counter |
+| Pause | After 90 seconds of inactivity or focus loss, select Resume studying |

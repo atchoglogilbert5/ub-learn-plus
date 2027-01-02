@@ -12,42 +12,47 @@ import 'progress_store.dart';
 import 'study_metrics.dart';
 import 'unclear.dart';
 
-/// The five selectable study paces.
-///
-/// Each level scales concept time limits by [timeMultiplier] (and expected
-/// speed by `1 / timeMultiplier`). All numeric thresholds live in [PaceConfig]
-/// so they remain easy to tune in one place.
-enum StudyPace {
-  relaxed('Relaxed', 1.60, 0.625),
-  slow('Slow', 1.25, 0.80),
-  normal('Normal', 1.00, 1.00),
-  fast('Fast', 0.78, 1.28),
-  intensive('Intensive', 0.60, 1.67);
-
-  final String label;
-  /// Multiplies the Normal-pace time limit for a concept or worked example.
-  final double timeMultiplier;
-  /// Expected weighted-concepts-per-hour multiplier relative to baseline.
-  final double speedMultiplier;
-
-  const StudyPace(this.label, this.timeMultiplier, this.speedMultiplier);
-
-  StudyPace? get faster => index < values.length - 1 ? values[index + 1] : null;
-  StudyPace? get slower => index > 0 ? values[index - 1] : null;
+/// Fixed-point weighted concepts per hour. Old labels are accepted on import only.
+@immutable
+class StudyPace {
+  final int tenths;
+  const StudyPace(this.tenths) : assert(tenths >= 10 && tenths <= 600);
+  static const normal = StudyPace(100), maximum = StudyPace(600);
+  static const legacy = {
+    'relaxed': StudyPace(63),
+    'slow': StudyPace(80),
+    'normal': normal,
+    'fast': StudyPace(128),
+    'intensive': StudyPace(167),
+  };
+  double get rate => tenths / 10;
+  double get timeMultiplier => 10 / rate;
+  String get label => '${rate.toStringAsFixed(1)} c/h';
+  StudyPace? get faster => tenths < 600 ? StudyPace(tenths + 1) : null;
+  StudyPace? get slower => tenths > 10 ? StudyPace(tenths - 1) : null;
+  StudyPace get reduction => StudyPace((tenths * .8).round().clamp(10, 600));
+  StudyPace get increase => StudyPace((tenths * 1.1).round().clamp(10, 600));
+  @override
+  bool operator ==(Object other) =>
+      other is StudyPace && other.tenths == tenths;
+  @override
+  int get hashCode => tenths.hashCode;
 }
 
-/// Centralized thresholds and multipliers for Copilot V5 adaptive pace.
 class PaceConfig {
   /// Default minutes for an average concept (effort 1.0, difficulty 1.0) at Normal pace.
   static const double baseConceptMinutes = 6.0;
+
   /// Fallback baseline speed (weighted concepts per active hour) before V3 history stabilizes.
   static const double fallbackBaselineRate = 60.0 / baseConceptMinutes;
+
   /// Bounds for an individual concept/worked-example time limit.
   static const int minConceptSeconds = 60;
   static const int maxConceptSeconds = 60 * 60;
 
   /// Active seconds required in an elapsed hour for it to count as a pace evaluation window.
   static const int minActiveSecondsPerWindow = 20 * 60;
+
   /// Minimum eligible V3 hours required before adaptive suggestions or forced reductions activate.
   static const int minBaselineHours = StudyMetrics.efficiencyHours;
 
@@ -58,7 +63,7 @@ class PaceConfig {
   static const double decreaseRatio = 0.75;
   static const int decreaseStreakRequired = 3;
 
-  /// Trust-based locking: sustained reliable performance unlocks one faster level at a time.
+  /// Trust-based locking: sustained reliable performance restores manual increases.
   static const double unlockMinRatio = 0.95;
   static const double unlockResetRatio = 0.85;
   static const int unlockStreakRequired = 4;
@@ -68,7 +73,12 @@ class PaceConfig {
 }
 
 /// Notice displayed when a forced pace reduction occurs.
-typedef ForcedPaceNotice = ({StudyPace from, StudyPace to, double ratioPercent, int streak});
+typedef ForcedPaceNotice = ({
+  StudyPace from,
+  StudyPace to,
+  double ratioPercent,
+  int streak,
+});
 
 /// Immutable snapshot of adaptive pace state, persisted locally in SharedPreferences.
 class PaceState {
@@ -77,17 +87,19 @@ class PaceState {
   final int fastStreak;
   final int slowStreak;
   final int reliableStreak;
+
   /// The most recent elapsed hour key (`YYYY-MM-DDTHH`) already folded into streaks.
   final String lastEvaluatedHour;
   final StudyPace? suggestedIncrease;
   final String dismissedSuggestionHour;
   final ForcedPaceNotice? forcedNotice;
+
   /// Active study seconds spent on each concept (`courseId/markId`).
   final Map<String, int> elapsedSeconds;
 
   const PaceState({
     this.selected = StudyPace.normal,
-    this.unlockedMax = StudyPace.intensive,
+    this.unlockedMax = StudyPace.maximum,
     this.fastStreak = 0,
     this.slowStreak = 0,
     this.reliableStreak = 0,
@@ -98,7 +110,7 @@ class PaceState {
     this.elapsedSeconds = const {},
   });
 
-  bool isLocked(StudyPace pace) => pace.index > unlockedMax.index;
+  bool isLocked(StudyPace pace) => pace.tenths > unlockedMax.tenths;
 
   PaceState copyWith({
     StudyPace? selected,
@@ -120,37 +132,49 @@ class PaceState {
     slowStreak: slowStreak ?? this.slowStreak,
     reliableStreak: reliableStreak ?? this.reliableStreak,
     lastEvaluatedHour: lastEvaluatedHour ?? this.lastEvaluatedHour,
-    suggestedIncrease: clearSuggestion ? null : (suggestedIncrease ?? this.suggestedIncrease),
-    dismissedSuggestionHour: dismissedSuggestionHour ?? this.dismissedSuggestionHour,
-    forcedNotice: clearForcedNotice ? null : (forcedNotice ?? this.forcedNotice),
+    suggestedIncrease: clearSuggestion
+        ? null
+        : (suggestedIncrease ?? this.suggestedIncrease),
+    dismissedSuggestionHour:
+        dismissedSuggestionHour ?? this.dismissedSuggestionHour,
+    forcedNotice: clearForcedNotice
+        ? null
+        : (forcedNotice ?? this.forcedNotice),
     elapsedSeconds: elapsedSeconds ?? this.elapsedSeconds,
   );
 
   Map<String, dynamic> toJson() => {
-    'selected': selected.name,
-    'unlockedMax': unlockedMax.name,
+    'selected': selected.tenths,
+    'unlockedMax': unlockedMax.tenths,
     'fastStreak': fastStreak,
     'slowStreak': slowStreak,
     'reliableStreak': reliableStreak,
     'lastEvaluatedHour': lastEvaluatedHour,
-    if (suggestedIncrease != null) 'suggestedIncrease': suggestedIncrease!.name,
+    if (suggestedIncrease != null)
+      'suggestedIncrease': suggestedIncrease!.tenths,
     'dismissedSuggestionHour': dismissedSuggestionHour,
-    if (forcedNotice != null) 'forcedNotice': {
-      'from': forcedNotice!.from.name,
-      'to': forcedNotice!.to.name,
-      'ratioPercent': forcedNotice!.ratioPercent,
-      'streak': forcedNotice!.streak,
-    },
+    if (forcedNotice != null)
+      'forcedNotice': {
+        'from': forcedNotice!.from.tenths,
+        'to': forcedNotice!.to.tenths,
+        'ratioPercent': forcedNotice!.ratioPercent,
+        'streak': forcedNotice!.streak,
+      },
     'elapsedSeconds': elapsedSeconds,
   };
 
   factory PaceState.fromJson(Object? json) {
     if (json is! Map<String, dynamic>) return const PaceState();
-    StudyPace paceOf(Object? raw, StudyPace fallback) =>
-      raw is String ? (StudyPace.values.asNameMap()[raw] ?? fallback) : fallback;
+    StudyPace paceOf(Object? raw, StudyPace fallback) => raw is int
+        ? StudyPace(raw.clamp(10, 600))
+        : StudyPace.legacy[raw] ?? fallback;
     final selected = paceOf(json['selected'], StudyPace.normal);
-    final unlockedMax = paceOf(json['unlockedMax'], StudyPace.intensive);
-    final effectiveUnlocked = unlockedMax.index < selected.index ? selected : unlockedMax;
+    final unlockedMax = json['unlockedMax'] == 'intensive'
+        ? StudyPace.maximum
+        : paceOf(json['unlockedMax'], StudyPace.maximum);
+    final effectiveUnlocked = unlockedMax.tenths < selected.tenths
+        ? selected
+        : unlockedMax;
     ForcedPaceNotice? notice;
     if (json['forcedNotice'] case final Map<String, dynamic> n) {
       final from = paceOf(n['from'], selected);
@@ -159,7 +183,8 @@ class PaceState {
         from: from,
         to: to,
         ratioPercent: (n['ratioPercent'] as num?)?.toDouble() ?? 0,
-        streak: (n['streak'] as num?)?.toInt() ?? PaceConfig.decreaseStreakRequired,
+        streak:
+            (n['streak'] as num?)?.toInt() ?? PaceConfig.decreaseStreakRequired,
       );
     }
     final rawElapsed = json['elapsedSeconds'];
@@ -178,8 +203,9 @@ class PaceState {
       slowStreak: (json['slowStreak'] as int? ?? 0).clamp(0, 100),
       reliableStreak: (json['reliableStreak'] as int? ?? 0).clamp(0, 100),
       lastEvaluatedHour: json['lastEvaluatedHour'] as String? ?? '',
-      suggestedIncrease: json['suggestedIncrease'] is String
-        ? StudyPace.values.asNameMap()[json['suggestedIncrease'] as String] : null,
+      suggestedIncrease: json['suggestedIncrease'] == null
+          ? null
+          : paceOf(json['suggestedIncrease'], selected),
       dismissedSuggestionHour: json['dismissedSuggestionHour'] as String? ?? '',
       forcedNotice: notice,
       elapsedSeconds: elapsed,
@@ -191,14 +217,19 @@ class PaceState {
 class PaceEvaluation {
   /// Current weighted concepts per active hour, falling back to the last eligible hour.
   final double? actualRate;
+
   /// User's V3 baseline rate (median efficiency of prior eligible hours), or null if insufficient history.
   final double? baselineRate;
-  /// Target rate for the selected pace (`baseline * speedMultiplier`).
+
+  /// Absolute target in weighted concepts per active hour.
   final double targetRate;
+
   /// `actualRate / targetRate`, or null if not yet measurable.
   final double? ratio;
+
   /// Number of eligible V3 active hours available for baseline comparison.
   final int samples;
+
   /// Whether enough V3 history exists to trigger adaptive suggestions or forced reductions.
   final bool ready;
 
@@ -223,7 +254,9 @@ final _hardKeywords = RegExp(
 /// Extracts the blocks belonging to a single concept or worked example.
 List<Block> _blocksForMark(Script script, String id) {
   for (final lesson in script.sheets.expand((sheet) => sheet.lessons)) {
-    if (isWorkedId(id) && lesson.number == lessonOfMark(id) && lesson.worked != null) {
+    if (isWorkedId(id) &&
+        lesson.number == lessonOfMark(id) &&
+        lesson.worked != null) {
       return [...lesson.worked!.problem, ...lesson.worked!.solution];
     }
     if (conceptsOf(script).isEmpty && titleId(lesson) == id) {
@@ -233,7 +266,10 @@ List<Block> _blocksForMark(Script script, String id) {
       if (heading.id == id) {
         return [
           heading,
-          ...lesson.general.skipWhile((one) => one != heading).skip(1).takeWhile((one) => one is! HeadingBlock),
+          ...lesson.general
+              .skipWhile((one) => one != heading)
+              .skip(1)
+              .takeWhile((one) => one is! HeadingBlock),
         ];
       }
     }
@@ -245,7 +281,10 @@ List<Block> _blocksForMark(Script script, String id) {
 ///
 /// Returns a multiplier in `[0.80, 1.85]`: simple definitions stay tight/fast,
 /// proofs, math-heavy theory, code, and worked examples receive more time.
-double conceptDifficulty(Script script, String id) {
+final _difficulty = <(String, String), double>{};
+double conceptDifficulty(Script script, String id) =>
+    _difficulty[(script.course.id, id)] ??= _difficultyOf(script, id);
+double _difficultyOf(Script script, String id) {
   final blocks = _blocksForMark(script, id);
   if (blocks.isEmpty) return isWorkedId(id) ? 1.25 : 1.0;
 
@@ -287,15 +326,29 @@ double conceptDifficulty(Script script, String id) {
 Duration conceptDeadline(Script script, String id, StudyPace pace) {
   final workload = effortOf(script, id);
   final difficulty = conceptDifficulty(script, id);
-  final rawSeconds = (PaceConfig.baseConceptMinutes * 60 * workload * difficulty * pace.timeMultiplier).round();
-  final clamped = rawSeconds.clamp(PaceConfig.minConceptSeconds, PaceConfig.maxConceptSeconds);
-  // Round to nearest 30 seconds for clean, readable deadlines.
-  final rounded = ((clamped + 15) ~/ 30) * 30;
-  return Duration(seconds: rounded.clamp(PaceConfig.minConceptSeconds, PaceConfig.maxConceptSeconds));
+  final rawSeconds =
+      (PaceConfig.baseConceptMinutes *
+              60 *
+              workload *
+              difficulty *
+              pace.timeMultiplier)
+          .round();
+  final clamped = rawSeconds.clamp(
+    PaceConfig.minConceptSeconds,
+    PaceConfig.maxConceptSeconds,
+  );
+  return Duration(seconds: clamped);
 }
 
 /// Sum of deadlines for unchecked concepts in [ids].
-Duration remainingDeadlineSum(Script script, Iterable<String> ids, StudyPace pace, Map<String, Marks> marks, Map<String, int> elapsed, {bool useCoursePrefix = true}) {
+Duration remainingDeadlineSum(
+  Script script,
+  Iterable<String> ids,
+  StudyPace pace,
+  Map<String, Marks> marks,
+  Map<String, int> elapsed, {
+  bool useCoursePrefix = true,
+}) {
   var total = 0;
   for (final id in ids) {
     if (clarityOf(marks[id]) == Clarity.clear) continue;
@@ -325,45 +378,61 @@ String formatCountdown(int remainingSeconds) {
   final minutes = (abs % 3600) ~/ 60;
   final seconds = abs % 60;
   final core = hours > 0
-    ? '$hours:${minutes.toString().padLeft(2, '0')}:${seconds.toString().padLeft(2, '0')}'
-    : '${minutes.toString().padLeft(2, '0')}:${seconds.toString().padLeft(2, '0')}';
+      ? '$hours:${minutes.toString().padLeft(2, '0')}:${seconds.toString().padLeft(2, '0')}'
+      : '${minutes.toString().padLeft(2, '0')}:${seconds.toString().padLeft(2, '0')}';
   return negative ? '-$core' : core;
 }
 
 /// Pure evaluation function reading directly from V3 [Insight] / [StudyMetrics]
 /// without duplicating any tracking stores.
-({PaceState state, PaceEvaluation evaluation}) evaluatePace(PaceState current, Insight insight) {
+({PaceState state, PaceEvaluation evaluation}) evaluatePace(
+  PaceState current,
+  Insight insight,
+) {
   final latest = StudyMetrics.latest(insight);
   final baseline = latest.efficiency.baseline;
   final samples = latest.efficiency.samples;
-  final ready = baseline != null && baseline > 0 && samples >= PaceConfig.minBaselineHours;
-  final effectiveBaseline = ready ? baseline : PaceConfig.fallbackBaselineRate;
+  final ready =
+      baseline != null &&
+      baseline > 0 &&
+      samples >= PaceConfig.minBaselineHours;
 
   // Find eligible completed hours covered by V3 tracking.
   final currentHour = hourOf(insight.now);
   final eligible = insight.hours
-      .where((h) => h.start.isBefore(currentHour) && StudyMetrics.covered(insight, h) && h.active >= PaceConfig.minActiveSecondsPerWindow)
+      .where(
+        (h) =>
+            h.start.isBefore(currentHour) &&
+            StudyMetrics.covered(insight, h) &&
+            h.active >= PaceConfig.minActiveSecondsPerWindow,
+      )
       .toList();
 
   // The live rate is informational. Only completed hours affect trust.
   final live = insight.hours.lastOrNull;
-  final reading = live != null && live.start == currentHour &&
-      live.active > 0 && StudyMetrics.covered(insight, live)
-      ? live : eligible.lastOrNull;
-  final actualRate = reading == null ? null : StudyMetrics.learningEfficiency(reading);
+  final reading =
+      live != null &&
+          live.start == currentHour &&
+          live.active > 0 &&
+          StudyMetrics.covered(insight, live)
+      ? live
+      : eligible.lastOrNull;
+  final actualRate = reading == null
+      ? null
+      : StudyMetrics.learningEfficiency(reading);
 
   var next = current;
 
   if (ready) {
     // Evaluate each new eligible completed hour strictly in chronological order, once each.
-    final unseen = eligible.where((h) => hourKey(h.start).compareTo(current.lastEvaluatedHour) > 0).toList();
+    final unseen = eligible
+        .where((h) => hourKey(h.start).compareTo(current.lastEvaluatedHour) > 0)
+        .toList();
     for (final hour in unseen) {
       final key = hourKey(hour.start);
       final rate = StudyMetrics.learningEfficiency(hour);
       if (rate == null) continue;
-      final localMetrics = StudyMetrics.at(insight, hour.start);
-      final localBaseline = localMetrics.efficiency.baseline ?? baseline;
-      final hourTarget = localBaseline * next.selected.speedMultiplier;
+      final hourTarget = next.selected.rate;
       if (hourTarget <= 0) continue;
       final r = rate / hourTarget;
 
@@ -377,11 +446,11 @@ String formatCountdown(int remainingSeconds) {
       ForcedPaceNotice? notice = next.forcedNotice;
 
       // Trust-based unlocking streak when faster levels are locked.
-      if (unlocked.index < StudyPace.intensive.index) {
+      if (unlocked.tenths < StudyPace.maximum.tenths) {
         if (r >= PaceConfig.unlockMinRatio) {
           reliable++;
           if (reliable >= PaceConfig.unlockStreakRequired) {
-            unlocked = unlocked.faster!;
+            unlocked = StudyPace.maximum;
             reliable = 0;
           }
         } else if (r < PaceConfig.unlockResetRatio) {
@@ -395,9 +464,12 @@ String formatCountdown(int remainingSeconds) {
       if (r >= PaceConfig.increaseRatio) {
         fast++;
         slow = 0;
-        final candidate = selected.faster;
-        final canSuggest = candidate != null && candidate.index <= unlocked.index;
-        if (canSuggest && fast >= PaceConfig.increaseStreakRequired && dismissedHour != key) {
+        final candidate = selected.faster == null ? null : selected.increase;
+        final canSuggest =
+            candidate != null && candidate.tenths <= unlocked.tenths;
+        if (canSuggest &&
+            fast >= PaceConfig.increaseStreakRequired &&
+            dismissedHour != key) {
           suggestion = candidate;
         }
       } else if (r <= PaceConfig.decreaseRatio) {
@@ -405,9 +477,14 @@ String formatCountdown(int remainingSeconds) {
         slow++;
         fast = 0;
         suggestion = null;
-        final slower = selected.slower;
+        final slower = selected.slower == null ? null : selected.reduction;
         if (slower != null && slow >= PaceConfig.decreaseStreakRequired) {
-          notice = (from: selected, to: slower, ratioPercent: r * 100, streak: slow);
+          notice = (
+            from: selected,
+            to: slower,
+            ratioPercent: r * 100,
+            streak: slow,
+          );
           selected = slower;
           // Lock the reduced-from level and everything faster.
           unlocked = slower;
@@ -416,6 +493,7 @@ String formatCountdown(int remainingSeconds) {
           dismissedHour = '';
         }
       } else {
+        suggestion = null;
         fast = 0;
         slow = 0;
       }
@@ -435,8 +513,10 @@ String formatCountdown(int remainingSeconds) {
     }
   }
 
-  final finalTarget = effectiveBaseline * next.selected.speedMultiplier;
-  final finalRatio = actualRate == null || finalTarget <= 0 ? null : actualRate / finalTarget;
+  final finalTarget = next.selected.rate;
+  final finalRatio = actualRate == null || finalTarget <= 0
+      ? null
+      : actualRate / finalTarget;
   return (
     state: next,
     evaluation: PaceEvaluation(
@@ -483,9 +563,13 @@ class PaceController extends ChangeNotifier {
   bool isLocked(StudyPace pace) => _state.isLocked(pace);
 
   String lockReason(StudyPace pace) {
-    if (!isLocked(pace)) return '${pace.label} (${(pace.timeMultiplier * 100).round()}% time)';
-    final remaining = math.max(0, PaceConfig.unlockStreakRequired - _state.reliableStreak);
-    return '${pace.label} locked after forced reduction · ${_state.reliableStreak}/${PaceConfig.unlockStreakRequired} reliable hours to unlock next level ($remaining left)';
+    if (!isLocked(pace))
+      return '${pace.label} (${(pace.timeMultiplier * 100).round()}% time)';
+    final remaining = math.max(
+      0,
+      PaceConfig.unlockStreakRequired - _state.reliableStreak,
+    );
+    return '${pace.label} locked after forced reduction · ${_state.reliableStreak}/${PaceConfig.unlockStreakRequired} reliable hours to unlock increases ($remaining left)';
   }
 
   Future<void> load() async {
@@ -529,7 +613,9 @@ class PaceController extends ChangeNotifier {
 
   /// Re-evaluates pace against V3 [Insight] data.
   void evaluateNow([Insight? override]) {
-    final insight = override ?? (_store == null ? null : Insight.of(_store!, pointsClock()));
+    final insight =
+        override ??
+        (_store == null ? null : Insight.of(_store!, pointsClock()));
     if (insight == null) return;
     final prev = _state;
     final result = evaluatePace(_state, insight);
@@ -551,9 +637,11 @@ class PaceController extends ChangeNotifier {
   /// Changes pace immediately if unlocked and recalculates all concept deadlines.
   bool selectPace(StudyPace pace) {
     if (isLocked(pace)) return false;
-    if (_state.selected == pace && _state.suggestedIncrease == null) return true;
+    if (_state.selected == pace && _state.suggestedIncrease == null)
+      return true;
     _state = _state.copyWith(
       selected: pace,
+      reliableStreak: 0,
       fastStreak: 0,
       slowStreak: 0,
       clearSuggestion: true,
@@ -622,9 +710,11 @@ class PaceController extends ChangeNotifier {
     notifyListeners();
   }
 
-  int elapsedFor(Script script, String id) => _state.elapsedSeconds['${script.course.id}/$id'] ?? 0;
+  int elapsedFor(Script script, String id) =>
+      _state.elapsedSeconds['${script.course.id}/$id'] ?? 0;
 
-  Duration deadlineFor(Script script, String id) => conceptDeadline(script, id, _state.selected);
+  Duration deadlineFor(Script script, String id) =>
+      conceptDeadline(script, id, _state.selected);
 
   /// Remaining seconds for an individual concept or worked example under the current pace.
   int remainingSeconds(Script script, String id) =>
