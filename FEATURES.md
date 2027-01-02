@@ -22,3 +22,6 @@ This is the numbered feature register for the Windows application. The original 
 | 16 | Contextual text explanation | Highlight a passage with the mouse (or existing highlight interaction), choose Explain selection, and receive an explanation specific to the surrounding passage and concept. Keep/Discard remain available; original theory is not rewritten automatically. | Implemented; verify |
 
 Release gate: Windows analysis, relevant automated tests, release build, and publication of the ZIP containing Copilot.exe and its runtime dependencies. Visual and interactive checks on an installed Windows build remain necessary.
+
+
+- [ ] **V4 — AI usage refresh:** Refresh the displayed AI usage and remaining quota after each completed AI request and when the provider quota resets. Provide a manual refresh option; distinguish estimates from provider-reported usage.
