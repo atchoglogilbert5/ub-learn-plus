@@ -9,8 +9,8 @@ This is the numbered feature register for the Windows application. The original 
 | 03 | Assignment deadlines | Show upcoming submissions and dates; allow editing. Unconfirmed deadlines must not look confirmed. | Implemented; verify |
 | 04 | Fixed-height submissions | Keep the submissions area at a bounded height with independent scrolling. | Implemented; verify |
 | 05 | AI usage position | Show OpenAI and Claude quota information at the top of the left sidebar. | Implemented; verify |
-| 06 | Right sidebar | Contents and Courses share one right-side pane, with contents first. | Implemented; verify |
-| 07 | Connected tabs | Tight rectangular tabs, with the selected tab outlined above and on both sides, open into the content below. | Implemented; verify |
+| 06 | Right sidebar | Merge Courses and Contents into one expandable hierarchical tree, preserving indentation and allowing multiple expanded sections. Show right-aligned difficulty-dependent study deadlines or target durations for learning units: tight/fast for simple content and slow/long for difficult theory, proofs and exercises. | Redesign pending |
+| 07 | Connected tabs | Superseded for the right sidebar by the unified course/content tree in Feature 06; retain connected tabs elsewhere if applicable. | Superseded for right sidebar |
 | 08 | Daily timer | Preserve the original small font; make Today noticeable with a dark-blue background and cyan text. | Implemented; verify |
 | 09 | AI action positioning | Move + Example, + Diagram, + Theory and Ask AI to the left of the concept clarity control. | Implemented; verify |
 | 10 | Automatic inline embedding | **Do not implement.** Preserve existing Keep/Discard review and saved additions. | Canceled by user |
