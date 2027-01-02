@@ -323,9 +323,9 @@ class _DesktopHomeState extends State<DesktopHome> with WidgetsBindingObserver {
           const SizedBox(width: 6),
           ValueListenableBuilder<int>(valueListenable: UseCounter.today, builder: (_, seconds, _) =>
             Text(width >= 740
-              ? '${paused ? 'Paused' : 'Today'} ${seconds ~/ 3600}h ${seconds ~/ 60 % 60}min'
-              : '${seconds ~/ 3600}h ${seconds ~/ 60 % 60}m',
-              style: TextStyle(fontSize: 12, color: paused ? Look(context).wrong : desktopBlue, fontWeight: FontWeight.w600))),
+              ? '${paused ? 'Paused' : 'Today'} ${seconds ~/ 3600}h ${seconds ~/ 60 % 60}min ${(seconds % 60).toString().padLeft(2, '0')}s'
+              : clockText(seconds),
+              style: TextStyle(fontFeatures: const [FontFeature.tabularFigures()], fontSize: 12, color: paused ? Look(context).wrong : desktopBlue, fontWeight: FontWeight.w600))),
         ]),
       ),
     ),

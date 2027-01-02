@@ -38,6 +38,15 @@ void main() {
     final timer = find.byKey(const ValueKey('desktop-today-timer'));
     expect(timer, findsOneWidget);
     expect(tester.getTopLeft(timer).dy, lessThan(44));
+    final previous = UseCounter.today.value;
+    UseCounter.today.value = 5169;
+    await tester.pump();
+    expect(find.text('Today 1h 26min 09s'), findsOneWidget);
+    UseCounter.today.value = 5220;
+    await tester.pump();
+    expect(find.text('Today 1h 27min 00s'), findsOneWidget);
+    UseCounter.today.value = previous;
+    await tester.pump();
 
     await tester.ensureVisible(find.byKey(const ValueKey('desktop-course-mathematik_1')));
     await tester.pumpAndSettle();
