@@ -4,7 +4,7 @@ This is the numbered feature register for the Windows application. The original 
 
 | ID | Feature | Acceptance criteria | Status |
 | --- | --- | --- | --- |
-| 01 | Active study timer | Count only when the app is in the foreground and recently interacted with. Do not count merely opening it; pause after 90 seconds of inactivity. | Implemented; verify |
+| 01 | Active study timer | Count only when the app is in the foreground and recently interacted with. Automatically check inactivity, pause after 90 seconds, and resume only upon genuine study interaction. Do not count merely opening the app, background time, or idle time; prevent passive timer inflation. | Implemented; verify anti-idle behavior |
 | 02 | University schedule | Provide an editable weekly university timetable; verify the initial times. | Implemented; verify |
 | 03 | Assignment deadlines | Show upcoming submissions and dates; allow editing. Unconfirmed deadlines must not look confirmed. | Implemented; verify |
 | 04 | Fixed-height submissions | Keep the submissions area at a bounded height with independent scrolling. | Implemented; verify |
